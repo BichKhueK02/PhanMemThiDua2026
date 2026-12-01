@@ -1,0 +1,279 @@
+using System.Diagnostics;
+using BangHienThi = PhanMemThiDua2026.Module_TraCuuNamCu.BangHienThi;
+using Color = System.Drawing.Color;
+using Font = System.Drawing.Font;
+namespace PhanMemThiDua2026
+{
+    /// <summary>
+    /// Tra cứu (chỉ xem) thi đua, khen thưởng, xếp loại các năm cũ của 1 CBCS chọn ở Form6, theo Số hiệu.
+    /// Dữ liệu + quy tắc năm: Module_TraCuuNamCu. Đọc mọi tệp 1 lần khi mở; đổi "Thời gian lọc" chỉ dựng lại lưới.
+    /// Là trang phụ nhúng đè lên Form6 (Form2.HienTrangPhu); đóng thì ẩn, trả dữ liệu và giữ khung trong RAM cho lần sau.
+    /// </summary>
+    public partial class Form64_ThongTinThiDuaKhenThuongNamCu : Form
+    {
+        // Tỷ trọng cột bảng khen thưởng, cùng thứ tự với Module_TraCuuNamCu.CotKhenThuong
+        private static readonly float[] TyTrongKhenThuong = { 70, 120, 105, 100, 125, 175, 95, 100, 95, 95 };
+        private readonly List<(string TieuDe, BangHienThi Bang)> _dangHien = new();
+        private readonly Font _fontKhongTimThay;
+        private CancellationTokenSource? _huy;      // lượt tra cứu đang chạy
+        private Module_TraCuuNamCu.KetQua? _ketQua;
+        private string _soHieu = "";
+        private string _hoVaTen = "";
+        private string _donVi = "";
+        private int _namHeThong;
+
+        /// <summary>Người dùng đóng trang (nút Đóng / Esc) => nơi mở đưa trang Phân loại trở lại.</summary>
+        public event Action? DaDong;
+
+        public Form64_ThongTinThiDuaKhenThuongNamCu()
+        {
+            InitializeComponent();
+            Module_BieuTuongNut.ApDung(this);   // biểu tượng nút: Hiện đại = tự vẽ, Cổ điển = ảnh gốc nhúng trong exe
+            Module_GiaoDienForm64Web.ApDung(this);   // giao diện kiểu web - chỉ trình bày
+            _fontKhongTimThay = new Font(Module_HeThong.TenFontHeThong, 9F, FontStyle.Italic);
+            comboBox_ThoiGianLoc.SelectedIndex = 0;
+            comboBox_ThoiGianLoc.SelectedIndexChanged += (_, _) => HienKetQua();
+            kryptonButton_XuatData.Enabled = false;
+            Disposed += (_, _) =>
+            {
+                _huy?.Cancel();
+                _fontKhongTimThay.Dispose();
+            };
+        }
+
+        /// <summary>Đổi trang sang CBCS này và tra cứu lại (mỗi lần mở đều đọc mới; tệp không đổi thì chỉ vài mili giây).</summary>
+        public void HienNguoi(string soHieu, string hoVaTen, string donVi)
+        {
+            GiaiPhongDuLieu();
+            _soHieu = soHieu.Trim();
+            _hoVaTen = hoVaTen.Trim();
+            _donVi = donVi.Trim();
+            Text = $"Thông tin thi đua khen thưởng gần đây - {_hoVaTen}";
+            label_HoVaTen.Text = _hoVaTen;
+            label_ThongTinPhu.Text = $"Số hiệu: {_soHieu}     Đơn vị hiện tại: {_donVi}";
+            toolStripStatusLabel1.Text = $"Người khai thác: {Module_TaiKhoan.TenTaiKhoan_RAM}";
+            _ = TraCuuAsync();
+        }
+
+        public void ChonNutDong()
+        {
+            ActiveControl = kryptonButton_Dong;   // phím bấm không còn rơi xuống lưới Form6 nằm phía dưới
+            kryptonButton_Dong.Focus();
+        }
+
+        /// <summary>
+        /// Ẩn trang và trả dữ liệu; khung giao diện giữ lại trong RAM để lần sau mở ngay.
+        /// <paramref name="veTrangPhanLoai"/> = false: đang chuyển sang trang menu khác.
+        /// </summary>
+        public void DongTrang(bool veTrangPhanLoai = true)
+        {
+            Hide();
+            GiaiPhongDuLieu();
+            if (veTrangPhanLoai) DaDong?.Invoke();
+        }
+
+        private void GiaiPhongDuLieu()
+        {
+            _huy?.Cancel();
+            _huy = null;
+            _ketQua = null;
+            _dangHien.Clear();
+            foreach (var luoi in CacLuoi()) luoi.Rows.Clear();
+            kryptonButton_XuatData.Enabled = false;
+            UseWaitCursor = false;
+        }
+
+        private DataGridView[] CacLuoi() => new DataGridView[]
+        {
+            kryptonDataGridView_ThiDua, kryptonDataGridView_KhenThuong,
+            kryptonDataGridView_XepLoaiCanBo, kryptonDataGridView_XepLoaiDangVien
+        };
+
+        private async Task TraCuuAsync()
+        {
+            using var huy = new CancellationTokenSource();
+            _huy = huy;
+            UseWaitCursor = true;
+            try
+            {
+                _namHeThong = Module_HeThong.LayNamHeThong();
+                var ketQua = await Module_TraCuuNamCu.TraCuuAsync(Module_DanduongGPS.ThuMucLichSuThiDua, _soHieu, huy.Token);
+                if (IsDisposed || _huy != huy) return;   // đã đóng trang hoặc chọn người khác
+                _ketQua = ketQua;
+                HienKetQua();
+                kryptonButton_XuatData.Enabled = true;
+            }
+            catch (OperationCanceledException) { }
+            catch (Exception ex)
+            {
+                Debug.WriteLine("[Form64] tra cứu: " + ex);
+                if (IsDisposed || _huy != huy) return;
+                MessageBox.Show("Không tra cứu được dữ liệu năm cũ.\nChi tiết: " + ex.Message, Module_HeThong.TieuDe_Loi,
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            finally
+            {
+                if (_huy == huy)
+                {
+                    _huy = null;
+                    if (!IsDisposed) UseWaitCursor = false;
+                }
+            }
+        }
+
+        private void HienKetQua()
+        {
+            var kq = _ketQua;
+            if (kq == null) return;
+            int soNam = comboBox_ThoiGianLoc.SelectedIndex switch { 1 => 3, 2 => 5, _ => 0 };
+            string khoang = soNam == 0 ? "tất cả các năm" : $"{soNam} năm gần nhất";
+            int[] namThiDua = Module_TraCuuNamCu.ChonNamThiDua(kq, _namHeThong, soNam);
+            int[] namKhen = Module_TraCuuNamCu.ChonNamKhenThuong(kq, _namHeThong, soNam);
+            _dangHien.Clear();
+            Them(groupBox2_ThiDua, kryptonDataGridView_ThiDua, "II", $"Thông tin thi đua {khoang}",
+                Module_TraCuuNamCu.BangTheoNam(kq, namThiDua, "Thi đua", d => d.ThiDua));
+            Them(groupBox3_KhenThuong, kryptonDataGridView_KhenThuong, "III", $"Thông tin khen thưởng {khoang}",
+                Module_TraCuuNamCu.BangKhenThuong(kq, namKhen));
+            Them(groupBox4_XepLoaiCanBo, kryptonDataGridView_XepLoaiCanBo, "IV", $"Thông tin xếp loại cán bộ {khoang}",
+                Module_TraCuuNamCu.BangTheoNam(kq, namThiDua, "Xếp loại cán bộ", d => d.XepLoaiCanBo));
+            Them(groupBox5_XepLoaiDangVien, kryptonDataGridView_XepLoaiDangVien, "V", $"Thông tin xếp loại đảng viên {khoang}",
+                Module_TraCuuNamCu.BangTheoNam(kq, namThiDua, "Xếp loại đảng viên", d => d.XepLoaiDangVien));
+            BoChonCacLuoi();
+
+            // Trên màn hình phần I là thông tin CBCS nên bảng bắt đầu từ II; tệp Excel tự đánh số lại từ I
+            void Them(GroupBox nhom, DataGridView luoi, string soMuc, string tieuDe, BangHienThi bang)
+            {
+                Module_GiaoDienForm64Web.DatTieuDe(nhom, $"{soMuc}. {tieuDe}");
+                DoLenLuoi(luoi, bang, luoi == kryptonDataGridView_KhenThuong);
+                _dangHien.Add((tieuDe, bang));
+            }
+        }
+
+        private void DoLenLuoi(DataGridView luoi, BangHienThi bang, bool laKhenThuong)
+        {
+            int Px(int v) => (int)Math.Round(v * DeviceDpi / 96.0);
+            luoi.SuspendLayout();
+            try
+            {
+                luoi.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.None;
+                luoi.Rows.Clear();
+                // Dòng khen thưởng cao, thoáng; chữ dài hơn nữa thì dòng tự cao thêm
+                luoi.RowTemplate.MinimumHeight = Px(laKhenThuong ? 54 : 28);
+                luoi.RowTemplate.Height = luoi.RowTemplate.MinimumHeight;
+                // Cùng bộ cột như lần trước thì giữ nguyên, chỉ thay dòng
+                bool giuCot = luoi.Columns.Count == bang.Cot.Length
+                    && luoi.Columns.Cast<DataGridViewColumn>().Select(c => c.HeaderText).SequenceEqual(bang.Cot);
+                if (!giuCot) luoi.Columns.Clear();
+                for (int i = 0; !giuCot && i < bang.Cot.Length; i++)
+                {
+                    var cot = new DataGridViewTextBoxColumn
+                    {
+                        Name = "cot" + i,
+                        HeaderText = bang.Cot[i],
+                        SortMode = DataGridViewColumnSortMode.NotSortable,
+                        AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill,
+                        FillWeight = laKhenThuong ? TyTrongKhenThuong[i] : 100,
+                        MinimumWidth = Px(laKhenThuong ? 88 : 70)
+                    };
+                    cot.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+                    cot.DefaultCellStyle.WrapMode = laKhenThuong ? DataGridViewTriState.True : DataGridViewTriState.False;
+                    if (i == 0)   // cột tên dòng / năm: rộng cố định, không xuống dòng
+                    {
+                        cot.AutoSizeMode = DataGridViewAutoSizeColumnMode.None;
+                        cot.Width = Px(laKhenThuong ? 88 : 180);
+                        cot.DefaultCellStyle.WrapMode = DataGridViewTriState.False;
+                    }
+                    cot.HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleCenter;
+                    luoi.Columns.Add(cot);
+                }
+                for (int r = 0; r < bang.Dong.Count; r++)
+                {
+                    int viTri = luoi.Rows.Add(bang.Dong[r].Cast<object>().ToArray());
+                    for (int c = 0; c < bang.Cot.Length; c++)
+                    {
+                        string? lyDo = bang.LyDo[r][c];
+                        if (lyDo == null) continue;
+                        var o = luoi.Rows[viTri].Cells[c];
+                        o.ToolTipText = lyDo;
+                        o.Style.ForeColor = Color.FromArgb(148, 163, 184);
+                        o.Style.SelectionForeColor = Color.FromArgb(148, 163, 184);
+                        o.Style.Font = _fontKhongTimThay;
+                    }
+                }
+                // Nội dung dài (vd "Về việc") xuống dòng, dòng cao theo chữ
+                if (laKhenThuong) luoi.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCells;
+            }
+            finally
+            {
+                luoi.ResumeLayout();
+            }
+        }
+
+        private void BoChonCacLuoi()
+        {
+            foreach (var luoi in CacLuoi())
+            {
+                luoi.CurrentCell = null;
+                luoi.ClearSelection();
+            }
+        }
+
+        private async void kryptonButton_XuatData_Click(object? sender, EventArgs e)
+        {
+            if (_ketQua == null || _dangHien.Count == 0) return;
+            string tenAnToan = string.Concat(_soHieu.Split(Path.GetInvalidFileNameChars()));
+            using var sfd = new SaveFileDialog
+            {
+                Title = "Chọn nơi lưu tệp Excel thông tin thi đua, khen thưởng",
+                Filter = Module_HeThong.BoLoc_Excel,
+                FileName = $"ThongTinThiDuaKhenThuong_{tenAnToan}_{DateTime.Now:yyyyMMdd_HHmmss}.xlsx",
+                InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.Desktop)
+            };
+            if (sfd.ShowDialog(this) != DialogResult.OK) return;
+            string duongDan = sfd.FileName;
+            // Chốt đúng nội dung đang hiện: người dùng đổi bộ lọc trong lúc ghi cũng không ảnh hưởng tệp
+            var cacPhan = _dangHien.ToList();
+            var thongTin = new[]
+            {
+                $"Họ và tên: {_hoVaTen}     Số hiệu: {_soHieu}     Đơn vị hiện tại: {_donVi}",
+                $"Thời gian lọc: {comboBox_ThoiGianLoc.Text}"
+            };
+            string chuNut = kryptonButton_XuatData.Values.Text;
+            kryptonButton_XuatData.Enabled = false;
+            kryptonButton_XuatData.Values.Text = "Đang tạo...";
+            try
+            {
+                await Task.Run(() => Module_TraCuuNamCu.XuatExcel(duongDan, thongTin, cacPhan));
+                Module_NhatKy.GhiNhatKy(Module_TaiKhoan.TenTaiKhoan_RAM, "Xuất Excel thông tin thi đua khen thưởng gần đây",
+                    $"Tệp: {Path.GetFileName(duongDan)}");
+                Module_XuatNhapDuLieuThiDua.MoVaChonTepTrongExplorer(duongDan);
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine("[Form64] xuất Excel: " + ex);
+                MessageBox.Show("Không xuất được tệp Excel.\nChi tiết: " + ex.Message, Module_HeThong.TieuDe_Loi,
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            finally
+            {
+                if (!IsDisposed)
+                {
+                    kryptonButton_XuatData.Values.Text = chuNut;
+                    kryptonButton_XuatData.Enabled = _ketQua != null;
+                }
+            }
+        }
+
+        private void kryptonButton_Dong_Click(object? sender, EventArgs e) => DongTrang();
+
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            if (keyData == Keys.Escape)
+            {
+                DongTrang();
+                return true;
+            }
+            return base.ProcessCmdKey(ref msg, keyData);
+        }
+    }
+}

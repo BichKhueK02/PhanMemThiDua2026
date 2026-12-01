@@ -1,0 +1,125 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationIcon>Resources\ic_PhanMem.ico</ApplicationIcon>
+    <StartupObject>PhanMemThiDua2026.Program</StartupObject>
+    <!-- PHIÊN BẢN: NGUỒN DUY NHẤT. Module_PhienBan.SoftwareVersion đọc lại FileVersion này lúc chạy
+         => mỗi lần phát hành chỉ sửa 4 dòng dưới đây (giữ 4 số giống nhau). -->
+    <Version>1.2.352.0</Version>
+    <AssemblyVersion>1.2.352.0</AssemblyVersion>
+    <FileVersion>1.2.352.0</FileVersion>
+    <InformationalVersion>1.2.352.0</InformationalVersion>
+    <!-- Không gắn mã commit git vào "Product version" (tránh dạng 1.2.352.0+a1b2c3...) -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <!-- Tên nhà phát triển ở Company/Copyright; số liên hệ chỉ nằm trong Description
+         (exe chỉ có số điện thoại thay cho tên bị phần mềm diệt virus đánh giá điểm tin cậy thấp). -->
+    <Copyright>Copyright © 2026 TrungKien</Copyright>
+    <PackageIcon>icon.ico</PackageIcon>
+    <!-- CẤU HÌNH DPI CHUẨN HIỆN ĐẠI (THÊM MỚI VÀO ĐÂY) -->
+    <ForceDesignerDpiUnaware>true</ForceDesignerDpiUnaware>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <!-- AssemblyTitle = "File description" trong Properties > Details của exe -->
+    <AssemblyTitle>Phan mem thi dua 2026</AssemblyTitle>
+    <Title>PhanMemThiDua2026</Title>
+    <Company>TrungKien</Company>
+    <Authors>TrungKien</Authors>
+    <Product>PhanMemThiDua2026</Product>
+    <Description>Phần mềm quản lý, phân loại thi đua - khen thưởng 2026. Nhà phát triển: TrungKien - Liên hệ: 0975 2879 73</Description>
+    <PackageProjectUrl>https://github.com/BichKhueK02/PhanMemThiDua2026</PackageProjectUrl>
+  </PropertyGroup>
+  <!-- HIỆU NĂNG KHỞI ĐỘNG
+       - ReadyToRun: khi PUBLISH, biên dịch sẵn phần mềm + mọi thư viện NuGet (Krypton, Sqlite, ClosedXML...) ra mã máy x64.
+         Form1/Form2/các trang không còn phải JIT những InitializeComponent khổng lồ lúc dựng => bớt các khối "đứng hình"
+         trên luồng giao diện (gõ phím ở màn hình đăng nhập không khựng, nạp trước xong sớm hơn). Mã vẫn được tiered JIT
+         tối ưu lại khi chạy nóng nên tốc độ lúc chạy lâu không giảm. Đánh đổi: tệp phát hành lớn hơn.
+         Chỉ áp dụng khi có RuntimeIdentifier (publish win-x64); bản build F5 (Debug/Release thường) không đổi.
+       - TieredPGO: tối ưu theo dữ liệu chạy thật cho mã nóng (mặc định .NET 8 đã bật, ghi rõ để không bị tắt nhầm). -->
+  <PropertyGroup>
+    <PublishReadyToRun Condition="'$(RuntimeIdentifier)' != ''">true</PublishReadyToRun>
+    <TieredCompilation>true</TieredCompilation>
+    <TieredPGO>true</TieredPGO>
+  </PropertyGroup>
+  <!-- ServiceBackup / ServiceRestore là 2 dự án RIÊNG (có .csproj riêng) đặt trong thư mục này để tiện quản lý:
+       KHÔNG được biên dịch chung vào phần mềm mẹ (trùng Program/AssemblyInfo => lỗi build). -->
+  <!-- Tests\ là dự án kiểm thử xUnit RIÊNG (tham chiếu ngược vào dự án này) => cũng không biên dịch chung. -->
+  <ItemGroup>
+    <Compile Remove="ServiceBackup\**;ServiceRestore\**;Tests\**" />
+    <EmbeddedResource Remove="ServiceBackup\**;ServiceRestore\**;Tests\**" />
+    <None Remove="ServiceBackup\**;ServiceRestore\**;Tests\**" />
+    <Content Remove="ServiceBackup\**;ServiceRestore\**;Tests\**" />
+  </ItemGroup>
+  <!-- Cho dự án kiểm thử gọi các lớp internal (Module_KetNoiCSDL, Module_QuyTacPhanLoai...). Không ảnh hưởng bản phát hành. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="PhanMemThiDua2026.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Remove="C:\Users\Asus ROG G531\.nuget\packages\pdfiumviewer.native.x86.v8-xfa\2018.4.8.256\Build\x86\pdfium.dll" />
+    <Content Remove="C:\Users\Asus ROG G531\.nuget\packages\pdfiumviewer.native.x86_64.v8-xfa\2018.4.8.256\Build\x64\pdfium.dll" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="Resources\ic_PhanMem.ico" />
+  </ItemGroup>
+  <!-- Biểu tượng nút/menu ở CẢ 2 kiểu giao diện đều tự vẽ bằng GDI+ (Module_BieuTuongNut/Menu/Form12) => không nhúng ảnh gốc nữa.
+       Chỉ còn ảnh đại diện mặc định của Form3: được lưu NGUYÊN ẢNH vào CSDL nên phải giữ đúng ảnh gốc. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Icon\CoDien\Form3_DangKyTaiKhoan__pictureBox2_AnhDaiDienAdmin.png" LogicalName="CoDien.%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="BCrypt.Net-Next" Version="4.2.0" />
+    <PackageReference Include="ClosedXML" Version="0.105.1" />
+    <PackageReference Include="ExcelDataReader" Version="3.9.0" />
+    <PackageReference Include="ExcelDataReader.DataSet" Version="3.9.0" />
+    <PackageReference Include="Krypton.Toolkit" Version="105.26.4.110" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.15" />
+    <PackageReference Include="Microsoft.Office.Interop.Excel" Version="16.0.18925.20022" />
+    <PackageReference Include="PdfiumViewer" Version="2.13.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Update="Properties\Resources.Designer.cs">
+      <DesignTime>True</DesignTime>
+      <AutoGen>True</AutoGen>
+      <DependentUpon>Resources.resx</DependentUpon>
+    </Compile>
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Update="Properties\Resources.resx">
+      <Generator>ResXFileCodeGenerator</Generator>
+      <LastGenOutput>Resources.Designer.cs</LastGenOutput>
+    </EmbeddedResource>
+  </ItemGroup>
+  <ItemGroup>
+    <None Update="Resources\icon.ico">
+      <Pack>True</Pack>
+      <PackagePath>\</PackagePath>
+    </None>
+  </ItemGroup>
+  <ItemGroup>
+    <EditorConfigFiles Remove="E:\PhanMemThiDua2026\.editorconfig" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include=".github\copilot-instructions.md" />
+    <None Include="E:\PhanMemThiDua2026\.editorconfig" />
+    <None Include="Module_BaoMatAES.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Folder Include="bin\Release\net8.0-windows\" />
+  </ItemGroup>
+  <!-- KHÓA BẢO MẬT: khóa KHÔNG nằm trong .exe và KHÔNG được chép vào bản build (KhoaBaoMat\*.pmtdkey là khóa gốc,
+       chỉ dùng để lập kho trong công cụ ServiceKey). Mỗi máy nhận key riêng qua Form_CapKhoa.
+       KiemTraKhoaGoc.txt = dấu kiểm tra một chiều của khóa gốc, nhúng vào exe để từ chối key sai khóa
+       (công cụ ServiceKey cũng nhúng đúng tệp này). Thiếu tệp thì không cho Publish.
+       Thư mục KhoaBaoMat\ không đưa lên git (.gitignore). -->
+  <ItemGroup Condition="Exists('KhoaBaoMat\KiemTraKhoaGoc.txt')">
+    <EmbeddedResource Include="KhoaBaoMat\KiemTraKhoaGoc.txt" LogicalName="KiemTraKhoaGoc.txt" />
+  </ItemGroup>
+  <Target Name="CanhBaoThieuDauKiemTraKhoa" BeforeTargets="Build" Condition="!Exists('KhoaBaoMat\KiemTraKhoaGoc.txt')">
+    <Warning Text="Thiếu KhoaBaoMat\KiemTraKhoaGoc.txt: bản build này không kiểm tra được key được cấp có đúng khóa gốc hay không." />
+  </Target>
+  <Target Name="ChanPhatHanhThieuDauKiemTraKhoa" BeforeTargets="PrepareForPublish" Condition="!Exists('KhoaBaoMat\KiemTraKhoaGoc.txt')">
+    <Error Text="Thiếu KhoaBaoMat\KiemTraKhoaGoc.txt: không phát hành bản không kiểm tra được khóa gốc." />
+  </Target>
+</Project>

@@ -1,0 +1,622 @@
+// Tệp gộp (2026-11-30) từ 6 module: Module_KhoGiaoDien, Module_NhuongUI, Module_UuTienDangNhap, Module_JitSong, Module_LuoiAo, Module_TamDungBoCuc. Mỗi phần sau phần đầu bắt đầu bằng dòng "═══ Phần gộp từ ...".
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+namespace PhanMemThiDua2026
+{
+    /// <summary>
+    /// "KHO GIAO DIỆN TRONG RAM": các trang nặng (Trang chủ, Phân loại, Thống kê, Khen thưởng, Nhật ký, Cài đặt) được dựng,
+    /// chạy Load, NẠP DỮ LIỆU và VẼ THẬT một lần ngay từ lúc người dùng còn ở màn hình đăng nhập, trong một cửa sổ chứa ẩn.
+    /// Khi đăng nhập / bấm menu, Form2 chỉ việc "nhấc" trang từ kho sang (đổi cha của cửa sổ, KHÔNG dựng lại, KHÔNG nạp lại).
+    ///
+    /// Cửa sổ kho:
+    ///  - bình thường ẨN hẳn: form con vẫn chạy Load/dàn trang đúng kích thước, nhưng mọi lệnh Focus() đều vô hiệu
+    ///    (CanFocus = false) => không bao giờ giật mất con trỏ khỏi ô Mật khẩu;
+    ///  - chỉ HIỆN trong tích tắc (đồng bộ, không bơm thông điệp) để vẽ thật một lần: bị "cloak" (DWM giữ ảnh, không đưa lên
+    ///    màn hình), nằm ngoài màn hình, kiểu cửa sổ công cụ không kích hoạt, không có nút trên thanh tác vụ.
+    /// Lần vẽ thật đầu tiên là lần chậm nhất (Krypton tạo bút vẽ/phông/ảnh đệm, lưới đo cột...) -> làm sẵn ở đây,
+    /// lúc hiện cho người dùng chỉ còn là vẽ lại.
+    /// </summary>
+    internal static class Module_KhoGiaoDien
+    {
+        private static FormKho? _kho;
+        public static FormKho Lay()
+        {
+            var k = _kho;
+            if (k == null || k.IsDisposed)
+            {
+                k = _kho = new FormKho();
+                _ = k.Handle;   // tạo handle (kèm cloak) ngay, cửa sổ vẫn ẩn
+                // Trang vào kho được bo góc / tô viền y như khi nằm trong Form2 (Form2 áp cho control thêm vào nó; nay trang
+                // vào kho trước nên kho phải áp). Mỗi control chỉ xử lý 1 lần, đưa sang Form2 không xử lý lại.
+                Module_GiaoDienBoTron.ApDung(k);
+            }
+            return k;
+        }
+        /// <summary>Control có đang nằm trong kho (chưa được đưa ra Form2) không.</summary>
+        public static bool LaTrongKho(Control? c)
+        {
+            var k = _kho;
+            if (c == null || k == null || k.IsDisposed) return false;
+            for (Control? p = c.Parent; p != null; p = p.Parent)
+                if (ReferenceEquals(p, k)) return true;
+            return false;
+        }
+        /// <summary>Đưa form con vào kho (chưa Show). Form đã ở chỗ khác (Form2) thì không động tới.</summary>
+        public static void DuaVaoKho(Form f)
+        {
+            var k = Lay();
+            if (f.TopLevel) f.TopLevel = false;
+            if (f.FormBorderStyle != FormBorderStyle.None) f.FormBorderStyle = FormBorderStyle.None;
+            if (f.Dock != DockStyle.Fill) f.Dock = DockStyle.Fill;
+            if (f.Parent == null) k.Controls.Add(f);
+        }
+        private static readonly System.Reflection.MethodInfo? _createControlBool =
+            typeof(Control).GetMethod("CreateControl",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic,
+                null, new[] { typeof(bool) }, null);
+        /// <summary>
+        /// Show() một form con khi cửa sổ chứa đang ẩn thì WinForms KHÔNG chạy CreateControl -> sự kiện Load không chạy
+        /// (Load chỉ chạy khi form "thật sự" hiện). Gọi CreateControl(fIgnoreVisible: true) - đúng đường WinForms dùng nội bộ:
+        /// Load chạy đúng 1 lần như bình thường (WinForms tự chặn chạy lại khi form được hiện thật).
+        /// </summary>
+        public static void ShowTrongKho(Form f)
+        {
+            f.Show();
+            if (f.IsDisposed || !LaTrongKho(f)) return;
+            try { _createControlBool?.Invoke(f, new object[] { true }); }
+            catch (Exception ex) { Debug.WriteLine("[Kho] CreateControl: " + (ex.InnerException ?? ex).Message); }
+        }
+        /// <summary>Kích thước vùng chứa trang con (= PanelContainer của Form2) để mọi trang được dàn đúng cỡ thật.</summary>
+        public static void DatKichThuoc(Size s)
+        {
+            if (s.Width < 300 || s.Height < 200) return;
+            var k = Lay();
+            if (k.ClientSize != s) k.ClientSize = s;
+        }
+        /// <summary>
+        /// Vẽ thật 1 lần form con đang nằm trong kho (đồng bộ). Kho chỉ hiện (cloak + ngoài màn hình + không kích hoạt)
+        /// trong đúng thời gian vẽ rồi ẩn lại ngay, không có thông điệp nào khác được xử lý xen giữa.
+        /// </summary>
+        public static void VeNong(Control f)
+        {
+            var k = _kho;
+            if (k == null || k.IsDisposed || !k.IsHandleCreated || !LaTrongKho(f)) return;
+            var sw = Stopwatch.StartNew();
+            try
+            {
+                f.BringToFront();
+                k.HienTam(true);
+                RedrawWindow(k.Handle, IntPtr.Zero, IntPtr.Zero,
+                    RDW_INVALIDATE | RDW_ERASE | RDW_FRAME | RDW_ALLCHILDREN | RDW_UPDATENOW);
+            }
+            catch (Exception ex) { Debug.WriteLine("[Kho] VeNong: " + ex.Message); }
+            finally
+            {
+                try { k.HienTam(false); } catch { }
+            }
+            Debug.WriteLine($"[Kho] vẽ nóng {f.GetType().Name}: {sw.ElapsedMilliseconds} ms");
+        }
+        public static void Huy()
+        {
+            var k = Interlocked.Exchange(ref _kho, null);
+            if (k == null || k.IsDisposed) return;
+            try { k.Dispose(); } catch { }
+        }
+        // ================= VẼ MƯỢT KHI CHUYỂN TRANG =================
+        [DllImport("user32.dll")] private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
+        [DllImport("user32.dll")] private static extern bool RedrawWindow(IntPtr hWnd, IntPtr lprcUpdate, IntPtr hrgnUpdate, uint flags);
+        [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] private static extern IntPtr GetWindowLongPtr(IntPtr hWnd, int nIndex);
+        [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] private static extern IntPtr SetWindowLongPtr(IntPtr hWnd, int nIndex, IntPtr v);
+        private const int WM_SETREDRAW = 0x000B, GWL_EXSTYLE = -20;
+        private const long WS_EX_COMPOSITED = 0x02000000L;
+        private const uint RDW_INVALIDATE = 0x1, RDW_ERASE = 0x4, RDW_FRAME = 0x400, RDW_ALLCHILDREN = 0x80, RDW_UPDATENOW = 0x100;
+        /// <summary>Đặt false nếu thấy lỗi vẽ khi chuyển trang: quay về vẽ lại đồng bộ thường (vẫn nhanh hơn bản cũ).</summary>
+        // Đã đo A/B (hieunang-20261122.log, 09:00 và 09:02): vẽ thường KHÔNG nhanh hơn vẽ tổng hợp (cùng ~100–150 ms/trang
+        // 1748×940) => giữ vẽ tổng hợp (không xé hình). Chi phí nằm ở bản thân việc vẽ các control Krypton/lưới.
+        private const bool DungVeTongHop = true;
+        /// <summary>
+        /// Bật lại vẽ và vẽ NGAY TOÀN BỘ vùng chứa trong 1 lượt (thay cho Invalidate: vẽ dần từng control theo vòng lặp
+        /// thông điệp, xen kẽ với việc nạp dữ liệu -> người dùng thấy trang "vẽ từng mảng").
+        /// Trong lượt vẽ này tạm bật WS_EX_COMPOSITED: Windows vẽ cả cây control vào 1 bộ đệm rồi mới đưa lên màn hình
+        /// một lần => hết cảnh vẽ dần. Gỡ cờ ngay sau đó (bật thường trực sẽ làm Krypton vẽ lại liên tục).
+        /// </summary>
+        public static void VeLaiNgay(Control c)
+        {
+            if (!c.IsHandleCreated || c.IsDisposed) return;
+            IntPtr h = c.Handle;
+            SendMessage(h, WM_SETREDRAW, (IntPtr)1, IntPtr.Zero);
+            long ex = 0;
+            bool daThem = false;
+            try
+            {
+                if (DungVeTongHop)
+                {
+                    ex = GetWindowLongPtr(h, GWL_EXSTYLE).ToInt64();
+                    if ((ex & WS_EX_COMPOSITED) == 0)
+                    {
+                        SetWindowLongPtr(h, GWL_EXSTYLE, (IntPtr)(ex | WS_EX_COMPOSITED));
+                        daThem = true;
+                    }
+                }
+                RedrawWindow(h, IntPtr.Zero, IntPtr.Zero, RDW_INVALIDATE | RDW_ERASE | RDW_FRAME | RDW_ALLCHILDREN | RDW_UPDATENOW);
+            }
+            catch (Exception e) { Debug.WriteLine("[VeLaiNgay] " + e.Message); c.Invalidate(true); }
+            finally
+            {
+                if (daThem)
+                {
+                    try { SetWindowLongPtr(h, GWL_EXSTYLE, (IntPtr)ex); } catch { }
+                }
+            }
+        }
+    }
+    /// <summary>Cửa sổ chứa ẩn của kho giao diện. Không bao giờ được kích hoạt, không lên thanh tác vụ, không hiện lên màn hình.</summary>
+    internal sealed class FormKho : Form
+    {
+        [DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int val, int size);
+        [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+        [DllImport("user32.dll")] private static extern IntPtr SetActiveWindow(IntPtr hWnd);
+        [DllImport("user32.dll")] private static extern bool IsWindow(IntPtr hWnd);
+        private const int DWMWA_CLOAK = 13, SW_HIDE = 0, SW_SHOWNOACTIVATE = 4;
+        private const int WS_EX_TOOLWINDOW = 0x80, WS_EX_NOACTIVATE = 0x08000000;
+        private const int WM_ACTIVATE = 0x0006, WM_MOUSEACTIVATE = 0x0021, MA_NOACTIVATE = 3;
+        public FormKho()
+        {
+            Text = "Kho giao diện";
+            FormBorderStyle = FormBorderStyle.None;
+            ShowInTaskbar = false;
+            StartPosition = FormStartPosition.Manual;
+            Location = new Point(-20000, -20000);   // dù Windows không hỗ trợ cloak cũng không bao giờ lọt vào màn hình
+            ClientSize = new Size(1264, 640);
+            DoubleBuffered = true;
+        }
+        protected override bool ShowWithoutActivation => true;
+        protected override CreateParams CreateParams
+        {
+            get
+            {
+                var cp = base.CreateParams;
+                cp.ExStyle |= WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
+                return cp;
+            }
+        }
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            try { int v = 1; DwmSetWindowAttribute(Handle, DWMWA_CLOAK, ref v, sizeof(int)); } catch { }
+        }
+        /// <summary>Hiện/ẩn ở mức Windows, không kích hoạt.</summary>
+        internal void HienTam(bool hien)
+        {
+            if (!IsHandleCreated) return;
+            ShowWindow(Handle, hien ? SW_SHOWNOACTIVATE : SW_HIDE);
+        }
+        protected override void WndProc(ref Message m)
+        {
+            if (m.Msg == WM_MOUSEACTIVATE) { m.Result = (IntPtr)MA_NOACTIVATE; return; }
+            if (m.Msg == WM_ACTIVATE && (m.WParam.ToInt64() & 0xFFFF) != 0)
+            {
+                // Chốt chặn: nếu vì lý do nào đó kho bị kích hoạt, trả ngay quyền kích hoạt cho cửa sổ trước đó (form đăng nhập...)
+                IntPtr truoc = m.LParam;
+                base.WndProc(ref m);
+                if (truoc != IntPtr.Zero && IsWindow(truoc)) SetActiveWindow(truoc);
+                Debug.WriteLine("[Kho] bị kích hoạt -> trả lại cửa sổ trước");
+                return;
+            }
+            base.WndProc(ref m);
+        }
+    }
+}
+
+// ════════════════════ Phần gộp từ Module_NhuongUI.cs (2026-11-30) ════════════════════
+namespace PhanMemThiDua2026
+{
+    /// <summary>
+    /// Điều phối công việc "nạp trước" trên luồng giao diện sao cho KHÔNG tranh chấp với người dùng.
+    ///
+    /// Vấn đề gốc: nạp trước Form2 + 5 trang con bắt buộc chạy trên luồng UI (WinForms không cho dựng Form ở
+    /// luồng khác). Nếu chỉ nghỉ 15 ms giữa các bước thì máy gần như bị "bận liên tục" trong vài giây, và
+    /// lúc người dùng gõ mật khẩu / bấm Đăng nhập thì chuột-bàn phím phải chờ hết khối đang dựng -> khựng.
+    ///
+    /// Cách làm: trước MỖI bước nặng, chờ cho đến khi người dùng đã ngừng thao tác một lúc (mặc định 180 ms)
+    /// và dọn sạch hàng đợi thông điệp; công việc dài (tạo handle hàng trăm control) được chia lát ~8 ms,
+    /// giữa các lát trả lại vòng lặp thông điệp để phím/chuột được xử lý ngay.
+    /// </summary>
+    internal static class Module_NhuongUI
+    {
+        [StructLayout(LayoutKind.Sequential)]
+        private struct LASTINPUTINFO
+        {
+            public uint cbSize;
+            public uint dwTime;
+        }
+        [DllImport("user32.dll")]
+        private static extern bool GetLastInputInfo(ref LASTINPUTINFO plii);
+        /// <summary>
+        /// Chế độ TĂNG TỐC: bật khi người dùng đã bấm Đăng nhập. Lúc này người dùng đang CHỜ nên không nhường nữa:
+        /// bỏ qua chờ "rảnh tay", chia lát dài hơn và nhường bằng Task.Yield (không chờ đồng hồ ~15 ms của Task.Delay).
+        /// Do Module_GiaoDienForm2Web bật/tắt; luôn được tắt lại khi việc dựng Form2 kết thúc.
+        /// </summary>
+        public static volatile bool TangToc;
+        // ---------------- Tín hiệu "kho giao diện chính đã nạp xong" ----------------
+        // Các trang con cấp 2 (Form52 dựng sẵn Form49/50/51/34, Form53 dựng sẵn Form23/59/46) trước đây chạy SONG SONG với kho
+        // chính ngay sau đăng nhập => các khối 200–430 ms chen vào đúng lúc người dùng bắt đầu bấm (đo: hieunang 22/11 09:23).
+        // Nay chúng chờ tín hiệu này: kho chính (5 trang hay dùng) xong hẳn rồi mới tới lượt trang con cấp 2.
+        private static readonly TaskCompletionSource _khoChinhXong = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        /// <summary>Form2 gọi khi lượt nạp kho chính sau đăng nhập kết thúc (xong hoặc dừng). Gọi nhiều lần an toàn.</summary>
+        public static void BaoKhoChinhXong() => _khoChinhXong.TrySetResult();
+        /// <summary>
+        /// Chờ (không chặn UI) tới khi kho chính nạp xong, tối đa <paramref name="toiDaMs"/> (quá hạn vẫn cho chạy để không bị bỏ đói).
+        /// Trả false nếu cần dừng hẳn (form đóng...).
+        /// </summary>
+        public static async Task<bool> ChoKhoChinhXongAsync(Func<bool> dung, int toiDaMs = 20000)
+        {
+            var t = _khoChinhXong.Task;
+            var sw = Stopwatch.StartNew();
+            while (!t.IsCompleted && !dung() && sw.ElapsedMilliseconds < toiDaMs)
+                await Task.WhenAny(t, Task.Delay(250));
+            return !dung();
+        }
+        // ---------------- "Lượt nặng" dùng chung giữa các bộ dựng sẵn ----------------
+        // Form52 (Form49/50/51/34), Form53 (Form23/59/46) và Form6 (Form55 -> Form42) đều chờ "người dùng rảnh 0,5 s" rồi mới
+        // dựng 1 khối nặng => cả 3 cùng thức dậy ở CÙNG một nhịp rảnh và chạy dồn liền nhau. Đo 22/11 12:55: UI kẹt 434 ms
+        // (new Form42 -> new Form49 -> tạo handle ComboBox -> Form53...). Nay mỗi lúc chỉ 1 bộ được giữ lượt.
+        private static readonly SemaphoreSlim _luotNang = new(1, 1);
+        /// <summary>
+        /// Xếp hàng giữ "lượt nặng" (không chặn UI). Trả null nếu phải dừng hẳn trong lúc chờ. Dispose để nhả lượt.
+        /// Giữ lượt rồi mới <see cref="ChoRanhAsync"/>: khối nặng chạy ngay sau khi rảnh, không chạy chồng bộ khác.
+        /// </summary>
+        public static async Task<IDisposable?> GiuLuotNangAsync(Func<bool> dung)
+        {
+            while (!await _luotNang.WaitAsync(250).ConfigureAwait(true))
+                if (dung()) return null;
+            if (dung()) { _luotNang.Release(); return null; }
+            return new NhaLuotNang();
+        }
+        private sealed class NhaLuotNang : IDisposable
+        {
+            private int _daNha;
+            public void Dispose() { if (Interlocked.Exchange(ref _daNha, 1) == 0) _luotNang.Release(); }
+        }
+        /// <summary>Số ms kể từ lần cuối người dùng bấm phím / di chuột (toàn hệ thống). Lỗi thì coi như đã rảnh.</summary>
+        public static int MsKeTuLanThaoTacCuoi()
+        {
+            try
+            {
+                var li = new LASTINPUTINFO { cbSize = (uint)Marshal.SizeOf<LASTINPUTINFO>() };
+                if (!GetLastInputInfo(ref li)) return int.MaxValue;
+                return (int)unchecked((uint)Environment.TickCount - li.dwTime);
+            }
+            catch { return int.MaxValue; }
+        }
+        /// <summary>
+        /// Chờ tới lúc người dùng rảnh tay. Trả false nếu cần dừng hẳn (người dùng đã đăng nhập / form đóng).
+        /// Chờ tối đa <paramref name="toiDaMs"/>: quá hạn vẫn cho chạy để nạp trước không bị bỏ đói mãi.
+        /// </summary>
+        public static async Task<bool> ChoRanhAsync(Func<bool> dung, int ranhMs = 180, int toiDaMs = 2000)
+        {
+            if (TangToc) return !dung();   // người dùng đang chờ đăng nhập: chạy ngay
+            var sw = Stopwatch.StartNew();
+            while (true)
+            {
+                if (dung()) return false;
+                if (MsKeTuLanThaoTacCuoi() >= ranhMs) break;
+                if (sw.ElapsedMilliseconds >= toiDaMs) break;
+                await Task.Delay(40);
+            }
+            // Một nhịp để vòng lặp thông điệp xử lý nốt sự kiện đang chờ trước khi vào khối nặng
+            await Task.Delay(1);
+            return !dung();
+        }
+        /// <summary>
+        /// Tạo handle cho cả cây control theo từng lát ngắn. Giữa các lát nhường vòng lặp thông điệp.
+        /// Trả false nếu bị dừng giữa chừng.
+        /// </summary>
+        public static async Task<bool> TaoHandleTheoLatAsync(Control goc, Func<bool> dung, int latMs = 8)
+        {
+            var ngan = new Stack<Control>();
+            ngan.Push(goc);
+            var sw = Stopwatch.StartNew();
+            int soLatYield = 0;
+            while (ngan.Count > 0)
+            {
+                if (dung()) return false;
+                var c = ngan.Pop();
+                string ten = c.GetType().FullName ?? "";
+                if (ten.Contains("WebView2") || ten.Contains("WebBrowser")) continue; // control nặng, để lúc cần mới tạo
+                try
+                {
+                    if (Module_DoHieuNang.DangDo)
+                    {
+                        using (Module_DoHieuNang.Doan($"tạo handle {c.GetType().Name} '{c.Name}'")) _ = c.Handle;
+                    }
+                    else _ = c.Handle;
+                }
+                catch { continue; }
+                for (int i = c.Controls.Count - 1; i >= 0; i--) ngan.Push(c.Controls[i]);
+                if (TangToc)
+                {
+                    // Tăng tốc: lát 30 ms, nhường bằng Yield (Task.Delay(1) thực tế chờ ~15 ms mỗi lần => làm chậm gần gấp đôi)
+                    if (sw.ElapsedMilliseconds >= 30)
+                    {
+                        await Task.Yield();
+                        sw.Restart();
+                    }
+                }
+                else if (sw.ElapsedMilliseconds >= latMs)
+                {
+                    // Task.Delay(1) thực tế chờ ~15 ms (độ phân giải đồng hồ Windows) => lát 8 ms làm + 15 ms chờ: gần 2/3 thời gian
+                    // ngồi không. Khi người dùng KHÔNG thao tác: nhường bằng Yield (gần như tức thì), cứ ~4 lát mới Delay một lần để
+                    // vẽ/timer vẫn chạy. Người dùng vừa gõ/di chuột thì quay lại Delay(1) mỗi lát như cũ (không giật phím).
+                    if (MsKeTuLanThaoTacCuoi() >= 300 && ++soLatYield < 4)
+                    {
+                        await Task.Yield();
+                    }
+                    else
+                    {
+                        soLatYield = 0;
+                        await Task.Delay(1);   // trả luồng UI cho phím/chuột
+                    }
+                    sw.Restart();
+                }
+            }
+            return true;
+        }
+    }
+}
+
+// ════════════════════ Phần gộp từ Module_UuTienDangNhap.cs (2026-11-30) ════════════════════
+namespace PhanMemThiDua2026
+{
+    /// <summary>
+    /// "Đèn đỏ" cho mọi việc nền KHÔNG khẩn cấp trong lúc người dùng đang bấm Đăng nhập
+    /// (xác thực BCrypt + dựng/hiện Form2). Lúc đó:
+    ///  - nạp trước Form2 / các trang con (chạy trên luồng UI) tự dừng ở nhịp kế tiếp,
+    ///  - tuần tra CSDL, tường lửa, dọn dẹp... (luồng nền) tự chờ,
+    /// để CPU / đĩa / luồng giao diện dành trọn cho việc đăng nhập. Hết đèn đỏ thì các việc đó chạy tiếp.
+    /// Chỉ HOÃN, không hủy việc nào; có chốt chặn thời gian nên không bao giờ hoãn vô hạn.
+    /// </summary>
+    internal static class Module_UuTienDangNhap
+    {
+        private const int NhipKiemTraMs = 20;
+        private const int ToiDaChoMacDinhMs = 15000;   // một việc nền chờ tối đa bấy nhiêu rồi cứ chạy
+        private const int ToiDaGiuDenMs = 30000;       // chốt chặn: tự nhả đèn đỏ nếu quên Dispose
+        private static int _dem;
+        /// <summary>true = đang có người bấm Đăng nhập, việc nền nên nhường.</summary>
+        public static bool DangUuTien => Volatile.Read(ref _dem) > 0;
+        /// <summary>Bật đèn đỏ. Dispose() để tắt (gọi nhiều lần vẫn an toàn). Tự tắt sau 30 giây nếu quên.</summary>
+        public static IDisposable Bat()
+        {
+            Interlocked.Increment(ref _dem);
+            var token = new Token();
+            _ = Task.Delay(ToiDaGiuDenMs).ContinueWith(_ => token.Dispose(), TaskScheduler.Default);
+            return token;
+        }
+        /// <summary>Gọi từ LUỒNG NỀN giữa các bước: nếu đang đèn đỏ thì ngủ ngắn cho tới khi hết (hoặc quá hạn).</summary>
+        public static void NhuongNen(CancellationToken ct = default, int toiDaMs = ToiDaChoMacDinhMs)
+        {
+            if (!DangUuTien) return;
+            long batDau = Environment.TickCount64;
+            while (DangUuTien && !ct.IsCancellationRequested && Environment.TickCount64 - batDau < toiDaMs)
+                Thread.Sleep(NhipKiemTraMs);
+        }
+        /// <summary>
+        /// Gọi từ LUỒNG UI giữa các bước nạp trước form: chờ không chặn luồng (Task.Delay) cho tới khi hết đèn đỏ.
+        /// Tiếp nối chạy lại trên luồng UI (không ConfigureAwait(false)) vì bước kế tiếp tạo control.
+        /// </summary>
+        public static async Task NhuongAsync(int toiDaMs = ToiDaChoMacDinhMs)
+        {
+            if (!DangUuTien) return;
+            long batDau = Environment.TickCount64;
+            while (DangUuTien && Environment.TickCount64 - batDau < toiDaMs)
+                await Task.Delay(NhipKiemTraMs);
+        }
+        private sealed class Token : IDisposable
+        {
+            private int _daNha;
+            public void Dispose()
+            {
+                if (Interlocked.Exchange(ref _daNha, 1) == 0)
+                    Interlocked.Decrement(ref _dem);
+            }
+        }
+    }
+}
+
+// ════════════════════ Phần gộp từ Module_JitSong.cs (2026-11-30) ════════════════════
+namespace PhanMemThiDua2026
+{
+    /// <summary>
+    /// JIT SONG SONG: biên dịch trước (JIT) các phương thức của những lớp sắp dùng ở MỘT LUỒNG NỀN ưu tiên thấp,
+    /// trong lúc luồng giao diện còn đang hiện form đăng nhập. Lúc dựng Form2/Form4/Form6/... luồng giao diện không còn
+    /// phải tự JIT các InitializeComponent khổng lồ (hàng trăm control) nữa.
+    ///
+    /// - Chỉ BIÊN DỊCH, không chạy phương thức nào, không tạo control nào (an toàn với luồng nền).
+    /// - Bỏ qua phương thức generic mở, abstract, P/Invoke, extern. Mọi lỗi đều bị nuốt.
+    /// - Duyệt cả lớp lồng nhau (lớp đóng gói của lambda, state machine của async).
+    /// - Bật bằng 1 dòng trong constructor Form1: Module_JitSong.BatDauNen(typeof(...), ...). Muốn tắt: xóa dòng đó.
+    /// </summary>
+    internal static class Module_JitSong
+    {
+        private const BindingFlags TatCa =
+            BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+        private static int _daChay;
+        public static void BatDauNen(params Type[] cacLoai)
+        {
+            if (cacLoai.Length == 0 || Environment.ProcessorCount < 2) return;   // 1 nhân: JIT nền chỉ tranh CPU với giao diện
+            if (Interlocked.Exchange(ref _daChay, 1) != 0) return;
+            try
+            {
+                new Thread(() => Chay(cacLoai))
+                {
+                    IsBackground = true,
+                    Name = "JitSong",
+                    Priority = ThreadPriority.BelowNormal
+                }.Start();
+            }
+            catch { /* không chạy được thì thôi, chương trình vẫn chạy bình thường */ }
+        }
+        private static void Chay(Type[] cacLoai)
+        {
+            var sw = Stopwatch.StartNew();
+            int tong = 0;
+            foreach (var loai in cacLoai)
+            {
+                try { tong += JitLoai(loai, 0); }
+                catch (Exception ex) { Debug.WriteLine($"[JitSong] {loai?.Name}: {ex.Message}"); }
+            }
+            Debug.WriteLine($"[JitSong] đã JIT {tong} phương thức của {cacLoai.Length} lớp trong {sw.ElapsedMilliseconds} ms (luồng nền)");
+        }
+        private static int JitLoai(Type loai, int sau)
+        {
+            if (loai.ContainsGenericParameters || sau > 3) return 0;
+            int dem = 0;
+            foreach (var c in loai.GetConstructors(TatCa)) dem += Thu(c);
+            foreach (var m in loai.GetMethods(TatCa)) dem += Thu(m);
+            foreach (var con in loai.GetNestedTypes(BindingFlags.Public | BindingFlags.NonPublic)) dem += JitLoai(con, sau + 1);
+            return dem;
+        }
+private static int Thu(MethodBase m)
+    {
+        try
+        {
+            if (m == null || m.IsAbstract || m.ContainsGenericParameters)
+                return 0;
+            if ((m.Attributes & MethodAttributes.PinvokeImpl) != 0)
+                return 0;
+            if ((m.GetMethodImplementationFlags() & MethodImplAttributes.InternalCall) != 0)
+                return 0;
+            RuntimeHelpers.PrepareMethod(m.MethodHandle);
+            return 1;
+        }
+        catch
+        {
+            return 0;
+        }
+    }
+}
+}
+
+// ════════════════════ Phần gộp từ Module_LuoiAo.cs (2026-11-30) ════════════════════
+// Tiện ích dùng chung cho lưới ảo (VirtualMode) của Form6 / Form15 / Form34.
+//
+// Vấn đề: DataGridView.RowCount GIẢM từng dòng một -> mỗi lần bớt 1 dòng lưới lại tính lại bố cục, vùng hiển thị...
+// Lọc 6000 người xuống ~3800 người = bớt ~2200 dòng = hàng chục giây (còn tăng dòng thì nhanh). Cách làm đúng:
+// thay đổi lớn thì về 0 dòng (xóa 1 phát) rồi đặt lại đúng số dòng cần, và tắt vẽ trong lúc đó.
+namespace PhanMemThiDua2026
+{
+    internal static class Module_LuoiAo
+    {
+        [DllImport("user32.dll", EntryPoint = "SendMessageW")]
+        private static extern IntPtr GuiThongDiep(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
+        private const int WM_SETREDRAW = 0x000B;
+        private const int NGUONG_DOI_LON = 64;
+        // Đếm lồng nhau theo từng lưới: chỉ bật vẽ lại khi lớp ngoài cùng kết thúc.
+        private sealed class BoDem { public int Gia; }
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<DataGridView, BoDem> _dem = new();
+        public readonly struct PhamViTamDungVe : IDisposable
+        {
+            private readonly DataGridView? _g;
+            internal PhamViTamDungVe(DataGridView? g) { _g = g; }
+            public void Dispose()
+            {
+                var g = _g;
+                if (g == null || g.IsDisposed) return;
+                var d = _dem.GetOrCreateValue(g);
+                if (d.Gia <= 0) return;
+                if (--d.Gia != 0) return;
+                if (!g.IsHandleCreated) return;
+                GuiThongDiep(g.Handle, WM_SETREDRAW, new IntPtr(1), IntPtr.Zero);
+                g.Invalidate();
+            }
+        }
+        /// <summary>Tắt vẽ lưới cho tới khi Dispose (dùng với <c>using var _ = Module_LuoiAo.TamDungVe(grid);</c>).</summary>
+        public static PhamViTamDungVe TamDungVe(DataGridView? g)
+        {
+            if (g == null || g.IsDisposed) return new PhamViTamDungVe(null);
+            var d = _dem.GetOrCreateValue(g);
+            if (d.Gia++ == 0 && g.IsHandleCreated)
+                GuiThongDiep(g.Handle, WM_SETREDRAW, IntPtr.Zero, IntPtr.Zero);
+            return new PhamViTamDungVe(g);
+        }
+        /// <summary>
+        /// Đặt số dòng cho lưới ảo nhanh. boChon = true: bỏ chọn (dùng khi danh sách hiển thị đã đổi sang tập người khác,
+        /// tránh việc dòng đang chọn trỏ nhầm sang người khác).
+        /// </summary>
+        public static void DatSoDong(DataGridView? g, int soDong, bool boChon)
+        {
+            if (g == null || g.IsDisposed || g.ColumnCount == 0) return;
+            if (soDong < 0) soDong = 0;
+            if (boChon)
+            {
+                try { g.CurrentCell = null; g.ClearSelection(); } catch { /* lưới đang ở trạng thái không cho đổi ô */ }
+            }
+            int cu = g.RowCount;
+            if (cu == soDong) return;
+            // Tự đo chiều cao theo nội dung ở lưới ảo = đo cả nghìn dòng -> tắt trong lúc đổi số dòng
+            var cheDoHang = g.AutoSizeRowsMode;
+            bool tat = cheDoHang != DataGridViewAutoSizeRowsMode.None;
+            try
+            {
+                if (tat) g.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.None;
+                if (soDong < cu && cu - soDong > NGUONG_DOI_LON)
+                {
+                    try { g.CurrentCell = null; } catch { }
+                    g.RowCount = 0;           // xóa 1 phát thay vì bớt từng dòng
+                    if (soDong > 0) g.RowCount = soDong;
+                }
+                else
+                {
+                    g.RowCount = soDong;      // đổi ít dòng: đặt thẳng (giữ vị trí cuộn / dòng đang chọn)
+                }
+            }
+            finally
+            {
+                if (tat && cheDoHang != DataGridViewAutoSizeRowsMode.AllCells && cheDoHang != DataGridViewAutoSizeRowsMode.AllHeaders)
+                    g.AutoSizeRowsMode = cheDoHang;
+            }
+        }
+    }
+}
+
+// ════════════════════ Phần gộp từ Module_TamDungBoCuc.cs (2026-11-30) ════════════════════
+namespace PhanMemThiDua2026
+{
+    /// <summary>
+    /// Chạy một khối "trang trí giao diện" mà KHÔNG để các khung con tự dàn trang lại sau từng thay đổi.
+    ///
+    /// Vì sao: f.SuspendLayout() chỉ chặn bố cục của CHÍNH form. Mỗi lần gán Margin / Font / Anchor / RowStyles... cho một
+    /// control nằm trong TableLayoutPanel, chính TableLayoutPanel đó vẫn dàn lại ngay (cột AutoSize phải đo lại mọi ô Krypton).
+    /// Đo 22/11/2026 (bản Release, đã nóng JIT): Module_GiaoDienForm42_44Web.ApDung mất 180–250 ms/lần chỉ vì vậy;
+    /// tạm dừng cả cây => ~5 ms, bố cục được dàn ĐÚNG 1 LẦN lúc mở lại.
+    /// </summary>
+    internal static class Module_TamDungBoCuc
+    {
+        public static void ChayKhongDanTrang(Control goc, Action viec)
+        {
+            var ds = new List<Control>(128);
+            Gom(goc, ds);                                   // thứ tự trước-sau: cha đứng trước con
+            foreach (var c in ds) c.SuspendLayout();
+            try { viec(); }
+            finally
+            {
+                // Mở lại TỪ TRÊN XUỐNG: cha dàn trang trước (đặt kích thước cho con, lúc đó con còn tạm dừng nên chỉ ghi nhận),
+                // tới lượt con mới dàn 1 lần theo kích thước cuối cùng => không dàn lặp ở tầng dưới.
+                // Control mới thêm trong lúc chạy (vd thẻ bo góc bọc ngoài GroupBox) không nằm trong ds: không bị tạm dừng, không sao.
+                foreach (var c in ds)
+                {
+                    if (c.IsDisposed) continue;
+                    try { c.ResumeLayout(true); }
+                    catch (Exception ex) { System.Diagnostics.Debug.WriteLine("[TamDungBoCuc] " + ex.Message); }
+                }
+            }
+        }
+        private static void Gom(Control c, List<Control> ds)
+        {
+            ds.Add(c);
+            foreach (Control con in c.Controls) Gom(con, ds);
+        }
+    }
+}

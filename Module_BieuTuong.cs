@@ -1,0 +1,1747 @@
+﻿// Tệp gộp (2026-11-30) từ 4 module: Module_BieuTuongNut, Module_DanhSachBieuTuongNut, Module_BieuTuongMenu, Module_IconLuoi. Mỗi phần sau phần đầu bắt đầu bằng dòng "═══ Phần gộp từ ...".
+using System.Diagnostics;
+using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
+using System.Globalization;
+using System.Reflection;
+using System.Text;
+using Krypton.Toolkit;
+using System.Runtime.CompilerServices;
+using System.Collections.Concurrent;
+namespace PhanMemThiDua2026
+{
+    /// <summary>
+    /// Biểu tượng NÚT của mọi form (KryptonButton, mục menu, nhãn thanh trạng thái) — gọi 1 dòng ngay sau InitializeComponent():
+    ///     Module_BieuTuongNut.ApDung(this);
+    /// Ảnh chèn cũ đã bỏ khỏi Designer/.resx VÀ khỏi exe; danh sách control có biểu tượng nằm ở Module_DanhSachBieuTuongNut.
+    /// Cả 2 kiểu giao diện đều VẼ biểu tượng bằng GDI+ (nét mảnh, có màu theo chức năng), chọn theo chữ / tên của nút
+    /// (Lưu, Xóa, Xuất, Nhập, Làm mới, Tìm kiếm...). Nút nền đậm => biểu tượng trắng (xét lại lúc Load khi đã có màu nền).
+    ///  - "Cổ điển" khác "Hiện đại" duy nhất ở chỗ: KHÔNG thêm biểu tượng cho nút vốn không có ảnh (giữ bố cục cổ điển).
+    /// PictureBox: hình minh họa vẽ (BangHinh); riêng ảnh "GOC" (ảnh đại diện mặc định Form3) vẫn nhúng vì được lưu vào CSDL.
+    /// Mọi lỗi đều bỏ qua: nút chỉ mất biểu tượng, chức năng không đổi.
+    /// </summary>
+    internal static class Module_BieuTuongNut
+    {
+        private const string TienTo = "CoDien.";
+        private static Dictionary<string, List<(string Control, string TaiNguyen)>>? _theoLop;
+        private static readonly object _khoa = new();
+        private const BindingFlags BF = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+        // Form có module giao diện web đặt kích thước bằng px cố định, KHÔNG tự nhân DPI => Module_TyLeDpi hiệu chỉnh lúc Load
+        private static readonly HashSet<string> FormCanHieuChinhDpi = new(StringComparer.Ordinal)
+        {
+            "Form10_NhatKy", "Form15_ThongKeThiDua", "Form20_DonVi", "Form21_ChucVu", "Form34_ThongKeKhenThuong",
+            "Form42_QuanLyThiDuaBaNhat", "Form44_SoVangBaNhat", "Form47_DonViTrucThuoc", "Form57_CapNhatTinhThanhPho",
+            "Form59_QuanLyThiDuaTapTheNamCu"
+        };
+        // Nhãn "Tổng cộng / Tổng quân số" ở thanh trạng thái cuối form: biểu tượng hình người
+        private static readonly HashSet<string> NhanQuanSo = new(StringComparer.Ordinal)
+        {
+            "Form6_XuLyData.toolStripStatusLabel1", "Form15_ThongKeThiDua.toolStripStatusLabel1",
+            "Form34_ThongKeKhenThuong.toolStripStatusLabel1", "Form42_QuanLyThiDuaBaNhat.toolStripStatusLabel1",
+            "Form44_SoVangBaNhat.toolStripStatusLabel1_ThongBao"
+        };
+        public static void ApDung(Form f)
+        {
+            try
+            {
+                string lop = f.GetType().Name;
+                // Chụp kích thước NGAY sau InitializeComponent (đã được Windows co giãn theo DPI) - trước khi module giao diện đặt lại
+                var chupDpi = FormCanHieuChinhDpi.Contains(lop) ? Module_TyLeDpi.Chup(f) : null;
+                bool coDien;
+                try { coDien = Module_KieuGiaoDien.LaCoDien(Module_KieuGiaoDien.DangApDung ?? Module_KieuGiaoDien.DocChiDoc()); }
+                catch { coDien = false; }
+                float k = Math.Max(1f, f.DeviceDpi / 96f);
+                var daXuLy = new HashSet<object>(ReferenceEqualityComparer.Instance);
+                var nutCanXetLai = new List<(KryptonButton Nut, string Loai)>();
+                foreach (var (ten, taiNguyen) in DanhSachCua(lop))
+                {
+                    try
+                    {
+                        object? o = f.GetType().GetField(ten, BF)?.GetValue(f);
+                        if (o == null) continue;
+                        daXuLy.Add(o);
+                        if (o is PictureBox pb)
+                        {
+                            if (BangHinh.TryGetValue(lop + "." + ten, out var lh) && lh == "GOC")
+                            {
+                                var goc = NapAnh(taiNguyen);   // ảnh có ý nghĩa dữ liệu (lưu vào CSDL): dùng ảnh gốc nhúng
+                                if (goc != null) pb.Image = goc;
+                            }
+                            else GanHinhMinhHoa(pb, lop, ten);
+                            continue;
+                        }
+                        string loai = NhanQuanSo.Contains(lop + "." + ten) ? "QuanSo" : ChonLoai(o, ten);
+                        GanAnh(o, VeBieuTuong(loai, CoAnh(o, k), MauCua(loai)));
+                        if (o is KryptonButton kb) nutCanXetLai.Add((kb, loai));
+                    }
+                    catch (Exception ex) { Debug.WriteLine("[BieuTuongNut] " + lop + "." + ten + ": " + ex.Message); }
+                }
+                // Lúc Load (module giao diện web đã tô màu + đặt kích thước, bố cục đã có kích thước thật):
+                //  1) hiệu chỉnh DPI cho các giá trị px cố định; 2) Hiện đại: thêm biểu tượng cho nút chưa có ảnh (nếu đủ chỗ);
+                //  3) nút nền đậm => biểu tượng trắng; biểu tượng co theo chiều cao nút thật.
+                void KhiLoad(object? s, EventArgs e)
+                {
+                    f.Load -= KhiLoad;
+                    try { if (chupDpi != null) Module_TyLeDpi.HieuChinh(f, chupDpi); }
+                    catch (Exception ex) { Debug.WriteLine("[BieuTuongNut] DPI " + lop + ": " + ex.Message); }
+                    if (!coDien)   // Cổ điển: giữ bố cục cũ, không thêm biểu tượng cho nút vốn không có ảnh
+                    {
+                        try { ThemBieuTuongChoNutChuaCo(f, daXuLy, nutCanXetLai, k); }
+                        catch (Exception ex) { Debug.WriteLine("[BieuTuongNut] thêm " + lop + ": " + ex.Message); }
+                    }
+                    foreach (var (nut, loai) in nutCanXetLai)
+                    {
+                        try
+                        {
+                            if (nut.IsDisposed) continue;
+                            GanAnh(nut, VeBieuTuong(loai, CoAnh(nut, k), LaNenDam(nut) ? Color.White : MauCua(loai)));
+                        }
+                        catch { }
+                    }
+                }
+                f.Load += KhiLoad;
+            }
+            catch (Exception ex) { Debug.WriteLine("[BieuTuongNut] " + ex.Message); }
+        }
+        /// <summary>
+        /// Biểu tượng tự co giãn theo chiều cao THẬT của nút: mỗi khi nút đổi cỡ (hoặc bật lại sau khi code tạm bỏ/trả ảnh)
+        /// thì VẼ LẠI đúng số pixel cần, không phóng/thu ảnh bitmap => hình không bao giờ bị bể/nhòe.
+        /// Gọi sau ApDung (loại biểu tượng xác định theo chữ hiện tại của nút).
+        /// </summary>
+        /// <summary>
+        /// Nút đổi chữ lúc chạy (vd Form62: "Cập nhật" <-> "Đóng") => vẽ lại biểu tượng theo CHỮ HIỆN TẠI
+        /// (không xét tên control, vì tên vẫn là "..._CapNhat").
+        /// </summary>
+        public static void VeLaiTheoChu(KryptonButton b)
+        {
+            try
+            {
+                if (b == null || b.IsDisposed) return;
+                string loai = ChonLoai(b, "");
+                int co = CoAnh(b, Math.Max(1f, b.DeviceDpi / 96f));
+                b.Values.Image = VeBieuTuong(loai, co, LaNenDam(b) ? Color.White : MauCua(loai));
+            }
+            catch (Exception ex) { Debug.WriteLine("[BieuTuongNut] vẽ lại " + b?.Name + ": " + ex.Message); }
+        }
+        public static void TuCoGianBieuTuong(KryptonButton b)
+        {
+            try
+            {
+                string loai = ChonLoai(b, b.Name);
+                void VeLai(object? s, EventArgs e)
+                {
+                    try
+                    {
+                        var anh = b.Values.Image;
+                        if (b.IsDisposed || anh == null || b.Height <= 0) return;   // đang tạm bỏ ảnh (vd "Đang lưu...") => để nguyên
+                        int co = CoAnh(b, Math.Max(1f, b.DeviceDpi / 96f));
+                        if (anh.Width == co && anh.Height == co) return;
+                        b.Values.Image = VeBieuTuong(loai, co, LaNenDam(b) ? Color.White : MauCua(loai));
+                    }
+                    catch (Exception ex) { Debug.WriteLine("[BieuTuongNut] co giãn " + b.Name + ": " + ex.Message); }
+                }
+                b.SizeChanged += VeLai;
+                b.EnabledChanged += VeLai;
+                VeLai(b, EventArgs.Empty);
+            }
+            catch (Exception ex) { Debug.WriteLine("[BieuTuongNut] co giãn " + b?.Name + ": " + ex.Message); }
+        }
+        /// <summary>
+        /// Gắn biểu tượng VẼ cho mục menu do CODE tạo thêm lúc chạy (cả 2 kiểu giao diện), theo chữ của mục
+        /// (vd "Làm mới" => mũi tên vòng).
+        /// </summary>
+        public static void GanBieuTuongChoMucThem(Form f, ToolStripItem muc)
+        {
+            try
+            {
+                string loai = ChonLoai(muc, muc.Name ?? "");
+                if (loai is "Diem" or "ThongTin") return;   // không rõ chức năng => không gắn
+                float k = Math.Max(1f, f.DeviceDpi / 96f);
+                GanAnh(muc, VeBieuTuong(loai, CoAnh(muc, k), MauCua(loai)));
+            }
+            catch (Exception ex) { Debug.WriteLine("[BieuTuongNut] mục thêm " + muc?.Name + ": " + ex.Message); }
+        }
+        /// <summary>
+        /// Nút KHÔNG có ảnh từ trước: gán biểu tượng vẽ nếu nhận ra được chức năng VÀ còn đủ chỗ cho cả biểu tượng lẫn chữ
+        /// (không làm chữ bị cắt). Nút đã có ảnh do code gán lúc chạy thì để nguyên.
+        /// </summary>
+        private static void ThemBieuTuongChoNutChuaCo(Form f, HashSet<object> daXuLy, List<(KryptonButton, string)> ketQua, float k)
+        {
+            foreach (var b in TatCaNut(f))
+            {
+                // (Không xét Visible: lúc Load form chưa hiện nên mọi control đều Visible = false)
+                if (daXuLy.Contains(b) || b.Values.Image != null) continue;
+                string chu = (b.Values.Text ?? "").Trim();
+                if (chu.Length == 0) continue;
+                string loai = ChonLoai(b, b.Name);
+                if (loai is "Diem" or "ThongTin") continue;       // không rõ chức năng => không thêm
+                int co = CoAnh(b, k);
+                var font = b.StateCommon.Content.ShortText.Font ?? b.Font;
+                int rongChu = TextRenderer.MeasureText(chu, font).Width;
+                int canRong = rongChu + co + (int)Math.Round(26 * k);   // chữ + biểu tượng + khoảng cách + lề hai bên
+                if (b.Width < canRong || b.Height < co + (int)Math.Round(6 * k)) continue;
+                GanAnh(b, VeBieuTuong(loai, co, MauCua(loai)));
+                ketQua.Add((b, loai));
+            }
+        }
+        private static IEnumerable<KryptonButton> TatCaNut(Control goc)
+        {
+            foreach (Control c in goc.Controls)
+            {
+                if (c is KryptonButton kb) yield return kb;
+                if (c.HasChildren) foreach (var con in TatCaNut(c)) yield return con;
+            }
+        }
+        // ---------------- Danh sách control có biểu tượng, theo lớp form ----------------
+        // Phần tử: (tên control, tiền tố tài nguyên "CoDien.Lop__control") — tiền tố chỉ dùng cho ảnh "GOC" còn nhúng.
+        private static List<(string, string)> DanhSachCua(string lop)
+        {
+            lock (_khoa)
+            {
+                if (_theoLop == null)
+                {
+                    _theoLop = new Dictionary<string, List<(string, string)>>(StringComparer.Ordinal);
+                    foreach (var tep in Module_DanhSachBieuTuongNut.TenControl)   // Lop__control
+                    {
+                        int vt = tep.IndexOf("__", StringComparison.Ordinal);
+                        if (vt <= 0) continue;
+                        string l = tep.Substring(0, vt), ctl = tep.Substring(vt + 2);
+                        if (!_theoLop.TryGetValue(l, out var ds)) _theoLop[l] = ds = new();
+                        ds.Add((ctl, TienTo + tep));
+                    }
+                }
+                return _theoLop.TryGetValue(lop, out var kq) ? kq : new();
+            }
+        }
+        private static Image? NapAnh(string tienToTaiNguyen)
+        {
+            var asm = typeof(Module_BieuTuongNut).Assembly;
+            string? taiNguyen = asm.GetManifestResourceNames()
+                .FirstOrDefault(t => t.StartsWith(tienToTaiNguyen + ".", StringComparison.Ordinal));
+            if (taiNguyen == null) return null;
+            using var luong = asm.GetManifestResourceStream(taiNguyen);
+            if (luong == null) return null;
+            var ms = new MemoryStream();          // giữ luồng suốt đời ảnh (GIF động cần)
+            luong.CopyTo(ms);
+            ms.Position = 0;
+            if (taiNguyen.EndsWith(".ico", StringComparison.OrdinalIgnoreCase))
+                using (var ic = new Icon(ms)) return ic.ToBitmap();
+            return Image.FromStream(ms);
+        }
+        private static void GanAnh(object o, Image anh)
+        {
+            switch (o)
+            {
+                case KryptonButton kb: kb.Values.Image = anh; break;
+                case ToolStripItem it: it.Image = anh; break;
+                case ButtonBase b: b.Image = anh; break;
+                case PictureBox pb: pb.Image = anh; break;
+            }
+        }
+        private static int CoAnh(object o, float k)
+        {
+            if (o is ToolStripItem it)
+            {
+                int h = it.Owner?.ImageScalingSize.Height ?? 0;
+                if (it is ToolStripStatusLabel || h <= 0) h = (int)Math.Round(16 * k);
+                return Math.Max(14, h);
+            }
+            int co = (int)Math.Round(18 * k);
+            // Biểu tượng co theo chiều cao THẬT của nút (nút thấp => biểu tượng nhỏ lại, không đè lên chữ / bị cắt)
+            if (o is Control c && c.Height > 0) co = Math.Min(co, c.Height - (int)Math.Round(10 * k));
+            return Math.Max(12, co);
+        }
+        private static bool LaNenDam(KryptonButton b)
+        {
+            Color c = b.StateCommon.Back.Color1;
+            if (c.IsEmpty || c.A < 128) c = b.StateNormal.Back.Color1;
+            if (c.IsEmpty || c.A < 128) return false;
+            return (c.R * 299 + c.G * 587 + c.B * 114) / 1000 < 140;
+        }
+        // ---------------- Chọn loại biểu tượng theo chữ / tên ----------------
+        private static string ChonLoai(object o, string ten)
+        {
+            string chu = o switch
+            {
+                KryptonButton kb => kb.Values.Text ?? "",
+                ToolStripItem it => it.Text ?? "",
+                Control c => c.Text ?? "",
+                _ => ""
+            };
+            string s = " " + BoDau(chu) + " " + BoDau(TachTen(ten)) + " ";
+            bool Co(params string[] tu) => tu.Any(t => s.Contains(t, StringComparison.Ordinal));
+            if (Co("xoa tim kiem", "lam moi cac o tim kiem")) return "XoaLoc";
+            if (Co("sao luu")) return "SaoLuu";
+            if (Co("khoi phuc")) return "KhoiPhuc";
+            if (Co("dong bo")) return "DongBo";
+            if (Co("lam moi", "refresh", "refersh", "dat lai", "reset")) return "LamMoi";   // trước "lọc": "Làm mới bộ lọc"
+            if (Co("tim kiem", "quet tim", " loc ")) return "KinhLup";
+            if (Co("xoa")) return "ThungRac";
+            if (Co("pdf")) return "Pdf";
+            if (Co("cap phat")) return "BienBan";   // trước "xuất": "Xuất danh sách cấp phát"
+            if (Co("xuat", "tao tep")) return "XuatTep";
+            if (Co("nhap")) return "NhapTep";
+            if (Co("them anh")) return "Anh";
+            if (Co("tang co")) return "ChuTo";
+            if (Co("giam co")) return "ChuNho";
+            if (Co(" luu", "dang ky")) return "Luu";
+            if (Co("them")) return "Cong";
+            if (Co(" sua", "cap nhat")) return "ButChi";
+            if (Co("di chuyen len")) return "MuiTenLen";
+            if (Co("di chuyen xuong")) return "MuiTenXuong";
+            if (Co("tiep theo")) return "MuiTenPhai";
+            if (Co("tro lai", "tro ve", "quay lai")) return "MuiTenTrai";
+            if (Co(" dong ", " dong", "thoat")) return "DongX";
+            if (Co("huong dan", "chi tiet")) return "HoiCham";
+            if (Co("kiem tra", "xac thuc", " ok ")) return "KiemTra";
+            if (Co("may tinh", "tinh phan loai", "tinh toan")) return "MayTinh";
+            if (Co("ty le")) return "BieuDoTron";
+            if (Co("phan tich", "thong ke", "bao cao", "xem ket qua")) return "BieuDoCot";
+            if (Co("khen thuong", "thanh tich", "so vang", "ba nhat", "thi dua")) return "HuyChuong";
+            if (Co("tai khoan")) return "NguoiDung";
+            if (Co("tap the", "cbcs")) return "NhomNguoi";
+            if (Co("csdl", "vacuum", "cau hinh", "ket noi", "tai nguyen")) return "CSDL";
+            if (Co("thu muc")) return "ThuMuc";
+            if (Co("to trinh")) return "TepTin";
+            if (Co("thoi gian")) return "DongHo";
+            if (o is ToolStripItem) return "ThongTin";     // nhãn thanh trạng thái / menu không rõ chức năng
+            return "Diem";
+        }
+        private static string TachTen(string ten)
+        {
+            // "kryptonButton1_XoaTatCa" -> "xoa tat ca"; bỏ tiền tố kiểu control
+            var sb = new StringBuilder(" ");
+            foreach (char c in ten.Replace("_", " "))
+            {
+                if (char.IsUpper(c)) sb.Append(' ');
+                sb.Append(char.ToLowerInvariant(c));
+            }
+            return sb.ToString().Replace("krypton button", " ").Replace("tool strip menu item", " ")
+                     .Replace("tool strip status label", " ").Replace("tool strip label", " ");
+        }
+        private static string BoDau(string s)
+        {
+            var d = s.ToLowerInvariant().Replace('đ', 'd').Normalize(NormalizationForm.FormD);
+            var sb = new StringBuilder(d.Length);
+            foreach (char c in d)
+                if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
+                    sb.Append(char.IsLetterOrDigit(c) ? c : ' ');
+            return System.Text.RegularExpressions.Regex.Replace(sb.ToString(), " +", " ");
+        }
+        // ---------------- Màu theo chức năng ----------------
+        private static readonly Dictionary<string, Icon> _iconForm = new();
+        /// <summary>
+        /// Biểu tượng thanh tiêu đề cho form tự viết (Form62/Form63...) vẽ bằng cùng bộ biểu tượng tự vẽ (32 px, màu theo loại).
+        /// Mỗi loại tạo 1 lần, giữ suốt phiên (HICON không hủy - số lượng cố định, rất nhỏ).
+        /// </summary>
+        internal static Icon IconForm(string loai)
+        {
+            lock (_iconForm)
+            {
+                if (_iconForm.TryGetValue(loai, out var ico)) return ico;
+                using var bmp = VeBieuTuong(loai, 32, MauCua(loai));
+                ico = Icon.FromHandle(bmp.GetHicon());
+                _iconForm[loai] = ico;
+                return ico;
+            }
+        }
+        private static Color MauCua(string loai) => loai switch
+        {
+            "Luu" or "KinhLup" or "NguoiDung" or "ThongTin" or "QuanSo" => Color.FromArgb(37, 99, 235),
+            "SaoLuu" or "XuatTep" or "Cong" or "KiemTra" => Color.FromArgb(22, 163, 74),
+            "KhoiPhuc" or "BieuDoCot" => Color.FromArgb(234, 88, 12),
+            "ThungRac" or "Pdf" => Color.FromArgb(220, 38, 38),
+            "XoaLoc" => Color.FromArgb(225, 29, 72),
+            "LamMoi" or "TepTin" => Color.FromArgb(13, 148, 136),
+            "DongBo" or "CSDL" => Color.FromArgb(8, 145, 178),
+            "NhapTep" => Color.FromArgb(79, 70, 229),
+            "ButChi" or "ThuMuc" => Color.FromArgb(217, 119, 6),
+            "Lich" => Color.FromArgb(37, 99, 235),
+            "HuyChuong" => Color.FromArgb(202, 138, 4),
+            "BienBan" => Color.FromArgb(37, 99, 235),
+            "HoiCham" or "NhomNguoi" or "Diem" => Color.FromArgb(124, 58, 237),
+            "Anh" => Color.FromArgb(219, 39, 119),
+            "DongX" => Color.FromArgb(100, 116, 139),
+            "ManHinh" or "Goi" => Color.FromArgb(79, 70, 229),
+            "ChiaKhoa" => Color.FromArgb(217, 119, 6),
+            "Nha" => Color.FromArgb(37, 99, 235),
+            "MayChu" => Color.FromArgb(8, 145, 178),
+            _ => Color.FromArgb(71, 85, 105),
+        };
+        // ---------------- Hình minh họa (thay ảnh nặng trong PictureBox) ----------------
+        // "Lop.control" -> loại hình. "" = để trống (module giao diện của form vốn bỏ ảnh đó). Tiền tố "Bang:" = dải chữ.
+        private static readonly Dictionary<string, string> BangHinh = new(StringComparer.Ordinal)
+        {
+            ["Form10_NhatKy.pictureBox1"] = "ManHinh",
+            ["Form12.pictureBox9"] = "ThongTin",
+            ["Form16_LamMoi.pictureBox1"] = "LamMoi",
+            ["Form17_XuatDataSangTK.pictureBox1"] = "",
+            ["Form18_XoaDataThang.pictureBox1"] = "ThungRac",
+            ["Form24_XacMinhAdmin.PictureBox1"] = "NguoiDung",
+            ["Form25_ThongKeTaiKhoanDaSuDung.pictureBox1"] = "ChiaKhoa",
+            ["Form26_PhanTichQuanSo.pictureBox1"] = "Nha",
+            ["Form29_CBCSTrongDienQuanLy.pictureBox3"] = "NguoiDung",
+            ["Form3_DangKyTaiKhoan.PictureBox1"] = "HoiCham",
+            ["Form3_DangKyTaiKhoan.pictureBox2"] = "Bang:Đăng ký tài khoản mới theo mẫu dưới đây",
+            // GIỮ ẢNH GỐC: Form3 lưu chính ảnh đang hiện vào CSDL làm ảnh đại diện mặc định (LuuAnhDaiDienVaoCSDL) => không được đổi
+            ["Form3_DangKyTaiKhoan.pictureBox2_AnhDaiDienAdmin"] = "GOC",
+            ["Form3_DangKyTaiKhoan.pictureBox2_ThongTin_DKTK"] = "ThongTin",
+            ["Form33_KiemTraSucKhoeCSDL.pictureBox2"] = "NguoiDung",
+            ["Form33_KiemTraSucKhoeCSDL.pictureBox3"] = "DongBo",
+            ["Form36_TinhPhanLoaiThang.pictureBox3"] = "NguoiDung",
+            ["Form37_XoaThongKeNangCao.pictureBox2"] = "ThungRac",
+            ["Form38_XuatExcelTinhToan.pictureBox1"] = "MayChu",
+            ["Form39_ThongTinNguoiDung.pictureBox2_AnhDaiDienAdmin"] = "NguoiDung",
+            ["Form4_TrangDauTien.pictureBox2"] = "ThuMuc",
+            ["Form43_TomTatThanhTichBaNhat.pictureBox1"] = "DiaCau",
+            ["Form56_TomTatThanhTichTapTheHangThang.pictureBox1"] = "DiaCau",
+            ["Form46_ThongKeThiDuaNamCu.pictureBox1"] = "ManHinh",
+            ["Form48_XuatTepPdf.pictureBox2"] = "ThuMuc",
+            ["Form49_QuanLyKhenThuongTapThe.pictureBox1"] = "ManHinh",
+            ["Form5_QuenPass.PictureBox2"] = "NguoiDung",
+            ["Form50_QuanLyKhenThuongNamCu.pictureBox1"] = "CSDL",
+            ["Form51_QuanLyKhenThuongTapTheNamCu.pictureBox1"] = "CSDL",
+            ["Form58_DongBoKetQuaThiDuaNamTruocVeNamHienTai.pictureBox1"] = "CSDL",
+            ["Form59_QuanLyThiDuaTapTheNamCu.pictureBox1"] = "CSDL",
+            ["Form7_ThongTinAdmin.PictureBox1"] = "Goi",
+            ["Form7_ThongTinAdmin.pictureBox2"] = "HuyChuong",
+            ["Form7_ThongTinAdmin.pictureBox3"] = "HoiCham",
+            ["Form7_ThongTinAdmin.pictureBox4"] = "HoiCham",
+            ["Form8_CauHinhCSDL.picLogo"] = "DiaCau",
+            ["Form9_GoCaiDat.PictureBox3"] = "Goi",
+        };
+        private static void GanHinhMinhHoa(PictureBox pb, string lop, string ten)
+        {
+            if (!BangHinh.TryGetValue(lop + "." + ten, out var loai) || loai.Length == 0) return;
+            if (loai.StartsWith("Bang:", StringComparison.Ordinal))
+            {
+                pb.SizeMode = PictureBoxSizeMode.StretchImage;
+                pb.Image = VeBang(loai.Substring(5), Math.Max(40, pb.Width), Math.Max(16, pb.Height), pb.DeviceDpi / 96f);
+                return;
+            }
+            pb.SizeMode = PictureBoxSizeMode.Zoom;
+            pb.Image = VeMinhHoa(loai, Math.Max(24, Math.Min(pb.Width, pb.Height)));
+        }
+        /// <summary>Hình minh họa kiểu "app icon": ô bo tròn màu chuyển sắc + hình trắng ở giữa + ánh sáng nhẹ.</summary>
+        internal static Bitmap VeMinhHoa(string loai, int coPx)
+        {
+            coPx = Math.Max(24, coPx);
+            var bmp = new Bitmap(coPx, coPx, PixelFormat.Format32bppPArgb);
+            using var g = Graphics.FromImage(bmp);
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+            g.Clear(Color.Transparent);
+            Color mau = loai == "DiaCau" ? Color.FromArgb(14, 165, 233) : MauCua(loai);
+            Color sang = Color.FromArgb(Math.Min(255, mau.R + 55), Math.Min(255, mau.G + 55), Math.Min(255, mau.B + 55));
+            float le = coPx * 0.06f;
+            var o = new RectangleF(le, le, coPx - 2 * le, coPx - 2 * le);
+            using (var p = BoGoc(o, o.Width * 0.24f))
+            {
+                using (var to = new LinearGradientBrush(o, sang, mau, 60f)) g.FillPath(to, p);
+                var st = g.Save();
+                g.SetClip(p);
+                using (var bong = new SolidBrush(Color.FromArgb(38, Color.White)))
+                    g.FillEllipse(bong, o.X - o.Width * 0.3f, o.Y - o.Height * 0.55f, o.Width * 1.2f, o.Height * 0.95f);
+                g.Restore(st);
+            }
+            int coHinh = (int)Math.Round(coPx * 0.6f);
+            using (var hinh = VeBieuTuong(loai, coHinh, Color.White))
+                g.DrawImage(hinh, (coPx - coHinh) / 2f, (coPx - coHinh) / 2f, coHinh, coHinh);
+            return bmp;
+        }
+        /// <summary>Dải tiêu đề chữ (thay ảnh chữ chụp sẵn): nền xanh nhạt bo tròn, chữ đậm căn giữa.</summary>
+        internal static Bitmap VeBang(string chu, int w, int h, float k)
+        {
+            var bmp = new Bitmap(w, h, PixelFormat.Format32bppPArgb);
+            using var g = Graphics.FromImage(bmp);
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.Clear(Color.Transparent);
+            var o = new RectangleF(0.5f, 0.5f, w - 1f, h - 1f);
+            using (var p = BoGoc(o, Math.Min(10f * k, h / 2f)))
+            using (var to = new LinearGradientBrush(o, Color.FromArgb(239, 246, 255), Color.FromArgb(224, 231, 255), 0f))
+            using (var vien = new Pen(Color.FromArgb(199, 210, 254)))
+            {
+                g.FillPath(to, p);
+                g.DrawPath(vien, p);
+            }
+            float coChu = Math.Max(10f, Math.Min(h * 0.36f, 17f * k));
+            using var font = new Font(Module_HeThong.TenFontHeThongDam, coChu, FontStyle.Regular, GraphicsUnit.Pixel);
+            // Nền ảnh trong suốt: KHÔNG dùng TextRenderer/ClearType (viền chữ bị nhòe, đậm) => khử răng cưa thường
+            g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+            using var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap };
+            using var bc = new SolidBrush(Color.FromArgb(55, 48, 163));
+            g.DrawString(chu, font, bc, o, sf);
+            return bmp;
+        }
+        // ---------------- Vẽ (khung thiết kế 24x24, nét 1.8) ----------------
+        internal static Bitmap VeBieuTuong(string loai, int coPx, Color mau)
+        {
+            coPx = Math.Max(12, coPx);
+            var bmp = new Bitmap(coPx, coPx, PixelFormat.Format32bppPArgb);
+            using var g = Graphics.FromImage(bmp);
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+            g.Clear(Color.Transparent);
+            g.ScaleTransform(coPx / 24f, coPx / 24f);
+            using var but = new Pen(mau, 1.9f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
+            bool trang = mau.ToArgb() == Color.White.ToArgb();
+            switch (loai)
+            {
+                case "Luu":
+                    using (var p = BoGoc(new RectangleF(4f, 4f, 16f, 16f), 2.4f)) g.DrawPath(but, p);
+                    g.DrawLines(but, new PointF[] { new(8f, 4f), new(8f, 8.6f), new(15f, 8.6f), new(15f, 4f) });
+                    using (var p = BoGoc(new RectangleF(7.6f, 13f, 8.8f, 7f), 1f)) g.DrawPath(but, p);
+                    break;
+                case "SaoLuu":
+                    g.DrawLines(but, new PointF[] { new(4f, 14.5f), new(4f, 20f), new(20f, 20f), new(20f, 14.5f) });
+                    g.DrawLine(but, 12f, 15.5f, 12f, 4f);
+                    g.DrawLines(but, new PointF[] { new(7.8f, 8.2f), new(12f, 4f), new(16.2f, 8.2f) });
+                    break;
+                case "NhapTep":
+                    g.DrawLines(but, new PointF[] { new(4f, 14.5f), new(4f, 20f), new(20f, 20f), new(20f, 14.5f) });
+                    g.DrawLine(but, 12f, 3.5f, 12f, 15f);
+                    g.DrawLines(but, new PointF[] { new(7.8f, 10.8f), new(12f, 15f), new(16.2f, 10.8f) });
+                    break;
+                case "KhoiPhuc":
+                    g.DrawArc(but, 4f, 4f, 16f, 16f, 200f, 290f);
+                    g.DrawLines(but, new PointF[] { new(3.6f, 5.6f), new(4.6f, 10.2f), new(9.2f, 9.2f) });
+                    g.DrawLines(but, new PointF[] { new(12f, 8.2f), new(12f, 12.2f), new(14.8f, 13.8f) });
+                    break;
+                case "LamMoi":
+                    g.DrawArc(but, 4f, 4f, 16f, 16f, -60f, 280f);
+                    g.DrawLines(but, new PointF[] { new(20.2f, 3.6f), new(20f, 8.6f), new(15f, 8.2f) });
+                    break;
+                case "DongBo":
+                    g.DrawArc(but, 4f, 4f, 16f, 16f, 200f, 140f);
+                    g.DrawLines(but, new PointF[] { new(16.8f, 3.4f), new(19.6f, 7.6f), new(15.2f, 9f) });
+                    g.DrawArc(but, 4f, 4f, 16f, 16f, 20f, 140f);
+                    g.DrawLines(but, new PointF[] { new(7.2f, 20.6f), new(4.4f, 16.4f), new(8.8f, 15f) });
+                    break;
+                case "ThungRac":
+                    g.DrawLine(but, 4f, 6.5f, 20f, 6.5f);
+                    g.DrawLines(but, new PointF[] { new(9.5f, 6.5f), new(9.5f, 3.8f), new(14.5f, 3.8f), new(14.5f, 6.5f) });
+                    g.DrawLines(but, new PointF[] { new(6f, 6.5f), new(7f, 20.5f), new(17f, 20.5f), new(18f, 6.5f) });
+                    g.DrawLine(but, 10.2f, 10.5f, 10.2f, 16.8f);
+                    g.DrawLine(but, 13.8f, 10.5f, 13.8f, 16.8f);
+                    break;
+                case "KinhLup":
+                    g.DrawEllipse(but, 4f, 4f, 11.5f, 11.5f);
+                    g.DrawLine(but, 14f, 14f, 20f, 20f);
+                    break;
+                case "XoaLoc":
+                    g.DrawLines(but, new PointF[] { new(3.5f, 4.5f), new(17f, 4.5f), new(11.8f, 11f), new(11.8f, 18.5f), new(8.7f, 16.6f), new(8.7f, 11f), new(3.5f, 4.5f) });
+                    g.DrawLine(but, 15.2f, 13.6f, 20.4f, 18.8f);
+                    g.DrawLine(but, 20.4f, 13.6f, 15.2f, 18.8f);
+                    break;
+                case "XuatTep":
+                case "Pdf":
+                case "TepTin":
+                    g.DrawLines(but, new PointF[] { new(13f, 3f), new(5.5f, 3f), new(5.5f, 21f), new(18.5f, 21f), new(18.5f, 8.5f), new(13f, 3f), new(13f, 8.5f), new(18.5f, 8.5f) });
+                    if (loai == "XuatTep")
+                    {
+                        g.DrawLine(but, 9f, 15f, 15f, 15f);
+                        g.DrawLines(but, new PointF[] { new(12.5f, 12.5f), new(15f, 15f), new(12.5f, 17.5f) });
+                    }
+                    else if (loai == "Pdf")
+                    {
+                        using var nen = new SolidBrush(mau);
+                        using (var p = BoGoc(new RectangleF(3f, 12f, 13f, 7f), 1.4f)) g.FillPath(nen, p);
+                        using var chu = new Pen(trang ? Color.FromArgb(220, 38, 38) : Color.White, 1.3f) { StartCap = LineCap.Round, EndCap = LineCap.Round };
+                        g.DrawLine(chu, 5.6f, 14f, 13.4f, 14f);
+                        g.DrawLine(chu, 5.6f, 16.8f, 10.6f, 16.8f);
+                    }
+                    else
+                    {
+                        g.DrawLine(but, 9f, 13f, 15f, 13f);
+                        g.DrawLine(but, 9f, 16.5f, 13.5f, 16.5f);
+                    }
+                    break;
+                case "BienBan":   // tờ biên bản có dòng chữ, chữ ký + con dấu ruy băng vàng ở góc dưới phải
+                    g.DrawLines(but, new PointF[] { new(11f, 21.5f), new(4f, 21.5f), new(4f, 2.5f), new(17.5f, 2.5f), new(17.5f, 8.5f) });
+                    g.DrawLine(but, 7.4f, 7f, 14f, 7f);
+                    g.DrawLine(but, 7.4f, 11f, 10.8f, 11f);
+                    g.DrawBezier(but, 6.8f, 17.4f, 8.4f, 13.6f, 9f, 19.8f, 11f, 15.8f);
+                    using (var ruyBang = new SolidBrush(trang ? Color.White : Color.FromArgb(220, 38, 38)))
+                    {
+                        g.FillPolygon(ruyBang, new PointF[] { new(14.4f, 17f), new(13f, 23.2f), new(15.4f, 21.8f), new(16.8f, 23.2f), new(17.4f, 18f) });
+                        g.FillPolygon(ruyBang, new PointF[] { new(20.6f, 17f), new(22f, 23.2f), new(19.6f, 21.8f), new(18.2f, 23.2f), new(17.6f, 18f) });
+                    }
+                    using (var dauVang = new SolidBrush(trang ? Color.White : Color.FromArgb(234, 160, 8)))
+                        g.FillEllipse(dauVang, 12.6f, 9.8f, 9.8f, 9.8f);
+                    using (var loiDau = new SolidBrush(trang ? mau : Color.White))
+                        g.FillPolygon(loiDau, new PointF[] { new(17.5f, 11.7f), new(18.4f, 13.7f), new(20.5f, 13.9f), new(18.9f, 15.3f),
+                            new(19.4f, 17.5f), new(17.5f, 16.3f), new(15.6f, 17.5f), new(16.1f, 15.3f), new(14.5f, 13.9f), new(16.6f, 13.7f) });
+                    break;
+                case "Cong":
+                    g.DrawEllipse(but, 3.5f, 3.5f, 17f, 17f);
+                    g.DrawLine(but, 12f, 8f, 12f, 16f);
+                    g.DrawLine(but, 8f, 12f, 16f, 12f);
+                    break;
+                case "ButChi":
+                    g.DrawLines(but, new PointF[] { new(4.5f, 19.5f), new(5.4f, 15.4f), new(15.6f, 5.2f), new(18.8f, 8.4f), new(8.6f, 18.6f), new(4.5f, 19.5f) });
+                    g.DrawLine(but, 13.4f, 7.4f, 16.6f, 10.6f);
+                    break;
+                case "MuiTenTrai":
+                case "MuiTenPhai":
+                case "MuiTenLen":
+                case "MuiTenXuong":
+                    {
+                        var st = g.Save();
+                        g.TranslateTransform(12f, 12f);
+                        g.RotateTransform(loai switch { "MuiTenPhai" => 180f, "MuiTenLen" => 90f, "MuiTenXuong" => -90f, _ => 0f });
+                        g.TranslateTransform(-12f, -12f);
+                        g.DrawLine(but, 5f, 12f, 19f, 12f);
+                        g.DrawLines(but, new PointF[] { new(10.5f, 6.5f), new(5f, 12f), new(10.5f, 17.5f) });
+                        g.Restore(st);
+                    }
+                    break;
+                case "DongX":
+                    g.DrawEllipse(but, 3.5f, 3.5f, 17f, 17f);
+                    g.DrawLine(but, 9f, 9f, 15f, 15f);
+                    g.DrawLine(but, 15f, 9f, 9f, 15f);
+                    break;
+                case "HoiCham":
+                    g.DrawEllipse(but, 3.5f, 3.5f, 17f, 17f);
+                    g.DrawArc(but, 9.2f, 7f, 5.6f, 5.4f, 190f, 250f);
+                    g.DrawLine(but, 12f, 12.4f, 12f, 13.8f);
+                    g.DrawLine(but, 12f, 16.6f, 12f, 16.7f);
+                    break;
+                case "KiemTra":
+                    g.DrawEllipse(but, 3.5f, 3.5f, 17f, 17f);
+                    g.DrawLines(but, new PointF[] { new(8f, 12.4f), new(10.8f, 15.2f), new(16.2f, 9.2f) });
+                    break;
+                case "MayTinh":
+                    using (var p = BoGoc(new RectangleF(5.5f, 3f, 13f, 18f), 2f)) g.DrawPath(but, p);
+                    g.DrawLine(but, 8.5f, 7.5f, 15.5f, 7.5f);
+                    foreach (float y in new[] { 12f, 15.2f, 18f })
+                        foreach (float x in new[] { 9f, 12f, 15f })
+                            g.DrawLine(but, x, y, x + 0.1f, y);
+                    break;
+                case "BieuDoCot":
+                    g.DrawLine(but, 3.8f, 20.2f, 20.2f, 20.2f);
+                    using (var p = BoGoc(new RectangleF(5.5f, 12.5f, 3.4f, 7.7f), 1f)) g.DrawPath(but, p);
+                    using (var p = BoGoc(new RectangleF(10.3f, 8f, 3.4f, 12.2f), 1f)) g.DrawPath(but, p);
+                    using (var p = BoGoc(new RectangleF(15.1f, 4f, 3.4f, 16.2f), 1f)) g.DrawPath(but, p);
+                    break;
+                case "BieuDoTron":
+                    if (trang)
+                    {
+                        g.DrawEllipse(but, 3f, 3f, 18f, 18f);
+                        g.DrawLine(but, 12f, 12f, 12f, 3f);
+                        g.DrawLine(but, 12f, 12f, 19.5f, 16.5f);
+                        break;
+                    }
+                    using (var b1 = new SolidBrush(Color.FromArgb(37, 99, 235))) g.FillPie(b1, 3f, 3f, 18f, 18f, -90f, 216f);
+                    using (var b2 = new SolidBrush(Color.FromArgb(22, 163, 74))) g.FillPie(b2, 3f, 3f, 18f, 18f, 126f, 108f);
+                    using (var b3 = new SolidBrush(Color.FromArgb(245, 158, 11))) g.FillPie(b3, 3f, 3f, 18f, 18f, 234f, 36f);
+                    break;
+                case "HuyChuong":
+                    g.DrawLines(but, new PointF[] { new(8.6f, 13.6f), new(7f, 21f), new(12f, 18.6f), new(17f, 21f), new(15.4f, 13.6f) });
+                    g.DrawEllipse(but, 6f, 3f, 12f, 12f);
+                    g.DrawPolygon(but, Sao(12f, 9f, 3.1f, 1.35f));
+                    break;
+                case "NguoiDung":
+                    g.DrawEllipse(but, 8.2f, 3.8f, 7.6f, 7.6f);
+                    g.DrawArc(but, 4.5f, 13.2f, 15f, 14f, 200f, 140f);
+                    break;
+                case "QuanSo":     // hình người đặc (đầu + vai): rõ nét ở cỡ 16 px của thanh trạng thái
+                    using (var nen = new SolidBrush(mau))
+                    {
+                        g.FillEllipse(nen, 7.4f, 2.2f, 9.2f, 9.2f);
+                        using var vai = new GraphicsPath();
+                        vai.AddArc(3.4f, 13f, 17.2f, 17f, 180f, 180f);   // nửa trên hình bầu dục, đáy phẳng
+                        vai.CloseFigure();
+                        g.FillPath(nen, vai);
+                    }
+                    break;
+                case "NhomNguoi":
+                    g.DrawEllipse(but, 5f, 4.5f, 6.4f, 6.4f);
+                    g.DrawArc(but, 2.2f, 13.4f, 12f, 11f, 200f, 140f);
+                    g.DrawEllipse(but, 14f, 6f, 5f, 5f);
+                    g.DrawArc(but, 13f, 13.4f, 9f, 9f, 215f, 110f);
+                    break;
+                case "CSDL":
+                    g.DrawEllipse(but, 5f, 3.5f, 14f, 5f);
+                    g.DrawLine(but, 5f, 6f, 5f, 18f);
+                    g.DrawLine(but, 19f, 6f, 19f, 18f);
+                    g.DrawArc(but, 5f, 9.5f, 14f, 5f, 0f, 180f);
+                    g.DrawArc(but, 5f, 15.5f, 14f, 5f, 0f, 180f);
+                    break;
+                case "ThuMuc":
+                    g.DrawLines(but, new PointF[] { new(3f, 18.5f), new(3f, 5.5f), new(9f, 5.5f), new(11f, 8f), new(21f, 8f), new(21f, 18.5f), new(3f, 18.5f) });
+                    g.DrawLine(but, 3f, 11f, 21f, 11f);
+                    break;
+                case "Anh":
+                    using (var p = BoGoc(new RectangleF(3f, 4.5f, 18f, 15f), 2.2f)) g.DrawPath(but, p);
+                    g.DrawEllipse(but, 6.5f, 7.5f, 3.6f, 3.6f);
+                    g.DrawLines(but, new PointF[] { new(3.5f, 17.5f), new(9f, 12.5f), new(13f, 16f), new(16f, 13.2f), new(20.5f, 17.2f) });
+                    break;
+                case "ChuTo":
+                case "ChuNho":
+                    using (var f = new Font(Module_HeThong.TenFontHeThongDam, loai == "ChuTo" ? 13f : 10f, FontStyle.Regular, GraphicsUnit.Pixel))
+                    using (var bc = new SolidBrush(mau))
+                        g.DrawString("A", f, bc, loai == "ChuTo" ? 2f : 3.5f, loai == "ChuTo" ? 4f : 7f);
+                    g.DrawLine(but, 15f, 12f, 21f, 12f);
+                    if (loai == "ChuTo") g.DrawLine(but, 18f, 9f, 18f, 15f);
+                    break;
+                case "Lich":   // tờ lịch: khung + gáy 2 vòng + ô ngày
+                    using (var p = BoGoc(new RectangleF(3.5f, 5f, 17f, 15.5f), 2.2f)) g.DrawPath(but, p);
+                    g.DrawLine(but, 3.5f, 9.6f, 20.5f, 9.6f);
+                    g.DrawLine(but, 8f, 3f, 8f, 6.8f);
+                    g.DrawLine(but, 16f, 3f, 16f, 6.8f);
+                    using (var nen = new SolidBrush(mau))
+                    {
+                        foreach (var (x, y) in new[] { (7.4f, 12.6f), (11.2f, 12.6f), (15f, 12.6f), (7.4f, 16.2f), (11.2f, 16.2f) })
+                            g.FillRectangle(nen, x, y, 2f, 2f);
+                    }
+                    break;
+                case "DongHo":
+                    g.DrawEllipse(but, 3.5f, 3.5f, 17f, 17f);
+                    g.DrawLines(but, new PointF[] { new(12f, 7.5f), new(12f, 12f), new(15.2f, 14f) });
+                    break;
+                case "ThongTin":
+                    using (var nen = new SolidBrush(mau)) g.FillEllipse(nen, 3f, 3f, 18f, 18f);
+                    using (var chu = new Pen(trang ? Color.FromArgb(37, 99, 235) : Color.White, 2.2f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                    {
+                        g.DrawLine(chu, 12f, 11f, 12f, 16.6f);
+                        g.DrawLine(chu, 12f, 7.6f, 12f, 7.7f);
+                    }
+                    break;
+                case "ChiaKhoa":
+                    g.DrawEllipse(but, 3.5f, 9f, 8f, 8f);
+                    g.DrawLine(but, 11.5f, 13f, 20.5f, 13f);
+                    g.DrawLine(but, 17.5f, 13f, 17.5f, 16.5f);
+                    g.DrawLine(but, 20.5f, 13f, 20.5f, 16f);
+                    break;
+                case "ManHinh":    // màn hình máy tính
+                    using (var p = BoGoc(new RectangleF(3f, 4f, 18f, 12.5f), 1.8f)) g.DrawPath(but, p);
+                    g.DrawLine(but, 12f, 16.5f, 12f, 19.5f);
+                    g.DrawLine(but, 8f, 20f, 16f, 20f);
+                    break;
+                case "Nha":
+                    g.DrawLines(but, new PointF[] { new(3f, 11.5f), new(12f, 3.8f), new(21f, 11.5f) });
+                    g.DrawLines(but, new PointF[] { new(5.5f, 9.6f), new(5.5f, 20.2f), new(18.5f, 20.2f), new(18.5f, 9.6f) });
+                    g.DrawLines(but, new PointF[] { new(10f, 20.2f), new(10f, 14.5f), new(14f, 14.5f), new(14f, 20.2f) });
+                    break;
+                case "DiaCau":     // quả địa cầu: vòng tròn + kinh tuyến + vĩ tuyến
+                    g.DrawEllipse(but, 3f, 3f, 18f, 18f);
+                    g.DrawEllipse(but, 8f, 3f, 8f, 18f);
+                    g.DrawLine(but, 3.4f, 12f, 20.6f, 12f);
+                    g.DrawArc(but, 4.5f, 2f, 15f, 8f, 20f, 140f);
+                    g.DrawArc(but, 4.5f, 14f, 15f, 8f, 200f, 140f);
+                    break;
+                case "Goi":        // hộp phần mềm
+                    g.DrawPolygon(but, new PointF[] { new(12f, 3f), new(20.5f, 7.5f), new(20.5f, 16.5f), new(12f, 21f), new(3.5f, 16.5f), new(3.5f, 7.5f) });
+                    g.DrawLines(but, new PointF[] { new(3.5f, 7.5f), new(12f, 12f), new(20.5f, 7.5f) });
+                    g.DrawLine(but, 12f, 12f, 12f, 21f);
+                    break;
+                case "MayChu":     // máy chủ: 3 ngăn xếp chồng + đèn
+                    foreach (float y in new[] { 3.5f, 9.5f, 15.5f })
+                    {
+                        using (var p = BoGoc(new RectangleF(4f, y, 16f, 5f), 1.2f)) g.DrawPath(but, p);
+                        g.DrawLine(but, 7f, y + 2.5f, 7.1f, y + 2.5f);
+                        g.DrawLine(but, 13f, y + 2.5f, 17f, y + 2.5f);
+                    }
+                    break;
+                default:   // "Diem": viên kim cương nhỏ
+                    using (var nen = new SolidBrush(mau))
+                        g.FillPolygon(nen, new PointF[] { new(12f, 5f), new(19f, 12f), new(12f, 19f), new(5f, 12f) });
+                    break;
+            }
+            return bmp;
+        }
+        private static PointF[] Sao(float cx, float cy, float rNgoai, float rTrong)
+        {
+            var d = new PointF[10];
+            for (int i = 0; i < 10; i++)
+            {
+                double a = -Math.PI / 2 + i * Math.PI / 5;
+                float r = i % 2 == 0 ? rNgoai : rTrong;
+                d[i] = new PointF(cx + r * (float)Math.Cos(a), cy + r * (float)Math.Sin(a));
+            }
+            return d;
+        }
+        private static GraphicsPath BoGoc(RectangleF r, float bk)
+        {
+            var p = new GraphicsPath();
+            float d = bk * 2;
+            p.AddArc(r.X, r.Y, d, d, 180, 90);
+            p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+            p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+            p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+            p.CloseFigure();
+            return p;
+        }
+    }
+}
+
+// ════════════════════ Phần gộp từ Module_DanhSachBieuTuongNut.cs (2026-11-30) ════════════════════
+namespace PhanMemThiDua2026
+{
+    /// <summary>
+    /// Danh sách control có biểu tượng (dạng "Lớp form__tên control"), trước đây suy ra từ tên ảnh nhúng Icon\CoDien\*.
+    /// Ảnh gốc đã bỏ khỏi exe (cả 2 kiểu giao diện đều tự vẽ) => giữ lại danh sách tên ở đây cho Module_BieuTuongNut.
+    /// </summary>
+    internal static class Module_DanhSachBieuTuongNut
+    {
+        internal static readonly string[] TenControl =
+        {
+            "Form10_NhatKy__kryptonButton1_LamMoiBoLoc",
+            "Form10_NhatKy__kryptonButton1_LocTheoNgayThangNam",
+            "Form10_NhatKy__kryptonButton_TiepTheo",
+            "Form10_NhatKy__kryptonButton_TroLai",
+            "Form10_NhatKy__lamMoi_ToolStripMenuItem",
+            "Form10_NhatKy__pictureBox1",
+            "Form10_NhatKy__thongKeTaiKhoanDaTungSuDungToolStripMenuItem",
+            "Form10_NhatKy__toolStripStatusLabel1",
+            "Form10_NhatKy__trangTiepTheo_ToolStripMenuItem",
+            "Form10_NhatKy__trangTroLai_ToolStripMenuItem",
+            "Form10_NhatKy__xoaToanBoDuLieu_ToolStripMenuItem",
+            "Form10_NhatKy__xuatNhatKy_ToolStripMenuItem",
+            "Form12__pictureBox9",
+            "Form12__toolStripStatusLabel1",
+            "Form13_DSChiHuy__kryptonButton1_Btn_Capnhat",
+            "Form15_ThongKeThiDua__dongBoDuLieu_ToolStripMenuItem",
+            "Form15_ThongKeThiDua__dongBoKetQuaThiDuaNamTruocVeHienTaiToolStripMenuItem",
+            "Form15_ThongKeThiDua__kryptonButton_CapNhat",
+            "Form15_ThongKeThiDua__kryptonButton_LamMoiCacOTimKiem",
+            "Form15_ThongKeThiDua__kryptonButton_XuatData",
+            "Form15_ThongKeThiDua__lamMoi_ToolStripMenuItem",
+            "Form15_ThongKeThiDua__nhapDuLieuTuTepExcel_ExcelToolStripMenuItem",
+            "Form15_ThongKeThiDua__suaThongTin_ToolStripMenuItem",
+            "Form15_ThongKeThiDua__taoBanSaoLuuTruTheoNamToolStripMenuItem",
+            "Form15_ThongKeThiDua__tinhPhanLoaiThang_ToolStripMenuItem",
+            "Form15_ThongKeThiDua__toolStripStatusLabel1",
+            "Form15_ThongKeThiDua__toolStripStatusLabel2",
+            "Form15_ThongKeThiDua__xoaDuLieuThiDuaThang_ToolStripMenuItem",
+            "Form15_ThongKeThiDua__xoaDuLieu_ToolStripMenuItem",
+            "Form15_ThongKeThiDua__xoaTatCaDuLieu_ToolStripMenuItem",
+            "Form15_ThongKeThiDua__xuatDuLieu_ToolStripMenuItem",
+            "Form16_LamMoi__btn_ResetPhanLoai",
+            "Form16_LamMoi__pictureBox1",
+            "Form17_XuatDataSangTK__kryptonButton_XuatDuLieuSangThongKe",
+            "Form17_XuatDataSangTK__pictureBox1",
+            "Form17_XuatDataSangTK__toolStripStatusLabel1_PhienBanPhanMem",
+            "Form17_XuatDataSangTK__toolStripStatusLabel1_ThongBaoThanhCong",
+            "Form18_XoaDataThang__kryptonButton_XoaDuLieuThangThongKe",
+            "Form18_XoaDataThang__pictureBox1",
+            "Form20_DonVi__kryptonButton1_Sua",
+            "Form20_DonVi__kryptonButton1_Them",
+            "Form20_DonVi__kryptonButton1_Xoa",
+            "Form21_ChucVu__kryptonButton1_Sua",
+            "Form21_ChucVu__kryptonButton1_Them",
+            "Form21_ChucVu__kryptonButton1_Xoa",
+            "Form22_ChinhSuaDataCBCS__kryptonButton1_CapNhat",
+            "Form22_ChinhSuaDataCBCS__toolStripLabel1",
+            "Form23_ThongKeThiDuaTapThe__kryptonButton1_CapNhat",
+            "Form23_ThongKeThiDuaTapThe__kryptonButton1_XoaTatCaDataPhanLoaiTapThe",
+            "Form23_ThongKeThiDuaTapThe__kryptonButton_XuatTepExcel",
+            "Form23_ThongKeThiDuaTapThe__toolStripLabel1",
+            "Form24_XacMinhAdmin__PictureBox1",
+            "Form24_XacMinhAdmin__btn_Thoat",
+            "Form24_XacMinhAdmin__btn_XacThuc",
+            "Form25_ThongKeTaiKhoanDaSuDung__dongForm_ToolStripMenuItem",
+            "Form25_ThongKeTaiKhoanDaSuDung__kryptonButton_Dong",
+            "Form25_ThongKeTaiKhoanDaSuDung__lamMoi_ToolStripMenuItem",
+            "Form25_ThongKeTaiKhoanDaSuDung__pictureBox1",
+            "Form25_ThongKeTaiKhoanDaSuDung__toolStripStatusLabel1",
+            "Form25_ThongKeTaiKhoanDaSuDung__xuatDuLieuExcel_ToolStripMenuItem",
+            "Form26_PhanTichQuanSo__kryptonButton1_Dong",
+            "Form26_PhanTichQuanSo__pictureBox1",
+            "Form26_PhanTichQuanSo__toolStripStatusLabel1",
+            "Form27_TyLeQuyDinhE29__kryptonButton_LuuTyLeBCHE09",
+            "Form27_TyLeQuyDinhE29__toolStripStatusLabel1",
+            "Form29_CBCSTrongDienQuanLy__kryptonButton1_Dong",
+            "Form29_CBCSTrongDienQuanLy__kryptonButton1_TimKiemThongTinCBCSQuanLy",
+            "Form29_CBCSTrongDienQuanLy__kryptonButton_LamMoiCacOTimKiem",
+            "Form29_CBCSTrongDienQuanLy__lamMoi_ToolStripMenuItem",
+            "Form29_CBCSTrongDienQuanLy__pictureBox3",
+            "Form29_CBCSTrongDienQuanLy__quayLaiTrangXuLyData_ToolStripMenuItem",
+            "Form29_CBCSTrongDienQuanLy__toolStripStatusLabel4",
+            "Form29_CBCSTrongDienQuanLy__xoaTimKiem_ToolStripMenuItem",
+            "Form29_CBCSTrongDienQuanLy__xuatDuLieu_ToolStripMenuItem",
+            "Form30_ChinhSuaDataTanBinh__kryptonButton1_CapNhat",
+            "Form31_ChuyenGiaoDuLieu__btn_NhapDuLieuJson",
+            "Form31_ChuyenGiaoDuLieu__btn_QuetTimKiem",
+            "Form31_ChuyenGiaoDuLieu__btn_XuatDuLieuJson",
+            "Form31_ChuyenGiaoDuLieu__kryptonButton1_HuongDanSuDung",
+            "Form31_ChuyenGiaoDuLieu__kryptonButton2_MoThuMuc",
+            "Form31_ChuyenGiaoDuLieu__kryptonButton_Dong",
+            "Form33_KiemTraSucKhoeCSDL__ToolStripMenuItem_ChiTietCSDL",
+            "Form33_KiemTraSucKhoeCSDL__chayVacuum_ToolStripMenuItem",
+            "Form33_KiemTraSucKhoeCSDL__kryptonButton1_CapNhat",
+            "Form33_KiemTraSucKhoeCSDL__kryptonButton1_CauhinhCSDL",
+            "Form33_KiemTraSucKhoeCSDL__kiemTraKetNoi_ToolStripMenuItem",
+            "Form33_KiemTraSucKhoeCSDL__kryptonButton1_KiemTraTaiNguyenLoi",
+            "Form33_KiemTraSucKhoeCSDL__lamMoi_ToolStripMenuItem",
+            "Form33_KiemTraSucKhoeCSDL__pictureBox2",
+            "Form33_KiemTraSucKhoeCSDL__pictureBox3",
+            "Form33_KiemTraSucKhoeCSDL__toolStripStatusLabel1_ThoiGianKhaiThac",
+            "Form34_ThongKeKhenThuong__capNhatThongTinKhenThuong_ToolStripMenuItem",
+            "Form34_ThongKeKhenThuong__khoiPhucDuLieuKhenThuong_ToolStripMenuItem",
+            "Form34_ThongKeKhenThuong__kryptonButton_GoiFromChiTietKhenThuong",
+            "Form34_ThongKeKhenThuong__kryptonButton_LamMoiCacOTimKiem",
+            "Form34_ThongKeKhenThuong__lamMoi_ToolStripMenuItem",
+            "Form34_ThongKeKhenThuong__phanTichKhenThuong_ToolStripMenuItem",
+            "Form34_ThongKeKhenThuong__saoLuuToanBoDuLieuKhenThuong_toolStripMenuItem",
+            "Form34_ThongKeKhenThuong__thongKeKhenThuong_ToolStripMenuItem",
+            "Form34_ThongKeKhenThuong__toolStripMenuItem_LuuKetQuaThiDuaTheoNam",
+            "Form34_ThongKeKhenThuong__toolStripMenuItem_XuatToanBoDanhSachRaTepExcel",
+            "Form34_ThongKeKhenThuong__toolStripStatusLabel1",
+            "Form34_ThongKeKhenThuong__xoaTimKiem_ToolStripMenuItem",
+            "Form34_ThongKeKhenThuong__xoaToanBoDuLieu_ToolStripMenuItem",
+            "Form34_ThongKeKhenThuong__xuatDuLieuRaTepExcel_ToolStripMenuItem",
+            "Form35_ChiTietKhenThuong__kryptonButton3_DongForm",
+            "Form35_ChiTietKhenThuong__kryptonButton_Sua",
+            "Form35_ChiTietKhenThuong__kryptonButton_Them",
+            "Form35_ChiTietKhenThuong__kryptonButton_Xoa",
+            "Form35_ChiTietKhenThuong__toolStripStatusLabel1",
+            "Form36_TinhPhanLoaiThang__kryptonButton1_Dong",
+            "Form36_TinhPhanLoaiThang__kryptonButton1_TinhToan",
+            "Form36_TinhPhanLoaiThang__kryptonButton_LamMoiCacOTimKiem",
+            "Form36_TinhPhanLoaiThang__lamMoi_ToolStripMenuItem",
+            "Form36_TinhPhanLoaiThang__pictureBox3",
+            "Form36_TinhPhanLoaiThang__toolStripStatusLabel1",
+            "Form36_TinhPhanLoaiThang__troVeThongKe_ToolStripMenuItem",
+            "Form36_TinhPhanLoaiThang__xuatDuLieu_ToolStripMenuItem",
+            "Form37_XoaThongKeNangCao__btn_XoaDuLieuThongKe",
+            "Form37_XoaThongKeNangCao__pictureBox2",
+            "Form38_XuatExcelTinhToan__kryptonButton_TaoTepExcel",
+            "Form38_XuatExcelTinhToan__pictureBox1",
+            "Form39_ThongTinNguoiDung__kryptonButton1_DongFrom",
+            "Form39_ThongTinNguoiDung__pictureBox2_AnhDaiDienAdmin",
+            "Form3_DangKyTaiKhoan__PictureBox1",
+            "Form3_DangKyTaiKhoan__btn_Luu",
+            "Form3_DangKyTaiKhoan__btn_Thoat",
+            "Form3_DangKyTaiKhoan__kryptonButton1_ThemAnhDaiDien",
+            "Form3_DangKyTaiKhoan__pictureBox2",
+            "Form3_DangKyTaiKhoan__pictureBox2_AnhDaiDienAdmin",
+            "Form3_DangKyTaiKhoan__pictureBox2_ThongTin_DKTK",
+            "Form40_BoQuaDonViCanhBaoTyLe__kryptonButton1_DongFrom",
+            "Form41_TyLeBCHD__kryptonButton_LuuTyLeBCHE09",
+            "Form41_TyLeBCHD__toolStripStatusLabel1",
+            "Form42_QuanLyThiDuaBaNhat__ToolStripMenuItem_XuatDanhSach",
+            "Form42_QuanLyThiDuaBaNhat__kryptonButton1_ThanhTichTapThe",
+            "Form42_QuanLyThiDuaBaNhat__kryptonButton1_Thoat",
+            "Form42_QuanLyThiDuaBaNhat__kryptonButton2_GiamCoChuRichText",
+            "Form42_QuanLyThiDuaBaNhat__kryptonButton2_TangCoChuRichText",
+            "Form42_QuanLyThiDuaBaNhat__kryptonButton_LamMoiCacOTimKiem",
+            "Form42_QuanLyThiDuaBaNhat__kryptonButton_LuuDataDeNghi",
+            "Form42_QuanLyThiDuaBaNhat__kryptonButton_RefershCSDL",
+            "Form42_QuanLyThiDuaBaNhat__lamMoiHeThong",
+            "Form42_QuanLyThiDuaBaNhat__toolStripMenuItem5_XuatDanhSachGoc",
+            "Form42_QuanLyThiDuaBaNhat__toolStripMenuItem_MoSoVang",
+            "Form42_QuanLyThiDuaBaNhat__toolStripMenuItem_NhapDuLieu",
+            "Form42_QuanLyThiDuaBaNhat__toolStripMenuItem_ThiDuaTapThe",
+            "Form42_QuanLyThiDuaBaNhat__toolStripMenuItem_ToTrinhBaNhat",
+            "Form42_QuanLyThiDuaBaNhat__toolStripMenuItem_XoaChonTatCa",
+            "Form42_QuanLyThiDuaBaNhat__toolStripMenuItem_luuVaoSoVang",
+            "Form42_QuanLyThiDuaBaNhat__toolStripStatusLabel1",
+            "Form42_QuanLyThiDuaBaNhat__xoaTimKiem",
+            "Form43_TomTatThanhTichBaNhat__kryptonButton2_GiamCoChuRichText",
+            "Form43_TomTatThanhTichBaNhat__kryptonButton2_TangCoChuRichText",
+            "Form43_TomTatThanhTichBaNhat__kryptonButton_LuuDataDeNghi",
+            "Form43_TomTatThanhTichBaNhat__pictureBox1",
+            "Form43_TomTatThanhTichBaNhat__toolStripStatusLabel1_SoLuongKyTu",
+            "Form44_SoVangBaNhat__ToolStripMenuItem_XuatDanhSach",
+            "Form44_SoVangBaNhat__kryptonButton1_Thoat",
+            "Form44_SoVangBaNhat__kryptonButton1_XoaCBCS",
+            "Form44_SoVangBaNhat__kryptonButton_LamMoiCacOTimKiem",
+            "Form44_SoVangBaNhat__kryptonButton_LuuDataSoVang",
+            "Form44_SoVangBaNhat__kryptonButton_RefershCSDL",
+            "Form44_SoVangBaNhat__lamMoiHeThong",
+            "Form44_SoVangBaNhat__toolStripMenuItem4_NhapDataVaoCSDL",
+            "Form44_SoVangBaNhat__toolStripMenuItem_ThoatTrang",
+            "Form44_SoVangBaNhat__toolStripMenuItem_XoaChonTatCa",
+            "Form44_SoVangBaNhat__toolStripMenuItem_XuatSoVangGoc",
+            "Form44_SoVangBaNhat__toolStripStatusLabel1_ThongBao",
+            "Form44_SoVangBaNhat__xoaTimKiem",
+            "Form45_TyLeBaNhat__btnLuu",
+            "Form46_ThongKeThiDuaNamCu__dongFomTroVeFrom15ToolStripMenuItem",
+            "Form46_ThongKeThiDuaNamCu__huongDan_ToolStripMenuItem",
+            "Form46_ThongKeThiDuaNamCu__kryptonButton1_XemKetQuaThiDuaTapThe",
+            "Form46_ThongKeThiDuaNamCu__kryptonButton_CapNhat",
+            "Form46_ThongKeThiDuaNamCu__kryptonButton_LamMoiCacOTimKiem",
+            "Form46_ThongKeThiDuaNamCu__kryptonButton_XuatData",
+            "Form46_ThongKeThiDuaNamCu__lamMoiTrangToolStripMenuItem",
+            "Form46_ThongKeThiDuaNamCu__pictureBox1",
+            "Form46_ThongKeThiDuaNamCu__toolStripMenuItem_XoaCSDL",
+            "Form46_ThongKeThiDuaNamCu__toolStripMenuItem_XoaTimKiem",
+            "Form46_ThongKeThiDuaNamCu__toolStripStatusLabel1",
+            "Form46_ThongKeThiDuaNamCu__xoaCSDL_ToolStripMenuItem",
+            "Form46_ThongKeThiDuaNamCu__xoaTimKiem_ToolStripMenuItem",
+            "Form46_ThongKeThiDuaNamCu__xuatDuLieuTepExcel_ToolStripMenuItem",
+            "Form46_ThongKeThiDuaNamCu__xuatDuLieuToolStripMenuItem",
+            "Form47_DonViTrucThuoc__kryptonButton1_Sua",
+            "Form47_DonViTrucThuoc__kryptonButton1_Them",
+            "Form47_DonViTrucThuoc__kryptonButton1_Xoa",
+            "Form48_XuatTepPdf__pictureBox2",
+            "Form48_XuatTepPdf__toolStripStatusLabel1_TongCongTepPdf",
+            "Form49_QuanLyKhenThuongTapThe__kryptonButton2_GiamCoChuRichText",
+            "Form49_QuanLyKhenThuongTapThe__kryptonButton2_TangCoChuRichText",
+            "Form49_QuanLyKhenThuongTapThe__kryptonButton_LamMoiCacOTimKiem",
+            "Form49_QuanLyKhenThuongTapThe__kryptonButton_SuaVaLuuKhenThuong",
+            "Form49_QuanLyKhenThuongTapThe__kryptonButton_ThemKhenThuong",
+            "Form49_QuanLyKhenThuongTapThe__kryptonButton_XoaKhenThuong",
+            "Form49_QuanLyKhenThuongTapThe__pictureBox1",
+            "Form49_QuanLyKhenThuongTapThe__toolStripStatusLabel1",
+            "Form49_QuanLyKhenThuongTapThe__xoaTimKiem_ToolStripMenuItem",
+            "Form49_QuanLyKhenThuongTapThe__xoaToanBoDuLieu_ToolStripMenuItem",
+            "Form49_QuanLyKhenThuongTapThe__xuatDuLieuRaTepExcel_ToolStripMenuItem",
+            "Form4_TrangDauTien__kryptonButton1_TomTatThanhTich",
+            "Form4_TrangDauTien__kryptonButton1_XuatTepPdf",
+            "Form4_TrangDauTien__kryptonButton_KiemTraTLvaQS",
+            "Form4_TrangDauTien__kryptonButton_MayTinh",
+            "Form4_TrangDauTien__kryptonButton_MoThuMuc",
+            "Form4_TrangDauTien__kryptonButton_Refresh",
+            "Form4_TrangDauTien__kryptonButton_XuatDanhSachLoai",
+            "Form4_TrangDauTien__kryptonButton_XuatPhieu",
+            "Form4_TrangDauTien__kryptonButton_XuatTatCa",
+            "Form4_TrangDauTien__kryptonButton_XuatTrinhKy",
+            "Form4_TrangDauTien__pictureBox2",
+            "Form4_TrangDauTien__toolStripStatusLabel1",
+            "Form50_QuanLyKhenThuongNamCu__kryptonButton_CapNhat",
+            "Form50_QuanLyKhenThuongNamCu__kryptonButton_LamMoiCacOTimKiem",
+            "Form50_QuanLyKhenThuongNamCu__kryptonButton_XuatData",
+            "Form50_QuanLyKhenThuongNamCu__pictureBox1",
+            "Form50_QuanLyKhenThuongNamCu__toolStripMenuItem_LamMoi",
+            "Form50_QuanLyKhenThuongNamCu__toolStripMenuItem_XoaDuLieuNam",
+            "Form50_QuanLyKhenThuongNamCu__toolStripMenuItem_XuatDuLieu",
+            "Form50_QuanLyKhenThuongNamCu__toolStripStatusLabel1",
+            "Form51_QuanLyKhenThuongTapTheNamCu__kryptonButton2_GiamCoChuRichText",
+            "Form51_QuanLyKhenThuongTapTheNamCu__kryptonButton2_TangCoChuRichText",
+            "Form51_QuanLyKhenThuongTapTheNamCu__kryptonButton_LamMoiCacOTimKiem",
+            "Form51_QuanLyKhenThuongTapTheNamCu__kryptonButton_SuaVaLuuKhenThuong",
+            "Form51_QuanLyKhenThuongTapTheNamCu__kryptonButton_ThemKhenThuong",
+            "Form51_QuanLyKhenThuongTapTheNamCu__kryptonButton_XoaKhenThuong",
+            "Form51_QuanLyKhenThuongTapTheNamCu__pictureBox1",
+            "Form51_QuanLyKhenThuongTapTheNamCu__toolStripStatusLabel1",
+            "Form51_QuanLyKhenThuongTapTheNamCu__xoaTimKiem_ToolStripMenuItem",
+            "Form51_QuanLyKhenThuongTapTheNamCu__xoaToanBoDuLieu_ToolStripMenuItem",
+            "Form51_QuanLyKhenThuongTapTheNamCu__xuatDuLieuRaTepExcel_ToolStripMenuItem",
+            "Form52_QuanLyKhenThuong__quanLyKhenThuongNamCu_ToolStripMenuItem",
+            "Form52_QuanLyKhenThuong__quanLyKhenThuongNamHienTai_ToolStripMenuItem",
+            "Form52_QuanLyKhenThuong__toolStripMenuItem_KhenThuongCBCSNamHienTai",
+            "Form52_QuanLyKhenThuong__toolStripMenuItem_KhenThuongTapTheNamHienTai",
+            "Form52_QuanLyKhenThuong__toolStripMenuItem_QuanLyKhenThuongCBCSNamCu",
+            "Form52_QuanLyKhenThuong__toolStripMenuItem_QuanLyKhenThuongTapTheNamCu",
+            "Form53_QuanLyKetQuaThiDua__quanLyThiDuaCBCSNamCu_ToolStripMenuItem",
+            "Form53_QuanLyKetQuaThiDua__quanLyThiDuaCBCS_ToolStripMenuItem",
+            "Form53_QuanLyKetQuaThiDua__quanLyThiDuaNamCu_ToolStripMenuItem",
+            "Form53_QuanLyKetQuaThiDua__quanLyThiDuaNamHienTai_ToolStripMenuItem",
+            "Form53_QuanLyKetQuaThiDua__quanLyThiDuaTapTheNamCu_ToolStripMenuItem",
+            "Form53_QuanLyKetQuaThiDua__quanLyThiDuaTapThe_ToolStripMenuItem",
+            "Form54_ThongKeThiDuaTapTheNamCu__kryptonButton1_CapNhat",
+            "Form54_ThongKeThiDuaTapTheNamCu__kryptonButton_Dong",
+            "Form54_ThongKeThiDuaTapTheNamCu__kryptonButton_XuatTepExcel",
+            "Form54_ThongKeThiDuaTapTheNamCu__toolStripLabel1",
+            "Form55_QuanLyHeThongThiDuaBaNhat__quanLySoVangThiDuaBaNhat_ToolStripMenuItem",
+            "Form55_QuanLyHeThongThiDuaBaNhat__quanLyThiDuaBaNhat_ToolStripMenuItem",
+            "Form56_TomTatThanhTichTapTheHangThang__kryptonButton2_GiamCoChuRichText",
+            "Form56_TomTatThanhTichTapTheHangThang__kryptonButton2_TangCoChuRichText",
+            "Form56_TomTatThanhTichTapTheHangThang__kryptonButton_LuuDataDeNghi",
+            "Form56_TomTatThanhTichTapTheHangThang__pictureBox1",
+            "Form56_TomTatThanhTichTapTheHangThang__toolStripStatusLabel1_SoLuongKyTu",
+            "Form57_CapNhatTinhThanhPho__kryptonButton1_NhapData",
+            "Form57_CapNhatTinhThanhPho__kryptonButton1_Sua",
+            "Form57_CapNhatTinhThanhPho__kryptonButton1_Them",
+            "Form57_CapNhatTinhThanhPho__kryptonButton1_Xoa",
+            "Form57_CapNhatTinhThanhPho__kryptonButton1_XuatData",
+            "Form58_DongBoKetQuaThiDuaNamTruocVeNamHienTai__kryptonButton_DongBoDuLieuNamCuVaoCSDLHienTai",
+            "Form58_DongBoKetQuaThiDuaNamTruocVeNamHienTai__kryptonButton_HuongDanSuDung",
+            "Form58_DongBoKetQuaThiDuaNamTruocVeNamHienTai__pictureBox1",
+            "Form59_QuanLyThiDuaTapTheNamCu__kryptonButton1_LamMoi",
+            "Form59_QuanLyThiDuaTapTheNamCu__kryptonButton_CapNhatThiDuaTapTheNamCu",
+            "Form59_QuanLyThiDuaTapTheNamCu__kryptonButton_XoaThiDuaTapThe",
+            "Form59_QuanLyThiDuaTapTheNamCu__pictureBox1",
+            "Form59_QuanLyThiDuaTapTheNamCu__toolStripStatusLabel1",
+            "Form59_QuanLyThiDuaTapTheNamCu__xoaTimKiem_ToolStripMenuItem",
+            "Form59_QuanLyThiDuaTapTheNamCu__xoaToanBoDuLieu_ToolStripMenuItem",
+            "Form59_QuanLyThiDuaTapTheNamCu__xuatDuLieuRaTepExcel_ToolStripMenuItem",
+            "Form5_QuenPass__PictureBox2",
+            "Form60_NhapLieuCBCS__btnThemMoi",
+            "Form60_NhapLieuCBCS__diChuyenLen_ToolStripMenuItem",
+            "Form60_NhapLieuCBCS__diChuyenXuong_ToolStripMenuItem",
+            "Form60_NhapLieuCBCS__dongFrom_ToolStripMenuItem",
+            "Form60_NhapLieuCBCS__kryptonButton1_DiChuyenDataCBCSLen",
+            "Form60_NhapLieuCBCS__kryptonButton1_DiChuyenDataCBCSXuong",
+            "Form60_NhapLieuCBCS__kryptonButton1_DongForm",
+            "Form60_NhapLieuCBCS__kryptonButton_LamMoiCacOTimKiem",
+            "Form60_NhapLieuCBCS__kryptonButton_RefershCSDL",
+            "Form60_NhapLieuCBCS__lamMoiTrang_ToolStripMenuItem",
+            "Form60_NhapLieuCBCS__nhapDuLieuTuTepExcel_ToolStripMenuItem",
+            "Form60_NhapLieuCBCS__toolStripStatusLabel1",
+            "Form60_NhapLieuCBCS__xoaTimKiem_ToolStripMenuItem",
+            "Form60_NhapLieuCBCS__xuatTepMau_ToolStripMenuItem",
+            "Form61_TyLeXetThiDuaNam__kryptonButton1_LuuVaDongForm",
+            "Form62_ChinhSuaDataNhomTuan__kryptonButton_CapNhat",
+            "Form63_CaiDatLichXet__kryptonButton_DatLaiMacDinh",
+            "Form63_CaiDatLichXet__kryptonButton_Huy",
+            "Form63_CaiDatLichXet__kryptonButton_Luu",
+            "Form64_ThongTinThiDuaKhenThuongNamCu__kryptonButton_Dong",
+            "Form64_ThongTinThiDuaKhenThuongNamCu__kryptonButton_XuatData",
+            "Form6_XuLyData__cBCSTrongDienQuanLy_ToolStripMenuItem",
+            "Form6_XuLyData__kryptonButton1_HuongDanThemDuLieu",
+            "Form6_XuLyData__kryptonButton1_ThiDuaBaNhat",
+            "Form6_XuLyData__kryptonButton_LamMoiCacOTimKiem",
+            "Form6_XuLyData__kryptonButton_LuuDataCapNhat",
+            "Form6_XuLyData__kryptonButton_RefershCSDL",
+            "Form6_XuLyData__kryptonButton_XoaDataCBCS",
+            "Form6_XuLyData__kryptonButton_XoaKetQuaPhanLoai",
+            "Form6_XuLyData__lamMoiHeThong",
+            "Form6_XuLyData__nhapKetQuaPhanLoaiTuDonVi_ToolStripMenuItem",
+            "Form6_XuLyData__phanTichDuLieuTrungTen_ToolStripMenuItem",
+            "Form6_XuLyData__themDuLieuTuFileExce_ToolStripMenuItem",
+            "Form6_XuLyData__thongTinThiDuaKhenThuongGanDay_ToolStripMenuItem",
+            "Form6_XuLyData__toolStripMenuItem_PhanTichQuanSo",
+            "Form6_XuLyData__toolStripStatusLabel1",
+            "Form6_XuLyData__xoaTimKiem",
+            "Form6_XuLyData__xoaToanBoDuLieuDSCBCS_ToolStripMenuItem",
+            "Form6_XuLyData__xuatDuLieuSangThongKe_ToolStripMenuItem",
+            "Form6_XuLyData__xuatDuLieuThiDuaRaTepExcel_ToolStripMenuItem",
+            "Form7_ThongTinAdmin__PictureBox1",
+            "Form7_ThongTinAdmin__kryptonButton1_Dong",
+            "Form7_ThongTinAdmin__kryptonButton1_DongFrom",
+            "Form7_ThongTinAdmin__pictureBox2",
+            "Form7_ThongTinAdmin__pictureBox3",
+            "Form7_ThongTinAdmin__pictureBox4",
+            "Form8_CauHinhCSDL__picLogo",
+            "Form9_GoCaiDat__PictureBox3",
+        };
+    }
+}
+
+// ════════════════════ Phần gộp từ Module_BieuTuongMenu.cs (2026-11-30) ════════════════════
+namespace PhanMemThiDua2026
+{
+    /// <summary>
+    /// Biểu tượng 8 nút menu trái của Form2.
+    ///  - "Hiện đại": VẼ bằng GDI+ lúc chạy (nét mảnh kiểu web, khung 24x24 nhân theo DPI) — không giải mã ảnh nào khi dựng Form2.
+    ///    Mỗi nút có 2 bản: màu thường + màu trắng (rê chuột / nhấn / đang chọn).
+    ///  - "Cổ điển": cũng VẼ (GanBieuTuongVeCoDien): màu chữ tím đậm của sidebar cổ điển, mục đang chọn => trắng.
+    /// Nút được nhận ra theo Name (Trangchu, XuLyData, CaiDat, NhatKy, ThongKe, KhenThuong, HuongDan, Thoat).
+    /// Mọi lỗi đều bỏ qua: nút chỉ mất biểu tượng, không ảnh hưởng chức năng.
+    /// </summary>
+    internal static class Module_BieuTuongMenu
+    {
+        private static readonly (string KhoaTen, string Loai)[] BangTen =
+        {
+            ("Trangchu", "TrangChu"), ("XuLyData", "DuLieu"), ("CaiDat", "CaiDat"), ("NhatKy", "NhatKy"),
+            ("ThongKe", "ThongKe"), ("KhenThuong", "KhenThuong"), ("HuongDan", "HuongDan"), ("Thoat", "Thoat"),
+        };
+        /// <summary>Màu riêng của từng biểu tượng menu (kiểu Hiện đại, trên nền tối).</summary>
+        public static Color MauRieng(string? loai) => loai switch
+        {
+            "TrangChu" => Color.FromArgb(96, 165, 250),     // xanh dương
+            "DuLieu" => Color.FromArgb(34, 211, 238),       // xanh lơ
+            "CaiDat" => Color.FromArgb(167, 139, 250),      // tím nhạt
+            "NhatKy" => Color.FromArgb(52, 211, 153),       // xanh ngọc
+            "ThongKe" => Color.FromArgb(251, 146, 60),      // cam
+            "KhenThuong" => Color.FromArgb(250, 204, 21),   // vàng
+            "HuongDan" => Color.FromArgb(244, 114, 182),    // hồng
+            "Thoat" => Color.FromArgb(251, 113, 133),       // đỏ hồng
+            _ => Color.FromArgb(190, 184, 228)
+        };
+        public static string? LoaiCuaNut(Control b)
+        {
+            foreach (var (k, loai) in BangTen)
+                if (b.Name.Contains(k, StringComparison.OrdinalIgnoreCase)) return loai;
+            return null;
+        }
+        // ======================================================================
+        //  HIỆN ĐẠI: biểu tượng vẽ
+        // ======================================================================
+        private sealed class CapAnh { public Bitmap Thuong = null!, Sang = null!; }
+        private static readonly ConditionalWeakTable<KryptonButton, CapAnh> _anhVe = new();
+        /// <summary>Gán biểu tượng vẽ cho nút (màu thường + bản trắng khi rê chuột / nhấn).</summary>
+        public static void GanBieuTuongVe(KryptonButton b, int coPx, Color mauThuong, Color mauSang)
+        {
+            try
+            {
+                string? loai = LoaiCuaNut(b);
+                if (loai == null) return;
+                var cap = new CapAnh { Thuong = Ve(loai, coPx, mauThuong), Sang = Ve(loai, coPx, mauSang) };
+                _anhVe.AddOrUpdate(b, cap);
+                b.Values.Image = cap.Thuong;
+                b.Values.ImageStates.ImageTracking = cap.Sang;
+                b.Values.ImageStates.ImagePressed = cap.Sang;
+                b.Values.ImageStates.ImageCheckedTracking = cap.Sang;
+                b.Values.ImageStates.ImageCheckedPressed = cap.Sang;
+                b.Disposed += (s, e) => { cap.Thuong.Dispose(); cap.Sang.Dispose(); };
+            }
+            catch (Exception ex) { Debug.WriteLine("[BieuTuongMenu] Vẽ " + b.Name + ": " + ex.Message); }
+        }
+        /// <summary>Mục đang chọn (nền tím, chữ trắng) => biểu tượng trắng; bỏ chọn => về màu thường.</summary>
+        public static void DatDangChon(KryptonButton b, bool dangChon)
+        {
+            if (!_anhVe.TryGetValue(b, out var cap)) return;
+            var anh = dangChon ? cap.Sang : cap.Thuong;
+            if (!ReferenceEquals(b.Values.Image, anh)) b.Values.Image = anh;
+        }
+        /// <summary>Vẽ 1 biểu tượng (khung thiết kế 24x24, nét 1.8) ra ảnh vuông coPx.</summary>
+        internal static Bitmap Ve(string loai, int coPx, Color mau)
+        {
+            coPx = Math.Max(12, coPx);
+            var bmp = new Bitmap(coPx, coPx, PixelFormat.Format32bppPArgb);
+            using var g = Graphics.FromImage(bmp);
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+            g.Clear(Color.Transparent);
+            g.ScaleTransform(coPx / 24f, coPx / 24f);
+            using var but = new Pen(mau, 1.8f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
+            switch (loai)
+            {
+                case "TrangChu":   // ngôi nhà
+                    g.DrawLines(but, new PointF[] { new(3f, 11.5f), new(12f, 3.8f), new(21f, 11.5f) });
+                    g.DrawLines(but, new PointF[] { new(5.5f, 9.6f), new(5.5f, 20.2f), new(18.5f, 20.2f), new(18.5f, 9.6f) });
+                    g.DrawLines(but, new PointF[] { new(10f, 20.2f), new(10f, 14.5f), new(14f, 14.5f), new(14f, 20.2f) });
+                    break;
+                case "DuLieu":     // cơ sở dữ liệu (trụ 3 tầng)
+                    g.DrawEllipse(but, 5f, 3.5f, 14f, 5f);
+                    g.DrawLine(but, 5f, 6f, 5f, 18f);
+                    g.DrawLine(but, 19f, 6f, 19f, 18f);
+                    g.DrawArc(but, 5f, 9.5f, 14f, 5f, 0f, 180f);
+                    g.DrawArc(but, 5f, 15.5f, 14f, 5f, 0f, 180f);
+                    break;
+                case "CaiDat":     // bánh răng
+                    g.DrawEllipse(but, 12f - 6f, 12f - 6f, 12f, 12f);
+                    g.DrawEllipse(but, 12f - 2.6f, 12f - 2.6f, 5.2f, 5.2f);
+                    using (var rang = new Pen(mau, 2.6f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                        for (int i = 0; i < 8; i++)
+                        {
+                            double a = i * Math.PI / 4;
+                            float c = (float)Math.Cos(a), s = (float)Math.Sin(a);
+                            g.DrawLine(rang, 12f + 6.6f * c, 12f + 6.6f * s, 12f + 8.6f * c, 12f + 8.6f * s);
+                        }
+                    break;
+                case "NhatKy":     // trang nhật ký có dòng chữ
+                    using (var p = BoGoc(new RectangleF(5f, 3.5f, 14f, 17f), 2.5f)) g.DrawPath(but, p);
+                    g.DrawLine(but, 8.5f, 8.5f, 15.5f, 8.5f);
+                    g.DrawLine(but, 8.5f, 12.2f, 15.5f, 12.2f);
+                    g.DrawLine(but, 8.5f, 15.9f, 12.8f, 15.9f);
+                    break;
+                case "ThongKe":    // biểu đồ cột
+                    g.DrawLine(but, 3.8f, 20.2f, 20.2f, 20.2f);
+                    using (var p = BoGoc(new RectangleF(5.5f, 12.5f, 3.4f, 7.7f), 1f)) g.DrawPath(but, p);
+                    using (var p = BoGoc(new RectangleF(10.3f, 8f, 3.4f, 12.2f), 1f)) g.DrawPath(but, p);
+                    using (var p = BoGoc(new RectangleF(15.1f, 4f, 3.4f, 16.2f), 1f)) g.DrawPath(but, p);
+                    break;
+                case "KhenThuong": // huy chương: vòng tròn ngôi sao + 2 dải ruy băng
+                    g.DrawLines(but, new PointF[] { new(8.6f, 13.6f), new(7f, 21f), new(12f, 18.6f), new(17f, 21f), new(15.4f, 13.6f) });
+                    g.DrawEllipse(but, 12f - 6f, 3f, 12f, 12f);
+                    g.DrawPolygon(but, Sao(12f, 9f, 3.1f, 1.35f));
+                    break;
+                case "HuongDan":   // quyển sách mở
+                    g.DrawLines(but, new PointF[] { new(12f, 7f), new(9f, 5f), new(3.5f, 5f), new(3.5f, 18f), new(9f, 18f), new(12f, 20f) });
+                    g.DrawLines(but, new PointF[] { new(12f, 7f), new(15f, 5f), new(20.5f, 5f), new(20.5f, 18f), new(15f, 18f), new(12f, 20f) });
+                    g.DrawLine(but, 12f, 7f, 12f, 20f);
+                    break;
+                case "NguoiDung":  // ô tên tài khoản: đầu + vai
+                    g.DrawEllipse(but, 8.2f, 3.8f, 7.6f, 7.6f);
+                    g.DrawArc(but, 4.5f, 13.2f, 15f, 14f, 200f, 140f);
+                    break;
+                case "KhoaMK":     // ô mật khẩu: ổ khóa
+                    using (var p = BoGoc(new RectangleF(5f, 10.5f, 14f, 10f), 2.2f)) g.DrawPath(but, p);
+                    g.DrawArc(but, 8f, 4f, 8f, 10f, 180f, 180f);
+                    g.DrawLine(but, 8f, 9f, 8f, 10.5f);
+                    g.DrawLine(but, 16f, 9f, 16f, 10.5f);
+                    g.DrawLine(but, 12f, 14.3f, 12f, 16.7f);
+                    break;
+                case "Mat":        // hiện mật khẩu: con mắt
+                case "MatTat":     // ẩn mật khẩu: con mắt có gạch chéo
+                    g.DrawBezier(but, 2.5f, 12f, 6f, 5.5f, 18f, 5.5f, 21.5f, 12f);
+                    g.DrawBezier(but, 2.5f, 12f, 6f, 18.5f, 18f, 18.5f, 21.5f, 12f);
+                    g.DrawEllipse(but, 9.2f, 9.2f, 5.6f, 5.6f);
+                    if (loai == "MatTat") g.DrawLine(but, 4f, 20f, 20f, 4f);
+                    break;
+                case "Thoat":      // nút nguồn: vòng tròn hở phía trên + vạch dọc
+                    g.DrawArc(but, 4.4f, 5.2f, 15.2f, 15.2f, 270f + 38f, 360f - 76f);
+                    g.DrawLine(but, 12f, 2.8f, 12f, 11.6f);
+                    break;
+            }
+            return bmp;
+        }
+        private static PointF[] Sao(float cx, float cy, float rNgoai, float rTrong)
+        {
+            var d = new PointF[10];
+            for (int i = 0; i < 10; i++)
+            {
+                double a = -Math.PI / 2 + i * Math.PI / 5;
+                float r = i % 2 == 0 ? rNgoai : rTrong;
+                d[i] = new PointF(cx + r * (float)Math.Cos(a), cy + r * (float)Math.Sin(a));
+            }
+            return d;
+        }
+        private static GraphicsPath BoGoc(RectangleF r, float bk)
+        {
+            var p = new GraphicsPath();
+            float d = bk * 2;
+            p.AddArc(r.X, r.Y, d, d, 180, 90);
+            p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+            p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+            p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+            p.CloseFigure();
+            return p;
+        }
+        // ======================================================================
+        //  BIỂU TƯỢNG CHỨNG THƯ SỐ (thanh trên Form2): tấm khiên gradient xanh–tím + dấu tích trắng
+        // ======================================================================
+        /// <summary>Gán biểu tượng chứng thư số vẽ tay cho ô ảnh (cỡ theo chiều cao ô, nét theo DPI). Lỗi => để trống.</summary>
+        public static void GanBieuTuongChungThu(PictureBox pb)
+        {
+            try
+            {
+                int co = Math.Max(16, Math.Min(pb.Height, pb.Width) - 2);
+                var cu = pb.Image;
+                pb.SizeMode = PictureBoxSizeMode.Zoom;
+                pb.Image = VeChungThu(co);
+                if (cu != null && !ReferenceEquals(cu, pb.Image)) cu.Dispose();
+            }
+            catch (Exception ex) { Debug.WriteLine("[BieuTuongMenu] Chứng thư: " + ex.Message); }
+        }
+        internal static Bitmap VeChungThu(int coPx)
+        {
+            coPx = Math.Max(16, coPx);
+            var bmp = new Bitmap(coPx, coPx, PixelFormat.Format32bppPArgb);
+            using var g = Graphics.FromImage(bmp);
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+            g.Clear(Color.Transparent);
+            g.ScaleTransform(coPx / 24f, coPx / 24f);
+            // Tấm khiên
+            using var khien = new GraphicsPath();
+            khien.AddBezier(12f, 1.6f, 15f, 3.4f, 18.2f, 4.2f, 21f, 4.3f);
+            khien.AddLine(21f, 4.3f, 21f, 11f);
+            khien.AddBezier(21f, 11f, 21f, 16.6f, 17.2f, 20.4f, 12f, 22.6f);
+            khien.AddBezier(12f, 22.6f, 6.8f, 20.4f, 3f, 16.6f, 3f, 11f);
+            khien.AddLine(3f, 11f, 3f, 4.3f);
+            khien.AddBezier(3f, 4.3f, 5.8f, 4.2f, 9f, 3.4f, 12f, 1.6f);
+            khien.CloseFigure();
+            using (var to = new LinearGradientBrush(new RectangleF(3f, 1.6f, 18f, 21f), Color.FromArgb(34, 197, 94), Color.FromArgb(21, 128, 61), 60f))   // xanh lá cây
+                g.FillPath(to, khien);
+            // Ánh sáng nhẹ nửa trái
+            using (var sang = new GraphicsPath())
+            {
+                sang.AddBezier(12f, 1.6f, 9f, 3.4f, 5.8f, 4.2f, 3f, 4.3f);
+                sang.AddLine(3f, 4.3f, 3f, 11f);
+                sang.AddBezier(3f, 11f, 3f, 16.6f, 6.8f, 20.4f, 12f, 22.6f);
+                sang.CloseFigure();
+                using var bSang = new SolidBrush(Color.FromArgb(40, Color.White));
+                g.FillPath(bSang, sang);
+            }
+            // Dấu tích trắng
+            using var tich = new Pen(Color.White, 2.3f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
+            g.DrawLines(tich, new PointF[] { new(7.6f, 12.2f), new(10.8f, 15.3f), new(16.6f, 8.8f) });
+            return bmp;
+        }
+        // ======================================================================
+        //  CỔ ĐIỂN: cũng vẽ (ảnh gốc đã bỏ khỏi exe)
+        // ======================================================================
+        /// <summary>
+        /// Sidebar cổ điển: nền tím, rê chuột => nền lavender sáng (chữ vẫn tím đậm) nên biểu tượng KHÔNG đổi màu khi rê/nhấn;
+        /// chỉ mục đang chọn (viên tím đậm, chữ trắng) mới dùng bản trắng — Module_SidebarCoDien.DatTrangThai gọi DatDangChon.
+        /// </summary>
+        public static void GanBieuTuongVeCoDien(int coPx, Color mau, params KryptonButton[] cacNut)
+        {
+            foreach (var b in cacNut)
+            {
+                if (b == null) continue;
+                GanBieuTuongVe(b, coPx, mau, Color.White);
+                if (b.Name.Contains("Thoat", StringComparison.OrdinalIgnoreCase)) continue;   // Thoát: rê chuột nền đỏ chữ trắng => giữ bản trắng
+                b.Values.ImageStates.ImageTracking = null;
+                b.Values.ImageStates.ImagePressed = null;
+            }
+        }
+    }
+}
+
+// ════════════════════ Phần gộp từ Module_IconLuoi.cs (2026-11-30) ════════════════════
+namespace PhanMemThiDua2026
+{
+    /// <summary>
+    /// Biểu tượng nhỏ TỰ VẼ (thay ảnh Properties.Resources cũ: true/false, ic_star, ic_khenthuong, ic_login, ic_database,
+    /// ic_save, ic_export, ic_help, ic_delete, ic_warning, ic_default) — vẽ lại ĐÚNG hình dáng ảnh cũ bằng GDI+.
+    ///  - Resources mỗi lần gọi đều GIẢI MÃ PNG thành ảnh mới, rồi DrawImage co/giãn ảnh cho MỖI ô MỖI lần vẽ.
+    ///  - Ở đây: vẽ 1 lần theo (loại, cỡ px), lưu Bitmap 32bppPArgb DÙNG CHUNG toàn app => ô lưới chỉ còn DrawImageUnscaled,
+    ///    sắc nét ở mọi DPI (vẽ vector, không phóng ảnh 16px).
+    ///  - Ảnh trả về là của bộ đệm: KHÔNG Dispose (cần ảnh riêng, vd gán cho ToolStripItem, thì dùng BanSao).
+    /// Dùng trong CellPainting: e.Paint(e.CellBounds, PhanNenO) rồi VeTrongO(...) — tự căn giữa dọc, không lấn ra mép ô.
+    /// </summary>
+    internal static class Module_IconLuoi
+    {
+        internal enum Loai
+        {
+            Dat, ChuaDat, Sao, KhenThuong,
+            DangNhap, CSDL, Luu, Xuat, TroGiup, Xoa, CanhBao, MacDinh
+        }
+        // Phần nền ô khi tự vẽ icon: KHÔNG gồm Border (đường kẻ ô) và Focus (khung chấm chấm) => ô có icon không bị vẽ viền riêng
+        internal const DataGridViewPaintParts PhanNenO = DataGridViewPaintParts.Background | DataGridViewPaintParts.SelectionBackground;
+        private static readonly ConcurrentDictionary<int, Bitmap> _kho = new();
+        /// <summary>Cỡ icon theo DPI (16px ở 96 DPI).</summary>
+        internal static int CoTheoDpi(Control c, int coGoc = 16) => Math.Max(10, (int)Math.Round(coGoc * c.DeviceDpi / 96f));
+        internal static Bitmap Lay(Loai loai, int coPx)
+        {
+            coPx = Math.Clamp(coPx, 8, 128);
+            int khoa = ((int)loai << 8) | coPx;
+            return _kho.GetOrAdd(khoa, _ => Ve(loai, coPx));
+        }
+        /// <summary>Bản sao riêng (người nhận được phép Dispose) — dùng cho menu/nút.</summary>
+        internal static Bitmap BanSao(Loai loai, int coPx) => new Bitmap(Lay(loai, coPx));
+        /// <summary>Vẽ icon tại x, căn giữa dọc ô; tự thu nhỏ nếu ô thấp. Trả về mép phải của icon.</summary>
+        internal static int VeTrongO(Graphics g, Loai loai, Rectangle o, int x, int coPx)
+        {
+            int co = Math.Min(coPx, Math.Max(8, o.Height - 4));   // chừa 2px trên/dưới: không đè đường kẻ ngang
+            int y = o.Y + (o.Height - co) / 2;
+            g.DrawImageUnscaled(Lay(loai, co), x, y);
+            return x + co;
+        }
+
+        // ---------------- Bảng màu (lấy theo ảnh cũ) ----------------
+        private static readonly Color LaSang = Color.FromArgb(190, 230, 70), LaVua = Color.FromArgb(120, 185, 30), LaDam = Color.FromArgb(62, 120, 18);
+        private static readonly Color CamSang = Color.FromArgb(255, 214, 160), CamVua = Color.FromArgb(240, 150, 80), CamDam = Color.FromArgb(185, 95, 35);
+        private static readonly Color XamSang = Color.FromArgb(240, 240, 240), XamVua = Color.FromArgb(185, 185, 185), XamDam = Color.FromArgb(110, 110, 110);
+        private static readonly Color LamSang = Color.FromArgb(150, 195, 245), LamVua = Color.FromArgb(55, 125, 215), LamDam = Color.FromArgb(25, 75, 150);
+
+        // ---------------- Vẽ (khung thiết kế 16x16, đúng khung ảnh cũ) ----------------
+        private static Bitmap Ve(Loai loai, int coPx)
+        {
+            var bmp = new Bitmap(coPx, coPx, PixelFormat.Format32bppPArgb);
+            using var g = Graphics.FromImage(bmp);
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+            g.Clear(Color.Transparent);
+            g.ScaleTransform(coPx / 16f, coPx / 16f);
+            switch (loai)
+            {
+                case Loai.Dat: VeDauTich(g); break;
+                case Loai.ChuaDat: VeTamGiacDo(g); break;
+                case Loai.Sao: VeHuyHieuSao(g); break;
+                case Loai.KhenThuong: VeHuyChuong(g); break;
+                case Loai.DangNhap: VeHaiNguoi(g); break;
+                case Loai.CSDL:
+                    VeTruCSDL(g);
+                    VeMuiTenVong(g);
+                    break;
+                case Loai.Luu:
+                    VeTruCSDL(g);
+                    VeDia(g);
+                    break;
+                case Loai.Xuat: VeXuatExcel(g); break;
+                case Loai.TroGiup: VeTroGiup(g); break;
+                case Loai.Xoa: VeBangXoa(g); break;
+                case Loai.CanhBao: VeThoiCanhBao(g); break;
+                default: VeDungCu(g); break;
+            }
+            return bmp;
+        }
+        // true.png: dấu tích xanh lá dày, viền xanh đậm
+        private static void VeDauTich(Graphics g)
+        {
+            var pts = new PointF[] { new(0.8f, 8.6f), new(3.4f, 6f), new(6.2f, 8.8f), new(12.6f, 2.2f), new(15.2f, 4.8f), new(6.2f, 13.8f) };
+            using var to = new LinearGradientBrush(new RectangleF(0, 2, 16, 12), LaSang, LaVua, 90f);
+            using var vien = new Pen(LaDam, 0.9f) { LineJoin = LineJoin.Round };
+            g.FillPolygon(to, pts);
+            g.DrawPolygon(vien, pts);
+        }
+        // false.png: tam giác viền đỏ, lòng vàng, dấu chấm than đen
+        private static void VeTamGiacDo(Graphics g)
+        {
+            using (var p = TamGiacBo(new PointF(8f, 0.8f), new PointF(15.4f, 14.6f), new PointF(0.6f, 14.6f), 1.2f))
+            using (var to = new LinearGradientBrush(new RectangleF(0, 0, 16, 16), Color.FromArgb(250, 90, 70), Color.FromArgb(205, 30, 25), 90f))
+            using (var vien = new Pen(Color.FromArgb(150, 20, 15), 0.8f))
+            {
+                g.FillPath(to, p);
+                g.DrawPath(vien, p);
+            }
+            using (var p = TamGiacBo(new PointF(8f, 4.2f), new PointF(12.9f, 13.1f), new PointF(3.1f, 13.1f), 0.6f))
+            using (var vang = new SolidBrush(Color.FromArgb(255, 220, 60)))
+                g.FillPath(vang, p);
+            using var den = new SolidBrush(Color.FromArgb(30, 30, 30));
+            g.FillRectangle(den, 7.25f, 6.4f, 1.5f, 3.9f);
+            g.FillRectangle(den, 7.25f, 11f, 1.5f, 1.4f);
+        }
+        // ic_star.png: dải băng xanh lá chữ V ở trên + ngôi sao cam bên dưới
+        private static void VeHuyHieuSao(Graphics g)
+        {
+            using (var la = new LinearGradientBrush(new RectangleF(0, 0, 16, 8), LaSang, LaVua, 90f))
+            using (var vien = new Pen(LaDam, 0.8f) { LineJoin = LineJoin.Round })
+            {
+                var bang = new PointF[] { new(2.6f, 0.6f), new(13.4f, 0.6f), new(13.4f, 2.6f), new(9.6f, 7.4f), new(6.4f, 7.4f), new(2.6f, 2.6f) };
+                g.FillPolygon(la, bang);
+                g.DrawPolygon(vien, bang);
+                using var lom = new SolidBrush(LaDam);
+                g.FillPolygon(lom, new PointF[] { new(5.6f, 2.6f), new(10.4f, 2.6f), new(8f, 5.6f) });
+            }
+            using var p = NgoiSao(8f, 10.6f, 5.3f, 2.3f);
+            using var to = new LinearGradientBrush(new RectangleF(2, 5, 12, 11), CamSang, CamVua, 90f);
+            using var vs = new Pen(CamDam, 0.8f) { LineJoin = LineJoin.Round };
+            g.FillPath(to, p);
+            g.DrawPath(vs, p);
+        }
+        // ic_khenthuong.png: huy chương tròn cam + 2 đuôi băng xanh lá chéo xuống hai bên
+        private static void VeHuyChuong(Graphics g)
+        {
+            using (var la = new LinearGradientBrush(new RectangleF(0, 6, 16, 10), LaSang, LaVua, 90f))
+            using (var vien = new Pen(LaDam, 0.8f) { LineJoin = LineJoin.Round })
+            {
+                var trai = new PointF[] { new(5f, 8.6f), new(7.6f, 10.6f), new(4.2f, 15.4f), new(3f, 13.6f), new(0.8f, 14.2f) };
+                var phai = new PointF[] { new(11f, 8.6f), new(8.4f, 10.6f), new(11.8f, 15.4f), new(13f, 13.6f), new(15.2f, 14.2f) };
+                g.FillPolygon(la, trai); g.DrawPolygon(vien, trai);
+                g.FillPolygon(la, phai); g.DrawPolygon(vien, phai);
+            }
+            var o = new RectangleF(2.6f, 0.8f, 10.8f, 10.8f);
+            using (var to = new LinearGradientBrush(o, CamSang, CamVua, 90f))
+            using (var vien = new Pen(CamDam, 0.9f))
+            {
+                g.FillEllipse(to, o);
+                g.DrawEllipse(vien, o);
+            }
+            using var vong = new Pen(Color.FromArgb(160, 205, 115, 45), 0.8f);
+            g.DrawEllipse(vong, 4.7f, 2.9f, 6.6f, 6.6f);
+        }
+        // ic_login.png: hai người (tóc nâu, áo xanh) + mũi tên xanh lá chỉ sang phải ở góc dưới phải
+        private static void VeHaiNguoi(Graphics g)
+        {
+            VeNguoi(g, 10.6f, 0.6f, Color.FromArgb(120, 170, 90), Color.FromArgb(70, 115, 50));   // người sau
+            VeNguoi(g, 5.2f, 3.4f, Color.FromArgb(80, 140, 220), Color.FromArgb(35, 80, 160));    // người trước
+            var mt = new PointF[] { new(7.6f, 10.4f), new(10.8f, 10.4f), new(10.8f, 7.8f), new(15.4f, 12.1f), new(10.8f, 16f - 0.4f), new(10.8f, 13.8f), new(7.6f, 13.8f) };
+            using var to = new LinearGradientBrush(new RectangleF(7, 7, 9, 9), LaSang, LaVua, 90f);
+            using var vien = new Pen(LaDam, 0.8f) { LineJoin = LineJoin.Round };
+            g.FillPolygon(to, mt);
+            g.DrawPolygon(vien, mt);
+        }
+        private static void VeNguoi(Graphics g, float cx, float y, Color ao, Color aoDam)
+        {
+            using (var to = new LinearGradientBrush(new RectangleF(cx - 4.6f, y + 5.4f, 9.2f, 7.2f), ao, aoDam, 90f))
+            using (var vien = new Pen(aoDam, 0.7f))
+            using (var p = new GraphicsPath())
+            {
+                p.AddArc(cx - 4.4f, y + 5.6f, 8.8f, 7f, 180f, 180f);
+                p.AddLine(cx + 4.4f, y + 9.1f, cx + 4.4f, y + 12.4f);
+                p.AddLine(cx + 4.4f, y + 12.4f, cx - 4.4f, y + 12.4f);
+                p.CloseFigure();
+                g.FillPath(to, p);
+                g.DrawPath(vien, p);
+            }
+            using (var da = new SolidBrush(Color.FromArgb(245, 200, 160)))
+            using (var vienDa = new Pen(Color.FromArgb(175, 120, 80), 0.6f))
+            {
+                g.FillEllipse(da, cx - 2.6f, y + 0.6f, 5.2f, 5.6f);
+                g.DrawEllipse(vienDa, cx - 2.6f, y + 0.6f, 5.2f, 5.6f);
+            }
+            using var toc = new SolidBrush(Color.FromArgb(120, 70, 30));
+            g.FillPie(toc, cx - 2.8f, y + 0.3f, 5.6f, 4.4f, 180f, 180f);
+        }
+        // Trụ CSDL xám (dùng chung cho ic_database và ic_save)
+        private static void VeTruCSDL(Graphics g)
+        {
+            const float x = 0.8f, w = 11.4f, tren = 1f, cao = 12.6f, e = 3.6f;
+            using var than = new GraphicsPath();
+            than.AddArc(x, tren, w, e, 180f, 180f);
+            than.AddLine(x + w, tren + e / 2, x + w, tren + cao - e / 2);
+            than.AddArc(x, tren + cao - e, w, e, 0f, 180f);
+            than.CloseFigure();
+            using (var to = new LinearGradientBrush(new RectangleF(x, 0, w, 16), XamSang, XamVua, 0f))
+            {
+                var cb = new ColorBlend { Colors = new[] { XamVua, XamSang, XamVua, Color.FromArgb(150, 150, 150) }, Positions = new[] { 0f, 0.35f, 0.75f, 1f } };
+                to.InterpolationColors = cb;
+                g.FillPath(to, than);
+            }
+            using var vien = new Pen(XamDam, 0.8f);
+            g.DrawPath(vien, than);
+            using (var mat = new SolidBrush(Color.FromArgb(225, 225, 225))) g.FillEllipse(mat, x, tren, w, e);
+            g.DrawEllipse(vien, x, tren, w, e);
+            using var ke = new Pen(Color.FromArgb(140, 140, 140), 0.6f);
+            g.DrawArc(ke, x, tren + 3.6f, w, e, 0f, 180f);
+            g.DrawArc(ke, x, tren + 7.2f, w, e, 0f, 180f);
+        }
+        // ic_database.png: 2 mũi tên vòng xanh lá ở góc dưới phải
+        private static void VeMuiTenVong(Graphics g)
+        {
+            using var nen = new Pen(LaDam, 3.2f) { StartCap = LineCap.Round, EndCap = LineCap.Round };
+            using var la = new Pen(LaSang, 1.7f) { StartCap = LineCap.Round, EndCap = LineCap.Round };
+            var o = new RectangleF(7.4f, 7.4f, 7.2f, 7.2f);
+            foreach (var but in new[] { nen, la })
+            {
+                g.DrawArc(but, o, 200f, 110f);
+                g.DrawArc(but, o, 20f, 110f);
+            }
+            using var dau = new SolidBrush(LaVua);
+            using var vien = new Pen(LaDam, 0.6f) { LineJoin = LineJoin.Round };
+            var d1 = new PointF[] { new(13.2f, 6.2f), new(15.8f, 8.8f), new(12.2f, 9.6f) };
+            var d2 = new PointF[] { new(8.8f, 15.8f), new(6.2f, 13.2f), new(9.8f, 12.4f) };
+            g.FillPolygon(dau, d1); g.DrawPolygon(vien, d1);
+            g.FillPolygon(dau, d2); g.DrawPolygon(vien, d2);
+        }
+        // ic_save.png: đĩa mềm xanh dương ở góc dưới phải
+        private static void VeDia(Graphics g)
+        {
+            var o = new RectangleF(7.2f, 7.2f, 8.4f, 8.4f);
+            using (var to = new LinearGradientBrush(o, LamSang, LamVua, 90f))
+            using (var vien = new Pen(LamDam, 0.8f))
+            {
+                g.FillRectangle(to, o);
+                g.DrawRectangle(vien, o.X, o.Y, o.Width, o.Height);
+            }
+            using var trang = new SolidBrush(Color.White);
+            g.FillRectangle(trang, 9f, 7.6f, 4.8f, 3f);
+            g.FillRectangle(trang, 9.2f, 12f, 4.4f, 3.2f);
+            using var lam = new SolidBrush(LamVua);
+            g.FillRectangle(lam, 10.2f, 12.6f, 1.3f, 2.2f);
+        }
+        // ic_export.png: tờ giấy xanh nhạt (mép cuộn) + ô Excel xanh lá có chữ X ở góc dưới phải
+        private static void VeXuatExcel(Graphics g)
+        {
+            using (var p = new GraphicsPath())
+            {
+                p.AddLine(2.6f, 1f, 14.4f, 1f);
+                p.AddLine(14.4f, 1f, 14.4f, 3f);
+                p.AddLine(12.4f, 3f, 12.4f, 12.6f);
+                p.AddLine(12.4f, 12.6f, 0.8f, 12.6f);
+                p.AddLine(0.8f, 12.6f, 2.6f, 10.6f);
+                p.CloseFigure();
+                using var to = new LinearGradientBrush(new RectangleF(0, 0, 16, 13), Color.FromArgb(240, 248, 255), Color.FromArgb(200, 225, 250), 0f);
+                using var vien = new Pen(LamVua, 0.8f) { LineJoin = LineJoin.Round };
+                g.FillPath(to, p);
+                g.DrawPath(vien, p);
+            }
+            var o = new RectangleF(6.6f, 6.6f, 8.8f, 8.8f);
+            using (var trang = new SolidBrush(Color.White)) g.FillRectangle(trang, o);
+            using (var xanh = new Pen(Color.FromArgb(30, 125, 55), 1.3f))
+                g.DrawRectangle(xanh, o.X, o.Y, o.Width, o.Height);
+            using var x = new Pen(Color.FromArgb(30, 125, 55), 1.5f) { StartCap = LineCap.Square, EndCap = LineCap.Square };
+            g.DrawLine(x, 8.8f, 8.8f, 13.2f, 13.2f);
+            g.DrawLine(x, 13.2f, 8.8f, 8.8f, 13.2f);
+        }
+        // ic_help.png: hình tròn xanh dương có vòng trắng bên trong và dấu hỏi trắng
+        private static void VeTroGiup(Graphics g)
+        {
+            var o = new RectangleF(0.7f, 0.7f, 14.6f, 14.6f);
+            using (var to = new LinearGradientBrush(o, LamSang, LamVua, 90f))
+            using (var vien = new Pen(LamDam, 0.9f))
+            {
+                g.FillEllipse(to, o);
+                g.DrawEllipse(vien, o);
+            }
+            using (var vong = new Pen(Color.FromArgb(220, 255, 255, 255), 0.8f))
+                g.DrawEllipse(vong, 2.3f, 2.3f, 11.4f, 11.4f);
+            using var but = new Pen(Color.White, 1.8f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
+            using (var p = new GraphicsPath())
+            {
+                p.AddArc(5.6f, 4f, 4.8f, 4.4f, 190f, 250f);
+                p.AddLine(9.3f, 8.1f, 8f, 9.2f);
+                p.AddLine(8f, 9.2f, 8f, 9.8f);
+                g.DrawPath(but, p);
+            }
+            using var cham = new SolidBrush(Color.White);
+            g.FillEllipse(cham, 7f, 11f, 2f, 2f);
+        }
+        // ic_delete.png: bảng (tiêu đề xanh, ô trắng kẻ xanh nhạt) + hình tròn đỏ có gạch trắng ở góc dưới phải
+        private static void VeBangXoa(Graphics g)
+        {
+            var o = new RectangleF(0.6f, 1f, 14f, 12f);
+            using (var trang = new SolidBrush(Color.White)) g.FillRectangle(trang, o);
+            using (var tieuDe = new LinearGradientBrush(new RectangleF(o.X, o.Y, o.Width, 3f), LamSang, LamVua, 90f))
+                g.FillRectangle(tieuDe, o.X, o.Y, o.Width, 3f);
+            using (var ke = new Pen(Color.FromArgb(170, 200, 235), 0.6f))
+            {
+                foreach (float xk in new[] { 4.2f, 7.8f, 11.2f }) g.DrawLine(ke, xk, o.Y + 3f, xk, o.Bottom);
+                foreach (float yk in new[] { 6.6f, 9.8f }) g.DrawLine(ke, o.X, yk, o.Right, yk);
+            }
+            using (var vien = new Pen(LamVua, 0.8f)) g.DrawRectangle(vien, o.X, o.Y, o.Width, o.Height);
+            var tron = new RectangleF(8.2f, 8.2f, 7.4f, 7.4f);
+            using (var to = new LinearGradientBrush(tron, Color.FromArgb(250, 100, 90), Color.FromArgb(200, 25, 25), 90f))
+            using (var vienDo = new Pen(Color.FromArgb(140, 15, 15), 0.8f))
+            {
+                g.FillEllipse(to, tron);
+                g.DrawEllipse(vienDo, tron);
+            }
+            using var gach = new SolidBrush(Color.White);
+            g.FillRectangle(gach, 9.8f, 11.2f, 4.2f, 1.4f);
+        }
+        // ic_warning.png: hình thoi vàng cam, chấm than xanh đậm
+        private static void VeThoiCanhBao(Graphics g)
+        {
+            using (var p = new GraphicsPath())
+            {
+                p.AddPolygon(new PointF[] { new(8f, 0.6f), new(15.4f, 8f), new(8f, 15.4f), new(0.6f, 8f) });
+                using var to = new LinearGradientBrush(new RectangleF(0, 0, 16, 16), Color.FromArgb(255, 235, 140), Color.FromArgb(245, 175, 30), 90f);
+                using var vien = new Pen(Color.FromArgb(200, 125, 10), 0.9f) { LineJoin = LineJoin.Round };
+                g.FillPath(to, p);
+                g.DrawPath(vien, p);
+            }
+            using var cham = new SolidBrush(Color.FromArgb(30, 40, 120));
+            g.FillRectangle(cham, 7.2f, 3.6f, 1.6f, 6.2f);
+            g.FillRectangle(cham, 7.2f, 11f, 1.6f, 1.6f);
+        }
+        // ic_default.png: cờ lê xám + tua vít cán xanh bắt chéo
+        private static void VeDungCu(Graphics g)
+        {
+            using (var vien = new Pen(XamDam, 3.2f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+            using (var than = new Pen(Color.FromArgb(205, 205, 205), 1.8f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+            {
+                // cờ lê: thân chéo từ trên-trái xuống dưới-phải
+                g.DrawLine(vien, 3.4f, 3.4f, 11.6f, 11.6f);
+                g.DrawLine(than, 3.4f, 3.4f, 11.6f, 11.6f);
+                // tua vít: thân kim loại chéo từ trên-phải
+                g.DrawLine(vien, 14.4f, 1.6f, 8.6f, 7.4f);
+                g.DrawLine(than, 14.4f, 1.6f, 8.6f, 7.4f);
+            }
+            // đầu cờ lê: vòng xám có khe
+            using (var dau = new SolidBrush(Color.FromArgb(200, 200, 200)))
+            using (var vien = new Pen(XamDam, 0.8f))
+            {
+                g.FillEllipse(dau, 0.6f, 0.6f, 5.6f, 5.6f);
+                g.DrawEllipse(vien, 0.6f, 0.6f, 5.6f, 5.6f);
+            }
+            using (var khe = new SolidBrush(Color.Transparent))
+            {
+                var cu = g.CompositingMode;
+                g.CompositingMode = CompositingMode.SourceCopy;
+                g.FillPolygon(khe, new PointF[] { new(0.2f, 2.6f), new(2.6f, 0.2f), new(4.2f, 1.8f), new(1.8f, 4.2f) });
+                g.CompositingMode = cu;
+            }
+            // cán xanh dương của 2 dụng cụ
+            using var canVien = new Pen(LamDam, 3.8f) { StartCap = LineCap.Round, EndCap = LineCap.Round };
+            using var can = new Pen(Color.FromArgb(80, 160, 235), 2.4f) { StartCap = LineCap.Round, EndCap = LineCap.Round };
+            g.DrawLine(canVien, 11.6f, 11.6f, 14.2f, 14.2f);
+            g.DrawLine(can, 11.6f, 11.6f, 14.2f, 14.2f);
+            g.DrawLine(canVien, 8f, 8f, 2.4f, 13.6f);
+            g.DrawLine(can, 8f, 8f, 2.4f, 13.6f);
+        }
+        // ---------------- Tiện ích hình ----------------
+        private static GraphicsPath NgoiSao(float cx, float cy, float rNgoai, float rTrong)
+        {
+            var pts = new PointF[10];
+            for (int i = 0; i < 10; i++)
+            {
+                double goc = -Math.PI / 2 + i * Math.PI / 5;
+                float r = (i % 2 == 0) ? rNgoai : rTrong;
+                pts[i] = new PointF(cx + (float)(r * Math.Cos(goc)), cy + (float)(r * Math.Sin(goc)));
+            }
+            var p = new GraphicsPath();
+            p.AddPolygon(pts);
+            return p;
+        }
+        private static GraphicsPath TamGiacBo(PointF a, PointF b, PointF c, float bk)
+        {
+            // Tam giác bo nhẹ góc: nối các điểm lùi vào từ đỉnh bằng đường cong Bezier qua đỉnh
+            var dinh = new[] { a, b, c };
+            var p = new GraphicsPath();
+            for (int i = 0; i < 3; i++)
+            {
+                PointF truoc = dinh[(i + 2) % 3], d = dinh[i], sau = dinh[(i + 1) % 3];
+                PointF p1 = LuiVe(d, truoc, bk), p2 = LuiVe(d, sau, bk);
+                p.AddBezier(p1, d, d, p2);
+            }
+            p.CloseFigure();
+            return p;
+        }
+        private static PointF LuiVe(PointF tu, PointF den, float d)
+        {
+            float dx = den.X - tu.X, dy = den.Y - tu.Y;
+            float l = MathF.Sqrt(dx * dx + dy * dy);
+            return l < 0.001f ? tu : new PointF(tu.X + dx / l * d, tu.Y + dy / l * d);
+        }
+    }
+}
