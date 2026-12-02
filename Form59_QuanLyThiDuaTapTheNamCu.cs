@@ -468,10 +468,10 @@ namespace PhanMemThiDua2026
                 using var cn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(duongDanCSDLCu));
                 cn.Open();
                 using var cmd = cn.CreateCommand();
-                cmd.CommandText = @"
+                cmd.CommandText = $@"
                     SELECT COUNT(*) 
                     FROM sqlite_master 
-                    WHERE type = 'table' AND name = 'ThongKe_PhanLoaiTapThe_CBCS';";
+                    WHERE type = 'table' AND name = '{Module_CheDoDoiTuong.CBCS_PhanLoaiTapThe}';";
                 long count = (long)(cmd.ExecuteScalar() ?? 0);
                 return count > 0;
             }
@@ -640,6 +640,9 @@ namespace PhanMemThiDua2026
                 MessageBox.Show($"Lỗi khi tải dữ liệu CSDL lên bảng: {ex.Message}", "Lỗi CSDL", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
+        // Font lưới dùng chung: hàm định dạng chạy lại mỗi lần làm mới nên không tạo font mới ở trong hàm
+        private static readonly Font _fontTieuDeLuoi = new Font(Module_HeThong.TenFontHeThong, 9.5F, FontStyle.Bold);
+        private static readonly Font _fontOLuoi = new Font(Module_HeThong.TenFontHeThong, 9.5F, FontStyle.Regular);
         private void DinhDangGiaoDienDataGridTongKetThang(KryptonDataGridView dgv)
         {
             if (dgv == null) return;
@@ -659,11 +662,8 @@ namespace PhanMemThiDua2026
             dgv.RowTemplate.Height = 30;
             dgv.ColumnHeadersHeight = 66;
             dgv.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
-            string fontName = Module_HeThong.TenFontHeThong ?? Module_HeThong.TenFontHeThong;
-            Font fontBold9 = new Font(fontName, 9.5F, FontStyle.Bold);
-            Font fontRegular9 = new Font(fontName, 9.5F, FontStyle.Regular);
-            dgv.StateCommon.HeaderColumn.Content.Font = fontBold9;
-            dgv.StateCommon.DataCell.Content.Font = fontRegular9;
+            dgv.StateCommon.HeaderColumn.Content.Font = _fontTieuDeLuoi;
+            dgv.StateCommon.DataCell.Content.Font = _fontOLuoi;
             dgv.ColumnHeadersDefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
             dgv.StateCommon.DataCell.Border.Color1 = Color.FromArgb(224, 224, 224);
             dgv.StateCommon.DataCell.Border.DrawBorders = PaletteDrawBorders.All;
@@ -839,7 +839,7 @@ namespace PhanMemThiDua2026
                     cn.Open();
                     using (var cmd = cn.CreateCommand())
                     {
-                        cmd.CommandText = @"DROP TABLE IF EXISTS ""ThongKe_PhanLoaiTapThe_CBCS"";";
+                        cmd.CommandText = $@"DROP TABLE IF EXISTS ""{Module_CheDoDoiTuong.CBCS_PhanLoaiTapThe}"";";
                         cmd.ExecuteNonQuery();
                         cmd.CommandText = "VACUUM;";
                         cmd.ExecuteNonQuery();

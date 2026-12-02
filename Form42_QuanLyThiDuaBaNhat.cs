@@ -5,6 +5,7 @@ using Microsoft.Data.Sqlite;
 using System.Data;
 using System.Diagnostics;
 using System.Globalization;
+using static PhanMemThiDua2026.Module_HamDungChung;
 namespace PhanMemThiDua2026
 {
     //TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026
@@ -105,16 +106,6 @@ namespace PhanMemThiDua2026
                 _fontGrid = _fontGridDam = _fontRichTuTao = null;
             }
             catch { /* dọn dẹp best-effort */ }
-        }
-        // Giảm chớp khi layout/resize: DoubleBuffered cho container (không đụng RichTextBox/Krypton/ComboBox)
-        private static void BatDoubleBufferDeQuy(Control goc)
-        {
-            foreach (Control c in goc.Controls)
-            {
-                if (c is TableLayoutPanel || c is GroupBox || c is Panel || c is SplitContainer || c is TabPage)
-                    _pDoubleBuffered?.SetValue(c, true);
-                BatDoubleBufferDeQuy(c);
-            }
         }
         private static void EnableDoubleBuffer(Control ctrl) => _pDoubleBuffered?.SetValue(ctrl, true, null);
         // ===================== CHUẨN BỊ GIAO DIỆN / NẠP DỮ LIỆU KHI MỞ =====================
@@ -1982,29 +1973,6 @@ VALUES (@stt, @p0, @sh, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @tb, @sott,
             }
         }
         // ===================== THOÁT TRANG =====================
-        private void kryptonButton1_Thoat_Click(object? sender, EventArgs e)
-        {
-            // 1. Tìm Form cha (Form2_FormCha)
-            var formCha = Application.OpenForms.OfType<Form2_FormCha>().FirstOrDefault();
-            if (formCha == null || formCha.IsDisposed) return;
-            // 2. Tìm PanelContainer trên Form cha
-            if (formCha.Controls.Find("PanelContainer", true).FirstOrDefault() is not Panel panel || panel.IsDisposed) return;
-            // 3. Ẩn Form55 đi thay vì Close/Dispose để GIỮ LẠI TRONG RAM
-            var form55 = panel.Controls.OfType<Form55_QuanLyHeThongThiDuaBaNhat>().FirstOrDefault();
-            if (form55 != null && !form55.IsDisposed)
-                form55.Hide();
-            // 4. Tìm Form6_XuLyData và hiển thị lại lên trước
-            var form6 = panel.Controls.OfType<Form6_XuLyData>().FirstOrDefault();
-            if (form6 != null && !form6.IsDisposed)
-            {
-                form6.Dock = DockStyle.Fill;
-                form6.Show();
-                form6.BringToFront();
-            }
-            // 5. Cập nhật lại tiêu đề hệ thống
-            formCha.CapNhatTieuDe("Trang phân loại thi đua");
-            if (formCha.Label1 != null)
-                formCha.Label1.Text = "Trang phân loại thi đua";
-        }
+        private void kryptonButton1_Thoat_Click(object? sender, EventArgs e) => Module_HamDungChung.QuayVeTrangPhanLoai();
     }
 }

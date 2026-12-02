@@ -1,6 +1,7 @@
 ﻿using System.Diagnostics;
 using Color = System.Drawing.Color;
 using Font = System.Drawing.Font;
+using static PhanMemThiDua2026.Module_GiaoDienChung;
 namespace PhanMemThiDua2026
 {
     // =====================================================================================
@@ -111,40 +112,6 @@ namespace PhanMemThiDua2026
             t2.Dock = DockStyle.Fill;
             t2.Margin = new Padding(0);
             t2.BackColor = Color.White;
-        }
-        /// <summary>
-        /// Thay 1 control nằm trong ô TableLayoutPanel bằng TheBoGocF4 (thẻ trắng bo góc của Form4) đúng ô đó,
-        /// rồi đặt chính control đó vào thẻ (không đổi tên, không đổi sự kiện).
-        /// </summary>
-        private static TheBoGocF4? ThayBangThe(Control nguon, string tieuDe, Padding padding, Padding margin)
-        {
-            if (nguon.Parent is not TableLayoutPanel cha) return null;
-            var vt = cha.GetPositionFromControl(nguon);
-            int spanCot = cha.GetColumnSpan(nguon), spanHang = cha.GetRowSpan(nguon);
-            var the = new TheBoGocF4
-            {
-                Name = "the_" + nguon.Name,
-                Dock = DockStyle.Fill,
-                Margin = margin,
-                TieuDe = tieuDe,
-                Padding = padding
-            };
-            cha.SuspendLayout();
-            the.SuspendLayout();
-            try
-            {
-                cha.Controls.Remove(nguon);
-                cha.Controls.Add(the, vt.Column, vt.Row);
-                the.Controls.Add(nguon);
-                if (spanCot > 1) cha.SetColumnSpan(the, spanCot);
-                if (spanHang > 1) cha.SetRowSpan(the, spanHang);
-            }
-            finally
-            {
-                the.ResumeLayout(false);
-                cha.ResumeLayout(true);
-            }
-            return the;
         }
         // ===================== NỘI DUNG THẺ NHẬP: TỔNG CỘNG | TÊN CHỨC VỤ | XÓA - SỬA - THÊM =====================
         private static void DinhNhap(Form f)
@@ -281,11 +248,7 @@ namespace PhanMemThiDua2026
             TieuDePhang(k.StatePressed.HeaderColumn.Back, k.StatePressed.HeaderColumn.Border);
         }
         private static void TieuDePhang(Krypton.Toolkit.PaletteBack back, Krypton.Toolkit.PaletteBorder vien)
-        {
-            back.ColorStyle = Krypton.Toolkit.PaletteColorStyle.Solid;
-            back.Color1 = MauTieuDeBang; back.Color2 = MauTieuDeBang;
-            vien.Color1 = MauTieuDeBang; vien.Color2 = MauTieuDeBang;
-        }
+            => Module_GiaoDienChung.TieuDeBangPhang(back, vien, MauTieuDeBang);
         // ===================== TIỆN ÍCH TRÌNH BÀY =====================
         // Đặt kiểu cột cho 1 bảng bố cục (giữ nguyên số hàng và vị trí các control gốc)
         private static TableLayoutPanel? DatCot(Form f, string ten, params (SizeType Kieu, float Gia)[] cacCot)
@@ -309,13 +272,7 @@ namespace PhanMemThiDua2026
         }
         // Ô nhập Krypton: nền trắng, viền xám bo góc 8, khi đang gõ viền chuyển tím
         private static void KieuOKrypton(Krypton.Toolkit.PaletteBorder vien, Krypton.Toolkit.PaletteBorder vienActive)
-        {
-            vien.DrawBorders = Krypton.Toolkit.PaletteDrawBorders.All;
-            vien.Color1 = MauVienO; vien.Color2 = MauVienO;
-            vien.Rounding = 8F;
-            vien.Width = 1;
-            vienActive.Color1 = MauVienChon; vienActive.Color2 = MauVienChon;
-        }
+            => Module_GiaoDienChung.KieuVienOBoTron(vien, vienActive, MauVienO, MauVienChon);
         private static void NutTrongO(Form f, string ten, (Color Nen, Color Hover, Color Down, Color Vien, Color Chu) m, Padding margin)
         {
             var b = Tim<Krypton.Toolkit.KryptonButton>(f, ten);
@@ -327,35 +284,7 @@ namespace PhanMemThiDua2026
         }
         private static void KieuNut(Krypton.Toolkit.KryptonButton b, (Color Nen, Color Hover, Color Down, Color Vien, Color Chu) m)
         {
-            b.StateCommon.Back.ColorStyle = Krypton.Toolkit.PaletteColorStyle.Solid;
-            b.StateCommon.Border.Rounding = 8F;
-            b.StateCommon.Border.Width = 1;
-            b.StateCommon.Content.ShortText.Font = FontNut;
-            b.StateCommon.Content.ShortText.Color1 = m.Chu;
-            b.StateNormal.Back.Color1 = m.Nen; b.StateNormal.Back.Color2 = m.Nen;
-            b.StateNormal.Border.Color1 = m.Vien; b.StateNormal.Border.Color2 = m.Vien;
-            b.StateNormal.Content.ShortText.Color1 = m.Chu;
-            b.StateTracking.Back.Color1 = m.Hover; b.StateTracking.Back.Color2 = m.Hover;
-            b.StateTracking.Border.Color1 = m.Vien; b.StateTracking.Border.Color2 = m.Vien;
-            b.StateTracking.Border.Rounding = 8F;
-            b.StateTracking.Content.ShortText.Color1 = m.Chu;
-            b.StatePressed.Back.Color1 = m.Down; b.StatePressed.Back.Color2 = m.Down;
-            b.StatePressed.Border.Color1 = m.Vien; b.StatePressed.Border.Color2 = m.Vien;
-            b.StatePressed.Content.ShortText.Color1 = m.Chu;
-            // Nút đang giữ focus / nút mặc định (Form21 đổi AcceptButton giữa "Thêm" và "Sửa/Lưu" liên tục):
-            // Krypton lấy nền + viền từ theme (thường trắng) nhưng chữ lấy từ trạng thái của nút => dễ chữ trắng trên nền trắng.
-            // Ép giống trạng thái thường (đúng cách Form4 đã làm).
-            foreach (var ov in new[] { b.OverrideFocus, b.OverrideDefault })
-            {
-                ov.Back.ColorStyle = Krypton.Toolkit.PaletteColorStyle.Solid;
-                ov.Back.Color1 = m.Nen; ov.Back.Color2 = m.Nen;
-                ov.Border.Color1 = m.Vien; ov.Border.Color2 = m.Vien;
-                ov.Content.ShortText.Color1 = m.Chu;
-            }
-            // Nút bị khóa: tím rất nhạt, chữ tím nhạt vẫn đọc được
-            b.StateDisabled.Back.Color1 = Color.FromArgb(245, 243, 255); b.StateDisabled.Back.Color2 = Color.FromArgb(245, 243, 255);
-            b.StateDisabled.Border.Color1 = Color.FromArgb(221, 214, 254); b.StateDisabled.Border.Color2 = Color.FromArgb(221, 214, 254);
-            b.StateDisabled.Content.ShortText.Color1 = Color.FromArgb(167, 139, 250);
+            Module_GiaoDienChung.KieuNutBoTron(b, m, FontNut);
             b.Cursor = Cursors.Hand;
         }
     }

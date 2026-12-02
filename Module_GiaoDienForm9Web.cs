@@ -13,8 +13,10 @@ namespace PhanMemThiDua2026
     internal static class Module_GiaoDienForm9Web
     {
         private const int RongForm = 460;
-        private const int CaoChan = 64;
-        private const int CaoDongChon = 28;
+        private const int CaoChan = 62;
+        private const int CaoNut = 34;
+        private const int GianHaiO = 16;      // khoảng cách thêm giữa ô tài khoản và ô mật khẩu
+        private const int CaoDongChon = 34;
 
         public static void ApDung(Form f)
         {
@@ -39,7 +41,7 @@ namespace PhanMemThiDua2026
             f.SuspendLayout();
             try
             {
-                var the = new TheXanh("Xác thực tài khoản Admin") { TabIndex = 0 };
+                var the = new TheXanh("Xác thực tài khoản Admin") { TabIndex = 0, GianHang = GianHaiO };
                 KieuNhan(nhanTen);
                 KieuNhan(nhanMatKhau);
                 KieuONhap(oTen, chiDoc: true);   // tên tài khoản chỉ để xem
@@ -65,7 +67,7 @@ namespace PhanMemThiDua2026
                     dauTrang.SetBounds(0, 0, k.Width, Px(k, CaoDauTrang));
                     the.SetBounds(le, Px(k, CaoDauTrang + 12), k.Width - 2 * le, Px(k, caoThe));
 
-                    int caoNut = Px(k, 40), y = k.Height - Px(k, CaoChan) + (Px(k, CaoChan) - caoNut) / 2;
+                    int caoNut = Px(k, CaoNut), y = k.Height - Px(k, CaoChan) + (Px(k, CaoChan) - caoNut) / 2;
                     int phai = k.Width - le;
                     foreach (var (nut, rong) in new[] { (nutGo, 146), (nutHuongDan, 130), (nutDong, 100) })
                     {

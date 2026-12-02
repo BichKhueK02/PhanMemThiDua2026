@@ -1,0 +1,496 @@
+Đánh giá kỹ thuật tổng thể PhanMemThiDua2026
+Tôi sẽ đánh giá dự án dưới góc nhìn của một kỹ sư phần mềm cấp cao, tập trung vào 5 vấn đề quan trọng:
+1. Bảo mật: khả năng bị khai thác, lộ dữ liệu, vượt quyền, giả mạo tệp và phá hoại cơ sở dữ liệu.
+2. Hiệu suất: tốc độ khởi động, truy vấn SQLite, tải biểu mẫu, bộ nhớ RAM và khả năng xử lý 10.000 hồ sơ.
+3. Độ ổn định: lỗi tiềm ẩn, xử lý ngoại lệ, đồng bộ dữ liệu, sao lưu và phục hồi.
+4. Kiến trúc: mức độ phân chia 119 module, 64 biểu mẫu, sự phụ thuộc giữa các thành phần và khả năng bảo trì.
+5. Khả năng triển khai: tương thích Windows, máy cấu hình thấp, môi trường nội bộ và sử dụng lâu dài.
+Nguyên tắc đánh giá: Không đề xuất viết lại toàn bộ. Giữ nền tảng .NET 8, WinForms, SQLite, các tên module, cấu trúc dữ liệu và nghiệp vụ hiện tại nếu chưa có bằng chứng cho thấy cần thay đổi.
+1. Thông tin phiên bản được kiểm tra
+Tôi đã truy cập repository và đọc mã nguồn thực tế, không chỉ dựa vào README.
+Repository
+Public
+
+Nhánh master · Commit được kiểm tra
+
+723d73cf1ef4840f90db65532e84ccdd8dfa23f9
+
+Commit ngày 01/12/2026, 02:52 UTC
+
+Thành phần	Hiện trạng
+Framework	.NET 8
+Giao diện	WinForms
+Cơ sở dữ liệu	4 SQLite chính
+Mã hóa trường dữ liệu	AES V1–V5
+Băm mật khẩu	BCrypt
+Thư viện SQLite	Microsoft.Data.Sqlite 10.0.15
+Biểu mẫu	64
+Module	Khoảng 119
+Kiểm thử	20 test được ghi nhận
+
+Số lượng và phiên bản lấy từ snapshot đã kiểm tra, không phải kết quả chạy phần mềm trên máy thực tế.
+
+Một nhận xét quan trọng: dự án đã phát triển vượt xa một ứng dụng WinForms quản lý danh sách thông thường. Nó có cơ chế mã hóa, cấp khóa theo máy, đồng bộ nhiều CSDL, bộ nhớ đệm, sao lưu và phục hồi riêng.
+
+Tuy nhiên, càng nhiều cơ chế tự bảo vệ thì càng cần kiểm tra kỹ sự tương tác giữa chúng. Đây chính là nơi tôi thấy một số rủi ro đáng chú ý.
+2. Các vấn đề bảo mật phát hiện được
+Ưu tiên xử lý cao
+2.1. Kiểm tra khóa bảo mật có khả năng chấp nhận sai trong một trường hợp
+Vị trí: Module_TepKhoa.cs, phương thức LaKhoaGocChapNhan().
+
+Đoạn mã:
+if (Module_DinhDangKhoa.LaDungKhoaGoc(bo) == false)
+    return false;
+
+_khoaDaDoiChieu = bo;
+return true;
+
+
+Vấn đề là kết quả được so sánh với false, trong khi phương thức kiểm tra có thể trả về bool?.
+
+Nếu kết quả là null, điều kiện == false không đúng và chương trình tiếp tục chấp nhận khóa.
+
+Đây là lỗi kiểu Fail-open: trạng thái không xác định lại được xử lý như thành công.
+
+Khuyến nghị:
+if (Module_DinhDangKhoa.LaDungKhoaGoc(bo) != true)
+    return false;
+
+
+Đây là sửa đổi nhỏ nhưng có ý nghĩa bảo mật lớn. Cần kiểm tra thêm mọi nơi sử dụng kết quả nullable tương tự.
+2.2. Khóa ứng dụng vẫn nằm trong mã nguồn
+Vị trí: Module_DinhDangKhoa.cs.
+private static readonly byte[] KhoaUngDung =
+    Convert.FromBase64String("...");
+
+
+Dự án hiện dùng AES-256-GCM để bảo vệ tệp khóa, nhưng khóa ứng dụng lại được nhúng trong mã nguồn.
+
+Điều này có nghĩa:
+- Người có mã nguồn có thể trích xuất khóa.
+- Người phân tích EXE có thể tìm cách lấy khóa.
+- Tệp yêu cầu cấp khóa và lớp mã hóa bên ngoài có thể bị giả lập hoặc giải mã.
+Cần phân biệt hai việc:
+- AES-GCM vẫn bảo vệ tính toàn vẹn và bí mật của dữ liệu nếu khóa bí mật được giữ an toàn.
+- Việc nhúng khóa trong ứng dụng không tạo ra một ranh giới bảo mật tuyệt đối.
+Đề xuất: xem khóa ứng dụng là cơ chế chống sao chép thông thường, không xem nó là bí mật không thể trích xuất. Đặc biệt, không nên dùng nó làm gốc tin cậy duy nhất để bảo vệ dữ liệu nhạy cảm.
+2.3. Tệp khóa được lưu hai vị trí nhưng chưa phải cơ chế chống mất khóa hoàn chỉnh
+Vị trí: Module_TepKhoa.cs.
+
+Dự án có:
+- Database/KhoaBaoMat
+- Database Backup/KhoaBaoMat
+Đây là thiết kế dự phòng tốt. Tuy nhiên, cả hai bản đều có thể bị mất đồng thời khi người dùng xóa toàn bộ thư mục, hỏng ổ cứng hoặc sao lưu không đầy đủ.
+
+Rủi ro lớn nhất không phải là người ngoài lấy được khóa, mà là chính đơn vị sử dụng không thể phục hồi dữ liệu khi mất khóa gốc.
+
+Tôi khuyến nghị có quy trình phục hồi độc lập, bản sao khóa ngoại tuyến và kiểm thử phục hồi định kỳ.
+2.4. Rủi ro khi dọn dẹp thư mục và liên kết tượng trưng
+Vị trí: Module_KhoiTaoCSDL.cs.
+
+Tôi phát hiện phương thức LaThuMucAnToanDeDon() đang kiểm tra đường dẫn bằng StartsWith() sau khi chuẩn hóa đường dẫn.
+
+Đây là biện pháp bảo vệ có ích, nhưng chưa đủ chống mọi tình huống liên kết tượng trưng (reparse point).
+
+Ví dụ về rủi ro:
+- Một thư mục con nằm trong vùng được phép có thể là junction.
+- Junction trỏ sang thư mục khác trên ổ đĩa.
+- Lệnh dọn dẹp đi vào thư mục đó có thể tác động tới dữ liệu bên ngoài vùng dự kiến.
+Mức độ: cao vì đây là chức năng xóa tệp.
+
+Khuyến nghị:
+1. Không đi xuyên qua reparse point khi quét thư mục.
+2. Kiểm tra thuộc tính từng thư mục trước khi duyệt.
+3. Giới hạn việc xóa theo đường dẫn gốc đã xác thực.
+4. Không chỉ dựa vào chuỗi đường dẫn để quyết định quyền xóa.
+
+2.5. Cơ chế mã hóa dữ liệu chưa tương đương SQLCipher
+Đây là vấn đề tôi muốn nhấn mạnh vì bạn đang cân nhắc nâng cấp SQLite có mật khẩu.
+
+Từ mã nguồn Module_BaoMatAES.cs, dự án đang sử dụng mã hóa ở cấp trường dữ liệu và có thêm cơ chế mã hóa toàn bộ tệp CSDL trong quy trình lưu trữ/khôi phục.
+
+Nhưng cần phân biệt:
+Thành phần	Trạng thái
+Họ tên, đơn vị, thông tin cá nhân	Có mã hóa trường
+AES-GCM V5	Có xác thực dữ liệu
+Tệp SQLite đang làm việc	Chưa có bằng chứng được mã hóa toàn bộ
+Tên bảng, tên cột	Có thể đọc được
+Cấu trúc SQLite	Có thể đọc được
+Chỉ mục và metadata	Không được bảo vệ đầy đủ bởi mã hóa từng trường
+Bản sao lưu mã hóa	Có cơ chế riêng
+
+Nhận định: AES hiện tại có giá trị bảo vệ dữ liệu, nhưng không thay thế được SQLCipher.
+
+Tôi nghiêng về hướng nâng cấp SQLCipher Community, giữ nguyên AES V5 để mã hóa bổ sung những trường nhạy cảm. Không nên loại bỏ AES hiện tại chỉ vì đã mã hóa toàn bộ tệp SQLite.
+2.6. Cơ chế giải mã có một điểm cần chuẩn hóa
+Trong Module_DongBoThiDua.GiaiMaAnToan():
+string kq = Module_BaoMatAES.GiaiMa(giaTri);
+return string.IsNullOrEmpty(kq)
+    ? giaTri.Trim()
+    : kq.Trim();
+
+
+Ý tưởng là hỗ trợ dữ liệu cũ chưa mã hóa. Tuy nhiên, có một tình huống nguy hiểm:
+- Chuỗi bản mã V5 bị hỏng.
+- Giải mã thất bại và trả chuỗi rỗng.
+- Hàm đồng bộ lấy nguyên chuỗi bản mã làm dữ liệu thường.
+- Chuỗi này có thể được sử dụng làm khóa đối chiếu.
+Điều này không trực tiếp làm lộ dữ liệu, nhưng có thể gây sai lệch khi đồng bộ CBCS giữa các CSDL.
+
+Khuyến nghị: phân biệt ba trạng thái rõ ràng:
+1. Bản rõ hợp lệ.
+2. Bản mã hợp lệ, giải mã thành công.
+3. Bản mã lỗi, không được phép sử dụng làm dữ liệu thường.
+Đặc biệt, không được âm thầm biến lỗi giải mã thành một giá trị nghiệp vụ hợp lệ.
+
+3. Điểm nghẽn về hiệu suất
+Tôi đánh giá hiệu suất theo mục tiêu 10.000 hồ sơ, máy RAM thấp, HDD và SSD, đồng thời giữ nguyên cách sử dụng SQLite offline.
+Có nhiều thiết kế tối ưu tốt
+3.1. Những điểm làm tốt
+Thành phần	Đánh giá
+AES cache	Giảm giải mã lặp
+Dictionary	Tìm kiếm nhanh
+Task.Run	Hạn chế chặn giao diện
+CancellationToken	Có hỗ trợ hủy tác vụ
+SQLite ReadOnly	Phù hợp truy vấn
+Transaction	Giảm chi phí ghi
+Prepared parameters	Giảm tạo lệnh lặp
+DataCache	Hạn chế nạp lại dữ liệu
+ReadyToRun	Có định hướng giảm chi phí JIT
+
+Đặc biệt, Module_DongBo.cs có cách xử lý khá tốt: đọc dữ liệu trước, chỉ cập nhật những dòng thay đổi, sử dụng transaction và tham số hóa SQL.
+
+Đây là thiết kế đáng giữ lại.
+3.2. Bộ nhớ đệm AES có thể tăng RAM đáng kể
+Vị trí: Module_BaoMatAES.cs.
+private const int MAX_CACHE_SIZE = 300000;
+private const int CACHE_DON_MOI_LAN = 2000;
+
+
+Tài liệu trong mã nguồn ước tính bộ đệm có thể chiếm khoảng 84 MB khi đạt giới hạn.
+
+Đối với máy RAM 4 GB hoặc 8 GB, đây là khoản tiêu thụ đáng quan tâm, đặc biệt khi đồng thời có:
+- DataGridView chứa nhiều dòng.
+- ClosedXML xử lý Excel.
+- PDFium mở tài liệu.
+- Các biểu mẫu thống kê.
+- Nhiều danh sách đối tượng giữ trong RAM.
+Tôi không đề xuất giảm ngay giới hạn 300.000.
+
+Nên đo thực tế ở các mức 2.000, 5.000 và 10.000 hồ sơ, sau đó kiểm tra bộ nhớ sau khi mở và đóng liên tục các Form6, Form15, Form34 và các biểu mẫu thống kê.
+3.3. Đồng bộ dữ liệu có thể tạo tải đọc/ghi không cần thiết
+Vị trí: Module_DongBo.cs.
+
+Hiện tại, đồng bộ thông tin CBCS thực hiện các bước:
+1. Đọc Form6.
+2. Tạo Dictionary dữ liệu nguồn.
+3. Đọc các bảng đích.
+4. So sánh bản mã và bản rõ.
+5. Tạo danh sách các dòng cần ghi.
+6. Mở transaction và cập nhật.
+Đây là cách tiếp cận hợp lý, nhưng có thể phát sinh tải khi nhiều Form cùng yêu cầu đồng bộ.
+
+Điểm cần chú ý là DongBoNenAsync() sử dụng Task.Run, còn việc đồng bộ được bảo vệ bởi lock. Điều này giúp tránh hai lượt đồng bộ chồng nhau trong cùng tiến trình, nhưng không loại bỏ xung đột với những kết nối SQLite khác.
+
+Tôi đề xuất bổ sung một cơ chế điều phối đồng bộ chung, có trạng thái đang chạy, yêu cầu chờ và khả năng hủy.
+3.4. Thuật toán ghép dữ liệu có trường hợp xấu
+Trong Module_DongBoThiDua.GhepMotMot(), khi có nhiều người trùng Số hiệu, thuật toán duyệt danh sách các dòng đích để tìm dòng chưa sử dụng.
+
+Với dữ liệu bình thường, thuật toán hoạt động tốt.
+
+Nhưng nếu dữ liệu cũ có một nhóm rất lớn trùng Số hiệu, việc duyệt lặp có thể tăng độ phức tạp đáng kể.
+
+Nên chuyển nhóm ứng viên sang cấu trúc có con trỏ vị trí hoặc hàng đợi, tránh duyệt lại từ đầu nhiều lần.
+
+Đây không phải nút thắt nghiêm trọng với 10.000 hồ sơ sạch, nhưng là điểm đáng cải thiện khi dữ liệu lịch sử có nhiều trùng lặp.
+3.5. Khởi tạo và phục hồi CSDL có thể làm chậm khởi động
+Module_KhoiTaoCSDL.cs có cơ chế:
+- Kiểm tra tệp CSDL.
+- Kiểm tra chữ ký tệp.
+- Khôi phục dữ liệu.
+- Mã hóa hoặc giải mã bản sao.
+- Kiểm tra SHA-256 tài nguyên hệ thống.
+- Đồng bộ thư mục.
+Việc chạy trên nền là tốt. Tuy nhiên, có một vấn đề cần đánh giá:
+
+Không nên để kiểm tra bảo trì toàn diện trở thành điều kiện bắt buộc trước khi người dùng có thể đăng nhập, trừ những bước thiết yếu để bảo vệ tính nhất quán dữ liệu.
+
+Tôi đề nghị phân thành ba mức:
+- Bắt buộc: xác nhận khóa, kiểm tra CSDL thiết yếu.
+- Sau đăng nhập: kiểm tra bảo trì và tài nguyên.
+- Theo yêu cầu: kiểm tra SHA-256 toàn diện, phục hồi và sửa chữa.
+Điều này giúp giảm thời gian chờ trên HDD và máy cấu hình thấp.
+
+4. Rủi ro về độ ổn định và lỗi nghiệp vụ
+Đây là nhóm tôi quan tâm đặc biệt vì phần mềm quản lý thi đua có dữ liệu lịch sử, khen thưởng và xếp loại. Một lỗi hiển thị có thể sửa được, nhưng một lỗi đồng bộ làm mất thông tin khen thưởng có thể gây hậu quả lớn hơn nhiều.
+4.1. Đồng bộ nhiều CSDL chưa phải một giao dịch thống nhất
+Trong Module_DongBoThongTinCBCS.DongBo():
+- CSDL2 được cập nhật bảng Ba nhất.
+- CSDL4 được cập nhật bảng thi đua.
+- CSDL4 tiếp tục được cập nhật bảng khen thưởng.
+Mỗi bảng có transaction riêng.
+
+Điều này có nghĩa nếu cập nhật Ba nhất thành công nhưng CSDL4 bị khóa, dữ liệu có thể tạm thời không đồng nhất.
+
+Mã nguồn đã có xử lý lỗi từng bảng và cơ chế chạy lại, đây là điểm tốt. Nhưng vẫn cần một cơ chế phát hiện trạng thái đồng bộ chưa hoàn tất.
+
+Đề xuất: xây dựng nhật ký trạng thái đồng bộ gồm:
+- Mã lượt đồng bộ.
+- Thời điểm bắt đầu và kết thúc.
+- Các bảng đã cập nhật.
+- Các bảng thất bại.
+- Số dòng thêm, sửa, bỏ qua.
+- Trạng thái hoàn tất hoặc cần chạy lại.
+Không nhất thiết phải gộp toàn bộ thành một transaction xuyên nhiều tệp SQLite.
+4.2. Nguy cơ phục hồi nhầm dữ liệu cũ
+Trong Module_KhoiTaoCSDL.cs, cơ chế phục hồi sử dụng bản sao trong Database Backup.
+
+Đây là cơ chế bảo vệ tốt khi CSDL bị mất hoặc hỏng.
+
+Nhưng cần chú ý một tình huống:
+1. Người dùng đang làm việc và phát sinh nhiều dữ liệu mới.
+2. Tệp CSDL chính bị hỏng.
+3. Chương trình phục hồi từ bản sao gốc.
+4. Người dùng có thể tưởng rằng dữ liệu gần nhất vẫn còn.
+Mã nguồn hiện đã có CanhBaoKhoiPhucCSDL, đây là một cải tiến đáng ghi nhận.
+
+Tuy nhiên, tôi muốn bổ sung một quy tắc quan trọng:
+
+Không tự động tiếp tục nghiệp vụ khi vừa phục hồi CSDL bằng bản sao cũ mà chưa xác định được mức độ mất dữ liệu.
+
+Nên đưa ra màn hình cảnh báo, yêu cầu xác nhận và cung cấp đường dẫn đến bản sao lưu gần nhất.
+4.3. Kiểm tra tính toàn vẹn CSDL chưa đồng nghĩa kiểm tra toàn bộ dữ liệu
+Phương thức DauTepCSDLHopLe() kiểm tra chữ ký đầu tệp SQLite.
+
+Đây là kiểm tra nhanh, hữu ích để phát hiện tệp sai định dạng.
+
+Nhưng một tệp có chữ ký SQLite hợp lệ vẫn có thể:
+- Hỏng một trang dữ liệu.
+- Hỏng chỉ mục.
+- Hỏng quan hệ logic giữa các bảng.
+- Chứa dữ liệu bị thay đổi.
+- Thiếu một phần dữ liệu lịch sử.
+Nên có công cụ kiểm tra định kỳ:
+PRAGMA quick_check;
+
+
+Và chế độ kiểm tra toàn diện:
+PRAGMA integrity_check;
+
+
+Đối với dữ liệu nghiệp vụ, cần kiểm tra thêm các quy tắc riêng như Số hiệu trùng, bản ghi mồ côi và quan hệ giữa giấy khen với hồ sơ CBCS.
+
+Không nên chạy integrity_check toàn bộ sau mỗi lần mở ứng dụng.
+4.4. Khả năng lỗi do các tác vụ đồng thời
+Các thành phần cần kiểm thử phối hợp:
+- Sao lưu.
+- Phục hồi.
+- Đồng bộ.
+- Xuất Excel.
+- Nạp biểu mẫu.
+- Ghi nhật ký.
+- Đóng ứng dụng.
+Ví dụ: người dùng đang xuất báo cáo trong lúc một tác vụ khác phục hồi CSDL.
+
+Dù từng module có xử lý riêng, cần có một cơ chế khóa bảo trì thống nhất giữa các thao tác nguy hiểm.
+
+5. Những điểm yếu về kiến trúc phần mềm
+5.1. Module quá lớn và có dấu hiệu tích tụ trách nhiệm
+Tôi đặc biệt chú ý đến:
+Module	Nhận xét
+Module_BieuTuong	Khối lượng mã lớn, nhiều chức năng vẽ
+Module_XuatPhanLoai	Nghiệp vụ xuất báo cáo phức tạp
+Module_TrangThaiHeThong	Nhiều trách nhiệm liên quan hệ thống
+Module_KhoiTaoCSDL	Khởi tạo, phục hồi, dọn dẹp, đồng bộ
+Module_BaoMatAES	Mã hóa, giải mã, cache, xử lý tệp
+
+Một ví dụ đáng chú ý là Module_DongBo.cs hiện đã gộp ba phần đồng bộ CBCS, thi đua và khen thưởng.
+
+Việc gộp giúp giảm số tệp và tránh trùng lặp, nhưng không đồng nghĩa trách nhiệm đã được phân chia tốt hơn.
+
+Tôi không khuyến nghị tách ngay các module này thành hàng chục tệp nhỏ.
+
+Nên giữ nguyên API hiện tại, chỉ tách những thành phần có trách nhiệm độc lập khi cần sửa chữa hoặc kiểm thử.
+5.2. Phụ thuộc giữa các module cần được kiểm soát
+Dự án có nhiều module gọi trực tiếp các module khác.
+
+Điều này không phải lỗi, nhưng khi số lượng tăng lên, có thể xuất hiện:
+- Phụ thuộc vòng.
+- Khó kiểm thử riêng.
+- Thay đổi một module ảnh hưởng nhiều biểu mẫu.
+- Khó xác định nguồn gây lỗi.
+- Khó bảo đảm trạng thái dữ liệu nhất quán.
+Tôi đề nghị lập sơ đồ phụ thuộc giữa các nhóm:
+Tầng giao diện
+
+Form1 – Form64
+
+
+Tầng nghiệp vụ
+
+Thi đua · Xếp loại · Khen thưởng · Đồng bộ
+
+
+Tầng hạ tầng
+
+SQLite · AES · Cache · Backup · Logging
+
+
+Đây là hướng tổ chức nên hướng tới, không phải yêu cầu viết lại kiến trúc hiện tại.
+
+6. Rủi ro triển khai và tương thích
+Tôi thấy một số vấn đề đáng kiểm tra trong tệp .csproj.
+6.1. Đường dẫn tuyệt đối trên máy phát triển
+Ví dụ:
+<Content Remove="C:\Users\Asus ROG G531\.nuget\packages\..." />
+
+
+Và:
+<None Include="E:\PhanMemThiDua2026\.editorconfig" />
+
+
+Đây là những đường dẫn phụ thuộc máy phát triển.
+
+Rủi ro:
+- Người khác clone dự án có thể không có những đường dẫn này.
+- CI và máy phát triển có thể xử lý tài nguyên khác nhau.
+- Khó chuyển dự án sang máy mới.
+Nên sử dụng đường dẫn tương đối và điều kiện MSBuild phù hợp.
+6.2. Excel Interop
+Dự án có:
+<PackageReference Include="Microsoft.Office.Interop.Excel"
+                  Version="16.0.18925.20022" />
+
+
+Nếu các chức năng thực tế gọi Excel Interop, cần xác nhận máy người dùng có Microsoft Excel phù hợp.
+
+Đối với phần mềm triển khai nội bộ trên nhiều máy, đây là rủi ro tương thích và triển khai.
+
+Nên ưu tiên ClosedXML hoặc ExcelDataReader cho các nghiệp vụ có thể xử lý hoàn toàn bằng thư viện .NET.
+
+Không cần loại bỏ Interop nếu có nghiệp vụ thực sự bắt buộc.
+6.3. PDFium và thư viện native
+Dự án sử dụng PdfiumViewer và các gói native PDFium.
+
+Cần kiểm tra:
+- Kiến trúc x86/x64.
+- DLL native đi kèm bản phát hành.
+- Khả năng tải DLL trên máy chưa cài Visual Studio.
+- Khả năng tương thích Windows mục tiêu.
+- Khởi tạo và giải phóng tài nguyên PDF khi đóng Form.
+Đây là nhóm dễ gặp lỗi chỉ xuất hiện trên máy người dùng, trong khi máy phát triển vẫn hoạt động bình thường.
+6.4. Windows 7 và ARM
+Không nên mặc định rằng bản build .NET 8 hiện tại chạy tốt trên mọi máy Windows 7, Windows 10, Windows 11 và ARM.
+
+Đặc biệt:
+- Windows 7 không phải nền tảng được .NET 8 hỗ trợ chính thức.
+- ReadyToRun hiện có thể tạo bản riêng theo Runtime Identifier.
+- PDFium và các DLL native phải đúng kiến trúc.
+- ARM64 cần kiểm tra riêng, không thể suy ra từ bản x64.
+Nếu cần duy trì máy cũ, phải có ma trận kiểm thử riêng thay vì chỉ dựa vào việc biên dịch thành công.
+
+7. Bảng tổng hợp mức độ ưu tiên
+Đây là đánh giá rủi ro tĩnh dựa trên các đoạn mã đã đọc, không phải điểm số từ một công cụ quét bảo mật tự động.
+Vấn đề	Mức độ	Ưu tiên
+Kiểm tra khóa bool? có thể fail-open	Cao	P0
+Dọn thư mục thiếu bảo vệ reparse point toàn diện	Cao	P0
+Khóa ứng dụng nhúng trong EXE	Đáng chú ý	P1
+Mã hóa SQLite chưa toàn diện	Đáng chú ý	P1
+Giải mã lỗi bị coi là dữ liệu thường	Đáng chú ý	P1
+Phục hồi từ bản sao cũ	Đáng chú ý	P1
+Đồng bộ nhiều CSDL chưa nguyên tử	Đáng chú ý	P1
+Cache AES có thể tiêu thụ RAM lớn	Trung bình	P2
+Đồng bộ có trường hợp thuật toán kém hiệu quả	Trung bình	P2
+Đường dẫn tuyệt đối trong csproj	Trung bình	P2
+Phụ thuộc Excel Interop/PDFium	Trung bình	P2
+Thiếu kiểm thử tải 10.000 hồ sơ	Trung bình	P2
+
+8. Những việc tôi đề nghị thực hiện theo thứ tự
+Tôi không muốn bạn tiếp tục thêm nhiều chức năng mới trước khi xử lý các vấn đề nền tảng.
+Giai đoạn 1 – Bảo mật và an toàn dữ liệu
+P0
+
+- [ ] Sửa lỗi kiểm tra khóa nullable.
+- [ ] Bảo vệ tất cả đường dẫn dọn dẹp khỏi reparse point.
+- [ ] Kiểm tra toàn bộ vị trí giải mã AES và xử lý dữ liệu lỗi.
+- [ ] Kiểm tra cơ chế phục hồi khóa khi mất một hoặc cả hai bản.
+- [ ] Kiểm tra tính toàn vẹn của bản sao lưu và phục hồi.
+  
+  
+  Giai đoạn 2 – Nâng cấp cơ sở dữ liệu
+  P1
+- [ ] Tích hợp SQLCipher Community.
+- [ ] Giữ tương thích AES V1–V5.
+- [ ] Bảo đảm bốn CSDL cũ được chuyển đổi an toàn.
+- [ ] Thiết kế cơ chế quản lý và phục hồi khóa.
+- [ ] Kiểm thử WAL, SHM, backup, restore và migration.
+  
+  
+  Giai đoạn 3 – Hiệu suất
+  P2
+- [ ] Đo RAM thực tế với 10.000 hồ sơ.
+- [ ] Đo thời gian mở Form6, Form15, Form34.
+- [ ] Kiểm tra các truy vấn SQLite và chỉ mục.
+- [ ] Kiểm tra cache AES và DataCache.
+- [ ] Kiểm tra tải đồng thời và tình trạng SQLite busy.
+  
+  
+  Giai đoạn 4 – Chất lượng phát hành
+  P2
+- [ ] Chuẩn hóa csproj.
+- [ ] Kiểm tra PDFium và Excel Interop.
+- [ ] Kiểm thử máy sạch không có Visual Studio.
+- [ ] Bổ sung kiểm thử tích hợp và kiểm thử hồi quy.
+- [ ] Kiểm tra toàn bộ quy trình nâng cấp phiên bản.
+
+9. Những bài kiểm thử tôi cho rằng bắt buộc phải có
+Đây là phần nhiều dự án WinForms nội bộ thường bỏ sót.
+Kịch bản	Kết quả mong đợi
+Mất điện khi đang ghi CSDL	Không mất hoặc làm hỏng bản cũ
+Hỏng một tệp SQLite	Phát hiện, giữ lại bản hỏng để cứu dữ liệu
+Hỏng khóa bảo mật	Không tự sinh khóa mới
+Khôi phục nhầm bản sao cũ	Cảnh báo rõ ràng
+Hai tác vụ ghi cùng CSDL	Không gây sai lệch dữ liệu
+10.000 CBCS	Không treo giao diện
+10.000 CBCS và nhiều bảng thi đua	Đồng bộ chính xác
+Hỏng một chuỗi AES	Không biến bản mã thành dữ liệu nghiệp vụ
+Đóng Form liên tục 1.000 lần	Không tăng RAM vô hạn
+Sao chép thư mục sang máy khác	Không thể sử dụng khóa của máy cũ
+Junction trỏ ra ngoài thư mục	Không xóa dữ liệu bên ngoài
+Khôi phục bản sao lưu	Đủ dữ liệu và giải mã chính xác
+
+Đặc biệt, tôi muốn có một bộ dữ liệu kiểm thử 10.000 người, gồm cả dữ liệu trùng Số hiệu, thiếu thông tin, bản mã cũ, bản mã hỏng và lịch sử khen thưởng.
+
+10. Đánh giá cuối cùng
+Khá tốt, cần gia cố
+Nhận định kỹ thuật định tính từ rà soát mã nguồn
+Tiêu chí	Nhận định
+Thiết kế nghiệp vụ	Tốt
+Tối ưu hiệu suất	Khá tốt
+Mã hóa dữ liệu	Khá, chưa toàn diện
+Bảo vệ khóa	Cần gia cố
+An toàn phục hồi	Khá, cần kiểm thử sâu
+Kiến trúc module	Trung bình khá
+Tương thích triển khai	Cần kiểm thử
+Khả năng bảo trì	Khá
+
+
+Kết luận của tôi
+
+Dự án có nền tảng kỹ thuật đáng giữ lại. Tôi không thấy lý do để viết lại toàn bộ bằng một framework khác hoặc chuyển sang SQL Server.
+
+Có ba điểm tôi đánh giá cao:
+1. Bạn đã chú ý đến việc phần mềm phải hoạt động trên máy cấu hình thấp, không chỉ máy lập trình.
+2. Bạn đã xây dựng cơ chế bảo vệ dữ liệu, mã hóa, sao lưu và phục hồi thay vì chỉ tập trung vào giao diện.
+3. Bạn đã bắt đầu có kiểm thử tự động và CI trên GitHub.
+Nhưng tôi chưa thể kết luận phần mềm đã an toàn để sử dụng lâu dài ở mức dữ liệu quan trọng, bởi còn các vấn đề về xác thực khóa, bảo vệ tệp, mã hóa toàn bộ CSDL và phục hồi dữ liệu.
+
+Một giới hạn quan trọng: Đây là rà soát tĩnh các thành phần mã nguồn truy xuất được tại commit nêu trên. Tôi chưa chạy ứng dụng, chưa chạy fuzzing, chưa kiểm thử trên máy thật và chưa kiểm tra trực tiếp toàn bộ mã nguồn của các công cụ ServiceBackup/ServiceRestore. Vì vậy, không nên hiểu đây là chứng nhận an toàn hoặc khẳng định đã tìm hết lỗi.
+
+11. Bước tiếp theo tôi đề xuất
+Tôi muốn thực hiện một cuộc kiểm toán sâu hơn theo hướng có bằng chứng đến từng dòng mã, thay vì chỉ đưa ra danh sách khuyến nghị.
+
+Ba nhóm tôi muốn ưu tiên nhất là:
+- Module_BaoMatAES + Module_DinhDangKhoa + Module_TepKhoa: tìm lỗi mã hóa, giải mã, quản lý khóa và khả năng mất dữ liệu.
+- Module_KhoiTaoCSDL + Module_DongBo + Module_KetNoiCSDL: tìm lỗi đồng bộ, transaction, SQLite lock, backup và restore.
+- Form6 + Form15 + Form17: tìm điểm nghẽn thực tế khi quản lý 10.000 hồ sơ.

@@ -1,14 +1,14 @@
 using Microsoft.Data.Sqlite;
 using Xunit;
-using T = PhanMemThiDua2026.Module_TraCuuNamCu;
+using T = PhanMemThiDua2026.Module_TraCuuGanDay;
 
 namespace PhanMemThiDua2026.Tests
 {
-    public sealed class TraCuuNamCuTests : IDisposable
+    public sealed class TraCuuGanDayTests : IDisposable
     {
         private readonly string _thuMuc = Path.Combine(Path.GetTempPath(), "pmtd_tracuu_" + Guid.NewGuid().ToString("N"));
 
-        public TraCuuNamCuTests() => Directory.CreateDirectory(_thuMuc);
+        public TraCuuGanDayTests() => Directory.CreateDirectory(_thuMuc);
 
         public void Dispose()
         {
@@ -142,7 +142,7 @@ namespace PhanMemThiDua2026.Tests
             });
 
             using var wb = new ClosedXML.Excel.XLWorkbook(tep);
-            var ws = wb.Worksheet("ThongTinNamCu");
+            var ws = wb.Worksheet("ThongTinGanDay");
             var cacO = ws.CellsUsed().ToList();
             Assert.Contains(cacO, o => o.GetString() == "CSTT");
             Assert.Contains(cacO, o => o.GetString() == "I. Thi đua");

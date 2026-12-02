@@ -120,17 +120,7 @@ namespace PhanMemThiDua2026
             MucXacThuc.CanhBao => (Color.FromArgb(180, 83, 9), Color.FromArgb(255, 251, 235), Color.FromArgb(245, 158, 11)),
             _ => (Color.FromArgb(185, 28, 28), Color.FromArgb(254, 242, 242), Color.FromArgb(239, 68, 68))
         };
-        private static GraphicsPath BoGoc(Rectangle r, int banKinh)
-        {
-            int d = Math.Max(2, banKinh * 2);
-            var p = new GraphicsPath();
-            p.AddArc(r.X, r.Y, d, d, 180, 90);
-            p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
-            p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
-            p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
-            p.CloseFigure();
-            return p;
-        }
+        private static GraphicsPath BoGoc(Rectangle r, int banKinh) => Module_HinhVe.BoGocBanKinhToiThieu2(r, banKinh);
         internal sealed class HopThoaiXacThuc : Form
         {
             private const int RONG = 520;

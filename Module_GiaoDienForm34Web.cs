@@ -1,6 +1,7 @@
 ﻿using System.Diagnostics;
 using Color = System.Drawing.Color;
 using Font = System.Drawing.Font;
+using static PhanMemThiDua2026.Module_GiaoDienChung;
 namespace PhanMemThiDua2026
 {
     // =====================================================================================
@@ -27,7 +28,8 @@ namespace PhanMemThiDua2026
         // true = dòng dưới con trỏ chuột được tô nhẹ (kiểu bảng trên web)
         private const bool HieuUngRoDong = true;
         private const int DemKhungBang = 5;         // khoảng đệm giữa khung bo tròn và bảng (px thiết kế)
-        private const int CaoHangThe = 182;         // chiều cao khối 2 thẻ xếp dọc phía trên (mỗi thẻ ~86px + khe 10px)
+        private const int CaoHangThe = 202;         // chiều cao khối 2 thẻ xếp dọc phía trên (mỗi thẻ ~96px + khe 10px)
+        private const int RongToiThieu = 880, CaoToiThieu = 470;   // trang nhỏ hơn => hiện thanh cuộn thay vì cắt ô/nút
         // ===================== BẢNG MÀU =====================
         // --- Trang và chữ ---
         private static readonly Color MauNen = Color.FromArgb(244, 246, 250);          // nền trang
@@ -70,6 +72,8 @@ namespace PhanMemThiDua2026
                 An(() => BoTronCacCombo(f), "Combo");
                 An(() => BocLuoi(f), "Luoi");
                 An(() => DinhThanhTrangThai(f), "TrangThai");
+                An(() => Module_BoCucThichUng.LeTheTheoDpi(f), "LeThe");
+                An(() => Module_BoCucThichUng.CuonKhiQuaNho(f, RongToiThieu, CaoToiThieu), "Cuon");
             }
             finally
             {
@@ -83,14 +87,6 @@ namespace PhanMemThiDua2026
         }
         private static T? Tim<T>(Control goc, string ten) where T : Control
             => goc.Controls.Find(ten, true).OfType<T>().FirstOrDefault();
-        private static IEnumerable<T> TatCa<T>(Control goc) where T : Control
-        {
-            foreach (Control c in goc.Controls)
-            {
-                if (c is T t) yield return t;
-                foreach (var con in TatCa<T>(c)) yield return con;
-            }
-        }
         // ===================== BỐ CỤC TỔNG =====================
         private static void DinhBoCuc(Form f)
         {
@@ -151,7 +147,7 @@ namespace PhanMemThiDua2026
                 Dock = DockStyle.Fill,
                 Margin = margin,
                 TieuDe = gb.Text,
-                Padding = new Padding(12, 36, 12, 8)   // 36 = vùng tiêu đề thẻ
+                Padding = new Padding(12, 34, 12, 6)   // 34 = vùng tiêu đề thẻ
             };
             cha.SuspendLayout();
             the.SuspendLayout();
@@ -186,38 +182,10 @@ namespace PhanMemThiDua2026
         // ===================== THẺ 1: TÌM KIẾM THÔNG TIN CBCS =====================
         private static void DinhTheTimKiem(Form f)
         {
-            // Họ và tên | ô tên | Đơn vị | combo | Tình trạng | combo | Đơn vị (khen thưởng) | combo | nút làm mới (chỉ có biểu tượng)
+            // Nhãn nằm trên ô: Họ và tên | Đơn vị | Tình trạng | Đơn vị (khen thưởng) | Khen thưởng | Ghi chú | nút làm mới
+            // (trước đây nhãn đứng cạnh ô => màn hình nhỏ / 125-150% combo chỉ còn hiện "T...")
             var t5 = Tim<TableLayoutPanel>(f, "tableLayoutPanel5");
-            if (t5 != null)
-            {
-                t5.Margin = new Padding(0);
-                t5.ColumnStyles.Clear();
-                // Cột nhãn AutoSize: rộng đúng bằng chữ (kể cả khi Windows phóng to chữ/DPI) nên nhãn không bao giờ rớt dòng.
-                // Các cột ô nhập chia phần còn lại theo tỷ lệ.
-                // Form34 tự thêm cột 8-9 (bộ lọc "Khen thưởng") rồi dời nút làm mới sang cột 10 => đủ 11 cột.
-                // Không có bộ lọc đó (bản Form34 cũ: 9 cột) thì giữ bố cục 9 cột như trước.
-                bool coLocKhen = t5.ColumnCount >= 11;
-                bool coGhiChu = t5.ColumnCount >= 13;   // Form34 nối thêm cột 10-11 (lọc Ghi chú), nút làm mới ở cột 12
-                t5.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));                       // 0 Họ và tên
-                t5.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, coGhiChu ? 20F : coLocKhen ? 24F : 28F)); // 1 ô tên
-                t5.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));                       // 2 Đơn vị
-                t5.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, coGhiChu ? 13F : coLocKhen ? 15F : 18F)); // 3 combo đơn vị
-                t5.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));                       // 4 Tình trạng
-                t5.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, coGhiChu ? 12F : coLocKhen ? 14F : 16F)); // 5 combo tình trạng
-                t5.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));                       // 6 Đơn vị (khen thưởng)
-                t5.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, coGhiChu ? 16F : coLocKhen ? 19F : 22F)); // 7 combo đơn vị khen thưởng
-                if (coLocKhen)
-                {
-                    t5.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));                   // 8 Khen thưởng
-                    t5.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, coGhiChu ? 13F : 16F)); // 9 combo Đã / Chưa khen thưởng
-                }
-                if (coGhiChu)
-                {
-                    t5.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));                   // 10 Ghi chú
-                    t5.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 16F));               // 11 combo Ghi chú
-                }
-                t5.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 56F));                  // nút làm mới
-            }
+            if (t5 != null) t5.Margin = new Padding(0);
             DinhNhan(Tim<Label>(f, "label3"), dauHang: true);   // Họ và tên
             DinhNhan(Tim<Label>(f, "label4"));                  // Đơn vị
             DinhNhan(Tim<Label>(f, "label5"));                  // Tình trạng
@@ -249,30 +217,21 @@ namespace PhanMemThiDua2026
                 lamMoi.Margin = new Padding(0);
                 lamMoi.Size = new Size(40, 32);
             }
+            if (t5 != null)
+            {
+                // Form34 tự thêm bộ lọc "Khen thưởng" (cột 8-9) và "Ghi chú" (cột 10-11): số ô = số cặp nhãn/ô đang có
+                int soO = Math.Max(1, (t5.ColumnCount - 1) / 2);
+                var cot = new (SizeType, float)[soO];
+                for (int i = 0; i < soO; i++) cot[i] = (SizeType.Percent, i == 0 ? 22F : i == 3 ? 18F : 15F);
+                Module_BoCucThichUng.NhanTrenO(t5, cot, rongCotNut: 52F, caoNhan: 18F);
+            }
         }
         // ===================== THẺ 2: QUẢN LÝ THÀNH TÍCH KHEN THƯỞNG CBCS =====================
         private static void DinhTheChiTiet(Form f)
         {
-            // STT | ô | Họ và tên | ô | Số hiệu | ô | Đơn vị | ô | Tình trạng | ô | Số lượng khen thưởng | ô | nút Cập nhật
+            // Nhãn nằm trên ô: STT | Họ và tên | Số hiệu | Đơn vị | Tình trạng | Số lượng khen thưởng | nút Cập nhật
             var t8 = Tim<TableLayoutPanel>(f, "tableLayoutPanel8");
-            if (t8 != null)
-            {
-                t8.Margin = new Padding(0);
-                t8.ColumnStyles.Clear();
-                t8.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));         // 0  STT
-                t8.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 56F));    // 1  ô STT
-                t8.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));         // 2  Họ và tên
-                t8.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 30F));     // 3  ô họ tên
-                t8.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));         // 4  Số hiệu
-                t8.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 16F));     // 5  ô số hiệu
-                t8.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));         // 6  Đơn vị
-                t8.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 14F));     // 7  ô đơn vị
-                t8.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));         // 8  Tình trạng
-                t8.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 22F));     // 9  ô tình trạng
-                t8.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));         // 10 Số lượng khen thưởng
-                t8.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 70F));    // 11 ô số lượng
-                t8.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Module_BoLocKhenThuong.RongNut + 12));   // 12 nút Cập nhật (bề ngang chuẩn chung)
-            }
+            if (t8 != null) t8.Margin = new Padding(0);
             DinhNhan(Tim<Label>(f, "label6"), dauHang: true);   // STT
             DinhNhan(Tim<Label>(f, "label7"));                  // Họ và tên
             DinhNhan(Tim<Label>(f, "label8"));                  // Số hiệu
@@ -289,7 +248,13 @@ namespace PhanMemThiDua2026
                 ktb.Margin = new Padding(0);
                 KieuVienO(ktb.StateCommon.Border, ktb.StateActive.Border);
             }
-            NutTrongO(f, "kryptonButton_GoiFromChiTietKhenThuong", NutTimDam, new Padding(12, 0, 0, 0));   // Cập nhật
+            NutTrongO(f, "kryptonButton_GoiFromChiTietKhenThuong", NutTimDam, new Padding(0));   // Cập nhật
+            if (t8 != null)
+                Module_BoCucThichUng.NhanTrenO(t8, new (SizeType, float)[]
+                {
+                    (SizeType.Absolute, 70F), (SizeType.Percent, 30F), (SizeType.Percent, 17F), (SizeType.Percent, 17F),
+                    (SizeType.Percent, 21F), (SizeType.Absolute, 160F)
+                }, rongCotNut: Module_BoLocKhenThuong.RongNut + 4, caoNhan: 18F);
         }
         // ===================== COMBO BO TRÒN (dùng OComboWebF4 của Form4) =====================
         // Combo gốc vẫn tồn tại + hoạt động (chỉ bị ẩn hình): mọi sự kiện SelectedIndexChanged / DataSource của code gốc chạy như cũ.
@@ -392,11 +357,7 @@ namespace PhanMemThiDua2026
                 TieuDePhang(k.StatePressed.HeaderColumn.Back, k.StatePressed.HeaderColumn.Border);
             }
             private static void TieuDePhang(Krypton.Toolkit.PaletteBack back, Krypton.Toolkit.PaletteBorder vien)
-            {
-                back.ColorStyle = Krypton.Toolkit.PaletteColorStyle.Solid;
-                back.Color1 = MauTieuDeBang; back.Color2 = MauTieuDeBang;
-                vien.Color1 = MauTieuDeBang; vien.Color2 = MauTieuDeBang;
-            }
+                => Module_GiaoDienChung.TieuDeBangPhang(back, vien, MauTieuDeBang);
             // Nhãn "STT" ở ô góc + vạch kẻ dọc giữa các cột tiêu đề + đường kẻ dưới hàng tiêu đề.
             // Chỉ chạy khi vùng cần vẽ chạm hàng tiêu đề (cuộn dọc không đụng tới) và chỉ duyệt các cột đang hiện.
             private void VeTieuDe(object? sender, PaintEventArgs e)
@@ -500,13 +461,7 @@ namespace PhanMemThiDua2026
         }
         // Viền ô nhập Krypton: xám bo góc 8, khi đang gõ chuyển tím (cùng màu viền combo đang chọn)
         private static void KieuVienO(Krypton.Toolkit.PaletteBorder vien, Krypton.Toolkit.PaletteBorder vienActive)
-        {
-            vien.DrawBorders = Krypton.Toolkit.PaletteDrawBorders.All;
-            vien.Color1 = MauVienO; vien.Color2 = MauVienO;
-            vien.Rounding = 8F;
-            vien.Width = 1;
-            vienActive.Color1 = MauVienChon; vienActive.Color2 = MauVienChon;
-        }
+            => Module_GiaoDienChung.KieuVienOBoTron(vien, vienActive, MauVienO, MauVienChon);
         private static void NutTrongO(Form f, string ten, BoMauNut m, Padding margin)
         {
             var b = Tim<Krypton.Toolkit.KryptonButton>(f, ten);
@@ -518,33 +473,7 @@ namespace PhanMemThiDua2026
         }
         private static void KieuNut(Krypton.Toolkit.KryptonButton b, BoMauNut m)
         {
-            b.StateCommon.Back.ColorStyle = Krypton.Toolkit.PaletteColorStyle.Solid;
-            b.StateCommon.Border.Rounding = 8F;
-            b.StateCommon.Border.Width = 1;
-            b.StateCommon.Content.ShortText.Font = FontNut;
-            b.StateCommon.Content.ShortText.Color1 = m.Chu;
-            b.StateNormal.Back.Color1 = m.Nen; b.StateNormal.Back.Color2 = m.Nen;
-            b.StateNormal.Border.Color1 = m.Vien; b.StateNormal.Border.Color2 = m.Vien;
-            b.StateNormal.Content.ShortText.Color1 = m.Chu;
-            b.StateTracking.Back.Color1 = m.Hover; b.StateTracking.Back.Color2 = m.Hover;
-            b.StateTracking.Border.Color1 = m.Vien; b.StateTracking.Border.Color2 = m.Vien;
-            b.StateTracking.Border.Rounding = 8F;
-            b.StateTracking.Content.ShortText.Color1 = m.Chu;
-            b.StatePressed.Back.Color1 = m.Down; b.StatePressed.Back.Color2 = m.Down;
-            b.StatePressed.Border.Color1 = m.Vien; b.StatePressed.Border.Color2 = m.Vien;
-            b.StatePressed.Content.ShortText.Color1 = m.Chu;
-            // Nút đang giữ focus / nút mặc định: ép giống trạng thái thường để không bị chữ trắng nền trắng
-            foreach (var ov in new[] { b.OverrideFocus, b.OverrideDefault })
-            {
-                ov.Back.ColorStyle = Krypton.Toolkit.PaletteColorStyle.Solid;
-                ov.Back.Color1 = m.Nen; ov.Back.Color2 = m.Nen;
-                ov.Border.Color1 = m.Vien; ov.Border.Color2 = m.Vien;
-                ov.Content.ShortText.Color1 = m.Chu;
-            }
-            // Nút bị khóa: tím rất nhạt, chữ tím nhạt vẫn đọc được
-            b.StateDisabled.Back.Color1 = Color.FromArgb(245, 243, 255); b.StateDisabled.Back.Color2 = Color.FromArgb(245, 243, 255);
-            b.StateDisabled.Border.Color1 = Color.FromArgb(221, 214, 254); b.StateDisabled.Border.Color2 = Color.FromArgb(221, 214, 254);
-            b.StateDisabled.Content.ShortText.Color1 = Color.FromArgb(167, 139, 250);
+            Module_GiaoDienChung.KieuNutBoTron(b, (m.Nen, m.Hover, m.Down, m.Vien, m.Chu), FontNut);
             b.Cursor = Cursors.Hand;
         }
     }

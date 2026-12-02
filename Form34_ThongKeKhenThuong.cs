@@ -610,6 +610,19 @@ namespace PhanMemThiDua2026
             }
             return _tacVuNapDau ??= ReloadDuLieu();
         }
+        /// <summary>
+        /// Form52 dùng cho lần tải đầu của trang: chờ lượt đang chạy (Load vừa khởi động) và chỉ đọc lại khi CSDL đã đổi.
+        /// Gọi thẳng ReloadDuLieu() lúc đang tải sẽ đặt cờ "tải thêm vòng nữa" => đọc + giải mã cả bảng 2 lần liền.
+        /// Gọi trên luồng giao diện.
+        /// </summary>
+        internal async Task NapNeuCuAsync()
+        {
+            await NapTruocDuLieuAsync();
+            if (_taiHienTai is { IsCompleted: false } dangChay) await dangChay;
+            if (IsDisposed || Disposing) return;
+            if (!DaLoadDuLieu || !string.Equals(ChuKyLucTai, Module_ChuKyCSDL.Lay(), StringComparison.Ordinal))
+                await ReloadDuLieu();
+        }
         private void Form34_ThongKeKhenThuong_Shown(object? sender, EventArgs e)
         {
             textBox_TimKiemTheoTen.Focus();
@@ -676,33 +689,7 @@ namespace PhanMemThiDua2026
             }
         }
         private void GanToolTipAnToan(Control control, string noiDung)
-        {
-            // 1. Control không tồn tại
-            if (control == null)
-                return;
-            // 2. Control đã được giải phóng hoặc đang giải phóng
-            if (control.IsDisposed || control.Disposing)
-                return;
-            // 3. Nội dung Tooltip không hợp lệ
-            if (string.IsNullOrWhiteSpace(noiDung))
-                return;
-            // 4. ToolTip chưa được khởi tạo
-            if (toolTip1 == null)
-                return;
-            try
-            {
-                // 5. Gán Tooltip
-                toolTip1.SetToolTip(control, noiDung);
-            }
-            catch (ObjectDisposedException)
-            {
-                // Control đã bị giải phóng đúng thời điểm thao tác.
-            }
-            catch (InvalidOperationException)
-            {
-                // Control đang ở trạng thái không phù hợp.
-            }
-        }
+            => Module_HamDungChung.GanToolTipAnToan(toolTip1, control, noiDung);
         // Thiết lập chế độ Chỉ Đọc (Không cho phép sửa chữa)
         // HÀM BẢO VỆ DELEGATE (CHỐNG CRASH) 
         private Action SafeAction(Action action)
@@ -1229,7 +1216,7 @@ namespace PhanMemThiDua2026
                 grid.StateCommon.DataCell.Border.DrawBorders = Krypton.Toolkit.PaletteDrawBorders.All;
                 grid.StateCommon.DataCell.Border.Width = 1;
                 grid.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
-                grid.ColumnHeadersHeight = grid.Font.Height + 36;
+                grid.ColumnHeadersHeight = grid.Font.Height + 22;
                 grid.StateCommon.HeaderColumn.Back.Color1 = Color.FromArgb(180, 210, 240);
                 grid.StateCommon.HeaderColumn.Back.Color2 = Color.FromArgb(180, 210, 240);
                 grid.StateCommon.HeaderColumn.Content.Color1 = Color.FromArgb(30, 30, 30);
@@ -1405,7 +1392,7 @@ namespace PhanMemThiDua2026
             {
                 if (duocKhen > 0)
                 {
-                    GanText(toolStripStatusLabel4, $"Tổng số {Module_CheDoDoiTuong.TenDoiTuongHienTai} đã được khen thưởng: {duocKhen} {Module_HeThong.Tu_dong_chi}");
+                    GanText(toolStripStatusLabel4, $"{Module_CheDoDoiTuong.TenDoiTuongHienTai} đã khen thưởng: {duocKhen} {Module_HeThong.Tu_dong_chi}");
                     if (!toolStripStatusLabel4.Visible) toolStripStatusLabel4.Visible = true;
                 }
                 else if (toolStripStatusLabel4.Visible)
@@ -1461,8 +1448,9 @@ namespace PhanMemThiDua2026
         // Bản cũ: hoTen/soHieu lấy từ TextBox (có thể là người CŨ, đã bị lọc mất khỏi lưới) nhưng
         // currentRowIndex lại lấy từ dòng hiện tại của lưới -> Form35 nhận soHieu của người này
         // mà rowIndex của người khác; Form35 dùng rowIndex để gọi LayTinhTrangCongTacAnToan -> sai tình trạng.
-        private void kryptonButton_GoiFromChiTietKhenThuong_Click(object? sender, EventArgs e)
+        private async void kryptonButton_GoiFromChiTietKhenThuong_Click(object? sender, EventArgs e)
         {
+            if (_dangMoChiTiet) return;
             var grid = kryptonDataGridView1_DanhSachCBCS;
             var ds = _danhSachHienThi;
             int rowIndex = grid?.CurrentCell?.RowIndex ?? -1;
@@ -1478,9 +1466,20 @@ namespace PhanMemThiDua2026
             var form35 = LayForm35DeMo();
             // ID giấy khen đã đọc sẵn chỉ dùng được khi CSDL chưa đổi kể từ lần nạp (không thì Form35 tự quét lại bảng)
             long[]? idGiayKhen = string.Equals(ChuKyLucTai, Module_ChuKyCSDL.Lay(), StringComparison.Ordinal) ? cb.IdGiayKhen : null;
-            form35.NhanDuLieuTuForm34(cb.HoVaTen ?? "", cb.SoHieu, cb.DonVi ?? "", cb.TinhTrang ?? "", this, rowIndex, idGiayKhen);
-            handler.Invoke(form35, "Chi tiết khen thưởng cá nhân");
+            _dangMoChiTiet = true;
+            try
+            {
+                var nap = form35.NhanDuLieuTuForm34(cb.HoVaTen ?? "", cb.SoHieu, cb.DonVi ?? "", cb.TinhTrang ?? "", this, rowIndex, idGiayKhen);
+                // Chờ giấy khen vào lưới rồi mới đưa trang lên: hiện 1 lần đã đủ dữ liệu, không vẽ lưới trống rồi vẽ lại.
+                // Quét cả bảng quá lâu thì vẫn mở trang trước, dữ liệu vào sau.
+                await Task.WhenAny(nap, Task.Delay(ChoNapForm35ToiDaMs));
+                if (IsDisposed || form35.IsDisposed || !Visible) return;   // trong lúc chờ người dùng đã sang trang khác
+                handler.Invoke(form35, "Chi tiết khen thưởng cá nhân");
+            }
+            finally { _dangMoChiTiet = false; }
         }
+        private const int ChoNapForm35ToiDaMs = 400;
+        private bool _dangMoChiTiet;
         // ===================== FORM35: 1 BẢN DUY NHẤT, DÙNG LẠI MÃI =====================
         // Đo (Release, 22/11): dựng mới Form35 mất ~650–850 ms (~300 ms InitializeComponent, ~230 ms tạo handle + Show,
         // ~130 ms dựng 14 cột lưới); đọc dữ liệu của 1 người chỉ vài ms. Bản trước dựng 1 "dự phòng" rồi Form52 HỦY nó khi đóng
@@ -1514,9 +1513,9 @@ namespace PhanMemThiDua2026
             bool Dung() => IsDisposed || Disposing || (_form35DuPhong != null && !_form35DuPhong.IsDisposed);   // người dùng đã bấm mở trước
             try
             {
-                using var luot = await Module_NhuongUI.GiuLuotNangAsync(Dung);
+                // Chỉ dựng khi người dùng đang xem trang này (trước: dựng ngay lúc kho nạp sẵn Form34 sau đăng nhập)
+                using var luot = await Module_NhuongUI.GiuLuotKhiTrangRanhAsync(this, Dung, ranhMs: 700);
                 if (luot == null) return;
-                if (!await Module_NhuongUI.ChoRanhAsync(Dung, ranhMs: 500, toiDaMs: 8000)) return;
                 using (Module_DoHieuNang.Doan("Form34: dựng sẵn Form35"))
                 {
                     f = new Form35_ChiTietKhenThuong { DungLai = true };

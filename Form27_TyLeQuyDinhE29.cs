@@ -57,28 +57,7 @@ namespace PhanMemThiDua2026
         }
         // ĐÃ NÂNG CẤP: Thêm tham số Color để hỗ trợ hiện nhiều loại thông báo
         private void HienThiThongBao(string noiDung, Color mauChu)
-        {
-            if (label1_ThongBao == null) return;
-            // --- BƯỚC 1: XÓA CÁC LỆNH ÉP VỊ TRÍ ---
-            // Không dùng label1_ThongBao.Parent = this;
-            // Không dùng label1_ThongBao.Location = new Point(20, 20);
-            // Bạn có thể giữ lại AutoSize và Font (nếu chưa thiết lập trong Designer)
-            // Tốt nhất là cấu hình Font, Màu Nền ở Designer để code gọn gàng hơn.
-            label1_ThongBao.AutoSize = true;
-            // Nếu muốn đổi màu nền nổi bật khi có thông báo:
-            // label1_ThongBao.BackColor = Color.LightYellow; 
-            // --- BƯỚC 2: CẬP NHẬT NỘI DUNG ---
-            string thoiGian = DateTime.Now.ToString("HH:mm:ss");
-            label1_ThongBao.Text = $"[{thoiGian}] {noiDung}";
-            label1_ThongBao.ForeColor = mauChu;
-            // --- BƯỚC 3: HIỂN THỊ VÀ CẬP NHẬT GIAO DIỆN ---
-            label1_ThongBao.Visible = true;
-            label1_ThongBao.BringToFront(); // Đảm bảo label luôn nổi lên trên cùng (không bị control khác đè lên)
-            label1_ThongBao.Refresh();
-            // --- BƯỚC 4: KÍCH HOẠT TIMER ---
-            _timerThongBao.Stop();
-            _timerThongBao.Start();
-        }
+            => Module_HamDungChung.HienThongBaoCoGio(label1_ThongBao, _timerThongBao, noiDung, mauChu);
         private async void Form27_TyLeQuyDinhE29_Load(object? sender, EventArgs e)
         {
             InitTextBoxGrid(); // khởi tạo mảng TextBox trước
@@ -90,36 +69,7 @@ namespace PhanMemThiDua2026
         }
         // Nhớ gọi hàm này trong Constructor (Public Form...) ngay dưới InitializeComponent()
         private void SetupStatusStrip()
-        {
-            try
-            {
-                // Tắt resize linh tinh
-                statusStrip1.SizingGrip = false;
-                statusStrip1.AutoSize = false;
-                // Label trái
-                toolStripStatusLabel1.Text = $"Phiên bản: {Module_PhienBan.SoftwareVersion}";
-                toolStripStatusLabel1.Alignment = ToolStripItemAlignment.Left;
-                // Label phải
-                toolStripStatusLabel2.Text = Module_PhienBan.NgayThangNamCapNhat;
-                toolStripStatusLabel2.Alignment = ToolStripItemAlignment.Right;
-                // Label đệm
-                var springLabel = new ToolStripStatusLabel
-                {
-                    Spring = true
-                };
-                // Set lại layout
-                statusStrip1.SuspendLayout();
-                statusStrip1.Items.Clear();
-                statusStrip1.Items.Add(toolStripStatusLabel1);
-                statusStrip1.Items.Add(springLabel);
-                statusStrip1.Items.Add(toolStripStatusLabel2);
-                statusStrip1.ResumeLayout();
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine("Lỗi SetupStatusStrip: " + ex.Message);
-            }
-        }
+            => Module_HamDungChung.CauHinhThanhPhienBan(statusStrip1, toolStripStatusLabel1, toolStripStatusLabel2);
         private void InitToolTips()
         {
             // Cấu hình chung
@@ -479,19 +429,7 @@ WHERE ID BETWEEN 1 AND @soHang";
                 GanDeQuyTextBox(ctrl);
             }
         }
-        private void GanDeQuyTextBox(Control parent)
-        {
-            foreach (Control ctrl in parent.Controls)
-            {
-                if (ctrl is KryptonTextBox tb)
-                {
-                    tb.Enter += TextBox_Enter;
-                    tb.Leave += TextBox_Leave;
-                }
-                if (ctrl.HasChildren)
-                    GanDeQuyTextBox(ctrl);
-            }
-        }
+        private void GanDeQuyTextBox(Control parent) => Module_HamDungChung.GanSuKienTieuDiem(parent, TextBox_Enter, TextBox_Leave);
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
             // Báo hiệu hủy mọi Task đang chạy dùng token này

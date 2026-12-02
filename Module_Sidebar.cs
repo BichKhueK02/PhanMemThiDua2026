@@ -64,6 +64,8 @@ namespace PhanMemThiDua2026
             public bool ThuGon;
             public KryptonButton? DangChon;   // mục đang chọn (để tô lại đúng khi đổi bộ màu)
             public int Dpi;                   // DPI đã dùng để đặt kích thước (ApKichThuoc)
+            public Bitmap? NenVe;             // nền tự vẽ đang gán cho panel (bộ màu "Tre xanh"), null = nền 1 màu
+            public (Size Co, int Dpi, Color Tren) KhoaNenVe;
         }
         private static readonly ConditionalWeakTable<Panel, TrangThaiSidebar> _trangThai = new();
         private static string _vietTat = "";
@@ -79,6 +81,7 @@ namespace PhanMemThiDua2026
             tt.Logo = logo;
             tt.TuDongAn = tuDongAn;
             panel.BackColor = Nen;
+            panel.BackgroundImageLayout = ImageLayout.None;
             panel.Width = S(panel, ChieuRongSidebar);
             panel.Padding = new Padding(S(panel, 9), S(panel, 12), S(panel, 9), S(panel, 10));
             tt.GoiY = new ToolTip { InitialDelay = 250, ReshowDelay = 100, AutoPopDelay = 3000 };
@@ -86,7 +89,7 @@ namespace PhanMemThiDua2026
             {
                 // Khung ảnh trên cùng như "logo/brand" của trang web: có khoảng thở phía dưới
                 logo.SizeMode = PictureBoxSizeMode.Zoom;
-                logo.BackColor = Nen;
+                logo.BackColor = NenCon;
                 logo.Cursor = Cursors.Hand;
             }
             if (tuDongAn != null)
@@ -97,7 +100,7 @@ namespace PhanMemThiDua2026
                 tuDongAn.Text = "Tự động thu gọn";
                 tuDongAn.Font = FontPhu;
                 tuDongAn.ForeColor = ChuMo;
-                tuDongAn.BackColor = Nen;
+                tuDongAn.BackColor = NenCon;
                 tuDongAn.Cursor = Cursors.Hand;
             }
             foreach (var b in cacNut)
@@ -113,18 +116,7 @@ namespace PhanMemThiDua2026
                 // Viền dày cùng màu nền sidebar => tạo khoảng cách quanh viên thuốc, như "margin" trên web
                 b.StateCommon.Border.DrawBorders = PaletteDrawBorders.All;
                 b.StateCommon.Border.ColorStyle = PaletteColorStyle.Solid;
-                b.StateCommon.Border.Color1 = Nen;
-                b.StateCommon.Border.Color2 = Nen;
-                b.StateTracking.Border.Color1 = Nen;
-                b.StateTracking.Border.Color2 = Nen;
-                b.StatePressed.Border.Color1 = Nen;
-                b.StatePressed.Border.Color2 = Nen;
-                b.OverrideFocus.Border.Color1 = Nen;
-                b.OverrideFocus.Border.Color2 = Nen;
-                b.OverrideDefault.Border.Color1 = Nen;   // bỏ viền xanh xám "nút mặc định" của Krypton quanh mục đang chọn
-                b.OverrideDefault.Border.Color2 = Nen;
-                b.StateNormal.Border.Color1 = Nen;
-                b.StateNormal.Border.Color2 = Nen;
+                DatMauVien(b);
                 if (b.Name.Contains("Thoat", StringComparison.OrdinalIgnoreCase))
                 {
                     // Thoát nằm riêng ở đáy sidebar (trên ô "Tự động thu gọn"), như nút Đăng xuất của trang web
@@ -150,7 +142,54 @@ namespace PhanMemThiDua2026
                     e.Graphics.DrawLine(ke, panel.Width - 1, 0, panel.Width - 1, panel.Height);
                 }
             };
-            panel.Resize += (s, e) => panel.Invalidate();
+            panel.Resize += (s, e) =>
+            {
+                CapNhatNenVe(panel, tt);
+                panel.Invalidate(tt.NenVe != null);   // nền tự vẽ: các nút trong suốt cũng phải vẽ lại theo
+            };
+            CapNhatNenVe(panel, tt);
+        }
+        /// <summary>
+        /// Viền dày quanh nút = "margin" giữa các viên menu. Nền 1 màu: viền cùng màu nền. Nền tự vẽ: viền trong suốt
+        /// (nút trong suốt để lộ hình phía sau). Gồm cả OverrideDefault để bỏ viền "nút mặc định" của Krypton.
+        /// </summary>
+        private static void DatMauVien(KryptonButton b)
+        {
+            Color mau = NenCon;
+            foreach (var vien in new[]
+            {
+                b.StateCommon.Border, b.StateNormal.Border, b.StateTracking.Border, b.StatePressed.Border,
+                b.OverrideFocus.Border, b.OverrideDefault.Border
+            })
+            { vien.Color1 = mau; vien.Color2 = mau; }
+        }
+        /// <summary>Vẽ lại / gỡ nền tự vẽ của panel theo bộ màu, cỡ panel và DPI hiện tại (không đổi gì thì bỏ qua).</summary>
+        private static void CapNhatNenVe(Panel panel, TrangThaiSidebar tt)
+        {
+            Size co = panel.ClientSize;
+            if (_nenTre is not { } tre)
+            {
+                if (tt.NenVe == null) return;
+                panel.BackgroundImage = null;
+                tt.NenVe.Dispose();
+                tt.NenVe = null;
+                tt.KhoaNenVe = default;
+                return;
+            }
+            if (co.Width <= 0 || co.Height <= 0) return;
+            int dpi = tt.Dpi > 0 ? tt.Dpi : panel.DeviceDpi;
+            var khoa = (co, dpi, tre.Tren);
+            if (tt.NenVe != null && tt.KhoaNenVe == khoa) return;
+            try
+            {
+                var moi = Module_NenTreXanh.Ve(co.Width, co.Height, dpi / 96f, tre.Tren, tre.Giua);
+                var cu = tt.NenVe;
+                panel.BackgroundImage = moi;
+                tt.NenVe = moi;
+                tt.KhoaNenVe = khoa;
+                cu?.Dispose();
+            }
+            catch (Exception ex) { Debug.WriteLine("[Sidebar] Vẽ nền tre: " + ex.Message); }
         }
         /// <summary>
         /// Đặt mọi kích thước phụ thuộc DPI của sidebar theo DPI HIỆN TẠI của panel. WinForms tự co giãn Size/Padding của control
@@ -182,7 +221,9 @@ namespace PhanMemThiDua2026
                 b.StateCommon.Border.Width = P(KhoangCach);
                 DatCanLe(b, tt.ThuGon, dpi);
                 // Biểu tượng VẼ (không dùng ảnh): nút Thoát = nút nguồn hồng đỏ, các nút khác cùng màu chữ; rê chuột/chọn => trắng
-                Module_BieuTuongMenu.GanBieuTuongVe(b, P(22),Module_BieuTuongMenu.MauRieng(Module_BieuTuongMenu.LoaiCuaNut(b)), Color.White);
+                Color mauBieuTuong = Module_BieuTuongMenu.MauRieng(Module_BieuTuongMenu.LoaiCuaNut(b));
+                if (_nenTre != null) mauBieuTuong = LamDam(mauBieuTuong);   // viên trắng mờ: màu nhạt khó thấy
+                Module_BieuTuongMenu.GanBieuTuongVe(b, P(22), mauBieuTuong, Color.White);
                 if (!ReferenceEquals(tt.NutThoat, b))
                 {
                     // Rê chuột giữ nguyên màu riêng của biểu tượng; chỉ mục ĐANG CHỌN (nền tím) mới chuyển trắng.
@@ -216,7 +257,18 @@ namespace PhanMemThiDua2026
         //  "Mặc định" = màu tím than hiện tại. Đổi bộ màu: ApDungChuDe(panel, tên) => tô lại NGAY, không cần khởi động lại.
         // ======================================================================
         private sealed record ChuDeMenu(Color Nen, Color Hover, Color Pressed, Color Active, Color ActiveHover, Color ActivePressed,
-                                        Color Chu, Color ChuHover, Color ChuMo, Color Ke);
+                                        Color Chu, Color ChuHover, Color ChuMo, Color Ke, NenTre? Tre = null);
+        /// <summary>Bộ màu có nền tự vẽ (Module_NenTreXanh): màu đỉnh + màu giữa panel, và màu viên menu thường (trắng mờ).</summary>
+        private sealed record NenTre(Color Tren, Color Giua, Color VienMenu);
+        private static NenTre? _nenTre;
+        /// <summary>Màu nền của logo, ô "Tự động thu gọn" và viền nút: trong suốt khi panel có nền tự vẽ.</summary>
+        private static Color NenCon => _nenTre != null ? Color.Transparent : Nen;
+        private static Color LamDam(Color c) => Color.FromArgb(c.R * 58 / 100, c.G * 58 / 100, c.B * 58 / 100);
+        // Nền tre: chữ xanh đậm trên viên trắng mờ; mục đang chọn xanh lá đậm chữ trắng. "Nen" = màu đại diện (nền sáng).
+        private static ChuDeMenu TaoChuDeTre(Color tren, Color giua) => new(
+            Color.FromArgb(244, 250, 244), Color.FromArgb(232, 200, 238, 192), Color.FromArgb(245, 168, 220, 165),
+            C(21, 128, 61), C(22, 145, 70), C(17, 104, 50), C(18, 62, 30), C(10, 50, 22), C(46, 105, 56),
+            Color.FromArgb(120, 76, 175, 80), new NenTre(tren, giua, Color.FromArgb(172, 255, 255, 255)));
         private static readonly Dictionary<string, ChuDeMenu> BangChuDe = new(StringComparer.OrdinalIgnoreCase)
         {
             ["Mặc định"] = new(C(27, 24, 54), C(46, 41, 88), C(58, 52, 108), C(124, 58, 237), C(139, 92, 246), C(109, 40, 217), C(190, 184, 228), Color.White, C(132, 125, 178), C(52, 47, 92)),
@@ -231,6 +283,9 @@ namespace PhanMemThiDua2026
             ["Tím nhạt"] = new(C(237, 233, 254), C(221, 214, 254), C(196, 181, 253), C(124, 58, 237), C(139, 92, 246), C(109, 40, 217), C(76, 29, 149), C(59, 7, 100), C(124, 100, 200), C(221, 214, 254)),
             ["Xám trắng"] = new(C(241, 245, 249), C(226, 232, 240), C(203, 213, 225), C(51, 65, 85), C(71, 85, 105), C(30, 41, 59), C(51, 65, 85), C(15, 23, 42), C(100, 116, 139), C(226, 232, 240)),
             ["Trắng tinh"] = new(Color.White, C(241, 245, 249), C(226, 232, 240), C(37, 99, 235), C(59, 130, 246), C(29, 78, 216), C(51, 65, 85), C(15, 23, 42), C(100, 116, 139), C(226, 232, 240)),
+            // Nền tự vẽ có cây tre: phía trên xanh, chân trắng
+            ["Tre xanh"] = TaoChuDeTre(C(67, 160, 71), C(197, 232, 190)),
+            ["Tre trời xanh"] = TaoChuDeTre(C(56, 160, 224), C(190, 230, 250)),
         };
         private static Color C(int r, int g, int b) => Color.FromArgb(r, g, b);
         /// <summary>Tên các bộ màu của kiểu Hiện đại (Form12 nạp vào ô chọn mục 9). Phần tử đầu = mặc định.</summary>
@@ -244,6 +299,7 @@ namespace PhanMemThiDua2026
             Nen = cd.Nen; Hover = cd.Hover; Pressed = cd.Pressed;
             Active = cd.Active; ActiveHover = cd.ActiveHover; ActivePressed = cd.ActivePressed;
             ChuThuong = cd.Chu; ChuHover = cd.ChuHover; ChuMo = cd.ChuMo; DuongKe = cd.Ke;
+            _nenTre = cd.Tre;
         }
         /// <summary>Đổi bộ màu và TÔ LẠI NGAY thanh menu đang hiển thị (nền, logo, ô "Tự động thu gọn", từng nút, mục đang chọn).</summary>
         public static void ApDungChuDe(Panel panel, string? ten)
@@ -254,16 +310,15 @@ namespace PhanMemThiDua2026
             try
             {
                 panel.BackColor = Nen;
-                if (tt.Logo != null) tt.Logo.BackColor = Nen;
-                if (tt.TuDongAn != null) { tt.TuDongAn.BackColor = Nen; tt.TuDongAn.ForeColor = ChuMo; }
+                CapNhatNenVe(panel, tt);
+                if (tt.Logo != null) tt.Logo.BackColor = NenCon;
+                if (tt.TuDongAn != null) { tt.TuDongAn.BackColor = NenCon; tt.TuDongAn.ForeColor = ChuMo; }
+                // Biểu tượng đậm/nhạt theo loại nền => vẽ lại
+                ApKichThuoc(panel, tt, tt.Dpi > 0 ? tt.Dpi : panel.DeviceDpi);
                 foreach (var b in tt.Nut)
                 {
                     if (b.IsDisposed) continue;
-                    foreach (var vien in new[] { b.StateCommon.Border, b.StateTracking.Border, b.StatePressed.Border })
-                    { vien.Color1 = Nen; vien.Color2 = Nen; }
-                    b.OverrideFocus.Border.Color1 = Nen; b.OverrideFocus.Border.Color2 = Nen;
-                    b.OverrideDefault.Border.Color1 = Nen; b.OverrideDefault.Border.Color2 = Nen;
-                    b.StateNormal.Border.Color1 = Nen; b.StateNormal.Border.Color2 = Nen;
+                    DatMauVien(b);
                     DatTrangThai(b, ReferenceEquals(b, tt.DangChon));
                 }
             }
@@ -308,7 +363,7 @@ namespace PhanMemThiDua2026
         {
             if (b == null || b.IsDisposed) return;
             bool laThoat = b.Name.Contains("Thoat", StringComparison.OrdinalIgnoreCase);
-            Color nen = dangChon ? Active : Nen;
+            Color nen = dangChon ? Active : (_nenTre?.VienMenu ?? Nen);
             Color hover = dangChon ? ActiveHover : (laThoat ? ThoatHover : Hover);
             Color nhan = dangChon ? ActivePressed : (laThoat ? ThoatPressed : Pressed);
             Color chu = dangChon ? ChuActive : ChuThuong;

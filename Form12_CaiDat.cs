@@ -5,6 +5,7 @@ using System.ComponentModel;
 using System.Data;
 using System.Diagnostics;
 using System.Text;
+using static PhanMemThiDua2026.Module_HamDungChung;
 namespace PhanMemThiDua2026
 {
     //TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026
@@ -1867,19 +1868,6 @@ PRAGMA busy_timeout=15000;
                     MessageBoxIcon.Error);
             }
         }
-        private static void BatDoubleBufferDeQuy(Control goc)
-        {
-            foreach (Control c in goc.Controls)
-            {
-                if (c is TableLayoutPanel || c is GroupBox || c is Panel || c is SplitContainer || c is TabPage)
-                {
-                    typeof(Control).GetProperty("DoubleBuffered",
-                        System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
-                        ?.SetValue(c, true);
-                }
-                BatDoubleBufferDeQuy(c);
-            }
-        }
         //private void ToiUuControl(Control control)
         //{
             //if (control == null) return;
@@ -1963,7 +1951,7 @@ PRAGMA busy_timeout=15000;
                 AutoSize = false
             };
             lblTitle.StateCommon.ShortText.Font =
-                new Font(_fontTitle10Bold.Name, 10F, FontStyle.Bold);
+                _fontTitle10Bold;
             lblTitle.StateCommon.ShortText.Color1 = mauChu;
             panelTop.Controls.Add(lblTitle);
             return panelTop;
@@ -2002,7 +1990,7 @@ PRAGMA busy_timeout=15000;
             txtContent.StateCommon.Border.DrawBorders =
                 PaletteDrawBorders.None;
             txtContent.StateCommon.Content.Font =
-                new Font(_fontContent105.Name, 10.5F, FontStyle.Regular);
+                _fontContent105;
             txtContent.StateCommon.Content.Color1 =
                 Color.FromArgb(40, 40, 40);
             txtContent.StateCommon.Content.Padding =
@@ -2042,7 +2030,7 @@ PRAGMA busy_timeout=15000;
                 DialogResult = result
             };
             btn.StateCommon.Content.ShortText.Font =
-                new Font(_fontBtnBold.Name, 9.5F, FontStyle.Bold);
+                _fontBtnBold;
             btn.StateCommon.Border.Rounding = 6;
             return btn;
         }
@@ -2394,6 +2382,7 @@ PRAGMA busy_timeout=15000;
                     HienThiFormAo_Loi("KHÔNG KHỞI CHẠY ĐƯỢC DỊCH VỤ SAO LƯU", loiKhoiChay);
                     return;
                 }
+                Module_ManifestCSDL.BaoTruocDichVu(laKhoiPhuc: false);
                 Module_ThoatAnToan.ThoatDutKhoat();   // dịch vụ đã nhận khóa: mẹ phải tắt hẳn để nhả tệp CSDL (Application.Exit lỗi "Collection was modified" do Form2 hủy Form con)
             }
             catch (Exception ex)
@@ -2442,6 +2431,7 @@ PRAGMA busy_timeout=15000;
                     HienThiFormAo_Loi("KHÔNG KHỞI CHẠY ĐƯỢC DỊCH VỤ KHÔI PHỤC", loiKhoiChay);
                     return;
                 }
+                Module_ManifestCSDL.BaoTruocDichVu(laKhoiPhuc: true);
                 Module_ThoatAnToan.ThoatDutKhoat();   // dịch vụ khôi phục sẽ GHI ĐÈ CSDL: mẹ phải tắt hẳn (Application.Exit lỗi "Collection was modified" do Form2 hủy Form con)
             }
             catch (Exception ex)

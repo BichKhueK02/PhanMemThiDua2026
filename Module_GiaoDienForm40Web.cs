@@ -741,18 +741,7 @@ namespace PhanMemThiDua2026
         // ---------- Xử lý dữ liệu ----------
         private void OnTrangThai() => TrangThaiThayDoi?.Invoke(this, EventArgs.Empty);
         /// <summary>Bỏ dấu + hạ chữ thường để tìm "trung doi 1" khớp "TRUNG ĐỘI 1".</summary>
-        private static string ChuanHoaTimKiem(string s)
-        {
-            if (string.IsNullOrEmpty(s)) return "";
-            string d = s.Normalize(NormalizationForm.FormD);
-            var sb = new StringBuilder(d.Length);
-            foreach (char c in d)
-            {
-                if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark) continue;
-                sb.Append(c == 'đ' || c == 'Đ' ? 'd' : char.ToLowerInvariant(c));
-            }
-            return sb.ToString();
-        }
+        private static string ChuanHoaTimKiem(string s) => Module_HamDungChung.BoDauChuThuong(s);
         private void LamMoiHienThi()
         {
             _hienThi.Clear();

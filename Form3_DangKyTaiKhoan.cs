@@ -262,7 +262,6 @@ namespace PhanMemThiDua2026
                     cmdCH2.Parameters.AddWithValue("@id", 2);
                     cmdCH2.ExecuteNonQuery();
                 }
-                CapPhatTokenCSDL();
                 // Cập nhật Session và UI
                 SessionInfo.TenTaiKhoan = taiKhoanMoi;
                 SessionInfo.ThoiGianDangNhap = DateTime.Now;
@@ -287,37 +286,6 @@ namespace PhanMemThiDua2026
         private void btn_Thoat_Click(object? sender, EventArgs e)
         {
             this.Close();
-        }
-        /// <summary>
-        /// Cấp Token CSDL (v2) cho cả 4 CSDL qua Module_TokenCSDL: chữ ký HMAC theo bộ CSDL, ghi trong transaction.
-        /// Không tự sinh Token thay người dùng (btn_Luu đã bắt buộc nhập). CSDL nào ghi lỗi sẽ được báo rõ ràng.
-        /// </summary>
-        private void CapPhatTokenCSDL()
-        {
-            string tokenNguoiDung = text_Token.Text.Trim();
-            string taiKhoanNguoiDung = text_TaiKhoanMoi.Text.Trim();
-            List<Module_TokenCSDL.KetQua> ketQua;
-            try
-            {
-                ketQua = Module_TokenCSDL.CapPhat(tokenNguoiDung, taiKhoanNguoiDung);
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"Lỗi cấp phát Token CSDL:\n{ex.Message}", Module_HeThong.TieuDe_Loi, MessageBoxButtons.OK, MessageBoxIcon.Error);
-                return;
-            }
-            var loi = ketQua.Where(k => k.TrangThai != Module_TokenCSDL.TrangThai.DaKy).ToList();
-            Module_NhatKy.GhiNhatKy(
-                taiKhoan: taiKhoanNguoiDung,
-                hanhDong: "Cấp phát Token CSDL",
-                ghiChu: loi.Count == 0 ? "Thành công cho tất cả CSDL" : "Lỗi: " + string.Join(", ", loi.Select(k => k.VaiTro)));
-            if (loi.Count > 0)
-            {
-                string chiTiet = string.Join("\n", loi.Select(k => $"• {k.VaiTro}: {k.ChiTiet}"));
-                MessageBox.Show("Tài khoản đã được lưu nhưng chưa cấp được Token cho:\n\n" + chiTiet +
-                                "\n\nHãy đóng các chương trình đang mở CSDL rồi đăng ký lại, hoặc ký lại khi phần mềm cảnh báo ở trang chính.",
-                                "Cảnh báo Token CSDL", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            }
         }
         private byte[] TaoThumbnail(Image imgOriginal, int maxW, int maxH)
         {
@@ -416,9 +384,10 @@ namespace PhanMemThiDua2026
         private void PictureBox1_Click(object? sender, EventArgs e)
         {
             string tieuDe = "Thông tin Token nội bộ";
-            string noiDung = "Token nội bộ là mã dùng để nhận diện các CSDL hợp lệ trong hệ thống.\n\n" +
-                             "Mỗi CSDL được ký bằng chữ ký HMAC-SHA256 tạo từ Token này, giúp xác định 4 CSDL thuộc cùng một bộ và không bị sửa đổi ngoài phần mềm.\n\n" +
-                             "Chép nguyên bộ CSDL sang máy khác vẫn hợp lệ. Nếu phát hiện CSDL lệch bộ hoặc bị sửa, phần mềm chỉ CẢNH BÁO — không bao giờ xóa hay tự ghi đè dữ liệu; Admin xác minh mật khẩu để ký lại nếu đó đúng là CSDL của mình.";
+            string noiDung = "Token nội bộ là mã nhận diện riêng của bộ dữ liệu. Phần mềm chỉ hiển thị dấu vân tay rút gọn của Token " +
+                             "(ở phần thông tin phần mềm và trong tệp Excel xuất ra) để đối chiếu nguồn gốc.\n\n" +
+                             "Việc phát hiện dữ liệu bị thay đổi trong lúc phần mềm đang tắt được thực hiện tự động bằng tệp đối chiếu: " +
+                             "sau khi đăng nhập, phần mềm chỉ CẢNH BÁO — không bao giờ xóa hay tự ghi đè dữ liệu.";
             HienThiFormAo_ThongTin(tieuDe, noiDung);
         }
         /// <summary>

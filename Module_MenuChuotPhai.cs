@@ -142,6 +142,8 @@ namespace PhanMemThiDua2026
             "Đỏ đô" => 11,
             "Đen than" => 12,
             "Trắng tinh" => 13,
+            "Tre xanh" => 1,          // cùng tông Xanh lá
+            "Tre trời xanh" => 2,     // cùng tông Xanh dương
             _ => 0,    // "Mặc định" hoặc giá trị trống
         };
         private static MenuTheme TaoChuDe(int chiSo)
@@ -692,17 +694,7 @@ namespace PhanMemThiDua2026
             }
             catch { }
         }
-        internal static GraphicsPath RoundRect(Rectangle r, int radius)
-        {
-            int d = Math.Max(1, radius * 2);
-            var p = new GraphicsPath();
-            p.AddArc(r.X, r.Y, d, d, 180, 90);
-            p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
-            p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
-            p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
-            p.CloseFigure();
-            return p;
-        }
+        internal static GraphicsPath RoundRect(Rectangle r, int radius) => Module_HinhVe.BoGocBanKinh(r, radius);
         //  RENDERER HIỆN ĐẠI
         // Được tạo 1 lần cho mỗi chủ đề và dùng chung mọi menu => giữ sẵn Brush/Pen/Path, không tạo lại khi vẽ.
         private sealed class ModernMenuRenderer : ToolStripProfessionalRenderer

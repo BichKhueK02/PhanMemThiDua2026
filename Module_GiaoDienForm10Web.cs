@@ -1,6 +1,7 @@
 ﻿using System.Diagnostics;
 using Color = System.Drawing.Color;
 using Font = System.Drawing.Font;
+using static PhanMemThiDua2026.Module_GiaoDienChung;
 namespace PhanMemThiDua2026
 {
     // =====================================================================================
@@ -71,6 +72,7 @@ namespace PhanMemThiDua2026
                 An(() => DungThanhLoc(f), "ThanhLoc");
                 An(() => BoTronCacCombo(f), "Combo");         // sau khi chuyển combo sang khung mới (ô bo tròn bám theo chuỗi cha)
                 An(() => DinhThanhTrangThai(f), "TrangThai");
+                An(() => Module_BoCucThichUng.CuonKhiQuaNho(f, 860, 420), "Cuon");
             }
             finally
             {
@@ -84,14 +86,6 @@ namespace PhanMemThiDua2026
         }
         private static T? Tim<T>(Control goc, string ten) where T : Control
             => goc.Controls.Find(ten, true).OfType<T>().FirstOrDefault();
-        private static IEnumerable<T> TatCa<T>(Control goc) where T : Control
-        {
-            foreach (Control c in goc.Controls)
-            {
-                if (c is T t) yield return t;
-                foreach (var con in TatCa<T>(c)) yield return con;
-            }
-        }
         private static float HeSo(Control c) => Math.Max(1f, c.DeviceDpi / 96f);
         private static int S(float k, int v) => (int)Math.Round(v * k);
         private static Padding P(float k, int trai, int tren, int phai, int duoi) => new Padding(S(k, trai), S(k, tren), S(k, phai), S(k, duoi));
@@ -519,11 +513,7 @@ namespace PhanMemThiDua2026
             TieuDePhang(k.StatePressed.HeaderColumn.Back, k.StatePressed.HeaderColumn.Border);
         }
         private static void TieuDePhang(Krypton.Toolkit.PaletteBack back, Krypton.Toolkit.PaletteBorder vien)
-        {
-            back.ColorStyle = Krypton.Toolkit.PaletteColorStyle.Solid;
-            back.Color1 = MauTieuDeBang; back.Color2 = MauTieuDeBang;
-            vien.Color1 = MauTieuDeBang; vien.Color2 = MauTieuDeBang;
-        }
+            => Module_GiaoDienChung.TieuDeBangPhang(back, vien, MauTieuDeBang);
         // ===================== THANH TRẠNG THÁI =====================
         private static void DinhThanhTrangThai(Form f)
         {
@@ -559,13 +549,7 @@ namespace PhanMemThiDua2026
         }
         // Ô nhập Krypton: nền trắng, viền xám bo góc 8, khi đang gõ viền chuyển tím (cùng màu viền combo đang chọn)
         private static void KieuOKrypton(Krypton.Toolkit.PaletteBorder vien, Krypton.Toolkit.PaletteBorder vienActive)
-        {
-            vien.DrawBorders = Krypton.Toolkit.PaletteDrawBorders.All;
-            vien.Color1 = MauVienO; vien.Color2 = MauVienO;
-            vien.Rounding = 8F;
-            vien.Width = 1;
-            vienActive.Color1 = MauVienChon; vienActive.Color2 = MauVienChon;
-        }
+            => Module_GiaoDienChung.KieuVienOBoTron(vien, vienActive, MauVienO, MauVienChon);
         // Nút gọn: rộng theo nội dung (icon + chữ), cao đều CaoNut; Min/MaxSize để px 100% (Module_TyLeDpi nhân lúc Load)
         private static void DinhNut(Form f, string ten, (Color Nen, Color Hover, Color Down, Color Vien, Color Chu) m)
         {
@@ -585,34 +569,7 @@ namespace PhanMemThiDua2026
         public static void KieuNutChinh(Krypton.Toolkit.KryptonButton b) => KieuNut(b, NutTimDam);
         private static void KieuNut(Krypton.Toolkit.KryptonButton b, (Color Nen, Color Hover, Color Down, Color Vien, Color Chu) m)
         {
-            b.StateCommon.Back.ColorStyle = Krypton.Toolkit.PaletteColorStyle.Solid;
-            b.StateCommon.Border.Rounding = 8F;
-            b.StateCommon.Border.Width = 1;
-            b.StateCommon.Content.ShortText.Font = FontNut;
-            b.StateCommon.Content.ShortText.Color1 = m.Chu;
-            b.StateNormal.Back.Color1 = m.Nen; b.StateNormal.Back.Color2 = m.Nen;
-            b.StateNormal.Border.Color1 = m.Vien; b.StateNormal.Border.Color2 = m.Vien;
-            b.StateNormal.Content.ShortText.Color1 = m.Chu;
-            b.StateTracking.Back.Color1 = m.Hover; b.StateTracking.Back.Color2 = m.Hover;
-            b.StateTracking.Border.Color1 = m.Vien; b.StateTracking.Border.Color2 = m.Vien;
-            b.StateTracking.Border.Rounding = 8F;
-            b.StateTracking.Content.ShortText.Color1 = m.Chu;
-            b.StatePressed.Back.Color1 = m.Down; b.StatePressed.Back.Color2 = m.Down;
-            b.StatePressed.Border.Color1 = m.Vien; b.StatePressed.Border.Color2 = m.Vien;
-            b.StatePressed.Content.ShortText.Color1 = m.Chu;
-            // Nút đang giữ focus / nút mặc định: Krypton lấy nền + viền từ theme (thường trắng) nhưng chữ lấy từ trạng thái của nút
-            // => dễ bị chữ trắng trên nền trắng. Ép giống trạng thái thường (đúng cách Form4 đã làm).
-            foreach (var ov in new[] { b.OverrideFocus, b.OverrideDefault })
-            {
-                ov.Back.ColorStyle = Krypton.Toolkit.PaletteColorStyle.Solid;
-                ov.Back.Color1 = m.Nen; ov.Back.Color2 = m.Nen;
-                ov.Border.Color1 = m.Vien; ov.Border.Color2 = m.Vien;
-                ov.Content.ShortText.Color1 = m.Chu;
-            }
-            // Nút bị khóa (vd. hết trang để lùi/tiến): tím rất nhạt, chữ tím nhạt vẫn đọc được
-            b.StateDisabled.Back.Color1 = Color.FromArgb(245, 243, 255); b.StateDisabled.Back.Color2 = Color.FromArgb(245, 243, 255);
-            b.StateDisabled.Border.Color1 = Color.FromArgb(221, 214, 254); b.StateDisabled.Border.Color2 = Color.FromArgb(221, 214, 254);
-            b.StateDisabled.Content.ShortText.Color1 = Color.FromArgb(167, 139, 250);
+            Module_GiaoDienChung.KieuNutBoTron(b, m, FontNut);
             b.Cursor = Cursors.Hand;
         }
     }

@@ -65,18 +65,7 @@ namespace PhanMemThiDua2026
             }
         }
         private void HienThiThongBao(string noiDung, Color mauChu)
-        {
-            if (label1_ThongBao == null) return;
-            label1_ThongBao.AutoSize = true;
-            string thoiGian = DateTime.Now.ToString("HH:mm:ss");
-            label1_ThongBao.Text = $"[{thoiGian}] {noiDung}";
-            label1_ThongBao.ForeColor = mauChu;
-            label1_ThongBao.Visible = true;
-            label1_ThongBao.BringToFront();
-            label1_ThongBao.Refresh();
-            _timerThongBao.Stop();
-            _timerThongBao.Start();
-        }
+            => Module_HamDungChung.HienThongBaoCoGio(label1_ThongBao, _timerThongBao, noiDung, mauChu);
         private async void Form41_TyLeBCHD_Load(object? sender, EventArgs e)
         {
             InitTextBoxGrid();
@@ -187,28 +176,7 @@ namespace PhanMemThiDua2026
             };
         }
         private void SetupStatusStrip()
-        {
-            try
-            {
-                statusStrip1.SizingGrip = false;
-                statusStrip1.AutoSize = false;
-                toolStripStatusLabel1.Text = $"Phiên bản: {Module_PhienBan.SoftwareVersion}";
-                toolStripStatusLabel1.Alignment = ToolStripItemAlignment.Left;
-                toolStripStatusLabel2.Text = Module_PhienBan.NgayThangNamCapNhat;
-                toolStripStatusLabel2.Alignment = ToolStripItemAlignment.Right;
-                var springLabel = new ToolStripStatusLabel { Spring = true };
-                statusStrip1.SuspendLayout();
-                statusStrip1.Items.Clear();
-                statusStrip1.Items.Add(toolStripStatusLabel1);
-                statusStrip1.Items.Add(springLabel);
-                statusStrip1.Items.Add(toolStripStatusLabel2);
-                statusStrip1.ResumeLayout();
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine("Lỗi SetupStatusStrip: " + ex.Message);
-            }
-        }
+            => Module_HamDungChung.CauHinhThanhPhienBan(statusStrip1, toolStripStatusLabel1, toolStripStatusLabel2);
         private void InitToolTips()
         {
             toolTip1.IsBalloon = true;
@@ -234,8 +202,8 @@ namespace PhanMemThiDua2026
                 {
                     string[] values = new string[cols];
                     using var cmd = conn.CreateCommand();
-                    cmd.CommandText = @"SELECT Loai_1, Loai_2, Loai_3, Loai_4, Khong_PL 
-                                        FROM QuyDinhTyLe_BCH_CBCS WHERE ID=@id";
+                    cmd.CommandText = $@"SELECT Loai_1, Loai_2, Loai_3, Loai_4, Khong_PL 
+                                        FROM {Module_CheDoDoiTuong.CBCS_QuyDinhTyLeBCH} WHERE ID=@id";
                     cmd.Parameters.AddWithValue("@id", id);
                     using var reader = await cmd.ExecuteReaderAsync();
                     if (await reader.ReadAsync())
@@ -274,7 +242,7 @@ namespace PhanMemThiDua2026
                 var tempMapping = new Dictionary<string, string[]>();
                 using var cmd = conn.CreateCommand();
                 cmd.Transaction = tran;
-                cmd.CommandText = @"UPDATE QuyDinhTyLe_BCH_CBCS 
+                cmd.CommandText = $@"UPDATE {Module_CheDoDoiTuong.CBCS_QuyDinhTyLeBCH} 
                                     SET Loai_1=@l1, Loai_2=@l2, Loai_3=@l3, Loai_4=@l4, Khong_PL=@kpl
                                     WHERE ID=@id";
                 cmd.Parameters.Add("@l1", SqliteType.Text);
@@ -421,19 +389,7 @@ namespace PhanMemThiDua2026
                 GanDeQuyTextBox(ctrl);
             }
         }
-        private void GanDeQuyTextBox(Control parent)
-        {
-            foreach (Control ctrl in parent.Controls)
-            {
-                if (ctrl is KryptonTextBox tb)
-                {
-                    tb.Enter += TextBox_Enter;
-                    tb.Leave += TextBox_Leave;
-                }
-                if (ctrl.HasChildren)
-                    GanDeQuyTextBox(ctrl);
-            }
-        }
+        private void GanDeQuyTextBox(Control parent) => Module_HamDungChung.GanSuKienTieuDiem(parent, TextBox_Enter, TextBox_Leave);
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
             _ctsLuuDuLieu?.Cancel();

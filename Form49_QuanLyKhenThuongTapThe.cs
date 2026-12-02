@@ -109,47 +109,15 @@ namespace PhanMemThiDua2026
         private void KiemTraHienThiNutCoChu()
         {
             var richTextBox = richTextBox1_NoiDungKhenThuong;
-            if (richTextBox == null ||
-                richTextBox.IsDisposed ||
-                richTextBox.Disposing)
-            {
-                return;
-            }
-            bool coNoiDung = !string.IsNullOrWhiteSpace(richTextBox.Text);
-            if (kryptonButton2_TangCoChuRichText != null &&
-                !kryptonButton2_TangCoChuRichText.IsDisposed &&
-                !kryptonButton2_TangCoChuRichText.Disposing)
-            {
-                kryptonButton2_TangCoChuRichText.Visible = coNoiDung;
-            }
-            if (kryptonButton2_GiamCoChuRichText != null &&
-                !kryptonButton2_GiamCoChuRichText.IsDisposed &&
-                !kryptonButton2_GiamCoChuRichText.Disposing)
-            {
-                kryptonButton2_GiamCoChuRichText.Visible = coNoiDung;
-            }
+            if (richTextBox == null || richTextBox.IsDisposed || richTextBox.Disposing) return;
+            Module_HamDungChung.DatHienThiAnToan(!string.IsNullOrWhiteSpace(richTextBox.Text),
+                kryptonButton2_TangCoChuRichText, kryptonButton2_GiamCoChuRichText);
         }
         private void CapNhatTrangThaiNutThaoTac()
         {
-            if (kryptonDataGridView1 == null ||
-                kryptonDataGridView1.IsDisposed ||
-                kryptonDataGridView1.Disposing)
-            {
-                return;
-            }
-            bool coDuLieu = kryptonDataGridView1.Rows.Count > 0;
-            if (kryptonButton_SuaVaLuuKhenThuong != null &&
-                !kryptonButton_SuaVaLuuKhenThuong.IsDisposed &&
-                !kryptonButton_SuaVaLuuKhenThuong.Disposing)
-            {
-                kryptonButton_SuaVaLuuKhenThuong.Visible = coDuLieu;
-            }
-            if (kryptonButton_XoaKhenThuong != null &&
-                !kryptonButton_XoaKhenThuong.IsDisposed &&
-                !kryptonButton_XoaKhenThuong.Disposing)
-            {
-                kryptonButton_XoaKhenThuong.Visible = coDuLieu;
-            }
+            if (kryptonDataGridView1 == null || kryptonDataGridView1.IsDisposed || kryptonDataGridView1.Disposing) return;
+            Module_HamDungChung.DatHienThiAnToan(kryptonDataGridView1.Rows.Count > 0,
+                kryptonButton_SuaVaLuuKhenThuong, kryptonButton_XoaKhenThuong);
         }
         private void InitToolTips()
         {
@@ -206,33 +174,7 @@ namespace PhanMemThiDua2026
             }
         }
         private void GanToolTipAnToan(Control control, string noiDung)
-        {
-            // 1. Control không tồn tại
-            if (control == null)
-                return;
-            // 2. Control đã được giải phóng hoặc đang giải phóng
-            if (control.IsDisposed || control.Disposing)
-                return;
-            // 3. Nội dung Tooltip không hợp lệ
-            if (string.IsNullOrWhiteSpace(noiDung))
-                return;
-            // 4. ToolTip chưa được khởi tạo
-            if (toolTip1 == null)
-                return;
-            try
-            {
-                // 5. Gán Tooltip
-                toolTip1.SetToolTip(control, noiDung);
-            }
-            catch (ObjectDisposedException)
-            {
-                // Control đã bị giải phóng đúng thời điểm thao tác.
-            }
-            catch (InvalidOperationException)
-            {
-                // Control đang ở trạng thái không phù hợp.
-            }
-        }
+            => Module_HamDungChung.GanToolTipAnToan(toolTip1, control, noiDung);
         // HÀM BẢO VỆ GIAO DIỆN (MÃ HÓA & GIẢI MÃ AN TOÀN)
         /// <summary>
         /// Đọc + giải mã TOÀN BỘ bảng khen thưởng tập thể vào RAM ở luồng nền (1 lần cho tới khi dữ liệu đổi). Bản cũ chỉ giữ
@@ -351,40 +293,7 @@ namespace PhanMemThiDua2026
         private Task LoadComboBoxDonViAsync(bool forceReload = false) => BuildGlobalCacheAsync(forceReload);
         // SỰ KIỆN TEXT CHANGED & DEBOUNCE TÌM KIẾM
         private void kryptonTextBox_TienThuong_TextChanged(object? sender, EventArgs e)
-        {
-            if (string.IsNullOrWhiteSpace(kryptonTextBox_TienThuong.Text)) return;
-            kryptonTextBox_TienThuong.TextChanged -= kryptonTextBox_TienThuong_TextChanged;
-            try
-            {
-                int cursorPosition = kryptonTextBox_TienThuong.Text.Length - kryptonTextBox_TienThuong.SelectionStart;
-                string rawText = kryptonTextBox_TienThuong.Text.Replace(".", "").Replace(",", "").Trim();
-                if (long.TryParse(rawText, out long tienThuong))
-                {
-                    if (tienThuong < 0) tienThuong = 0;
-                    kryptonTextBox_TienThuong.Text = string.Format("{0:#,##0}", tienThuong).Replace(",", ".");
-                    kryptonTextBox_TienThuong.SelectionStart = Math.Max(0, kryptonTextBox_TienThuong.Text.Length - cursorPosition);
-                }
-                else
-                {
-                    // TỐI ƯU LỌC KÝ TỰ SỐ (KHÔNG DÙNG REGEX)
-                    string cleanStr = new string(rawText.Where(char.IsDigit).ToArray());
-                    if (long.TryParse(cleanStr, out long cleanedTien))
-                    {
-                        kryptonTextBox_TienThuong.Text = string.Format("{0:#,##0}", cleanedTien).Replace(",", ".");
-                        kryptonTextBox_TienThuong.SelectionStart = Math.Max(0, kryptonTextBox_TienThuong.Text.Length - cursorPosition);
-                    }
-                    else
-                    {
-                        kryptonTextBox_TienThuong.Text = "0";
-                        kryptonTextBox_TienThuong.SelectionStart = kryptonTextBox_TienThuong.Text.Length;
-                    }
-                }
-            }
-            finally
-            {
-                kryptonTextBox_TienThuong.TextChanged += kryptonTextBox_TienThuong_TextChanged;
-            }
-        }
+            => Module_HamDungChung.DinhDangOTienThuong(kryptonTextBox_TienThuong, kryptonTextBox_TienThuong_TextChanged);
         // Ô gõ tên: chờ 150 ms sau phím cuối mới lọc. Chọn combo: lọc ngay (lọc trên RAM chỉ tốn vài mili-giây).
         private async void textBox_TimKiemTheoTen_TextChanged(object? sender, EventArgs e)
         {
@@ -516,25 +425,7 @@ namespace PhanMemThiDua2026
             _idHienThi = ids;
             _cacheDaGan = ds;
         }
-        private DataTable CreateDataTableSchema()
-        {
-            DataTable dt = new DataTable();
-            dt.Columns.Add("ID", typeof(int));
-            dt.Columns.Add("STT", typeof(int));
-            dt.Columns.Add("TenTapThe", typeof(string));
-            dt.Columns.Add("HinhThuc_KhenThuong", typeof(string));
-            dt.Columns.Add("DonVi_CapKhenThuong", typeof(string));
-            dt.Columns.Add("SoQuyetDinh", typeof(string));
-            dt.Columns.Add("NgayQuyetDinh", typeof(string));
-            dt.Columns.Add("NguoiKy", typeof(string));
-            dt.Columns.Add("NoiDung_KhenThuong", typeof(string));
-            dt.Columns.Add("TienThuong", typeof(long));
-            dt.Columns.Add("NgayCapPhat", typeof(string));
-            dt.Columns.Add("CanBoCapPhat", typeof(string));
-            dt.Columns.Add("NguoiDaiDienNhan", typeof(string));
-            dt.Columns.Add("GhiChu", typeof(string));
-            return dt;
-        }
+        private DataTable CreateDataTableSchema() => Module_HamDungChung.TaoBangKhenThuongTapThe();
         private async void kryptonButton_LamMoiCacOTimKiem_Click(object? sender, EventArgs e)
         {
             // Đưa 3 ô lọc về mặc định mà không bắn lọc lẻ tẻ, rồi lọc đúng 1 lần
@@ -890,28 +781,8 @@ namespace PhanMemThiDua2026
             string connectionString = Module_KetNoiCSDL.ChuoiKetNoi(_csdl4Path);
             return Task.Run(() => DanhLaiSoThuTu(connectionString));
         }
-        private static async Task DanhLaiSoThuTu(string connectionString)
-        {
-            using (var conn = new SqliteConnection(connectionString))
-            {
-                await conn.OpenAsync();
-                // Cú pháp UPDATE - FROM của SQLite xử lý cực nhanh vì nó join bảng ảo chỉ 1 lần.
-                string updateQuery = $@"
-        WITH RankedData AS (
-            SELECT ID, ROW_NUMBER() OVER (ORDER BY STT ASC, ID ASC) AS NewSTT
-            FROM {Module_CheDoDoiTuong.BangKhenThuongTapThe}
-        )
-        UPDATE {Module_CheDoDoiTuong.BangKhenThuongTapThe}
-        SET STT = RankedData.NewSTT
-        FROM RankedData
-        WHERE {Module_CheDoDoiTuong.BangKhenThuongTapThe}.ID = RankedData.ID 
-          AND {Module_CheDoDoiTuong.BangKhenThuongTapThe}.STT != RankedData.NewSTT;";
-                using (var cmd = new SqliteCommand(updateQuery, conn))
-                {
-                    await cmd.ExecuteNonQueryAsync();
-                }
-            }
-        }
+        private static Task DanhLaiSoThuTu(string connectionString)
+            => Module_HamDungChung.DanhLaiSoThuTuKhenThuongTapThe(connectionString);
         private void CapNhatNhanTongSo()
         {
             int total = kryptonDataGridView1.Rows.Count;

@@ -75,13 +75,10 @@
                 foreach (var buoc in cacBuoc)
                 {
                     if (Dung()) return;
-                    // Chờ "đèn đỏ" đăng nhập + người dùng rảnh tay (trang có thể đang được nạp sẵn lúc còn ở màn hình đăng nhập)
-                    await Module_UuTienDangNhap.NhuongAsync();
-                    // Xếp hàng với các bộ dựng sẵn khác (Form52, Form6 -> Form55): không dồn nhiều khối nặng vào cùng 1 nhịp rảnh
-                    using var luot = await Module_NhuongUI.GiuLuotNangAsync(Dung);
+                    // Khối new + InitializeComponent (tới ~240 ms) không chia nhỏ được: chỉ làm khi người dùng đang ở trang
+                    // Thống kê và rời tay 0,5 s; xếp hàng chung "lượt nặng" với các bộ dựng sẵn khác
+                    using var luot = await Module_NhuongUI.GiuLuotKhiTrangRanhAsync(this, Dung);
                     if (luot == null) return;
-                    // Khối new + InitializeComponent (tới ~240 ms) không chia nhỏ được: chỉ làm khi người dùng rời tay hẳn 0,5 s
-                    if (!await Module_NhuongUI.ChoRanhAsync(Dung, ranhMs: 500, toiDaMs: 10000)) return;
                     try { await buoc(); }
                     catch (Exception ex)
                     {

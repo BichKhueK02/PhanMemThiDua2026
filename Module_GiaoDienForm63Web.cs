@@ -265,32 +265,7 @@ namespace PhanMemThiDua2026
 
         private static void KieuNut(Krypton.Toolkit.KryptonButton b, (Color Nen, Color Hover, Color Down, Color Vien, Color Chu) m)
         {
-            b.StateCommon.Back.ColorStyle = Krypton.Toolkit.PaletteColorStyle.Solid;
-            b.StateCommon.Border.Rounding = 8F;
-            b.StateCommon.Border.Width = 1;
-            b.StateCommon.Content.ShortText.Font = FontNut;
-            b.StateCommon.Content.ShortText.Color1 = m.Chu;
-            b.StateNormal.Back.Color1 = m.Nen; b.StateNormal.Back.Color2 = m.Nen;
-            b.StateNormal.Border.Color1 = m.Vien; b.StateNormal.Border.Color2 = m.Vien;
-            b.StateNormal.Content.ShortText.Color1 = m.Chu;
-            b.StateTracking.Back.Color1 = m.Hover; b.StateTracking.Back.Color2 = m.Hover;
-            b.StateTracking.Border.Color1 = m.Vien; b.StateTracking.Border.Color2 = m.Vien;
-            b.StateTracking.Border.Rounding = 8F;
-            b.StateTracking.Content.ShortText.Color1 = m.Chu;
-            b.StatePressed.Back.Color1 = m.Down; b.StatePressed.Back.Color2 = m.Down;
-            b.StatePressed.Border.Color1 = m.Vien; b.StatePressed.Border.Color2 = m.Vien;
-            b.StatePressed.Content.ShortText.Color1 = m.Chu;
-            // AcceptButton (Lưu) / CancelButton: ép trạng thái focus + mặc định giống trạng thái thường (tránh chữ trắng nền trắng)
-            foreach (var ov in new[] { b.OverrideFocus, b.OverrideDefault })
-            {
-                ov.Back.ColorStyle = Krypton.Toolkit.PaletteColorStyle.Solid;
-                ov.Back.Color1 = m.Nen; ov.Back.Color2 = m.Nen;
-                ov.Border.Color1 = m.Vien; ov.Border.Color2 = m.Vien;
-                ov.Content.ShortText.Color1 = m.Chu;
-            }
-            b.StateDisabled.Back.Color1 = Color.FromArgb(245, 243, 255); b.StateDisabled.Back.Color2 = Color.FromArgb(245, 243, 255);
-            b.StateDisabled.Border.Color1 = Color.FromArgb(221, 214, 254); b.StateDisabled.Border.Color2 = Color.FromArgb(221, 214, 254);
-            b.StateDisabled.Content.ShortText.Color1 = Color.FromArgb(167, 139, 250);
+            Module_GiaoDienChung.KieuNutBoTron(b, m, FontNut);
             b.Cursor = Cursors.Hand;
         }
     }

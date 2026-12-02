@@ -1,6 +1,7 @@
 ﻿using System.Diagnostics;
 using Color = System.Drawing.Color;
 using Font = System.Drawing.Font;
+using static PhanMemThiDua2026.Module_GiaoDienChung;
 namespace PhanMemThiDua2026
 {
     // =====================================================================================
@@ -89,14 +90,6 @@ namespace PhanMemThiDua2026
         }
         private static T? Tim<T>(Control goc, string ten) where T : Control
             => goc.Controls.Find(ten, true).OfType<T>().FirstOrDefault();
-        private static IEnumerable<T> TatCa<T>(Control goc) where T : Control
-        {
-            foreach (Control c in goc.Controls)
-            {
-                if (c is T t) yield return t;
-                foreach (var con in TatCa<T>(c)) yield return con;
-            }
-        }
         private static int Px(int v, float k) => (int)Math.Round(v * k);
         // ===================== BỐ CỤC TỔNG =====================
         private static void DinhBoCuc(Form f, float k)
@@ -364,11 +357,7 @@ namespace PhanMemThiDua2026
                 TieuDePhang(k.StatePressed.HeaderColumn.Back, k.StatePressed.HeaderColumn.Border);
             }
             private static void TieuDePhang(Krypton.Toolkit.PaletteBack back, Krypton.Toolkit.PaletteBorder vien)
-            {
-                back.ColorStyle = Krypton.Toolkit.PaletteColorStyle.Solid;
-                back.Color1 = MauTieuDeBang; back.Color2 = MauTieuDeBang;
-                vien.Color1 = MauTieuDeBang; vien.Color2 = MauTieuDeBang;
-            }
+                => Module_GiaoDienChung.TieuDeBangPhang(back, vien, MauTieuDeBang);
             // Vạch kẻ dọc giữa các cột tiêu đề + đường kẻ dưới hàng tiêu đề (vẽ chồng sau khi lưới tự vẽ xong)
             private void VeTieuDe(object? sender, PaintEventArgs e)
             {

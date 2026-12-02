@@ -5,6 +5,7 @@ using Microsoft.Data.Sqlite;
 using System.ComponentModel;
 using System.Data;
 using System.Diagnostics;
+using static PhanMemThiDua2026.Module_HamDungChung;
 namespace PhanMemThiDua2026
 {
     public partial class Form15_ThongKeThiDua : Form
@@ -26,8 +27,6 @@ namespace PhanMemThiDua2026
         private int[] _cotNguon = Array.Empty<int>();
         private Func<RawCBCS, string>[] _layCBCS = Array.Empty<Func<RawCBCS, string>>();
         private Func<RawTanBinh, string>[] _layTanBinh = Array.Empty<Func<RawTanBinh, string>>();
-        private SolidBrush? _rowHeaderBrush = null;
-        private StringFormat? _rowHeaderFormat = null;
         private System.Windows.Forms.Timer? _timKiemTimer;
         private const int NGUONG_DU_LIEU = 3000;
         private const string GHICHU_TRONG = "(Không có ghi chú)"; // mục đặc biệt trong bộ lọc Ghi chú: lọc các dòng chưa có ghi chú
@@ -114,19 +113,6 @@ namespace PhanMemThiDua2026
             InitToolTips();
         }
         // ===== Giảm chớp: bật DoubleBuffered cho container (không đụng Krypton/ComboBox) =====
-        private static void BatDoubleBufferDeQuy(Control goc)
-        {
-            foreach (Control c in goc.Controls)
-            {
-                if (c is TableLayoutPanel || c is GroupBox || c is Panel || c is SplitContainer || c is TabPage)
-                {
-                    typeof(Control).GetProperty("DoubleBuffered",
-                        System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
-                        ?.SetValue(c, true);
-                }
-                BatDoubleBufferDeQuy(c);
-            }
-        }
         private bool _daHienLanDau = false;
         private void Form15_ThongKeThiDua_Load(object? sender, EventArgs e)
         {
@@ -188,8 +174,6 @@ namespace PhanMemThiDua2026
                 _timKiemTimer.Dispose();
                 _timKiemTimer = null;
             }
-            _rowHeaderBrush?.Dispose();
-            _rowHeaderFormat?.Dispose();
             _filteredIndexes = new List<int>();
             _dataCacheCBCS.Clear();
             _dataCacheTanBinh.Clear();
@@ -1504,16 +1488,6 @@ namespace PhanMemThiDua2026
         {
             var grid = sender as DataGridView;
             if (grid == null) return;
-            // Cọ vẽ và căn lề chỉ tạo 1 lần
-            if (_rowHeaderBrush == null || _rowHeaderFormat == null)
-            {
-                _rowHeaderBrush = new SolidBrush(grid.RowHeadersDefaultCellStyle.ForeColor);
-                _rowHeaderFormat = new StringFormat
-                {
-                    Alignment = StringAlignment.Center,
-                    LineAlignment = StringAlignment.Center
-                };
-            }
             Rectangle headerBounds = new Rectangle(e.RowBounds.Left, e.RowBounds.Top, grid.RowHeadersWidth, e.RowBounds.Height);
             // Khi chỉ vẽ lại vùng ô dữ liệu (cuộn ngang) thì cột số thứ tự không cần vẽ lại
             if (!e.ClipBounds.IntersectsWith(headerBounds)) return;
@@ -2867,10 +2841,9 @@ namespace PhanMemThiDua2026
                 bool Dung() => IsDisposed || Disposing || Module_ThoatAnToan.DangThoat;
                 await Task.Delay(1500);
                 if (!await Module_NhuongUI.ChoKhoChinhXongAsync(Dung)) return;
-                using var luot = await Module_NhuongUI.GiuLuotNangAsync(Dung);
-                if (luot == null) return;
-                if (!await Module_NhuongUI.ChoRanhAsync(Dung, ranhMs: 500, toiDaMs: 15000)) return;
                 if (!LaTanBinhHienTai()) return;                              // mục menu chỉ có ở Tân binh / Học viên
+                using var luot = await Module_NhuongUI.GiuLuotKhiTrangRanhAsync(this, Dung, ranhMs: 800);
+                if (luot == null || !LaTanBinhHienTai()) return;             // chế độ có thể đã đổi trong lúc chờ
                 bool laTanBinh = HienThiTanBinh;
                 if (!CoDuLieuForm36(laTanBinh)) return;
                 if (_f36 is { IsDisposed: false, Visible: true }) return;     // đang mở: cập nhật ở lần mở sau
@@ -3209,7 +3182,7 @@ namespace PhanMemThiDua2026
                             using (var cn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(_csdl4Path)))
                             {
                                 cn.Open();
-                                using var cmd = new SqliteCommand("SELECT * FROM ThongKe_PhanLoaiTapThe_CBCS ORDER BY ID", cn);
+                                using var cmd = new SqliteCommand($"SELECT * FROM {Module_CheDoDoiTuong.CBCS_PhanLoaiTapThe} ORDER BY ID", cn);
                                 using var rd = cmd.ExecuteReader();
                                 dtTapThe.Load(rd);
                             }

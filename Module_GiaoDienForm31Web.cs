@@ -6,6 +6,7 @@ using Font = System.Drawing.Font;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Drawing.Text;
+using static PhanMemThiDua2026.Module_HinhVe;
 ///Phiên bản 2 - ẩn viền bo tròn dưới tiêu đề cấu trúc CSDL, bỏ màu nền 2 ô tùy chọn
 namespace PhanMemThiDua2026
 {
@@ -393,17 +394,6 @@ namespace PhanMemThiDua2026
             {
                 cha.ResumeLayout(true);
             }
-        }
-        private static GraphicsPath TaoDuongBoGoc(Rectangle r, int d)
-        {
-            var path = new GraphicsPath();
-            if (d < 2) { path.AddRectangle(r); return path; }
-            path.AddArc(r.X, r.Y, d, d, 180, 90);
-            path.AddArc(r.Right - d, r.Y, d, d, 270, 90);
-            path.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
-            path.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
-            path.CloseFigure();
-            return path;
         }
         // =====================================================================================
         //  LỚP PHỤ TRỢ TRÌNH BÀY

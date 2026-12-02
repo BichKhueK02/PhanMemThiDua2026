@@ -20,8 +20,7 @@ namespace PhanMemThiDua2026
         internal bool DungLai { get; set; }
         // Quản lý Font tập trung dùng biến hệ thống, chống rò rỉ GDI handle
         private static readonly Font _fontGridCell10 = new Font(Module_HeThong.TenFontHeThong, 10F, FontStyle.Regular);
-        private static readonly Font _fontGridHeader10Bold = new Font(Module_HeThong.TenFontHeThong, 10F, FontStyle.Bold);
-        private static readonly Font _fontRowHeader12Bold = new Font(Module_HeThong.TenFontHeThong, 12F, FontStyle.Bold);
+        private static readonly Font _fontSoDong = new Font(Module_HeThong.TenFontHeThong, 10F, FontStyle.Bold);
         // Dùng chung 1 StringFormat (bản cũ tạo mới cho MỖI dòng MỖI lần vẽ, không Dispose => rò rỉ GDI+)
         private static readonly StringFormat _canGiua = new() { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
         public Form35_ChiTietKhenThuong()
@@ -29,9 +28,14 @@ namespace PhanMemThiDua2026
             InitializeComponent();
             Module_CheDoDoiTuong.ApNhanTheoCheDo(this);   // nhãn "CBCS" -> "Tân binh"/"Học viên" theo chế độ (trước khi dựng giao diện hiện đại)
             Module_BieuTuongNut.ApDung(this);   // biểu tượng nút: Hiện đại = tự vẽ, Cổ điển = ảnh gốc nhúng trong exe
-            // 4 nút thao tác cùng 1 bề ngang chuẩn (bản thiết kế mỗi nút 1 cỡ: 120 / 108 / 98 / 98)
-            foreach (var b in new[] { kryptonButton_Them, kryptonButton_Sua, kryptonButton_Xoa, kryptonButton3_DongForm })
-                if (b != null) b.Width = Module_BoLocKhenThuong.Px(b, Module_BoLocKhenThuong.RongNut);
+            the_ThongTin.TieuDe = Module_CheDoDoiTuong.DoiChuCBCS(the_ThongTin.TieuDe);   // TieuDe không phải Text nên đổi riêng
+            tableLayoutPanel1.SizeChanged += (_, _) => CanBoCuc();
+            tableLayoutPanel2.SizeChanged += (_, _) => CanBoCuc();
+            foreach (var nhan in new[] { label1_HoVaTen, label1_SoHieu, label1_DonVi })
+                nhan.TextChanged += (_, _) => CanBoCuc();   // đổi người: độ dài chữ đổi
+            VisibleChanged += (_, _) => CanLaiONhieuDong();
+            richTextBox1_VeViec.SizeChanged += (_, _) => CanLaiONhieuDong();
+            richTextBox1_GhiChu.SizeChanged += (_, _) => CanLaiONhieuDong();
             kryptonDataGridView1_DanhSachCBCS.CellClick += KryptonDataGridView1_DanhSachCBCS_CellClick;
             kryptonDataGridView1_DanhSachCBCS.RowPostPaint += KryptonDataGridView1_DanhSachCBCS_RowPostPaint;
             // GẮN SỰ KIỆN ĐỊNH DẠNG TIỀN THƯỞNG
@@ -45,6 +49,80 @@ namespace PhanMemThiDua2026
             // Cấu hình thanh trạng thái trước
             CauHinhStatusStrip();
             InitToolTips();
+            CanBoCuc();
+        }
+        /// <summary>Form52 gọi khi đã gắn form vào trang, NGAY TRƯỚC lượt vẽ duy nhất: dàn xong mọi thứ để không phải vẽ lần 2.</summary>
+        internal void DanTrangTruocKhiVe()
+        {
+            CanBoCuc();
+            richTextBox1_VeViec.PerformLayout();
+            richTextBox1_GhiChu.PerformLayout();
+        }
+        private bool _dangChoCanLaiO;
+        /// <summary>
+        /// KryptonTextBox nhiều dòng đổi chiều cao lúc form chưa hiện (dựng sẵn trong kho với cỡ khác) thì ô gõ bên trong
+        /// nằm lệch lên trên, đè mất viền trên cho tới khi bấm chuột vào => cho nó dàn lại SAU khi form đã hiện và dàn xong.
+        /// </summary>
+        private void CanLaiONhieuDong()
+        {
+            if (_dangChoCanLaiO || IsDisposed || !IsHandleCreated || !Visible) return;
+            _dangChoCanLaiO = true;
+            BeginInvoke(() =>
+            {
+                _dangChoCanLaiO = false;
+                if (IsDisposed) return;
+                richTextBox1_VeViec.PerformLayout();
+                richTextBox1_GhiChu.PerformLayout();
+            });
+        }
+        /// <summary>
+        /// Chia chiều cao: lưới chiếm khoảng một nửa form, khung nhập lấy phần còn lại (ô "Về việc"/"Ghi chú" co giãn)
+        /// nhưng không thấp hơn mức đủ hiện mọi nhãn + ô (màn hình thấp / 150%) và không cao quá (màn hình lớn).
+        /// Mọi số đo lấy từ control THẬT nên đúng ở 100% / 125% / 150%, không nhân DPI bằng tay.
+        /// </summary>
+        private void CanBoCuc()
+        {
+            if (IsDisposed || tableLayoutPanel1.ClientSize.Height <= 0) return;
+            // Cùng lề với nhãn: WinForms nhân lề của KryptonTextBox nhiều lần hơn control khác khi DPI > 100% => ô thụt/lệch
+            var leO = new Padding(label1.Margin.Left, 0, label1.Margin.Right, 0);
+            foreach (var o in new Control[] { combobox_HinhThucKhen, kryptonTextBox_QuyetDinh, kryptonTextBox_NgayQuyDinh, comboBox_DonViKhenThuong,
+                         kryptonTextBox_TienThuong, kryptonTextBox_NgayCapPhat, kryptonTextBox_CanBoCapPhat, richTextBox1_VeViec, richTextBox1_GhiChu })
+                if (o.Margin != leO) o.Margin = leO;
+            static int Cao(Control c) => c.Height + c.Margin.Vertical;
+            bool hep = XepTheThongTin();
+            int caoO = kryptonTextBox_QuyetDinh.Height;
+            int noiDung = hep ? Cao(label1_HoVaTen) + Cao(flowThongTin) : Math.Max(Cao(label1_HoVaTen), Cao(flowThongTin));
+            int dauTrang = Math.Max(noiDung, Math.Max(Cao(pictureBox1), Cao(kryptonButton_Them)))
+                           + the_ThongTin.Padding.Vertical + tableLayoutPanel_DauTrang.Margin.Vertical;
+            int nhapThapNhat = Cao(label1) + Math.Max(Cao(combobox_HinhThucKhen), Cao(kryptonTextBox_QuyetDinh))
+                               + Cao(label6) + Cao(kryptonTextBox_TienThuong) + Cao(label5) + caoO * 3 / 2
+                               + cardThongTinNen.Padding.Vertical + cardThongTin.Padding.Vertical + cardThongTin.Margin.Vertical;
+            int conLai = tableLayoutPanel1.ClientSize.Height - tableLayoutPanel1.Padding.Vertical - dauTrang;
+            int nhap = Math.Clamp(conLai - ClientSize.Height / 2, nhapThapNhat, nhapThapNhat + caoO * 4);
+            var hang = tableLayoutPanel1.RowStyles;
+            if (hang[0].Height != dauTrang) hang[0].Height = dauTrang;
+            if (hang[1].Height != nhap) hang[1].Height = nhap;
+        }
+        /// <summary>
+        /// Thẻ thông tin đủ rộng: hình - họ tên bên trái, Số hiệu - Đơn vị bên phải, cùng 1 hàng.
+        /// Hẹp (họ tên dài, màn hình nhỏ): Số hiệu - Đơn vị xuống dưới họ tên để họ tên không bị cắt. Trả về true khi hẹp.
+        /// </summary>
+        private bool XepTheThongTin()
+        {
+            static int Rong(Control c) => c.Width + c.Margin.Horizontal;
+            bool hep = Rong(pictureBox1) + label1_HoVaTen.PreferredWidth + label1_HoVaTen.Margin.Horizontal
+                       + Rong(label1_SoHieu) + Rong(label1_DonVi) > tableLayoutPanel2.ClientSize.Width;
+            var viTri = hep ? new TableLayoutPanelCellPosition(1, 1) : new TableLayoutPanelCellPosition(2, 0);
+            if (tableLayoutPanel2.GetCellPosition(flowThongTin).Equals(viTri)) return hep;
+            tableLayoutPanel2.SuspendLayout();
+            tableLayoutPanel2.SetRowSpan(label1_HoVaTen, hep ? 1 : 2);
+            tableLayoutPanel2.SetColumnSpan(label1_HoVaTen, hep ? 2 : 1);
+            tableLayoutPanel2.SetRowSpan(flowThongTin, hep ? 1 : 2);
+            tableLayoutPanel2.SetColumnSpan(flowThongTin, hep ? 2 : 1);
+            tableLayoutPanel2.SetCellPosition(flowThongTin, viTri);
+            flowThongTin.Anchor = hep ? AnchorStyles.Left : AnchorStyles.Right;
+            tableLayoutPanel2.ResumeLayout(true);
+            return hep;
         }
         private void InitToolTips()
         {  
@@ -128,33 +206,7 @@ namespace PhanMemThiDua2026
             }
         }
         private void GanToolTipAnToan(Control control, string noiDung)
-        {
-            // 1. Control không tồn tại
-            if (control == null)
-                return;
-            // 2. Control đã được giải phóng hoặc đang giải phóng
-            if (control.IsDisposed || control.Disposing)
-                return;
-            // 3. Nội dung Tooltip không hợp lệ
-            if (string.IsNullOrWhiteSpace(noiDung))
-                return;
-            // 4. ToolTip chưa được khởi tạo
-            if (toolTip1 == null)
-                return;
-            try
-            {
-                // 5. Gán Tooltip
-                toolTip1.SetToolTip(control, noiDung);
-            }
-            catch (ObjectDisposedException)
-            {
-                // Control đã bị giải phóng đúng thời điểm thao tác.
-            }
-            catch (InvalidOperationException)
-            {
-                // Control đang ở trạng thái không phù hợp.
-            }
-        }
+            => Module_HamDungChung.GanToolTipAnToan(toolTip1, control, noiDung);
         // HÀM ĐỊNH DẠNG TIỀN THƯỞNG (TỐI ƯU KHÔNG REGEX)
         private void kryptonTextBox_TienThuong_TextChanged(object? sender, EventArgs e)
         {
@@ -255,7 +307,7 @@ namespace PhanMemThiDua2026
         private bool _daKiemTraBang => string.Equals(_daKiemTraBangCho, _csdl4Path, StringComparison.OrdinalIgnoreCase) && File.Exists(_csdl4Path);
         // ⭐ CHUẨN KỸ SƯ: Bổ sung async void để có thể chờ (await) hàm tải dữ liệu
         // ⭐ CHUẨN KỸ SƯ: Bổ sung formNguon và rowIndex để truy xuất ngược
-        public async void NhanDuLieuTuForm34(string hoTen, string soHieu, string donVi, string tinhTrangCu, Form34_ThongKeKhenThuong formNguon, int rowIndex,
+        public async Task NhanDuLieuTuForm34(string hoTen, string soHieu, string donVi, string tinhTrangCu, Form34_ThongKeKhenThuong formNguon, int rowIndex,
             long[]? idGiayKhen = null)
         {
             // 1. Lưu thông tin cơ bản
@@ -273,7 +325,7 @@ namespace PhanMemThiDua2026
             // 3. Đổ dữ liệu nhân thân lên Nhãn
             if (label1_HoVaTen != null) label1_HoVaTen.Text = Module_HeThong.Tu_Dong_Chi + ": " + hoTen;
             if (label1_SoHieu != null) label1_SoHieu.Text = "Số hiệu: " + soHieu;
-            if (label1_DonVi != null) label1_DonVi.Text = "Đơn vị: " + donVi;           
+            if (label1_DonVi != null) label1_DonVi.Text = "Đơn vị hiện tại: " + donVi;
             // 4-5. Tình trạng lấy từ Form34 theo SỐ HIỆU (Form34 đã đối chiếu Form6) rồi đổ lên thanh trạng thái.
             //      Bản cũ lấy theo CHỈ SỐ DÒNG của Form34: sau khi Form34 nạp lại/lọc, chỉ số đó có thể là người khác.
             CapNhatTinhTrangTuForm34();
@@ -334,7 +386,7 @@ namespace PhanMemThiDua2026
                 if (!string.IsNullOrEmpty(nguoi?.DonVi) && nguoi.DonVi != _currentDonVi)
                 {
                     _currentDonVi = nguoi.DonVi;
-                    if (label1_DonVi != null) label1_DonVi.Text = "Đơn vị: " + _currentDonVi;
+                    if (label1_DonVi != null) label1_DonVi.Text = "Đơn vị hiện tại: " + _currentDonVi;
                 }
             }
             _currentTinhTrang = tinhTrangChinhXac;
@@ -554,12 +606,12 @@ namespace PhanMemThiDua2026
                 grid.DefaultCellStyle.WrapMode = DataGridViewTriState.True;
                 grid.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCells;
                 grid.DefaultCellStyle.Font = _fontGridCell10;
-                grid.DefaultCellStyle.Padding = new Padding(4, 6, 4, 6);
+                grid.DefaultCellStyle.Padding = new Padding(4, 3, 4, 3);   // dòng gọn: hiện được nhiều giấy khen
                 grid.ReadOnly = true;
                 grid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
                 grid.AllowUserToAddRows = false;
                 grid.RowHeadersVisible = true;
-                grid.RowHeadersWidth = 55;
+                grid.RowHeadersWidth = Module_BoLocKhenThuong.Px(grid, 44);
                 grid.EnableHeadersVisualStyles = false;
                 // ⭐ KHÓA DI CHUYỂN VÀ THAY ĐỔI KÍCH THƯỚC CỘT
                 grid.AllowUserToOrderColumns = false;   // Không cho kéo thả đổi vị trí cột
@@ -570,28 +622,27 @@ namespace PhanMemThiDua2026
                 grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
                 // Chỉ giữ lại thanh cuộn dọc (bỏ qua thanh cuộn ngang vì đã vừa khít)
                 grid.ScrollBars = ScrollBars.Vertical;
-                // 3. TÙY CHỈNH CHIỀU CAO ĐỘNG (Dynamic Scaling)
-                int fontHeight = grid.Font.Height;
-                grid.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
-                grid.ColumnHeadersHeight = (int)(fontHeight * 2.5);
-                grid.RowTemplate.Height = (int)(fontHeight * 1.8);
-                // 4. CĂN GIỮA VÀ IN ĐẬM TIÊU ĐỀ
+                // 3. CHIỀU CAO: tiêu đề tự cao theo chữ (cửa sổ hẹp / 150% không bị cắt); dòng cao hơn nếu nội dung phải xuống dòng
+                grid.ColumnHeadersDefaultCellStyle.Padding = new Padding(2);
+                grid.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+                grid.RowTemplate.Height = Module_BoLocKhenThuong.Px(grid, 28);
+                grid.RowTemplate.MinimumHeight = grid.RowTemplate.Height;
+                // 4. CĂN GIỮA TIÊU ĐỀ (phông + cỡ chữ đặt trong Designer)
                 var style = grid.ColumnHeadersDefaultCellStyle;
                 style.Alignment = DataGridViewContentAlignment.MiddleCenter;
-                style.Font = _fontGridHeader10Bold;
                 style.WrapMode = DataGridViewTriState.True;
                 // 5. CẤU HÌNH CHI TIẾT TỪNG CỘT (Dùng "TyLe" thay vì chiều rộng cứng)
                 var cauHinhCot = new[]
                 {
-            (Ten: "HinhThuc_Khen", TieuDe: "Hình thức khen", TyLe: 12f, CanLe: DataGridViewContentAlignment.MiddleLeft),
-            (Ten: "QuyetDinh_Khen", TieuDe: "Quyết định số", TyLe: 10f, CanLe: DataGridViewContentAlignment.MiddleCenter),
+            (Ten: "HinhThuc_Khen", TieuDe: "Hình thức khen", TyLe: 10f, CanLe: DataGridViewContentAlignment.MiddleLeft),
+            (Ten: "QuyetDinh_Khen", TieuDe: "Quyết định số", TyLe: 13f, CanLe: DataGridViewContentAlignment.MiddleCenter),
             (Ten: "NgayCapQD_Khen", TieuDe: "Ngày cấp", TyLe: 9f, CanLe: DataGridViewContentAlignment.MiddleCenter),
-            (Ten: "DonVi_Khen", TieuDe: "Đơn vị tặng", TyLe: 15f, CanLe: DataGridViewContentAlignment.MiddleLeft),
-            (Ten: "VeViec_Khen", TieuDe: "Về việc", TyLe: 20f, CanLe: DataGridViewContentAlignment.MiddleLeft),
+            (Ten: "DonVi_Khen", TieuDe: "Đơn vị tặng", TyLe: 14f, CanLe: DataGridViewContentAlignment.MiddleLeft),
+            (Ten: "VeViec_Khen", TieuDe: "Về việc", TyLe: 26f, CanLe: DataGridViewContentAlignment.MiddleLeft),
             (Ten: "TienThuong", TieuDe: "Tiền thưởng", TyLe: 10f, CanLe: DataGridViewContentAlignment.MiddleRight),
             (Ten: "NgayCapPhat", TieuDe: "Ngày cấp phát", TyLe: 9f, CanLe: DataGridViewContentAlignment.MiddleCenter),
             (Ten: "CanBoCapPhat", TieuDe: "Cán bộ cấp", TyLe: 11f, CanLe: DataGridViewContentAlignment.MiddleLeft),
-            (Ten: "GhiChu_Khen", TieuDe: Module_HeThong.TieuDeCot.GhiChu, TyLe: 14f, CanLe: DataGridViewContentAlignment.MiddleLeft)
+            (Ten: "GhiChu_Khen", TieuDe: Module_HeThong.TieuDeCot.GhiChu, TyLe: 12f, CanLe: DataGridViewContentAlignment.MiddleLeft)
         };
                 foreach (var cot in cauHinhCot)
                 {
@@ -605,8 +656,7 @@ namespace PhanMemThiDua2026
                         if (cot.Ten == "TienThuong")
                         {
                             col.DefaultCellStyle.Format = "N0";
-                        }
-                    }
+                        }                    }
                 }
                 // ⭐ 6. BỘ GIAO DIỆN HIỆN ĐẠI (OCEAN BLUE THEME)
                 grid.StateCommon.Background.Color1 = Color.White;
@@ -708,7 +758,7 @@ namespace PhanMemThiDua2026
             if (grid == null) return;
             string rowIdx = (e.RowIndex + 1).ToString();
             var headerBounds = new Rectangle(e.RowBounds.Left, e.RowBounds.Top, grid.RowHeadersWidth, e.RowBounds.Height);
-            e.Graphics.DrawString(rowIdx, _fontRowHeader12Bold, SystemBrushes.ControlText, headerBounds, _canGiua);
+            e.Graphics.DrawString(rowIdx, _fontSoDong, SystemBrushes.ControlText, headerBounds, _canGiua);
         }
         private void KryptonDataGridView1_DanhSachCBCS_CellClick(object? sender, DataGridViewCellEventArgs e)
         {

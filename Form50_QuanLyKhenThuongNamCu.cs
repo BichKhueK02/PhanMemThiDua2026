@@ -44,6 +44,15 @@ namespace PhanMemThiDua2026
         // Tệp + dấu vết (tệp năm cũ + CSDL hiện tại) của lần tải xong gần nhất: mở lại trang mà không có gì đổi thì KHÔNG đọc lại
         private string _duongDanDaTai = "";
         private string _dauVetDaTai = "";
+        private string _dauVetKho = "";                   // dấu vết thư mục năm cũ ở lần quét danh sách năm gần nhất
+        private const int ChoTruocKhiHienCuaSoChoMs = 250;   // tải nhanh hơn mức này thì không bật cửa sổ chờ (đỡ chớp)
+        private const int ChoNgungGoMs = 150;                // ngừng gõ ngần này thì lọc
+        // Cột đọc từ bảng giấy khen; ô TinhTrang lưu chữ thường, các ô còn lại mã hóa
+        private static readonly string[] CotDocGiayKhen =
+        {
+            "HoVaTen", "SoHieu", "DonVi", "TinhTrang", "HinhThuc_Khen", "QuyetDinh_Khen", "NgayCapQD_Khen",
+            "DonVi_Khen", "VeViec_Khen", "GhiChu_Khen"
+        };
         private bool _dangNapCombo;                       // đang nạp lại combo lọc -> bỏ qua SelectedIndexChanged
         private string[] _thuTuDonVi = Array.Empty<string>();
         // Quản lý Font tập trung dùng biến hệ thống, chống rò rỉ GDI handle
@@ -91,18 +100,34 @@ namespace PhanMemThiDua2026
         private void KhiKhoNamCuThayDoi(string duongDan)
         {
             if (IsDisposed || !_isInitialized) return;
-            _dauVetDaTai = "";               // ép đọc lại ở lần làm mới kế tiếp
+            _dauVetDaTai = _dauVetKho = "";  // ép quét + đọc lại ở lần làm mới kế tiếp
             if (Visible) LamMoiTheoKho();    // đang ẩn: lần hiện sau (VisibleChanged) tự quét lại
         }
         private static string DauVetHienTai(string duongDan)
             => Module_BoLocKhenThuong.DauVetTep(duongDan) + "|" + Module_ChuKyCSDL.Lay();
+        /// <summary>Tên + thời điểm ghi + kích thước mọi tệp năm cũ: không đổi thì danh sách năm không thể đổi.</summary>
+        private static string DauVetKho()
+        {
+            try
+            {
+                string thuMuc = Module_DanduongGPS.ThuMucLichSuThiDua;
+                if (!Directory.Exists(thuMuc)) return "-";
+                return string.Join(";", Directory.GetFiles(thuMuc, "*.db").Select(t => t + "=" + Module_BoLocKhenThuong.DauVetTep(t)));
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine("[Form50] dấu vết kho năm cũ: " + ex.Message);
+                return "";   // không đọc được => coi như đã đổi
+            }
+        }
         /// <summary>
-        /// Quét lại danh sách năm (giữ năm đang chọn nếu còn) rồi chỉ tải lại khi năm đổi hoặc tệp / CSDL hiện tại đã đổi.
+        /// Quét lại danh sách năm (chỉ khi thư mục năm cũ đã đổi; giữ năm đang chọn nếu còn) rồi chỉ tải lại khi năm đổi hoặc tệp / CSDL hiện tại đã đổi.
         /// Bản cũ: mỗi lần hiện trang là đọc + đồng bộ + giải mã lại cả tệp năm cũ kèm cửa sổ chờ, dù không có gì thay đổi.
         /// </summary>
         private void LamMoiTheoKho()
         {
-            LoadDanhSachFileLichSu();
+            // Mỗi lượt quét phải mở từng tệp năm cũ (~50 ms): bỏ qua khi thư mục không đổi (kể cả lượt hiện ngay sau Load)
+            if (_dauVetKho.Length == 0 || _dauVetKho != DauVetKho()) LoadDanhSachFileLichSu();
             string dang = (comboBox_ChonCSDLNam.SelectedItem as FileLichSuDTO)?.DuongDan ?? "";
             if (dang.Length == 0) return;    // không còn năm nào: LoadDanhSachFileLichSu đã dọn lưới
             if (!string.Equals(dang, _duongDanDaTai, StringComparison.OrdinalIgnoreCase)
@@ -142,7 +167,7 @@ namespace PhanMemThiDua2026
                 textBox_TimKiemTheoTen.Leave += TextBox_TimKiemTheoTen_Leave;
             }
             _timKiemTimer = new System.Windows.Forms.Timer();
-            _timKiemTimer.Interval = 300;
+            _timKiemTimer.Interval = ChoNgungGoMs;
             _timKiemTimer.Tick += (s, ev) =>
             {
                 _timKiemTimer.Stop();
@@ -194,33 +219,7 @@ namespace PhanMemThiDua2026
             }
         }
         private void GanToolTipAnToan(Control control, string noiDung)
-        {
-            // 1. Control không tồn tại
-            if (control == null)
-                return;
-            // 2. Control đã được giải phóng hoặc đang giải phóng
-            if (control.IsDisposed || control.Disposing)
-                return;
-            // 3. Nội dung Tooltip không hợp lệ
-            if (string.IsNullOrWhiteSpace(noiDung))
-                return;
-            // 4. ToolTip chưa được khởi tạo
-            if (toolTip1 == null)
-                return;
-            try
-            {
-                // 5. Gán Tooltip
-                toolTip1.SetToolTip(control, noiDung);
-            }
-            catch (ObjectDisposedException)
-            {
-                // Control đã bị giải phóng đúng thời điểm thao tác.
-            }
-            catch (InvalidOperationException)
-            {
-                // Control đang ở trạng thái không phù hợp.
-            }
-        }
+            => Module_HamDungChung.GanToolTipAnToan(toolTip1, control, noiDung);
         private void Form50_VisibleChanged(object? sender, EventArgs e)
         {
             if (this.Visible && _isInitialized) LamMoiTheoKho();
@@ -285,6 +284,7 @@ namespace PhanMemThiDua2026
                 ApplyFilter();                // combo lọc về "Tất cả" rỗng, nhãn trạng thái cập nhật
             }
             CapNhatTieuDeTheoNamDuocChon();
+            _dauVetKho = DauVetKho();     // chụp SAU khi quét (quét có thể dọn tệp rỗng)
         }
         private async void toolStripMenuItem_XoaDuLieuNam_Click(object? sender, EventArgs e)
         {
@@ -421,115 +421,110 @@ namespace PhanMemThiDua2026
                 CapNhatTrangThaiHienThi();
                 return;
             }
-            if (comboBox_ChonCSDLNam.SelectedItem is FileLichSuDTO selectedFile)
+            if (comboBox_ChonCSDLNam.SelectedItem is not FileLichSuDTO selectedFile) return;
+            int phien = ++_phienTai;
+            string duongDan = selectedFile.DuongDan;
+            Form_Loading? cuaSoCho = null;
+            try
             {
-                int phien = ++_phienTai;
-                Form_Loading frmLoad = new Form_Loading("Đang đồng bộ và nạp dữ liệu năm cũ...");
-                frmLoad.Icon = this.Icon;
-                frmLoad.Show(this);
-                this.Enabled = false;
-                try
+                string[] donViUuTien = Module_DonVi.LayDanhSachDonViUuTienArray();
+                // Đồng bộ + đọc + giải mã đều chạy ở luồng nền. (Lệnh "Async" của Microsoft.Data.Sqlite thực chất chạy đồng bộ:
+                // bản trước gọi đồng bộ tình trạng trên luồng giao diện nên trang đứng hình lúc mở.)
+                var nap = Task.Run(async () =>
                 {
-                    // ⭐ CHUẨN KỸ SƯ: GỌI ĐỒNG BỘ TRẠNG THÁI TRƯỚC KHI ĐỌC VÀO RAM
-                    // Hệ thống sẽ so khớp với CSDL hiện tại và lưu chữ "Đang công tác / Chuyển công tác" 
-                    // xuống file SQLite năm cũ trước khi ta quét nó lên lưới.
-                    await DongBoTinhTrangGiayKhenNamCuAsync(selectedFile.DuongDan);
-                    if (phien != _phienTai || IsDisposed) return;   // đã chọn năm khác trong lúc đồng bộ
-                    // Đọc vào danh sách MỚI: lưới vẫn vẽ từ danh sách cũ cho tới khi đổi sang (bản cũ xóa danh sách đang hiển thị
-                    // rồi mới đọc => lưới vẽ dở trỏ vào chỉ số không còn)
-                    var moi = new List<HistoryGiayKhenDTO>();
-                    string[] donViUuTien = Module_DonVi.LayDanhSachDonViUuTienArray();
-                    var dicDonViUuTien = new Dictionary<string, int>(Module_DonVi.SoSanhBang);
-                    for (int i = 0; i < donViUuTien.Length; i++) dicDonViUuTien.TryAdd(donViUuTien[i], i);
-                    // Đẩy quá trình đọc DB và giải mã AES xuống luồng nền (Background Thread) để không đơ UI
-                    await Task.Run(async () =>
-                    {
-                        using (var cn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(selectedFile.DuongDan, chiDoc: true)))
-                        {
-                            await cn.OpenAsync();
-                            // Kiểm tra an toàn xem bảng có tồn tại không trước khi Query
-                            string checkTableSql = $"SELECT count(*) FROM sqlite_master WHERE type='table' AND name='{Module_CheDoDoiTuong.BangGiayKhen}'";
-                            using (var cmdCheck = new SqliteCommand(checkTableSql, cn))
-                            {
-                                long count = (long)(await cmdCheck.ExecuteScalarAsync())!;
-                                if (count == 0) return;
-                            }
-                            string query = $"SELECT * FROM {Module_CheDoDoiTuong.BangGiayKhen}";
-                            using (var cmd = new SqliteCommand(query, cn))
-                            using (var rd = await cmd.ExecuteReaderAsync())
-                            {
-                                var availableColumns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                                for (int i = 0; i < rd.FieldCount; i++)
-                                    availableColumns.Add(rd.GetName(i));
-                                // Lambda giải mã an toàn
-                                Func<string, string> GetStringVal = (colName) =>
-                                {
-                                    if (!availableColumns.Contains(colName)) return "";
-                                    int idx = rd.GetOrdinal(colName);
-                                    return rd.IsDBNull(idx) ? "" : SafeDecrypt(rd.GetValue(idx));
-                                };
-                                // Lambda lấy chuỗi thuần (Dành cho Tình trạng)
-                                Func<string, string> GetRawStringVal = (colName) =>
-                                {
-                                    if (!availableColumns.Contains(colName)) return "";
-                                    int idx = rd.GetOrdinal(colName);
-                                    return rd.IsDBNull(idx) ? "" : rd.GetValue(idx).ToString()!;
-                                };
-                                // Lambda lấy số nguyên
-                                Func<string, int> GetIntVal = (colName) =>
-                                {
-                                    if (!availableColumns.Contains(colName)) return 0;
-                                    int idx = rd.GetOrdinal(colName);
-                                    return rd.IsDBNull(idx) ? 0 : Convert.ToInt32(rd.GetValue(idx));
-                                };
-                                int currentSTT = 1;
-                                while (await rd.ReadAsync())
-                                {
-                                    var item = new HistoryGiayKhenDTO
-                                    {
-                                        ID = GetIntVal("ID"),
-                                        STT = currentSTT++,
-                                        HoVaTen = GetStringVal("HoVaTen"),
-                                        SoHieu = GetStringVal("SoHieu"),
-                                        DonVi = GetStringVal("DonVi"),
-                                        TinhTrang = GetRawStringVal("TinhTrang"), // Đọc Tình trạng thuần (đã đồng bộ ở trên)
-                                        HinhThuc_Khen = GetStringVal("HinhThuc_Khen"),
-                                        QuyetDinh_Khen = GetStringVal("QuyetDinh_Khen"),
-                                        NgayCapQD_Khen = GetStringVal("NgayCapQD_Khen"),
-                                        DonVi_Khen = GetStringVal("DonVi_Khen"),
-                                        VeViec_Khen = GetStringVal("VeViec_Khen"),
-                                        GhiChu_Khen = GetStringVal("GhiChu_Khen")
-                                    };
-                                    item.HoVaTen_Search = BoLocDanhSach.ChuanHoaTimKiem(item.HoVaTen);   // bỏ dấu: "nguyen" khớp "Nguyễn"
-                                    item.SortPriority = dicDonViUuTien.TryGetValue(item.DonVi, out int p) ? p : int.MaxValue;
-                                    moi.Add(item);
-                                }
-                            }
-                        }
-                        // Sắp xếp lại dữ liệu trên RAM
-                        moi = moi.OrderBy(x => x.SortPriority).ThenBy(x => x.ID).ToList();
-                        for (int i = 0; i < moi.Count; i++) moi[i].STT = i + 1;
-                    });
-                    if (phien != _phienTai || IsDisposed) return;   // lượt tải cũ về muộn: bỏ
-                    _dataCacheGiayKhen = moi;
-                    _filteredIndexes = new List<int>();             // buộc ApplyFilter đặt lại số dòng theo dữ liệu mới
-                    _duongDanDaTai = selectedFile.DuongDan;
-                    _dauVetDaTai = DauVetHienTai(selectedFile.DuongDan);
-                    KhoiTaoBoLocComboBoxTuRAM();
-                    ApplyFilter();
+                    // So khớp với CSDL hiện tại, lưu "Đang công tác / Chuyển công tác" xuống tệp năm cũ TRƯỚC khi đọc lên lưới
+                    await DongBoTinhTrangGiayKhenNamCuAsync(duongDan);
+                    return DocGiayKhenNamCu(duongDan, donViUuTien);
+                });
+                if (await Task.WhenAny(nap, Task.Delay(ChoTruocKhiHienCuaSoChoMs)) != nap && phien == _phienTai && !IsDisposed)
+                {
+                    cuaSoCho = new Form_Loading("Đang đồng bộ và nạp dữ liệu năm cũ...") { Icon = this.Icon };
+                    cuaSoCho.Show(this);
+                    this.Enabled = false;
                 }
-                catch (Exception ex)
-                {
-                    Debug.WriteLine("Lỗi đọc CSDL Khen thưởng cá nhân năm cũ: " + ex.Message);
+                var moi = await nap;
+                if (phien != _phienTai || IsDisposed) return;   // lượt tải cũ về muộn (đã chọn năm khác): bỏ
+                // Lưới vẫn vẽ từ danh sách cũ cho tới đúng lúc này (đọc vào danh sách mới rồi mới đổi)
+                _dataCacheGiayKhen = moi;
+                _filteredIndexes = new List<int>();             // buộc ApplyFilter đặt lại số dòng theo dữ liệu mới
+                _duongDanDaTai = duongDan;
+                _dauVetDaTai = DauVetHienTai(duongDan);
+                KhoiTaoBoLocComboBoxTuRAM();
+                ApplyFilter();
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine("Lỗi đọc CSDL Khen thưởng cá nhân năm cũ: " + ex.Message);
+                if (phien == _phienTai && !IsDisposed)
                     MessageBox.Show("Có lỗi xảy ra khi đọc tệp dữ liệu năm cũ:\n" + ex.Message, Module_HeThong.TieuDe_Loi, MessageBoxButtons.OK, MessageBoxIcon.Error);
-                }
-                finally
+            }
+            finally
+            {
+                if (cuaSoCho != null)
                 {
-                    frmLoad.Close();
-                    this.Enabled = true;
-                    this.Focus();
+                    cuaSoCho.Close();
+                    cuaSoCho.Dispose();
+                    if (!IsDisposed)
+                    {
+                        this.Enabled = true;
+                        this.Focus();
+                    }
                 }
             }
+        }
+        /// <summary>
+        /// Đọc bảng giấy khen của 1 tệp năm cũ: đọc thô 1 lượt rồi giải mã song song trên mọi nhân CPU,
+        /// xếp theo thứ tự đơn vị ưu tiên rồi ID. Chạy ở luồng nền, không đụng tới control.
+        /// </summary>
+        private List<HistoryGiayKhenDTO> DocGiayKhenNamCu(string duongDan, string[] donViUuTien)
+        {
+            var tho = new List<(int Id, string[] O)>();
+            using (var cn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(duongDan, chiDoc: true)))
+            {
+                cn.Open();
+                using (var cmdCheck = new SqliteCommand($"SELECT 1 FROM sqlite_master WHERE type='table' AND name='{Module_CheDoDoiTuong.BangGiayKhen}'", cn))
+                    if (cmdCheck.ExecuteScalar() == null) return new List<HistoryGiayKhenDTO>();
+                using var cmd = new SqliteCommand($"SELECT * FROM {Module_CheDoDoiTuong.BangGiayKhen}", cn);
+                using var rd = cmd.ExecuteReader();
+                var viTriCot = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+                for (int i = 0; i < rd.FieldCount; i++) viTriCot[rd.GetName(i)] = i;
+                int[] viTri = CotDocGiayKhen.Select(c => viTriCot.TryGetValue(c, out int i) ? i : -1).ToArray();   // tra 1 lần
+                int viTriId = viTriCot.TryGetValue("ID", out int id) ? id : -1;
+                while (rd.Read())
+                {
+                    var o = new string[viTri.Length];
+                    for (int c = 0; c < viTri.Length; c++)
+                        o[c] = viTri[c] < 0 || rd.IsDBNull(viTri[c]) ? "" : rd.GetValue(viTri[c]).ToString() ?? "";
+                    tho.Add((viTriId < 0 || rd.IsDBNull(viTriId) ? 0 : rd.GetInt32(viTriId), o));
+                }
+            }
+            var uuTien = new Dictionary<string, int>(Module_DonVi.SoSanhBang);
+            for (int i = 0; i < donViUuTien.Length; i++) uuTien.TryAdd(donViUuTien[i], i);
+            var kq = new HistoryGiayKhenDTO[tho.Count];
+            Parallel.For(0, tho.Count, i =>
+            {
+                var o = tho[i].O;
+                var item = new HistoryGiayKhenDTO   // chỉ số o[...] theo thứ tự CotDocGiayKhen
+                {
+                    ID = tho[i].Id,
+                    HoVaTen = SafeDecrypt(o[0]),
+                    SoHieu = SafeDecrypt(o[1]),
+                    DonVi = SafeDecrypt(o[2]),
+                    TinhTrang = o[3],
+                    HinhThuc_Khen = SafeDecrypt(o[4]),
+                    QuyetDinh_Khen = SafeDecrypt(o[5]),
+                    NgayCapQD_Khen = SafeDecrypt(o[6]),
+                    DonVi_Khen = SafeDecrypt(o[7]),
+                    VeViec_Khen = SafeDecrypt(o[8]),
+                    GhiChu_Khen = SafeDecrypt(o[9])
+                };
+                item.HoVaTen_Search = BoLocDanhSach.ChuanHoaTimKiem(item.HoVaTen);   // bỏ dấu: "nguyen" khớp "Nguyễn"
+                item.SortPriority = uuTien.TryGetValue(item.DonVi, out int p) ? p : int.MaxValue;
+                kq[i] = item;
+            });
+            var ds = kq.OrderBy(x => x.SortPriority).ThenBy(x => x.ID).ToList();
+            for (int i = 0; i < ds.Count; i++) ds[i].STT = i + 1;
+            return ds;
         }
         // Năm mới nạp: giá trị lọc đang chọn không còn trong năm đó thì về "Tất cả" (còn thì giữ). Danh sách từng combo do
         // ApplyFilter dựng theo BỘ LỌC KÉP. Thứ tự đơn vị: theo thứ tự ưu tiên của hệ thống trước, đơn vị phát sinh xếp ABC sau.
@@ -602,8 +597,7 @@ namespace PhanMemThiDua2026
                     // Tắt vẽ + đổi số dòng nhanh (giảm RowCount từng dòng là nguyên nhân khựng khi dữ liệu nhiều)
                     using var _ = Module_LuoiAo.TamDungVe(grid);
                     Module_LuoiAo.DatSoDong(grid, ketQua.Count, boChon: true);
-                }
-                grid.Invalidate();
+                }   // TamDungVe tự vẽ lại lưới khi kết thúc; tập dòng không đổi thì không vẽ lại
                 CapNhatTrangThaiHienThi();
             }
             catch (Exception ex) { Debug.WriteLine("Lỗi ApplyFilter RAM: " + ex.Message); }
@@ -715,14 +709,6 @@ namespace PhanMemThiDua2026
                 {
                     toolStripStatusLabel2_TongSoCBCSDuocKhenThuong.Text = $"Tổng số: 0 {Module_HeThong.Tu_dong_chi}";
                     toolStripStatusLabel2_TongSoCBCSDuocKhenThuong.Visible = true;
-                }
-                // Ép toàn bộ StatusStrip vẽ lại ngay lập tức
-                var parentStrip = toolStripStatusLabel2_TongSoCBCSDuocKhenThuong.GetCurrentParent();
-                if (parentStrip != null && !parentStrip.IsDisposed)
-                {
-                    parentStrip.PerformLayout();
-                    parentStrip.Invalidate();
-                    parentStrip.Update();
                 }
             }
         }
@@ -841,7 +827,7 @@ namespace PhanMemThiDua2026
                 for (int c = 0; c < exportCols.Count; c++)
                 {
                     headerArray[c + 1] = string.IsNullOrWhiteSpace(exportCols[c].HeaderText) ? exportCols[c].Name : exportCols[c].HeaderText;
-                    colWidths[c + 1] = exportCols[c].Width / 7.5;
+                    colWidths[c + 1] = exportCols[c].FillWeight / 7.5;   // bề rộng thiết kế: không đổi theo cửa sổ / DPI
                 }
                 for (int r = 0; r < rowCount; r++)
                 {
@@ -947,7 +933,8 @@ namespace PhanMemThiDua2026
         private void CauHinhGridCoBan(DataGridView dgv)
         {
             dgv.RowHeadersVisible = true;
-            dgv.RowHeadersWidth = 60;
+            int Px(int v) => Module_BoLocKhenThuong.Px(dgv, v);
+            dgv.RowHeadersWidth = Px(48);
             dgv.BackgroundColor = Color.White;
             dgv.BorderStyle = BorderStyle.None;
             dgv.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
@@ -955,7 +942,7 @@ namespace PhanMemThiDua2026
             dgv.EnableHeadersVisualStyles = false;
             dgv.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None;
             dgv.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
-            dgv.ColumnHeadersHeight = 60;
+            dgv.ColumnHeadersHeight = Px(48);
             dgv.ColumnHeadersDefaultCellStyle = new DataGridViewCellStyle
             {
                 Font = _fontGridHeader95Bold,
@@ -965,7 +952,7 @@ namespace PhanMemThiDua2026
                 WrapMode = DataGridViewTriState.True,
                 Padding = new Padding(3)
             };
-            dgv.RowTemplate.Height = 36;
+            dgv.RowTemplate.Height = Px(30);
             dgv.DefaultCellStyle = new DataGridViewCellStyle
             {
                 Font = _fontGridCell95Regular,
@@ -982,35 +969,30 @@ namespace PhanMemThiDua2026
             // 0. Cột ID (Ẩn)
             dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "ID", Visible = false });
             dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "STT", Visible = false });
-            // 1. STT (Ngắn)
-            // dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "STT", HeaderText = "STT", Width = 45, DefaultCellStyle = { Alignment = DataGridViewContentAlignment.MiddleCenter } });
-            // 2. Họ và tên
-            dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "HoVaTen", HeaderText = Module_HeThong.TieuDeCot.HoVaTen, Width = 160, DefaultCellStyle = { Alignment = DataGridViewContentAlignment.MiddleLeft } });
-            // 3. Số hiệu
-            dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "SoHieu", HeaderText = Module_HeThong.TieuDeCot.SoHieu, Width = 90, DefaultCellStyle = { Alignment = DataGridViewContentAlignment.MiddleCenter } });
-            // 4. Đơn vị công tác (Thu hẹp lại)
-            dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "DonVi", HeaderText = "Đơn vị công tác", Width = 130, DefaultCellStyle = { Alignment = DataGridViewContentAlignment.MiddleLeft } });
-            // 5. Tình trạng
-            dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "TinhTrang", HeaderText = "Tình trạng", Width = 110, DefaultCellStyle = { Alignment = DataGridViewContentAlignment.MiddleLeft } });
-            // 6. Hình thức khen
-            dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "HinhThuc_Khen", HeaderText = "Hình thức khen", Width = 140, DefaultCellStyle = { Alignment = DataGridViewContentAlignment.MiddleLeft } });
-            // 7. Số Quyết định
-            dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "QuyetDinh_Khen", HeaderText = "Số Quyết định", Width = 110, DefaultCellStyle = { Alignment = DataGridViewContentAlignment.MiddleCenter } });
-            // 8. Ngày cấp QĐ
-            dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "NgayCapQD_Khen", HeaderText = "Ngày ban hành", Width = 95, DefaultCellStyle = { Alignment = DataGridViewContentAlignment.MiddleCenter } });
-            // 9. Đơn vị khen (Thu hẹp lại)
-            dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "DonVi_Khen", HeaderText = "Đơn vị khen", Width = 150, DefaultCellStyle = { Alignment = DataGridViewContentAlignment.MiddleLeft } });
-            // 10. Về việc (Nội dung) - Rộng ra và tự động chiếm không gian còn lại
-            dgv.Columns.Add(new DataGridViewTextBoxColumn
-            {
-                Name = "VeViec_Khen",
-                HeaderText = "Về việc (Nội dung)",
-                Width = 250,
-                AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill, // Tự động lấp đầy khoảng trống
-                DefaultCellStyle = { Alignment = DataGridViewContentAlignment.MiddleLeft }
-            });
-            // 11. Ghi chú (Mở rộng ra)
-            dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "GhiChu_Khen", HeaderText = Module_HeThong.TieuDeCot.GhiChu, Width = 200, DefaultCellStyle = { Alignment = DataGridViewContentAlignment.MiddleLeft } });
+            // Mọi cột co giãn theo bề ngang lưới: tỷ trọng = bề rộng thiết kế (cũng là bề rộng cột khi xuất Excel);
+            // hẹp hơn tổng bề rộng tối thiểu (px thiết kế, nhân DPI) thì lưới có thanh cuộn ngang, không cột nào bị bóp mất.
+            const DataGridViewContentAlignment trai = DataGridViewContentAlignment.MiddleLeft;
+            const DataGridViewContentAlignment giua = DataGridViewContentAlignment.MiddleCenter;
+            void Cot(string ten, string tieuDe, int tyTrong, int toiThieu, DataGridViewContentAlignment canLe)
+                => dgv.Columns.Add(new DataGridViewTextBoxColumn
+                {
+                    Name = ten,
+                    HeaderText = tieuDe,
+                    AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill,
+                    FillWeight = tyTrong,
+                    MinimumWidth = Module_BoLocKhenThuong.Px(dgv, toiThieu),
+                    DefaultCellStyle = { Alignment = canLe }
+                });
+            Cot("HoVaTen", Module_HeThong.TieuDeCot.HoVaTen, 160, 140, trai);
+            Cot("SoHieu", Module_HeThong.TieuDeCot.SoHieu, 90, 80, giua);
+            Cot("DonVi", "Đơn vị công tác", 130, 100, trai);
+            Cot("TinhTrang", "Tình trạng", 115, 118, trai);
+            Cot("HinhThuc_Khen", "Hình thức khen", 130, 105, trai);
+            Cot("QuyetDinh_Khen", "Số Quyết định", 110, 95, giua);
+            Cot("NgayCapQD_Khen", "Ngày ban hành", 95, 90, giua);
+            Cot("DonVi_Khen", "Đơn vị khen", 140, 100, trai);
+            Cot("VeViec_Khen", "Về việc (Nội dung)", 280, 170, trai);
+            Cot("GhiChu_Khen", Module_HeThong.TieuDeCot.GhiChu, 140, 90, trai);
             // Tắt tính năng tự động Sort khi click vào tiêu đề cột (do đang xài Virtual Mode)
             foreach (DataGridViewColumn col in dgv.Columns)
             {

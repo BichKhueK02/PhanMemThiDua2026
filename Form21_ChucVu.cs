@@ -114,6 +114,9 @@ namespace PhanMemThiDua2026
             // Chuyển phần cấu hình UI ra một hàm riêng cho sạch code
             CauHinhGiaoDienGrid(selectID);
         }
+        // Font lưới tạo 1 lần: lưới được định dạng lại sau mỗi lần nạp danh sách
+        private static readonly Font _fontTieuDeLuoi = new Font(SystemFonts.MessageBoxFont!.FontFamily, 10f, FontStyle.Bold);
+        private static readonly Font _fontOLuoi = new Font(SystemFonts.MessageBoxFont!.FontFamily, 9f);
         private void CauHinhGiaoDienGrid(int? selectID)
         {
             if (kryptonDataGridView1_DanhSach_ChucVu.Columns.Count == 0) return;
@@ -131,10 +134,10 @@ namespace PhanMemThiDua2026
             kryptonDataGridView1_DanhSach_ChucVu.Columns["ThoiGian"].DefaultCellStyle.Padding = new Padding(22, 0, 0, 0);
             // ===== FONT HEADER (IN ĐẬM – AN TOÀN MỌI MÁY) =====
             var headerStyle = kryptonDataGridView1_DanhSach_ChucVu.ColumnHeadersDefaultCellStyle;
-            headerStyle.Font = new Font(SystemFonts.MessageBoxFont!.FontFamily, 10f, FontStyle.Bold);
+            headerStyle.Font = _fontTieuDeLuoi;
             headerStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
             // ===== FONT NỘI DUNG =====
-            kryptonDataGridView1_DanhSach_ChucVu.DefaultCellStyle.Font = new Font(SystemFonts.MessageBoxFont.FontFamily, 9f);
+            kryptonDataGridView1_DanhSach_ChucVu.DefaultCellStyle.Font = _fontOLuoi;
             // ===== Ẩn ID và set DisplayIndex =====
             if (kryptonDataGridView1_DanhSach_ChucVu.Columns.Contains("ID"))
                 kryptonDataGridView1_DanhSach_ChucVu.Columns["ID"].Visible = false;
@@ -389,29 +392,6 @@ namespace PhanMemThiDua2026
             ResetInput();
         }
         private void kryptonDataGridView1_DanhSach_DonVi_CellPainting(object? sender, DataGridViewCellPaintingEventArgs e)
-        {
-            var dgv = sender as DataGridView;
-            if (dgv == null) return;
-            // Chỉ bắt sự kiện vẽ đối với các hàng dữ liệu thuộc cột "ThoiGian"
-            if (e.RowIndex >= 0 && e.ColumnIndex >= 0 && dgv.Columns[e.ColumnIndex].Name == "ThoiGian")
-            {
-                // Để Krypton TỰ ĐỘNG VẼ toàn bộ nền, viền và chữ như bình thường.
-                // Do ở LoadDanhSachDonVi ta đã thêm "      " (khoảng trắng) vào đầu chuỗi Thời Gian,
-                // nên Krypton sẽ tự đẩy chữ sang phải, để lại 1 khoảng trống phía bên trái.
-                // Nếu Icon chưa được nạp hoặc không có dữ liệu thì thoát luôn
-                if (_iconClock == null || e.Value == null || string.IsNullOrWhiteSpace(e.Value.ToString()))
-                    return;
-                // TÍNH TOÁN TỌA ĐỘ VÀ ĐÓNG DẤU ICON VÀO KHOẢNG TRỐNG
-                int iconSize = 16;
-                int paddingLeft = 4; // Căn chỉnh lề trái cho mượt mắt
-                int yIcon = e.CellBounds.Y + (e.CellBounds.Height - iconSize) / 2;
-                int xIcon = e.CellBounds.X + paddingLeft;
-                // In đè cái ảnh lên ô
-                e.Graphics!.DrawImage(_iconClock, new Rectangle(xIcon, yIcon, iconSize, iconSize));
-                // ⚠️ QUAN TRỌNG TỐI CAO: TUYỆT ĐỐI KHÔNG DÙNG e.Handled = true; TẠI ĐÂY
-                // Nếu để e.Handled = true, Krypton sẽ tịt luôn, không vẽ viền 3D/Bo góc nữa gây ra lỗi gạch đứt nét.
-                // Để trống, Grid sẽ vẽ giao diện của nó TRƯỚC, rồi ta in Icon TRÙNG LÊN TRÊN. Hai bên hòa thuận!
-            }
-        }
+            => Module_HamDungChung.VeBieuTuongDongHo(sender, e, _iconClock);
     }
 }

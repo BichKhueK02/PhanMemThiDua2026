@@ -14,7 +14,7 @@ namespace PhanMemThiDua2026
     /// <summary>
     /// MỞ HỒ SƠ THI ĐUA TỨC THÌ (Form22 - CBCS, Form62 - Tân binh/Học viên) từ Form6 (xem) và Form15 (sửa).
     ///
-    /// Đo 24/11/2026 (bench Release ngoài phần mềm): new Form22/Form30 chỉ ~10 ms, đọc + giải mã 6.000 dòng ~5 ms,
+    /// Đo 24/11/2026 (bench Release ngoài phần mềm): new form hồ sơ chỉ ~10 ms, đọc + giải mã 6.000 dòng ~5 ms,
     /// nhưng Show() mất 430–520 ms MỖI LẦN — gần hết là tạo handle ~20 ComboBox (10–25 ms/ô, ô sau chậm hơn ô trước vì
     /// TableLayoutPanel dàn lại). Form trắng 20 ComboBox chuẩn của Windows cũng mất 100–200 ms. ShowDialog hủy handle khi
     /// đóng nên giữ lại đối tượng mà vẫn ShowDialog thì lần nào cũng chậm như nhau (~120 ms form trắng).
@@ -166,16 +166,17 @@ namespace PhanMemThiDua2026
         /// </summary>
         public static async Task DungSanAsync(Control chu)
         {
-            if (_dangDungSan) return;
-            _dangDungSan = true;
+            bool Dung() => chu.IsDisposed || chu.Disposing || Module_ThoatAnToan.DangThoat;
+            bool daGiuCo = false;
             try
             {
-                bool Dung() => chu.IsDisposed || chu.Disposing || Module_ThoatAnToan.DangThoat;
-                await Task.Delay(3000);
+                await Task.Delay(1500);
                 if (!await Module_NhuongUI.ChoKhoChinhXongAsync(Dung)) return;
-                using var luot = await Module_NhuongUI.GiuLuotNangAsync(Dung);
-                if (luot == null) return;
-                if (!await Module_NhuongUI.ChoRanhAsync(Dung, ranhMs: 500, toiDaMs: 15000)) return;
+                // Mỗi trang gọi (Form6, Form15) chờ riêng tới khi chính nó được xem, rồi mới tranh cờ "đang dựng":
+                // trang chưa mở không được giữ cờ, chặn trang đang xem.
+                using var luot = await Module_NhuongUI.GiuLuotKhiTrangRanhAsync(chu, Dung, ranhMs: 800);
+                if (luot == null || _dangDungSan) return;
+                _dangDungSan = daGiuCo = true;
                 // Form6 mở hồ sơ theo Số hiệu => phải giải mã cả cột SoHieu của bảng thi đua; lần đầu (bộ đệm giải mã lạnh)
                 // ~200 ms/6.000 dòng, đã có bộ đệm ~10 ms. Làm nóng ở luồng nền (giải mã an toàn đa luồng).
                 string bang = Module_CheDoDoiTuong.BangThiDuaThang;
@@ -197,7 +198,7 @@ namespace PhanMemThiDua2026
             }
             finally
             {
-                _dangDungSan = false;
+                if (daGiuCo) _dangDungSan = false;
             }
         }
         private static void LamNongGiaiMaSoHieu(string bang)

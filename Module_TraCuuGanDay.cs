@@ -7,7 +7,7 @@ using System.Text.RegularExpressions;
 namespace PhanMemThiDua2026
 {
     // =====================================================================================
-    //  TRA CỨU THI ĐUA - KHEN THƯỞNG CÁC NĂM CŨ CỦA 1 CBCS (theo Số hiệu) — dùng cho Form64
+    //  TRA CỨU THI ĐUA - KHEN THƯỞNG GẦN ĐÂY CỦA 1 CBCS (theo Số hiệu) — dùng cho Form30
     //  Nguồn: Database\LuuTruThiDua_LichSu\ThiDua_CBCS_Nam<năm>.db và KhenThuong_CBCS_Nam<năm>.db. CHỈ ĐỌC.
     //
     //  QUY TẮC NĂM
@@ -20,7 +20,7 @@ namespace PhanMemThiDua2026
     //   chỉ mục SQLite không dùng được. Thay vào đó mỗi tệp chỉ quét + giải mã 1 lần để lập chỉ mục TRONG RAM
     //   (Số hiệu -> rowid), các tệp chạy song song; lần tra sau chỉ đọc đúng rowid. Tệp đổi (giờ sửa / kích thước) => lập lại.
     // =====================================================================================
-    internal static class Module_TraCuuNamCu
+    internal static class Module_TraCuuGanDay
     {
         public const string KHONG_TIM_THAY = "Không tìm thấy";
 
@@ -136,7 +136,7 @@ namespace PhanMemThiDua2026
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                Debug.WriteLine($"[TraCuuNamCu] {tenTep}: {ex.Message}");
+                Debug.WriteLine($"[TraCuuGanDay] {tenTep}: {ex.Message}");
                 return new TepNam<T>(tenTep, TrangThaiTep.LoiDoc, Array.Empty<T>(), ex.Message);
             }
         }
@@ -331,7 +331,7 @@ namespace PhanMemThiDua2026
         {
             int soCot = Math.Max(CotKhenThuong.Length, cacPhan.Max(p => p.Bang.Cot.Length));
             using var wb = new XLWorkbook();
-            var ws = wb.Worksheets.Add("ThongTinNamCu");
+            var ws = wb.Worksheets.Add("ThongTinGanDay");
             ws.Style.Font.FontName = "Times New Roman";
             ws.Style.Font.FontSize = 12;
             var tieuDe = ws.Cell(1, 1);

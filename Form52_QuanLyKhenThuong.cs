@@ -1,4 +1,5 @@
 ﻿using System.Reflection;
+using static PhanMemThiDua2026.Module_HamDungChung;
 namespace PhanMemThiDua2026
 {
     //TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026
@@ -228,7 +229,10 @@ namespace PhanMemThiDua2026
             frmDuocNemLen.FormClosed += FormChiTiet_FormClosed;
             frmDuocNemLen.FormClosing -= FormChiTiet_FormClosing;
             frmDuocNemLen.FormClosing += FormChiTiet_FormClosing;
+            // Dàn sẵn đúng cỡ khi còn chưa hiện, tạm ngừng vẽ trong lúc gắn trang, rồi vẽ cả trang 1 lượt (không vẽ dần từng mảng)
+            if (frmDuocNemLen.Size != panelContent.ClientSize) frmDuocNemLen.Size = panelContent.ClientSize;
             panelContent.SuspendLayout();
+            TamDungVe(panelContent);
             try
             {
                 panelContent.Controls.Add(frmDuocNemLen);
@@ -239,8 +243,17 @@ namespace PhanMemThiDua2026
             finally
             {
                 panelContent.ResumeLayout(true);
+                try { (frmDuocNemLen as Form35_ChiTietKhenThuong)?.DanTrangTruocKhiVe(); }
+                finally { Module_KhoGiaoDien.VeLaiNgay(panelContent); }   // LUÔN bật lại vẽ, kể cả khi lỗi
             }
             CapNhatTieuDeFormChinh(tieuDeMoi);
+        }
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
+        private const int WM_SETREDRAW = 0x000B;
+        private static void TamDungVe(Control c)
+        {
+            if (c.IsHandleCreated) SendMessage(c.Handle, WM_SETREDRAW, IntPtr.Zero, IntPtr.Zero);
         }
         // Quản lý vòng đời chặt chẽ khi đóng Form chi tiết
         /// <summary>
@@ -340,11 +353,12 @@ namespace PhanMemThiDua2026
                 if (form == _activeSubForm) DaLoadDuLieu = true;
                 return Task.CompletedTask;
             }
-            Task job = ChayTaiAsync(form, t);
+            // Lần tải đầu (chưa có chữ ký) mà không ép: Form34 đã tự bắt đầu đọc từ Load, không bắt đọc thêm vòng nữa
+            Task job = ChayTaiAsync(form, t, dungLuotDangCo: !ep && !_chuKyLanTai.ContainsKey(t));
             if (!job.IsCompleted) _dangTai[t] = job;
             return job;
         }
-        private async Task ChayTaiAsync(Form form, Type t)
+        private async Task ChayTaiAsync(Form form, Type t, bool dungLuotDangCo)
         {
             bool loi = false;
             if (form == _activeSubForm) DaLoadDuLieu = false;
@@ -353,7 +367,9 @@ namespace PhanMemThiDua2026
                 do
                 {
                     _canTaiLai.Remove(t);
-                    await GoiReloadAsync(form);
+                    if (dungLuotDangCo && form is Form34_ThongKeKhenThuong f34) await f34.NapNeuCuAsync();
+                    else await GoiReloadAsync(form);
+                    dungLuotDangCo = false;   // vòng sau (nếu bị yêu cầu tải lại) luôn đọc mới
                     _lanTaiCuoi[t] = Environment.TickCount64;
                     _chuKyLanTai[t] = Module_ChuKyCSDL.Lay();
                 }
@@ -456,6 +472,32 @@ namespace PhanMemThiDua2026
             }
         }
         /// <summary>
+        /// Form2 gọi khi Form52 còn trong kho, TRƯỚC khi Show: dựng sẵn trang đầu (Form34) + handle chia lát + khởi tạo lưới,
+        /// mỗi khối đợi lúc rảnh. Không làm bước này thì Form52_Load dựng và Show Form34 trong một mạch
+        /// => giao diện đứng hình ~0,4 s ngay sau đăng nhập (đo 30/11 - 01/12). Người dùng mở trang giữa chừng thì dừng,
+        /// Form52_Load tự làm nốt như cũ.
+        /// </summary>
+        public async Task DungSanTrangDauAsync(Func<bool> dung)
+        {
+            bool Dung() => dung() || _isClosing || IsDisposed;
+            if (Dung() || _activeSubForm != null) return;
+            Form goc;
+            using (Module_DoHieuNang.Doan("Form52 dựng sẵn: new Form34 (InitializeComponent)"))
+                goc = LayHoacTaoGoc(typeof(Form34_ThongKeKhenThuong));
+            if (goc is not Form34_ThongKeKhenThuong f34) return;
+            if (f34.Parent != panelContent)
+            {
+                // Form ẩn không được Dock dàn trang: đặt sẵn đúng cỡ để lúc hiện khỏi bố trí lại lần 2
+                if (panelContent.ClientSize.Width > 0 && panelContent.ClientSize.Height > 0) f34.Bounds = panelContent.ClientRectangle;
+                panelContent.Controls.Add(f34);   // chưa Show -> vẫn ẩn
+            }
+            await Module_NhuongUI.TaoHandleTheoLatAsync(f34, () => Dung() || f34.IsDisposed || f34.Visible);
+            if (!await Module_NhuongUI.ChoRanhAsync(Dung, ranhMs: 150, toiDaMs: 2000)) return;
+            if (f34.IsDisposed || f34.Visible || _activeSubForm != null) return;
+            using (Module_DoHieuNang.Doan("Form52 dựng sẵn: Form34 khởi tạo lưới + bắt đầu đọc dữ liệu"))
+                _ = f34.NapTruocDuLieuAsync();
+        }
+        /// <summary>
         /// Dựng sẵn các trang con (từng form một, cách nhau một nhịp để giao diện vẫn nhận thao tác).
         /// Gọi nhiều lần an toàn. Có thể gọi từ Module_GiaoDienForm2Web khi Form52 còn ẩn.
         /// </summary>
@@ -478,15 +520,10 @@ namespace PhanMemThiDua2026
                 })
                 {
                     if (Dung()) return;
-                    // Mỗi form dựng là 1 khối nặng không chia nhỏ được: chờ "đèn đỏ" đăng nhập + người dùng rảnh tay
-                    // (trang này có thể đang được nạp sẵn từ lúc người dùng còn gõ mật khẩu)
-                    await Module_UuTienDangNhap.NhuongAsync();
-                    // Xếp hàng với các bộ dựng sẵn khác (Form53, Form6 -> Form55): không dồn nhiều khối nặng vào cùng 1 nhịp rảnh
-                    using var luot = await Module_NhuongUI.GiuLuotNangAsync(Dung);
-                    if (luot == null) return;
                     // new + InitializeComponent của mỗi trang là 1 khối 40–240 ms không chia nhỏ được: chỉ làm khi người dùng
-                    // đã rời chuột/bàn phím hẳn 0,5 s (trước: 0,18 s - vẫn hay rơi trúng lúc đang thao tác)
-                    if (!await Module_NhuongUI.ChoRanhAsync(Dung, ranhMs: 500, toiDaMs: 10000)) return;
+                    // đang ở trang Khen thưởng và đã rời chuột/bàn phím 0,5 s; xếp hàng chung "lượt nặng" với các bộ dựng sẵn khác
+                    using var luot = await Module_NhuongUI.GiuLuotKhiTrangRanhAsync(this, Dung);
+                    if (luot == null) return;
                     await TaoDuPhongAsync(t, Dung);
                     await Task.Delay(150);
                 }
@@ -529,19 +566,6 @@ namespace PhanMemThiDua2026
             frmChinh?.CapNhatTieuDe(tieuDe);
         }
         // ===== Giảm chớp: DoubleBuffered cho container (không đụng control khác) =====
-        private static void BatDoubleBufferDeQuy(Control goc)
-        {
-            foreach (Control c in goc.Controls)
-            {
-                if (c is TableLayoutPanel || c is GroupBox || c is Panel || c is SplitContainer || c is TabPage)
-                {
-                    typeof(Control).GetProperty("DoubleBuffered",
-                        BindingFlags.Instance | BindingFlags.NonPublic)
-                        ?.SetValue(c, true);
-                }
-                BatDoubleBufferDeQuy(c);
-            }
-        }
         // ================= CÁC SỰ KIỆN CLICK MENU =================
         private async void toolStripMenuItem_KhenThuongCBCSNamHienTai_Click(object? sender, EventArgs e)
             => await MoTabAsync(typeof(Form34_ThongKeKhenThuong), $"Quản lý khen thưởng {Module_CheDoDoiTuong.TenDoiTuongHienTai} năm {_namHeThong}");

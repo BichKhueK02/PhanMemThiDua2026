@@ -46,7 +46,6 @@ namespace PhanMemThiDua2026
         private string? _textGocNutKiemTra = null;
         private Image? _anhGocNutKiemTra = null;
         private Form11_KiemTraTyLe form11 = null!;
-        private const int ChieuCao_TieuDe_BangDataGird = 44;
         private string? _textGocNutTomTatThanhTich;
         private bool _dangMoMayTinh = false;
         private bool _dangMoForm11 = false;
@@ -91,8 +90,6 @@ namespace PhanMemThiDua2026
             // ⭐ Trước đây 2 handler này được viết nhưng KHÔNG được nối -> reload khi hiện lại & dọn dẹp không bao giờ chạy
             VisibleChanged += Form4_VisibleChanged;
             FormClosed += Form4_FormClosing_DonDep;
-            // Thêm dòng này để đăng ký sự kiện tự động căn chỉnh
-            this.Resize += Form4_TrangDauTien_Resize;
             InitToolTips();
             com_DeNghi.SelectedIndexChanged += Com_DeNghi_SelectedIndexChanged;
             comboBox1_ChonLoaiBaoCao.SelectedIndexChanged -= comboBox1_ChonLoaiBaoCao_SelectedIndexChanged;
@@ -315,8 +312,8 @@ namespace PhanMemThiDua2026
                                 // 🟢 CHỈ LƯU BẢNG CheDo_XetThiDuaNam_CBCS KHI LÀ CBCS (!laTanBinh)
                                 if (!laTanBinh)
                                 {
-                                    using (var cmdCheDo = new SqliteCommand(@"
-                                        INSERT INTO CheDo_XetThiDuaNam_CBCS (ID, ChoPhepCheDoXetThiDuaNam)
+                                    using (var cmdCheDo = new SqliteCommand($@"
+                                        INSERT INTO {Module_CheDoDoiTuong.CBCS_CheDoXetNam} (ID, ChoPhepCheDoXetThiDuaNam)
                                         VALUES (1, @CheDo)
                                         ON CONFLICT(ID)
                                         DO UPDATE SET ChoPhepCheDoXetThiDuaNam = @CheDo
@@ -757,7 +754,6 @@ namespace PhanMemThiDua2026
                 if (_cachedGridFontBold != null)
                     dgv.ColumnHeadersDefaultCellStyle.Font = _cachedGridFontBold;
                 dgv.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.EnableResizing;
-                dgv.ColumnHeadersHeight = ChieuCao_TieuDe_BangDataGird;
                 UocLuongDoRongCacCotNhanh(dgv, dt);
             }
             finally
@@ -908,10 +904,10 @@ namespace PhanMemThiDua2026
                     }
                 }
                 SetColumn("Thong tin", "Thông tin", 15);
-                SetColumn("KQ Hien tai", "KQ Hiện tại", 15);
-                SetColumn("KQ Can dat", "KQ Cần đạt", 17);
-                SetColumn("KQ Gui E29", $"KQ Gửi {kyHieuTrungDoan}", 17);
-                SetColumn("Ket luan", "Kết luận", 31);
+                SetColumn("KQ Hien tai", "KQ Hiện tại", 13);
+                SetColumn("KQ Can dat", "KQ Cần đạt", 13);
+                SetColumn("KQ Gui E29", $"KQ Gửi {kyHieuTrungDoan}", 26);   // "7999/9999 = 80,00%" không bị cắt
+                SetColumn("Ket luan", "Kết luận", 33);
                 // 🌟 CẤU HÌNH MÀU TIÊU ĐỀ BẢNG 2 (Nền tím nhạt, chữ tím đậm)
                 kryptonDataGridView2.EnableHeadersVisualStyles = false;
                 kryptonDataGridView2.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(238, 232, 255); // Nền tiêu đề tím nhạt
@@ -927,7 +923,6 @@ namespace PhanMemThiDua2026
                 kryptonDataGridView2.ColumnHeadersDefaultCellStyle.Font = _cachedGrid2HeaderFont;
                 //Mèo Cam
                 kryptonDataGridView2.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.EnableResizing;
-                kryptonDataGridView2.ColumnHeadersHeight = ChieuCao_TieuDe_BangDataGird;
                 foreach (DataGridViewColumn col in kryptonDataGridView2.Columns) col.SortMode = DataGridViewColumnSortMode.NotSortable;
                 kryptonDataGridView2.ResumeLayout();
                 kryptonDataGridView2.RowPostPaint -= KryptonDataGridView2_RowPostPaint;
@@ -1580,18 +1575,6 @@ namespace PhanMemThiDua2026
                 // Mặc định giá trị ngầm là "Tháng" để các hàm Xuất file 
                 // ở phía sau vẫn chạy đúng logic cho CBCS
                 comboBox1_ChonLoaiBaoCao.Text = "Tháng";
-            }
-        }
-        private void Form4_TrangDauTien_Resize(object? sender, EventArgs e)
-        {
-            if (splitContainer2 == null || WindowState == FormWindowState.Minimized) return;
-            int target = splitContainer2.Height / 2;
-            // Chỉ gán khi thật sự lệch và hợp lệ với MinSize (tránh exception khi form quá nhỏ)
-            if (Math.Abs(splitContainer2.SplitterDistance - target) > 2 &&
-                target >= splitContainer2.Panel1MinSize &&
-                splitContainer2.Height - target >= splitContainer2.Panel2MinSize)
-            {
-                splitContainer2.SplitterDistance = target;
             }
         }
         protected override void OnLoad(EventArgs e)
@@ -2521,7 +2504,7 @@ WHERE ID = 1", conn);
         private async Task TaoBangCheDoXetThiDuaNamNeuChuaCoAsync(SqliteConnection conn, SqliteTransaction tran)
         {
             // BƯỚC 1: Kiểm tra xem bảng đã tồn tại trong SQLite master chưa
-            string sqlCheck = "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='CheDo_XetThiDuaNam_CBCS';";
+            string sqlCheck = $"SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='{Module_CheDoDoiTuong.CBCS_CheDoXetNam}';";
             using (var cmdCheck = new SqliteCommand(sqlCheck, conn, tran))
             {
                 var result = await cmdCheck.ExecuteScalarAsync();
@@ -2533,8 +2516,8 @@ WHERE ID = 1", conn);
                 }
             }
             // BƯỚC 2: Nếu BẢNG CHƯA TỒN TẠI -> Mới chạy lệnh tạo bảng
-            string sqlCreate = @"
-        CREATE TABLE IF NOT EXISTS ""CheDo_XetThiDuaNam_CBCS"" (
+            string sqlCreate = $@"
+        CREATE TABLE IF NOT EXISTS ""{Module_CheDoDoiTuong.CBCS_CheDoXetNam}"" (
             ""ID"" INTEGER NOT NULL,
             ""ChoPhepCheDoXetThiDuaNam"" TEXT,
             PRIMARY KEY(""ID"")
@@ -2553,7 +2536,7 @@ WHERE ID = 1", conn);
                 {
                     await conn.OpenAsync();
                     // 1. Kiểm tra xem bảng CheDo_XetThiDuaNam_CBCS đã tồn tại hay chưa
-                    string sqlCheckTable = "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='CheDo_XetThiDuaNam_CBCS';";
+                    string sqlCheckTable = $"SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='{Module_CheDoDoiTuong.CBCS_CheDoXetNam}';";
                     bool coBang = false;
                     using (var cmdCheck = new SqliteCommand(sqlCheckTable, conn))
                     {
@@ -2570,7 +2553,7 @@ WHERE ID = 1", conn);
                         return;
                     }
                     // 3. NẾU BẢNG ĐÃ TỒN TẠI -> ĐỌC DỮ LIỆU VÀ NẠP LÊN FORM
-                    string sqlRead = "SELECT ChoPhepCheDoXetThiDuaNam FROM CheDo_XetThiDuaNam_CBCS WHERE ID = 1;";
+                    string sqlRead = $"SELECT ChoPhepCheDoXetThiDuaNam FROM {Module_CheDoDoiTuong.CBCS_CheDoXetNam} WHERE ID = 1;";
                     using (var cmdRead = new SqliteCommand(sqlRead, conn))
                     {
                         var result = await cmdRead.ExecuteScalarAsync();
@@ -3155,72 +3138,6 @@ WHERE ID = 1", conn);
                 if (string.Equals(col.Name, "ID", StringComparison.OrdinalIgnoreCase))
                     col.Visible = false;
         }
-        // Mỗi cảnh báo Token (VaiTro + chi tiết) chỉ hiện 1 lần trong phiên, tránh bật hộp thoại mỗi lần tải lại trang.
-        private static readonly HashSet<string> _tokenDaCanhBao = new(StringComparer.Ordinal);
-        /// <summary>
-        /// Kiểm tra Token CSDL (v2) — xem Module_TokenCSDL. KHÔNG xóa, KHÔNG tự ghi đè:
-        /// CSDL cũ chưa có chữ ký được nâng cấp tự động (an toàn); CSDL lệch bộ / bị sửa => cảnh báo,
-        /// Admin xác minh mật khẩu mới được ký lại.
-        /// </summary>
-        private async Task KiemTraVaDongBoCSDLAsync()
-        {
-            List<Module_TokenCSDL.KetQua> ketQua = await Task.Run(Module_TokenCSDL.KiemTra);
-            if (IsDisposed || Disposing) return;
-            foreach (var kq in ketQua.Where(k => k.TrangThai == Module_TokenCSDL.TrangThai.KhongDocDuoc))
-                Debug.WriteLine($"[TokenCSDL] Không đọc được {kq.VaiTro}: {kq.ChiTiet}");
-            var daNangCap = ketQua.Where(k => k.TrangThai == Module_TokenCSDL.TrangThai.DaNangCap).ToList();
-            if (daNangCap.Count > 0)
-            {
-                Module_NhatKy.GhiNhatKy(
-                    taiKhoan: Module_TaiKhoan.TenTaiKhoan_RAM,
-                    hanhDong: "Nâng cấp chữ ký Token CSDL",
-                    ghiChu: string.Join(", ", daNangCap.Select(k => k.VaiTro)));
-            }
-            var khongKhop = ketQua
-                .Where(k => k.TrangThai == Module_TokenCSDL.TrangThai.KhongKhop && _tokenDaCanhBao.Add(k.VaiTro + "|" + k.ChiTiet))
-                .ToList();
-            if (khongKhop.Count == 0) return;
-            string danhSach = string.Join(", ", khongKhop.Select(k => k.VaiTro));
-            Module_NhatKy.GhiNhatKy(
-                taiKhoan: Module_TaiKhoan.TenTaiKhoan_RAM,
-                hanhDong: $"Cảnh báo Token CSDL không khớp ({danhSach})",
-                ghiChu: string.Join(" | ", khongKhop.Select(k => $"{k.VaiTro}: {k.ChiTiet}")));
-            string msg = "Phát hiện CSDL có chữ ký Token không khớp với bộ dữ liệu hiện tại:\n\n" +
-                         string.Join("\n\n", khongKhop.Select(Module_TokenCSDL.MoTa)) +
-                         "\n\nDữ liệu KHÔNG bị xóa hay sửa đổi.\n\n" +
-                         "• Chọn YES nếu đây đúng là CSDL của bạn (ví dụ vừa chép từ bản sao lưu hoặc từ máy khác): " +
-                         "xác minh mật khẩu Admin để ký lại.\n" +
-                         "• Chọn NO để giữ nguyên và kiểm tra lại sau.";
-            if (MessageBox.Show(this, msg, "Kiểm tra Token CSDL", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
-                return;
-            using (var frm = new Form24_XacMinhAdmin())
-            {
-                frm.StartPosition = FormStartPosition.CenterParent;
-                if (frm.ShowDialog(this) != DialogResult.OK) return;
-            }
-            List<Module_TokenCSDL.KetQua> kyLai;
-            try
-            {
-                var vaiTro = khongKhop.Select(k => k.VaiTro).ToList();
-                kyLai = await Task.Run(() => Module_TokenCSDL.KyLai(vaiTro));
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show(this, "Không ký lại được Token CSDL:\n" + ex.Message, "Kiểm tra Token CSDL", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                return;
-            }
-            var thanhCong = kyLai.Where(k => k.TrangThai == Module_TokenCSDL.TrangThai.DaKy).Select(k => k.VaiTro).ToList();
-            var loi = kyLai.Where(k => k.TrangThai != Module_TokenCSDL.TrangThai.DaKy).ToList();
-            Module_NhatKy.GhiNhatKy(
-                taiKhoan: Module_TaiKhoan.TenTaiKhoan_RAM,
-                hanhDong: "Ký lại Token CSDL (Admin xác minh)",
-                ghiChu: $"Thành công: {string.Join(", ", thanhCong)}" + (loi.Count > 0 ? $" | Lỗi: {string.Join(", ", loi.Select(k => k.VaiTro))}" : ""));
-            if (loi.Count == 0)
-                MessageBox.Show(this, $"Đã ký lại Token cho: {string.Join(", ", thanhCong)}.", "Kiểm tra Token CSDL", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            else
-                MessageBox.Show(this, "Một số CSDL chưa ký lại được:\n\n" + string.Join("\n", loi.Select(k => $"• {k.VaiTro}: {k.ChiTiet}")),
-                                "Kiểm tra Token CSDL", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-        }
         private void kryptonButton_ChonDuongDanLuu_Click(object? sender, EventArgs e)
         {
             try
@@ -3521,7 +3438,6 @@ WHERE ID = 1", conn);
             com_DeNghi.SelectedIndexChanged -= Com_DeNghi_SelectedIndexChanged;
             comboBox1_ChonLoaiBaoCao.SelectedIndexChanged -= comboBox1_ChonLoaiBaoCao_SelectedIndexChanged;
             comboBox1_CheDoXetThiDua.SelectedIndexChanged -= comboBox1_CheDoXetThiDua_SelectedIndexChanged;
-            bool chayDongBo = false;
             try
             {
                 bool laTanBinh = LaTanBinh();
@@ -3559,8 +3475,6 @@ WHERE ID = 1", conn);
                 }
                 if (IsDisposed || Disposing) return;
                 // 4. CÁC TÁC VỤ CÒN LẠI
-                // (KiemTraVaDongBoCSDLAsync đã chuyển xuống SAU khối finally: nó mở 4 CSDL + có thể bật MessageBox,
-                //  không được chặn việc hiển thị form và không nên bật hộp thoại khi layout còn đang bị khóa)
                 using (Module_DoHieuNang.Doan("Form4 Reload: NapLinkLuuDuongDanTepXuat")) Module_XuatPhanLoai.NapLinkLuuDuongDanTepXuat();
                 KiemTraDuLieuDanhSachVaKhoaNut(coDuLieu);
                 CauHoiGiaoDien_PhienBan(laTanBinh);
@@ -3574,7 +3488,6 @@ WHERE ID = 1", conn);
                 if (label1_CheDoXetThiDuaTanBinh != null)
                     label1_CheDoXetThiDuaTanBinh.Visible = !laTanBinh;
                 using (Module_DoHieuNang.Doan("Form4 Reload: CapNhatStatusCSDL")) Module_TrangThaiHeThong.CapNhatStatusCSDL(statusStrip1, toolStripStatusLabel1);
-                chayDongBo = true;
             }
             catch (Exception ex)
             {
@@ -3601,12 +3514,6 @@ WHERE ID = 1", conn);
                     using (Module_DoHieuNang.Doan("Form4 Reload: ResumeLayout (dàn trang)")) this.ResumeLayout(true);
                 }
             }
-            // Chạy SAU khi form đã hiển thị xong dữ liệu
-            if (chayDongBo && !IsDisposed && !Disposing)
-            {
-                try { using (Module_DoHieuNang.Khoang("Form4 Reload: kiểm tra Token CSDL (giữ DangReload)")) await KiemTraVaDongBoCSDLAsync(); }
-                catch (Exception ex) { Debug.WriteLine("KiemTraVaDongBoCSDL lỗi: " + ex.Message); }
-            }
         }
         // CBCS + chế độ "Năm" -> dùng bảng QuyDinhTyLe_XetThiDuaNam_CBCS
         private bool LaCheDoNamCBCS()
@@ -3622,7 +3529,7 @@ WHERE ID = 1", conn);
                 using var conn = TaoKetNoiCSDL2(readOnly: true);
                 conn.Open();
                 using var cmd = new SqliteCommand(
-                    "SELECT TyLe_CSTD, TyLe_CSTT, TyLe_HTNV FROM QuyDinhTyLe_XetThiDuaNam_CBCS ORDER BY ID LIMIT 1;", conn);
+                    $"SELECT TyLe_CSTD, TyLe_CSTT, TyLe_HTNV FROM {Module_CheDoDoiTuong.CBCS_QuyDinhTyLeXetNam} ORDER BY ID LIMIT 1;", conn);
                 using var rd = cmd.ExecuteReader();
                 if (!rd.Read()) return null;
                 // SafeDecrypt: nếu cột đang mã hóa AES thì giải mã, nếu là chữ thường thì giữ nguyên

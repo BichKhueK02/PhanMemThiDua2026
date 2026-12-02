@@ -36,20 +36,25 @@ namespace PhanMemThiDua2026
             foreach (Control c in vungKeo)
                 c.MouseDown += (_, e) => KeoForm(form, e);
         }
-        private static void BoGoc(Form form)
+        /// <summary>Chỉ bo góc (không gắn kéo thả), viền theo màu chỉ định. Gọi trong hàm khởi tạo của form không viền, kích thước cố định.</summary>
+        public static void BoGocCoVien(Form form, Color mauVien)
         {
-            if (!BoGocHeThong(form)) BoGocRegion(form);
+            int colorRef = mauVien.R | (mauVien.G << 8) | (mauVien.B << 16);
+            form.HandleCreated += (_, _) => BoGoc(form, colorRef);
+        }
+        private static void BoGoc(Form form, int mauVien = MAU_VIEN_DWM)
+        {
+            if (!BoGocHeThong(form, mauVien)) BoGocRegion(form);
         }
         // Windows 11: bo góc gốc + màu viền; trả về false nếu hệ điều hành không hỗ trợ
-        private static bool BoGocHeThong(Form form)
+        private static bool BoGocHeThong(Form form, int mauVien)
         {
             try
             {
                 if (Environment.OSVersion.Version.Build < BUILD_WINDOWS_11) return false;
                 int kieu = DWMWCP_ROUND;
                 if (DwmSetWindowAttribute(form.Handle, DWMWA_WINDOW_CORNER_PREFERENCE, ref kieu, sizeof(int)) != 0) return false;
-                int mau = MAU_VIEN_DWM;
-                DwmSetWindowAttribute(form.Handle, DWMWA_BORDER_COLOR, ref mau, sizeof(int));   // lỗi ở bước này không quan trọng
+                DwmSetWindowAttribute(form.Handle, DWMWA_BORDER_COLOR, ref mauVien, sizeof(int));   // lỗi ở bước này không quan trọng
                 Region? cu = form.Region;
                 if (cu != null) { form.Region = null; cu.Dispose(); }
                 return true;

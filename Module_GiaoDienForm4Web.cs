@@ -4,6 +4,8 @@ using Color = System.Drawing.Color;
 using Font = System.Drawing.Font;
 using System.Drawing.Imaging;
 using System.Runtime.CompilerServices;
+using static PhanMemThiDua2026.Module_GiaoDienChung;
+using static PhanMemThiDua2026.Module_HinhVe;
 namespace PhanMemThiDua2026
 {
     // =====================================================================================
@@ -61,12 +63,272 @@ namespace PhanMemThiDua2026
                 DinhKhoiLenh(f);
                 BoTronCacCombo(f);
                 DinhLuoi(f);
+                TuCanHaiBang(f);
                 DinhTabVaDanhSach(f);
                 DinhThanhTrangThai(f);
             }
             finally
             {
                 f.ResumeLayout(true);
+            }
+            // Mọi kích thước phụ thuộc màn hình (cỡ cửa sổ + tỷ lệ 100/125/150%) canh ở CanBoCuc
+            Module_BoCucThichUng.CuonKhiQuaNho(f, RongToiThieu, CaoToiThieu);
+            Module_BoCucThichUng.CanLaiKhiDoiCo(f, () => CanBoCuc(f));
+        }
+        // =====================================================================================
+        //  BỐ CỤC THÍCH ỨNG (px thiết kế 96 DPI, nhân DPI thật của form)
+        //    Trang "hẹp"  (< 1200): bớt khe, cột nhãn vừa đúng chữ, ẩn chữ "Ngày", chữ nút nhỏ hơn một chút,
+        //                           nút không đủ chỗ cho cả chữ + biểu tượng thì cất BIỂU TƯỢNG (luôn giữ đủ chữ).
+        //    Trang "thấp" (< 640) : hạ chiều cao hàng khai báo, tiêu đề thẻ, tiêu đề bảng để bảng còn chỗ hiện dòng.
+        //    Nhỏ hơn cỡ tối thiểu: hiện thanh cuộn.
+        // =====================================================================================
+        private const int RongToiThieu = 880, CaoToiThieu = 580;
+        private static readonly Font FontNutNho = new Font(Module_HeThong.TenFontHeThongDam, 8.25F, FontStyle.Regular, GraphicsUnit.Point);
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Krypton.Toolkit.KryptonButton, Image> _anhDangAn = new();
+        private static bool LaTrangThap(Form f) => f.ClientSize.Height / Module_BoCucThichUng.HeSo(f) < 640;
+        private static bool LaRatHep(Form f) => f.ClientSize.Width / Module_BoCucThichUng.HeSo(f) < 960;   // vd 1366x768 ở 125%
+        // =====================================================================================
+        //  2 BẢNG TRANG CHỦ: tiêu đề cột gọn + chia chiều cao theo số dòng thật
+        //    Bảng 2 (ít dòng) cao vừa đủ, phần còn lại dành cho Bảng 1. Cả 2 cùng nhiều dòng thì Bảng 2 tối đa một nửa.
+        //    Bảng 1 phải cuộn thì cao đúng số dòng nguyên (không có dòng bị cắt chân chữ), phần lẻ trả cho Bảng 2.
+        // =====================================================================================
+        /// <summary>Chiều cao hàng tiêu đề cột (px thật): thấp khi mọi tên cột nằm trên 1 dòng, có cột phải xuống dòng thì vừa 2 dòng.</summary>
+        private static int CaoTieuDeBang(DataGridView d)
+        {
+            var font = d.ColumnHeadersDefaultCellStyle.Font ?? d.Font;
+            int le = Module_BoCucThichUng.Px(d, 8);
+            var vo = new Size(int.MaxValue, int.MaxValue);
+            bool haiDong = d.Columns.Cast<DataGridViewColumn>().Any(c => c.Visible &&
+                TextRenderer.MeasureText(c.HeaderText, font, vo, TextFormatFlags.NoPadding | TextFormatFlags.SingleLine).Width > c.Width - le);
+            int dong = TextRenderer.MeasureText("Ấg", font).Height;
+            return haiDong ? Math.Max(Module_BoCucThichUng.Px(d, 36), 2 * dong)
+                           : Math.Max(Module_BoCucThichUng.Px(d, 28), dong + Module_BoCucThichUng.Px(d, 4));
+        }
+        private static bool CanDoiTieuDe(DataGridView d) =>
+            d.Columns.Count > 0 && d.ColumnHeadersHeightSizeMode != DataGridViewColumnHeadersHeightSizeMode.AutoSize
+            && d.ColumnHeadersHeight != CaoTieuDeBang(d);
+        private static void CanHaiBang(Form f)
+        {
+            if (Tim<SplitContainer>(f, "splitContainer2") is not { } sc
+                || Tim<DataGridView>(f, "kryptonDataGridView1") is not { Parent: TheBoGocF4 the1 } b1
+                || Tim<DataGridView>(f, "kryptonDataGridView2") is not { Parent: TheBoGocF4 the2 } b2) return;
+            foreach (var d in new[] { b1, b2 })
+                if (CanDoiTieuDe(d)) d.ColumnHeadersHeight = CaoTieuDeBang(d);
+            // Phần cố định của 1 thẻ: tiêu đề thẻ + lề + tiêu đề cột + thanh cuộn ngang (nếu có) + 1px dư
+            int Khung(TheBoGocF4 the, DataGridView d) => the.Padding.Vertical + d.ColumnHeadersHeight + 1
+                + d.Controls.OfType<HScrollBar>().Where(s => s.Visible).Sum(s => s.Height);
+            int CaoCacDong(DataGridView d) => d.Rows.Count > 0
+                ? d.Rows.GetRowsHeight(DataGridViewElementStates.Visible)
+                : 4 * d.RowTemplate.Height;   // chưa có dữ liệu: chừa chỗ 4 dòng
+            int tong = sc.Height - sc.SplitterWidth;
+            int khung1 = Khung(the1, b1), can1 = khung1 + CaoCacDong(b1);
+            int can2 = Khung(the2, b2) + CaoCacDong(b2);
+            int duoi = Math.Min(can2, Math.Max(tong - can1, tong / 2));
+            if (can1 > tong - duoi && b1.Rows.Count > 0)
+            {
+                int dong = b1.Rows.GetRowsHeight(DataGridViewElementStates.Visible) / b1.Rows.Count;
+                int soDong = dong > 0 ? (tong - duoi - khung1) / dong : 0;
+                if (soDong >= 1) duoi = tong - (khung1 + soDong * dong);
+            }
+            int toiDa = tong - sc.Panel2MinSize;
+            if (toiDa < sc.Panel1MinSize) return;
+            int tren = Math.Clamp(tong - duoi, sc.Panel1MinSize, toiDa);
+            if (sc.SplitterDistance != tren) sc.SplitterDistance = tren;
+        }
+        // Canh lại khi nạp dữ liệu / đổi cỡ. Đổi bề rộng cột chỉ canh khi số dòng tiêu đề đổi (không đè thanh chia người dùng tự kéo).
+        private static void TuCanHaiBang(Form f)
+        {
+            if (Tim<SplitContainer>(f, "splitContainer2") is not { } sc) return;
+            bool dangCho = false;
+            void YeuCau()
+            {
+                if (dangCho || f.IsDisposed || !f.IsHandleCreated) return;
+                dangCho = true;
+                f.BeginInvoke(new Action(() =>
+                {
+                    dangCho = false;
+                    if (!f.IsDisposed) CanHaiBang(f);
+                }));
+            }
+            sc.SizeChanged += (_, _) => YeuCau();
+            foreach (var ten in new[] { "kryptonDataGridView1", "kryptonDataGridView2" })
+                if (Tim<DataGridView>(f, ten) is { } d)
+                {
+                    d.DataBindingComplete += (_, _) => YeuCau();
+                    d.ColumnWidthChanged += (_, _) => { if (CanDoiTieuDe(d)) YeuCau(); };
+                }
+        }
+        private static void CanBoCuc(Form f)
+        {
+            float k = Module_BoCucThichUng.HeSo(f);
+            int P(float v) => (int)Math.Round(v * k);
+            bool hep = f.ClientSize.Width / k < 1200, thap = LaTrangThap(f), ratHep = LaRatHep(f);
+            Module_TamDungBoCuc.ChayKhongDanTrang(f, () =>
+            {
+                // ---- Khung ngoài ----
+                var t1 = Tim<TableLayoutPanel>(f, "tableLayoutPanel1");
+                if (t1 != null && t1.RowStyles.Count > 0)
+                {
+                    t1.Padding = hep ? new Padding(P(8), P(6), P(8), P(4)) : new Padding(P(12), P(10), P(12), P(8));
+                    t1.RowStyles[0] = new RowStyle(SizeType.Absolute, P(thap ? 214 : 244));
+                }
+                foreach (var ten in new[] { "splitContainer1", "splitContainer2", "splitContainer3" })
+                    if (Tim<SplitContainer>(f, ten) is { } sc) sc.SplitterWidth = P(hep || thap ? 8 : 10);
+                if (Tim<SplitContainer>(f, "splitContainer1") is { } sc1m) sc1m.Margin = new Padding(0, P(thap ? 6 : 10), 0, 0);
+                foreach (var the in TatCa<TheBoGocF4>(f))
+                {
+                    int g = P(the.DemKhung);
+                    bool coBang = the.LuoiBang != null;   // thẻ chứa bảng: lề trên/dưới gọn hơn để bảng thêm chỗ
+                    the.Padding = new Padding(P(12) + g, P(coBang ? 31 : thap ? 32 : 36) + g,
+                                              P(12) + g, P(coBang ? 4 : thap ? 6 : 10) + g);
+                }
+                // ---- Thẻ 1: Khai báo ----
+                if (Tim<TableLayoutPanel>(f, "tableLayoutPanel5") is { } t5 && t5.RowStyles.Count > 4)
+                    t5.RowStyles[4] = new RowStyle(SizeType.Absolute, P(thap ? 36 : 44));
+                if (Tim<Krypton.Toolkit.KryptonButton>(f, "kryptonButton_LuuThongTin") is { } luu)
+                    luu.Size = new Size(P(260), P(thap ? 30 : 34));
+                int cotNhan = 0;
+                foreach (var ten in new[] { "label5", "label12", "label10", "label4" })
+                    if (Tim<Label>(f, ten) is { } l) cotNhan = Math.Max(cotNhan, Module_BoCucThichUng.RongChuNhan(l));
+                cotNhan += P(ratHep ? 2 : hep ? 6 : 24);
+                foreach (var ten in new[] { "tableLayoutPanel15", "tableLayoutPanel16", "tableLayoutPanel9", "tableLayoutPanel3" })
+                    DatCotRong(Tim<TableLayoutPanel>(f, ten), 0, cotNhan);
+                // Hàng ngày/tháng/năm: 3 combo rộng CỐ ĐỊNH (luôn đọc được), ô địa điểm ăn phần còn lại
+                var t15 = Tim<TableLayoutPanel>(f, "tableLayoutPanel15");
+                if (t15 != null && t15.ColumnStyles.Count > 7)
+                {
+                    t15.ColumnStyles[1] = new ColumnStyle(SizeType.Percent, 100F);
+                    DatCotRong(t15, 3, P(ratHep ? 54 : 62));
+                    DatCotRong(t15, 5, P(ratHep ? 54 : 62));
+                    DatCotRong(t15, 7, P(ratHep ? 70 : 80));
+                }
+                if (Tim<Label>(f, "label6") is { } nhanNgay) { nhanNgay.Visible = !hep; nhanNgay.Margin = new Padding(P(10), 0, P(6), 0); }
+                foreach (var ten in new[] { "comboBox_Ngay", "comboBox_Thang", "comboBox_Nam" })
+                    if (Tim<ComboBox>(f, ten) is { } cb)
+                        cb.Margin = new Padding(ten == "comboBox_Ngay" && hep ? P(6) : ten != "comboBox_Ngay" && ratHep ? P(3) : 0, P(3), 0, P(3));
+                foreach (var ten in new[] { "label7", "label8" })
+                    if (Tim<Label>(f, ten) is { } l)
+                    {
+                        l.Visible = !ratHep;   // rất hẹp: bỏ dấu "/" giữa ngày - tháng - năm, nhường chỗ cho ô địa điểm
+                        l.Margin = new Padding(P(hep ? 1 : 6), 0, P(hep ? 1 : 6), 0);
+                    }
+                if (Tim<CheckBox>(f, "checkBox1_TuDongChonNgayThang") is { } tuDong) tuDong.Margin = new Padding(P(hep ? 6 : 12), P(3), 0, P(3));
+                foreach (var ten in new[] { "label__PhanTramLoai1", "label__PhanTramLoai2", "label__PhanTramLoai3" })
+                    if (Tim<Label>(f, ten) is { } l) { l.AutoSize = true; l.Margin = new Padding(P(hep ? 6 : 18), 0, 0, 0); }
+                // ---- Thẻ 2: Lệnh ----
+                var t11 = Tim<TableLayoutPanel>(f, "tableLayoutPanel11");
+                DatCotRong(t11, 0, P(hep ? 36 : 44));
+                DatCotRong(t11, 1, P(hep ? 60 : 72));
+                var t14 = Tim<TableLayoutPanel>(f, "tableLayoutPanel14");
+                if (t14 != null && t14.ColumnStyles.Count > 6)
+                {
+                    DatCotRong(t14, 0, P(hep ? 36 : 44));
+                    t14.ColumnStyles[2] = new ColumnStyle(SizeType.Percent, hep ? 30F : 26F);
+                    t14.ColumnStyles[4] = new ColumnStyle(SizeType.Percent, hep ? 35F : 37F);
+                    t14.ColumnStyles[6] = new ColumnStyle(SizeType.Percent, hep ? 35F : 37F);
+                    DatCotRong(t14, 3, P(hep ? 8 : 14));
+                    DatCotRong(t14, 5, P(hep ? 8 : 14));
+                }
+                var t12 = Tim<TableLayoutPanel>(f, "tableLayoutPanel12");
+                if (t12 != null)
+                    foreach (int cot in new[] { 1, 3, 5 })
+                        if (cot < t12.ColumnStyles.Count && t12.ColumnStyles[cot].Width > 0.5f)   // 0 = đang ẩn nút "Xuất phiếu"
+                            DatCotRong(t12, cot, P(ratHep ? 5 : hep ? 8 : 14));
+                foreach (var b in CacNutLenh(f))
+                {
+                    b.Height = P(thap ? 29 : 32);
+                    b.StateCommon.Content.ShortText.Font = hep ? FontNutNho : FontNut;
+                    if (b.Parent is TableLayoutPanel { Name: "tableLayoutPanel7" })
+                        b.Margin = new Padding(0, 0, b.Name == "kryptonButton_MayTinh" ? 0 : P(ratHep ? 5 : 8), 0);
+                }
+                // Cột nút rộng theo ĐỘ DÀI CHỮ ("Xuất tệp (*.pdf)" rộng hơn "Xuất phiếu") thay vì chia đều
+                ChiaCotTheoChu(t12, 0, 2, 4, 6);
+                ChiaCotTheoChu(Tim<TableLayoutPanel>(f, "tableLayoutPanel7"), 0, 1, 2, 3);
+            });
+            f.PerformLayout();
+            ChiaHaiTheTren(f, P, hep);
+            // Cột thẻ "Trạng thái chương trình": khoảng 27% bề ngang, không hẹp quá / rộng quá
+            if (Tim<SplitContainer>(f, "splitContainer1") is { } chinh)
+            {
+                int w = chinh.Width - chinh.SplitterWidth;
+                DatKhoangChia(chinh, w - Math.Clamp((int)(w * 0.27f), P(236), P(420)));
+            }
+            f.PerformLayout();
+            CanHaiBang(f);
+            AnBieuTuongKhiChat(f, P);
+        }
+        // Chia bề ngang giữa thẻ "Khai báo" và thẻ "Lệnh" theo chỗ MỖI THẺ THẬT SỰ CẦN để không ô nào bị bóp
+        private static void ChiaHaiTheTren(Form f, Func<float, int> P, bool hep)
+        {
+            var sc = Tim<SplitContainer>(f, "splitContainer3");
+            var t15 = Tim<TableLayoutPanel>(f, "tableLayoutPanel15");
+            if (sc == null || t15 == null || t15.ColumnStyles.Count < 8) return;
+            int RongO(string ten) => Tim<Control>(f, ten) is { } c ? c.PreferredSize.Width + c.Margin.Horizontal : 0;
+            bool ratHep = LaRatHep(f);
+            int can1 = (int)t15.ColumnStyles[0].Width + P(104) + (hep ? P(6) : RongO("label6"))
+                       + P(ratHep ? 54 + 54 + 70 + 6 : 62 + 62 + 80) + (ratHep ? 0 : RongO("label7") + RongO("label8"))
+                       + RongO("checkBox1_TuDongChonNgayThang") + P(26);
+            // Thẻ Lệnh: hàng 4 nút xuất là hàng chật nhất
+            int can2 = P(26) + 3 * P(ratHep ? 5 : hep ? 8 : 14);
+            foreach (var ten in new[] { "kryptonButton_XuatPhieu", "kryptonButton_XuatTrinhKy", "kryptonButton_XuatTatCa", "kryptonButton1_XuatTepPdf" })
+                if (Tim<Krypton.Toolkit.KryptonButton>(f, ten) is { } b)
+                    can2 += TextRenderer.MeasureText(b.Values.Text, hep ? FontNutNho : FontNut).Width + P(12);
+            int tong = sc.Width - sc.SplitterWidth;
+            int rong1 = Math.Max(can1, tong / 2);
+            if (tong - rong1 < can2) rong1 = Math.Max(can1, tong - can2);
+            if (rong1 + can2 > tong) rong1 = (int)(tong * (can1 / (float)(can1 + can2)));   // thiếu chỗ cho cả 2: chia theo nhu cầu
+            DatKhoangChia(sc, rong1);
+        }
+        private static void ChiaCotTheoChu(TableLayoutPanel? t, params int[] cacCot)
+        {
+            if (t == null) return;
+            foreach (int cot in cacCot)
+            {
+                var b = t.Controls.OfType<Krypton.Toolkit.KryptonButton>().FirstOrDefault(x => t.GetColumn(x) == cot);
+                if (cot >= t.ColumnStyles.Count || b == null) continue;
+                if (t.ColumnStyles[cot].Width <= 0.5f) continue;   // cột đang ẩn (nút "Xuất phiếu" ở Tân binh / Học viên)
+                // cùng một phần đệm cho mỗi nút + bề rộng chữ => chữ dài được cột rộng hơn
+                float trongSo = TextRenderer.MeasureText(b.Values.Text, b.StateCommon.Content.ShortText.Font ?? b.Font).Width
+                                + Module_BoCucThichUng.Px(t, 34);
+                if (t.ColumnStyles[cot].SizeType != SizeType.Percent || Math.Abs(t.ColumnStyles[cot].Width - trongSo) > 0.5f)
+                    t.ColumnStyles[cot] = new ColumnStyle(SizeType.Percent, trongSo);
+            }
+        }
+        private static void DatKhoangChia(SplitContainer sc, int khoang)
+        {
+            int toiDa = (sc.Orientation == Orientation.Vertical ? sc.Width : sc.Height) - sc.Panel2MinSize - sc.SplitterWidth;
+            if (toiDa < sc.Panel1MinSize) return;
+            khoang = Math.Clamp(khoang, sc.Panel1MinSize, toiDa);
+            if (Math.Abs(sc.SplitterDistance - khoang) > 2) sc.SplitterDistance = khoang;
+        }
+        private static void DatCotRong(TableLayoutPanel? t, int cot, int rong)
+        {
+            if (t == null || cot >= t.ColumnStyles.Count) return;
+            var st = t.ColumnStyles[cot];
+            if (st.SizeType != SizeType.Absolute || Math.Abs(st.Width - rong) > 0.5f)
+                t.ColumnStyles[cot] = new ColumnStyle(SizeType.Absolute, rong);
+        }
+        private static IEnumerable<Krypton.Toolkit.KryptonButton> CacNutLenh(Form f)
+        {
+            foreach (var ten in new[] { "kryptonButton_XuatDanhSachLoai", "kryptonButton_MoThuMuc", "kryptonButton_XuatPhieu",
+                                        "kryptonButton_XuatTrinhKy", "kryptonButton_XuatTatCa", "kryptonButton1_XuatTepPdf",
+                                        "kryptonButton1_TomTatThanhTich", "kryptonButton_Refresh", "kryptonButton_KiemTraTLvaQS",
+                                        "kryptonButton_MayTinh", "kryptonButton_ChonDuongDanLuu" })
+                if (Tim<Krypton.Toolkit.KryptonButton>(f, ten) is { } b) yield return b;
+        }
+        // Nút không đủ chỗ cho "biểu tượng + chữ" => cất biểu tượng (chữ không bị cắt "..."); đủ chỗ lại thì trả biểu tượng
+        private static void AnBieuTuongKhiChat(Form f, Func<float, int> P)
+        {
+            foreach (var b in CacNutLenh(f))
+            {
+                if (b.Name == "kryptonButton_ChonDuongDanLuu" || b.Width <= 0) continue;
+                Image? anh = b.Values.Image;
+                if (anh == null && !_anhDangAn.TryGetValue(b, out anh)) continue;
+                if (anh == null) continue;
+                int chu = TextRenderer.MeasureText(b.Values.Text, b.StateCommon.Content.ShortText.Font ?? b.Font).Width;
+                bool du = b.Width >= chu + anh.Width + P(18);
+                if (du && b.Values.Image == null) { b.Values.Image = anh; _anhDangAn.Remove(b); }
+                else if (!du && b.Values.Image != null) { _anhDangAn.AddOrUpdate(b, anh); b.Values.Image = null; }
             }
         }
         // ---------- Tìm control theo Name ----------
@@ -166,7 +428,7 @@ namespace PhanMemThiDua2026
             DinhHang(f, "tableLayoutPanel15", 172F, new[] { (SizeType.Percent, 40F), (SizeType.AutoSize, 0F), (SizeType.Percent, 14F), (SizeType.AutoSize, 0F),
                                                          (SizeType.Percent, 14F), (SizeType.AutoSize, 0F), (SizeType.Percent, 18F), (SizeType.AutoSize, 0F) });
             // Hàng 2: Đề nghị | combo | Loại 1 | Loại 2 | Loại 3  (nhãn phần trăm do logic điền chữ + màu)
-            DinhHang(f, "tableLayoutPanel16", 172F, new[] { (SizeType.Percent, 40F), (SizeType.Percent, 20F), (SizeType.Percent, 20F), (SizeType.Percent, 20F) });
+            DinhHang(f, "tableLayoutPanel16", 172F, new[] { (SizeType.Percent, 100F), (SizeType.AutoSize, 0F), (SizeType.AutoSize, 0F), (SizeType.AutoSize, 0F) });
             // Hàng 3: Chỉ huy phê duyệt | combo | Chế độ xét thi đua | combo
             DinhHang(f, "tableLayoutPanel9", 172F, new[] { (SizeType.Percent, 60F), (SizeType.AutoSize, 0F), (SizeType.Percent, 40F) });
             // Hàng 4: Tiêu đề báo cáo | loại | Chọn tháng | số tháng | Chọn tuần | số tuần (logic ẩn/hiện từng cái)
@@ -270,7 +532,8 @@ namespace PhanMemThiDua2026
             t.SuspendLayout();
             nut.Visible = hien;
             t.ColumnStyles[0] = new ColumnStyle(hien ? SizeType.Percent : SizeType.Absolute, hien ? 25F : 0F);
-            t.ColumnStyles[1] = new ColumnStyle(SizeType.Absolute, hien ? 14F : 0F);
+            t.ColumnStyles[1] = new ColumnStyle(SizeType.Absolute, hien ? Module_BoCucThichUng.Px(f, 8) : 0F);
+            ChiaCotTheoChu(t, 0, 2, 4, 6);   // chia lại theo độ dài chữ (nút đang ẩn: cột 0 vẫn bằng 0)
             t.ResumeLayout(true);
         }
         // ---------- Mọi ComboBox: bo tròn góc, đồng bộ với nút + thẻ ----------
@@ -281,14 +544,6 @@ namespace PhanMemThiDua2026
             foreach (var cb in TatCa<ComboBox>(f).ToList())   // ToList: vì Gan thêm control vào thẻ trong lúc duyệt
                 if (cb.GetType() == typeof(ComboBox))      // đúng ComboBox gốc; bỏ qua lớp con (vd. phần ruột của control Krypton)
                     OComboWebF4.Gan(cb);
-        }
-        private static IEnumerable<T> TatCa<T>(Control goc) where T : Control
-        {
-            foreach (Control c in goc.Controls)
-            {
-                if (c is T t) yield return t;
-                foreach (var con in TatCa<T>(c)) yield return con;
-            }
         }
         // ---------- Lưới: tiêu đề phẳng liền khung, ô góc ghi "STT", viền dòng nhạt ----------
         // Góc bo tròn của bảng KHÔNG xử lý ở đây (không dùng Region) mà do khung của thẻ cha vẽ (xem TheBoGocF4.VeKhungBang).
@@ -301,6 +556,7 @@ namespace PhanMemThiDua2026
             {
                 var d = Tim<Krypton.Toolkit.KryptonDataGridView>(f, ten);
                 if (d == null) continue;
+                d.AllowUserToAddRows = false;         // bảng chỉ xem: bỏ dòng trống "*" chiếm chỗ cuối bảng
                 d.BackgroundColor = Color.White;      // vùng trống dưới dòng cuối: trắng liền với thẻ, không lộ nền xám
                 d.StateCommon.Background.Color1 = Color.White;
                 d.StateCommon.DataCell.Border.Color1 = Color.FromArgb(235, 238, 243);
@@ -317,11 +573,7 @@ namespace PhanMemThiDua2026
             }
         }
         private static void TieuDePhang(Krypton.Toolkit.PaletteBack back, Krypton.Toolkit.PaletteBorder vien)
-        {
-            back.ColorStyle = Krypton.Toolkit.PaletteColorStyle.Solid;
-            back.Color1 = MauTieuDeBang; back.Color2 = MauTieuDeBang;
-            vien.Color1 = MauTieuDeBang; vien.Color2 = MauTieuDeBang;
-        }
+            => Module_GiaoDienChung.TieuDeBangPhang(back, vien, MauTieuDeBang);
         // Ô góc trên-trái (phía trên cột số thứ tự) ghi "STT". Krypton vẽ xong cả ô rồi mới gọi CellPainting nên chỉ cần vẽ chữ đè lên;
         // lấy font/màu từ kiểu tiêu đề hiện hành (code gốc đổi cỡ chữ theo kích thước form) => luôn khớp với các tiêu đề cột.
         private static void GhiSttOGoc(Krypton.Toolkit.KryptonDataGridView d)
@@ -452,36 +704,7 @@ namespace PhanMemThiDua2026
             b.Height = 32;
         }
         private static void KieuNut(Krypton.Toolkit.KryptonButton b, (Color Nen, Color Hover, Color Down, Color Vien, Color Chu) m)
-        {
-            b.StateCommon.Back.ColorStyle = Krypton.Toolkit.PaletteColorStyle.Solid;
-            b.StateCommon.Border.Rounding = 8F;
-            b.StateCommon.Border.Width = 1;
-            b.StateCommon.Content.ShortText.Font = FontNut;
-            b.StateCommon.Content.ShortText.Color1 = m.Chu;
-            b.StateNormal.Back.Color1 = m.Nen; b.StateNormal.Back.Color2 = m.Nen;
-            b.StateNormal.Border.Color1 = m.Vien; b.StateNormal.Border.Color2 = m.Vien;
-            b.StateNormal.Content.ShortText.Color1 = m.Chu;
-            b.StateTracking.Back.Color1 = m.Hover; b.StateTracking.Back.Color2 = m.Hover;
-            b.StateTracking.Border.Color1 = m.Vien; b.StateTracking.Border.Color2 = m.Vien;
-            b.StateTracking.Border.Rounding = 8F;
-            b.StateTracking.Content.ShortText.Color1 = m.Chu;
-            b.StatePressed.Back.Color1 = m.Down; b.StatePressed.Back.Color2 = m.Down;
-            b.StatePressed.Border.Color1 = m.Vien; b.StatePressed.Border.Color2 = m.Vien;
-            b.StatePressed.Content.ShortText.Color1 = m.Chu;
-            // Nút đang giữ focus (vừa bấm xong, hoặc nút mặc định của form): Krypton lấy nền/viền từ theme (thường trắng) nhưng chữ vẫn
-            // lấy từ trạng thái của nút => trước đây nút "Lưu thông tin" sau khi lưu bị chữ trắng trên nền trắng. Ép giống trạng thái thường.
-            foreach (var ov in new[] { b.OverrideFocus, b.OverrideDefault })
-            {
-                ov.Back.ColorStyle = Krypton.Toolkit.PaletteColorStyle.Solid;
-                ov.Back.Color1 = m.Nen; ov.Back.Color2 = m.Nen;
-                ov.Border.Color1 = m.Vien; ov.Border.Color2 = m.Vien;
-                ov.Content.ShortText.Color1 = m.Chu;
-            }
-            // Nút bị khóa (vd. đang lưu / chưa có dữ liệu để xuất): tím rất nhạt, chữ tím nhạt vẫn đọc được
-            b.StateDisabled.Back.Color1 = Color.FromArgb(245, 243, 255); b.StateDisabled.Back.Color2 = Color.FromArgb(245, 243, 255);
-            b.StateDisabled.Border.Color1 = Color.FromArgb(221, 214, 254); b.StateDisabled.Border.Color2 = Color.FromArgb(221, 214, 254);
-            b.StateDisabled.Content.ShortText.Color1 = Color.FromArgb(167, 139, 250);
-        }
+            => Module_GiaoDienChung.KieuNutBoTron(b, m, FontNut);
     }
     /// <summary>
     /// Thẻ trắng bo góc + tiêu đề có thanh nhấn xanh (thay GroupBox). Chỉ để trình bày.
@@ -566,17 +789,6 @@ namespace PhanMemThiDua2026
             using var pen = new Pen(MauVienKhung);
             g.DrawPath(pen, pKhung);
         }
-        private static GraphicsPath TaoDuongBoGoc(Rectangle r, int d)
-        {
-            var path = new GraphicsPath();
-            if (d < 2) { path.AddRectangle(r); return path; }
-            path.AddArc(r.X, r.Y, d, d, 180, 90);
-            path.AddArc(r.Right - d, r.Y, d, d, 270, 90);
-            path.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
-            path.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
-            path.CloseFigure();
-            return path;
-        }
         // Hình chữ nhật chỉ bo 2 góc TRÊN (dải tiêu đề)
         private static GraphicsPath TaoDuongBoGocTren(Rectangle r, int d)
         {
@@ -622,6 +834,11 @@ namespace PhanMemThiDua2026
             int dem = (int)(14 * k);
             var kq = new Rectangle[_tc.TabPages.Count];
             int x = (int)(2 * k);
+            // Thẻ hẹp: thu lề 2 bên mỗi tab để tab cuối không bị cắt chữ
+            int tongChu = 0;
+            foreach (TabPage tp in _tc.TabPages)
+                tongChu += TextRenderer.MeasureText(tp.Text, FontChon, new Size(int.MaxValue, int.MaxValue), CoDoChu).Width;
+            if (kq.Length > 0 && Width > 0) dem = Math.Max((int)(3 * k), Math.Min(dem, (Width - x - tongChu) / (2 * kq.Length)));
             for (int i = 0; i < kq.Length; i++)
             {
                 int w = TextRenderer.MeasureText(_tc.TabPages[i].Text, FontChon, new Size(int.MaxValue, int.MaxValue), CoDoChu).Width + 2 * dem;
@@ -820,12 +1037,13 @@ namespace PhanMemThiDua2026
                 g.FillPath(bNen, path);
                 g.DrawPath(pen, path);
             }
-            int le = (int)(10 * k), phai = (int)(30 * k);
+            bool oHep = Width < 80 * k;   // ô hẹp (ngày/tháng/năm): thu lề để vẫn đọc đủ số
+            int le = (int)((oHep ? 7 : 10) * k), phai = (int)((oHep ? 21 : 30) * k);
             TextRenderer.DrawText(g, LayChu(), Font, new Rectangle(le, 0, Math.Max(1, Width - le - phai), Height), chu,
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis |
                 TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.NoPadding);
             // Mũi tên (chevron) mảnh, lật lên khi đang mở
-            float cx = Width - 15f * k, cy = Height / 2f, h = 3.2f * k, w = 4.6f * k;
+            float cx = Width - (Width < 80 * k ? 11f : 15f) * k, cy = Height / 2f, h = 3.2f * k, w = 4.6f * k;
             float dy = mo ? -1f : 1f;
             using var penM = new Pen(on ? MauMuiTen : MauChuKhoa, Math.Max(1.5f, 1.6f * k)) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
             g.DrawLines(penM, new[] { new PointF(cx - w, cy - dy * h / 2f), new PointF(cx, cy + dy * h / 2f), new PointF(cx + w, cy - dy * h / 2f) });

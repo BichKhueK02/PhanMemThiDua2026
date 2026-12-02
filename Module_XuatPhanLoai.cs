@@ -765,7 +765,7 @@ namespace PhanMemThiDua2026
                 }
                 string cellValue = thongTin + " " + kqGuiE29;
                 if (!string.IsNullOrWhiteSpace(ketLuan)) cellValue += " - " + ketLuan;
-                if (i == 0) cellValue += $" {Module_HeThong.Tu_dong_chi}.";
+                if (i == 0) cellValue += ".";
                 var range = ws.Range(startRow, 1, startRow, 7);
                 range.Merge();
                 range.Value = cellValue;

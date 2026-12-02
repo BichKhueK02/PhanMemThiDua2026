@@ -511,7 +511,7 @@ namespace PhanMemThiDua2026
                 using var conn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(dbPath));
                 conn.Open();
                 using var cmd = conn.CreateCommand();
-                cmd.CommandText = "SELECT ChoPhepCheDoXetThiDuaNam FROM CheDo_XetThiDuaNam_CBCS WHERE ID = 1 LIMIT 1;";
+                cmd.CommandText = $"SELECT ChoPhepCheDoXetThiDuaNam FROM {Module_CheDoDoiTuong.CBCS_CheDoXetNam} WHERE ID = 1 LIMIT 1;";
                 object? result = cmd.ExecuteScalar();
                 if (result != null && result != DBNull.Value)
                 {
@@ -559,8 +559,8 @@ namespace PhanMemThiDua2026
                 // 1. Tạo bảng nếu chưa tồn tại
                 using (var cmdCreateTable = conn.CreateCommand())
                 {
-                    cmdCreateTable.CommandText = @"
-                        CREATE TABLE IF NOT EXISTS CheDo_XetThiDuaNam_CBCS (
+                    cmdCreateTable.CommandText = $@"
+                        CREATE TABLE IF NOT EXISTS {Module_CheDoDoiTuong.CBCS_CheDoXetNam} (
                             ID INTEGER NOT NULL PRIMARY KEY,
                             ChoPhepCheDoXetThiDuaNam TEXT
                         );";
@@ -569,8 +569,8 @@ namespace PhanMemThiDua2026
                 // 2. Ghi đè/Chèn dữ liệu text thuần tại ID = 1
                 using (var cmd = conn.CreateCommand())
                 {
-                    cmd.CommandText = @"
-                        INSERT OR REPLACE INTO CheDo_XetThiDuaNam_CBCS (ID, ChoPhepCheDoXetThiDuaNam)
+                    cmd.CommandText = $@"
+                        INSERT OR REPLACE INTO {Module_CheDoDoiTuong.CBCS_CheDoXetNam} (ID, ChoPhepCheDoXetThiDuaNam)
                         VALUES (1, @val);";
                     cmd.Parameters.AddWithValue("@val", valToSave);
                     cmd.ExecuteNonQuery();
@@ -613,8 +613,8 @@ namespace PhanMemThiDua2026
                 using (var cmd = conn!.CreateCommand())
                 {
                     if (tran != null) cmd.Transaction = tran;
-                    cmd.CommandText = @"
-                INSERT OR REPLACE INTO CheDo_XetThiDuaNam_CBCS (ID, ChoPhepCheDoXetThiDuaNam)
+                    cmd.CommandText = $@"
+                INSERT OR REPLACE INTO {Module_CheDoDoiTuong.CBCS_CheDoXetNam} (ID, ChoPhepCheDoXetThiDuaNam)
                 VALUES (1, @val);";
                     cmd.Parameters.AddWithValue("@val", valToSave);
                     await cmd.ExecuteNonQueryAsync();
@@ -674,7 +674,7 @@ namespace PhanMemThiDua2026
             {
                 await conn.OpenAsync();
                 // 2. Đọc Chế độ xét thi đua (Bảng CheDo_XetThiDuaNam_CBCS - Không mã hóa)
-                using (var cmdCheDo = new SqliteCommand("SELECT ChoPhepCheDoXetThiDuaNam FROM CheDo_XetThiDuaNam_CBCS WHERE ID = 1", conn))
+                using (var cmdCheDo = new SqliteCommand($"SELECT ChoPhepCheDoXetThiDuaNam FROM {Module_CheDoDoiTuong.CBCS_CheDoXetNam} WHERE ID = 1", conn))
                 {
                     var valCheDo = await cmdCheDo.ExecuteScalarAsync();
                     if (valCheDo != null && valCheDo != DBNull.Value)

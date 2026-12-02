@@ -726,29 +726,7 @@ namespace PhanMemThiDua2026
             catch (Exception ex) { Debug.WriteLine("[InitToolTips] " + ex.Message); }
         }
         // ===================== THOÁT TRANG =====================
-        private void kryptonButton1_Thoat_Click(object? sender, EventArgs e)
-        {
-            // 1. Tìm Form cha (Form2_FormCha)
-            var formCha = Application.OpenForms.OfType<Form2_FormCha>().FirstOrDefault();
-            if (formCha == null || formCha.IsDisposed) return;
-            // 2. Tìm PanelContainer trên Form cha
-            if (formCha.Controls.Find("PanelContainer", true).FirstOrDefault() is not Panel panel || panel.IsDisposed) return;
-            // 3. Ẩn Form55 đi thay vì Close/Dispose để GIỮ LẠI TRONG RAM (giống Form42): lần mở sau chỉ còn Show(), không dựng lại 2 form nặng
-            var form55 = panel.Controls.OfType<Form55_QuanLyHeThongThiDuaBaNhat>().FirstOrDefault();
-            if (form55 != null && !form55.IsDisposed)
-                form55.Hide();
-            // 4. Tìm Form6_XuLyData và hiển thị lại trên mặt trước
-            var form6 = panel.Controls.OfType<Form6_XuLyData>().FirstOrDefault();
-            if (form6 != null && !form6.IsDisposed)
-            {
-                form6.Dock = DockStyle.Fill;
-                form6.Show();
-                form6.BringToFront();
-            }
-            // 5. Cập nhật lại tiêu đề hệ thống
-            formCha.CapNhatTieuDe("Trang phân loại thi đua");
-            if (formCha.Label1 != null) formCha.Label1.Text = "Trang phân loại thi đua";
-        }
+        private void kryptonButton1_Thoat_Click(object? sender, EventArgs e) => Module_HamDungChung.QuayVeTrangPhanLoai();
         // ===================== LƯU =====================
         // Ghi 1 dòng rồi tự cấp "Số vào sổ" cho các dòng còn trống (kể cả dòng vừa lưu), cùng 1 transaction.
         private static (int soDong, Dictionary<int, string> soDaCap) GhiMotDong(string bang, int id, string[] giaTri)

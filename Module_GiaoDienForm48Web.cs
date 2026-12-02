@@ -3,6 +3,7 @@ using System.Reflection;
 ///Phiên bản 1
 using Color = System.Drawing.Color;
 using Font = System.Drawing.Font;
+using static PhanMemThiDua2026.Module_HinhVe;
 namespace PhanMemThiDua2026
 {
     // =====================================================================================
@@ -337,17 +338,6 @@ namespace PhanMemThiDua2026
             b.StateDisabled.Back.Color1 = Color.FromArgb(241, 245, 249); b.StateDisabled.Back.Color2 = Color.FromArgb(241, 245, 249);
             b.StateDisabled.Border.Color1 = Color.FromArgb(226, 232, 240); b.StateDisabled.Border.Color2 = Color.FromArgb(226, 232, 240);
             b.StateDisabled.Content.ShortText.Color1 = Color.FromArgb(148, 163, 184);
-        }
-        private static GraphicsPath TaoDuongBoGoc(Rectangle r, int d)
-        {
-            var path = new GraphicsPath();
-            if (d < 2) { path.AddRectangle(r); return path; }
-            path.AddArc(r.X, r.Y, d, d, 180, 90);
-            path.AddArc(r.Right - d, r.Y, d, d, 270, 90);
-            path.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
-            path.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
-            path.CloseFigure();
-            return path;
         }
         // =====================================================================================
         //  LỚP PHỤ TRỢ: THẺ TRẮNG BO GÓC

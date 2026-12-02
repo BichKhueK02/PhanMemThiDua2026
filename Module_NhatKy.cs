@@ -350,6 +350,17 @@ VALUES
                 FlushQueueToDatabase();
         }
         /// <summary>
+        /// Chỉ dùng khi tiến trình sắp kết thúc: ghi nốt nhật ký rồi KHÓA hẳn việc ghi, để csdl3 không đổi nữa
+        /// sau khi manifest đã chốt mã.
+        /// </summary>
+        public static void XaVaKhoaNhatKy(int choToiDaMs = 1000)
+        {
+            XaHetNhatKy(choToiDaMs);
+            var sw = Stopwatch.StartNew();
+            while (Interlocked.CompareExchange(ref _isFlushing, 1, 0) != 0 && sw.ElapsedMilliseconds < choToiDaMs)
+                Thread.Sleep(10);
+        }
+        /// <summary>
         /// ServiceBackup / ServiceRestore ghi thẳng vào bảng nhật ký nhưng không có khóa mã hóa: hành động / ghi chú của chúng
         /// còn là chữ thường. Gọi lúc khởi động để mã hóa tại chỗ như mọi dòng khác (chỉ xét các dòng mới nhất). Không ném lỗi.
         /// </summary>

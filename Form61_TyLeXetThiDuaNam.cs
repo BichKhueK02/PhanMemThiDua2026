@@ -146,8 +146,8 @@ namespace PhanMemThiDua2026
                 using var conn = new SqliteConnection(_connectionString);
                 conn.Open();
                 using var cmd = conn.CreateCommand();
-                cmd.CommandText = @"
-                    CREATE TABLE IF NOT EXISTS QuyDinhTyLe_XetThiDuaNam_CBCS (
+                cmd.CommandText = $@"
+                    CREATE TABLE IF NOT EXISTS {Module_CheDoDoiTuong.CBCS_QuyDinhTyLeXetNam} (
                         ID INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
                         TyLe_CSTD TEXT,
                         TyLe_CSTT TEXT,
@@ -171,9 +171,9 @@ namespace PhanMemThiDua2026
                 {
                     conn.Open();
                     using var cmd = conn.CreateCommand();
-                    cmd.CommandText = @"
+                    cmd.CommandText = $@"
                         SELECT TyLe_CSTD, TyLe_CSTT, TyLe_HTNV
-                        FROM QuyDinhTyLe_XetThiDuaNam_CBCS
+                        FROM {Module_CheDoDoiTuong.CBCS_QuyDinhTyLeXetNam}
                         ORDER BY ID DESC LIMIT 1;";
                     using var reader = cmd.ExecuteReader();
                     if (!reader.Read()) return;
@@ -229,14 +229,14 @@ namespace PhanMemThiDua2026
                     cmd.Parameters.Add("@TyLe_CSTT", SqliteType.Text).Value = cstt.ToString(CultureInfo.InvariantCulture);
                     cmd.Parameters.Add("@TyLe_HTNV", SqliteType.Text).Value = htnv.ToString(CultureInfo.InvariantCulture);
                     // Cập nhật dòng mới nhất; chưa có dòng nào thì thêm mới (1 bước, nằm trong transaction)
-                    cmd.CommandText = @"
-                        UPDATE QuyDinhTyLe_XetThiDuaNam_CBCS
+                    cmd.CommandText = $@"
+                        UPDATE {Module_CheDoDoiTuong.CBCS_QuyDinhTyLeXetNam}
                         SET TyLe_CSTD = @TyLe_CSTD, TyLe_CSTT = @TyLe_CSTT, TyLe_HTNV = @TyLe_HTNV
-                        WHERE ID = (SELECT MAX(ID) FROM QuyDinhTyLe_XetThiDuaNam_CBCS);";
+                        WHERE ID = (SELECT MAX(ID) FROM {Module_CheDoDoiTuong.CBCS_QuyDinhTyLeXetNam});";
                     if (cmd.ExecuteNonQuery() == 0)
                     {
-                        cmd.CommandText = @"
-                            INSERT INTO QuyDinhTyLe_XetThiDuaNam_CBCS (TyLe_CSTD, TyLe_CSTT, TyLe_HTNV)
+                        cmd.CommandText = $@"
+                            INSERT INTO {Module_CheDoDoiTuong.CBCS_QuyDinhTyLeXetNam} (TyLe_CSTD, TyLe_CSTT, TyLe_HTNV)
                             VALUES (@TyLe_CSTD, @TyLe_CSTT, @TyLe_HTNV);";
                         cmd.ExecuteNonQuery();
                     }

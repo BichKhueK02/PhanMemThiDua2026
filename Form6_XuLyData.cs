@@ -10,6 +10,7 @@ using System.Globalization;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
+using static PhanMemThiDua2026.Module_HamDungChung;
 namespace PhanMemThiDua2026
 {
     public partial class Form6_XuLyData : Form
@@ -130,14 +131,6 @@ namespace PhanMemThiDua2026
                 t5.Controls.Add(comboBox_LocGhiChu, 7, 0);
             }
             finally { t5.ResumeLayout(false); }
-        }
-        /// <summary>Danh sách thả xuống rộng theo ghi chú dài nhất (tối đa 600 px theo DPI) để đọc được trọn câu.</summary>
-        private static void DatRongDanhSach(ComboBox cb)
-        {
-            int rong = cb.Width;
-            foreach (var it in cb.Items)
-                rong = Math.Max(rong, TextRenderer.MeasureText(cb.GetItemText(it), cb.Font).Width + SystemInformation.VerticalScrollBarWidth + 8);
-            cb.DropDownWidth = Math.Min(rong, (int)Math.Round(600 * cb.DeviceDpi / 96.0));
         }
         /// <summary>Combo Ghi chú chỉ còn ghi chú của người khớp các ô lọc khác (A-Z, không trùng, bỏ rỗng; giữ giá trị đang chọn).</summary>
         private void CapNhatComboGhiChuTheoBoLocKep(HashSet<string> conGhiChu)
@@ -549,7 +542,7 @@ namespace PhanMemThiDua2026
                 using var conn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(_csdl2Path));
                 conn.Open();
                 using var cmd = conn.CreateCommand();
-                cmd.CommandText = "SELECT ChoPhepCheDoXetThiDuaNam FROM CheDo_XetThiDuaNam_CBCS WHERE ID = 1 LIMIT 1";
+                cmd.CommandText = $"SELECT ChoPhepCheDoXetThiDuaNam FROM {Module_CheDoDoiTuong.CBCS_CheDoXetNam} WHERE ID = 1 LIMIT 1";
                 object? result = cmd.ExecuteScalar();
                 if (result != null && result != DBNull.Value)
                 {
@@ -1511,7 +1504,7 @@ namespace PhanMemThiDua2026
             // Chỉ hiện "Xóa các ... đã chọn" khi chọn từ 2 dòng trở lên (1 dòng đã có nút xóa riêng)
             _mnuXoaDongDaChon.Available = coDuLieu && soDong >= 2;
             CapNhatMenuGanPhanLoai(coDuLieu);
-            // Tra cứu năm cũ: chỉ CBCS, xem từng người một
+            // Tra cứu gần đây: chỉ CBCS, xem từng người một
             thongTinThiDuaKhenThuongGanDay_ToolStripMenuItem.Available = coDuLieu && !KiemTraPhienBanTanBinh();
             thongTinThiDuaKhenThuongGanDay_ToolStripMenuItem.Enabled = soDong <= 1;
             AnVachNganThua(contextMenuStrip1);
@@ -2814,8 +2807,8 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
             try
             {
                 // Trang phụ đè lên trang Phân loại; đã mở lần trước thì dùng lại bản đang ẩn trong RAM
-                var trang = panel.Controls.OfType<Form64_ThongTinThiDuaKhenThuongNamCu>().FirstOrDefault(f => !f.IsDisposed)
-                            ?? TaoTrangTraCuuNamCu(formCha);
+                var trang = panel.Controls.OfType<Form30_ThongTinThiDuaKhenThuongGanDay>().FirstOrDefault(f => !f.IsDisposed)
+                            ?? TaoTrangTraCuuGanDay(formCha);
                 trang.HienNguoi(soHieu, hoTen, dong["DonVi"]?.ToString() ?? "");
                 formCha.HienTrangPhu(trang);
                 formCha.CapNhatTieuDe("Trang thông tin thi đua khen thưởng gần đây");
@@ -2827,9 +2820,9 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
-        private Form64_ThongTinThiDuaKhenThuongNamCu TaoTrangTraCuuNamCu(Form2_FormCha formCha)
+        private Form30_ThongTinThiDuaKhenThuongGanDay TaoTrangTraCuuGanDay(Form2_FormCha formCha)
         {
-            var trang = new Form64_ThongTinThiDuaKhenThuongNamCu
+            var trang = new Form30_ThongTinThiDuaKhenThuongGanDay
             {
                 TopLevel = false,
                 FormBorderStyle = FormBorderStyle.None,
@@ -3004,12 +2997,10 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
                 await Task.Delay(600);
                 if (!await Module_NhuongUI.ChoKhoChinhXongAsync(Dung)) return;
                 if (_tacVuNapDau != null) await _tacVuNapDau;
-                await Module_UuTienDangNhap.NhuongAsync();
-                // Xếp hàng với bộ dựng sẵn của Form52/Form53 (đo: 3 bộ cùng chạy 1 nhịp rảnh => UI kẹt 434 ms)
-                using var luot = await Module_NhuongUI.GiuLuotNangAsync(Dung);
+                // Khối new + InitializeComponent Form42 không chia nhỏ được: chỉ làm khi người dùng đang ở trang Phân loại và
+                // rời tay 0,5 s; xếp hàng với bộ dựng sẵn của Form52/Form53 (đo: 3 bộ cùng chạy 1 nhịp rảnh => UI kẹt 434 ms)
+                using var luot = await Module_NhuongUI.GiuLuotKhiTrangRanhAsync(this, Dung);
                 if (luot == null) return;
-                // Khối new + InitializeComponent Form42 không chia nhỏ được: chỉ làm khi người dùng rời tay hẳn 0,5 s
-                if (!await Module_NhuongUI.ChoRanhAsync(Dung, ranhMs: 500, toiDaMs: 15000)) return;
                 if (dtDanhSachGoc == null || dtDanhSachGoc.Rows.Count == 0)
                 {
                     _daLenLichForm55 = false;   // chưa có dữ liệu (nút cũng không mở được): lần gọi sau thử lại
@@ -3123,9 +3114,8 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
                 bool Dung() => this.IsDisposed || this.Disposing;
                 await Task.Delay(Math.Max(50, doTreMs));
                 if (!await Module_NhuongUI.ChoKhoChinhXongAsync(Dung)) return;
-                using var luot = await Module_NhuongUI.GiuLuotNangAsync(Dung);
+                using var luot = await Module_NhuongUI.GiuLuotKhiTrangRanhAsync(this, Dung, ranhMs: 800);
                 if (luot == null) return;
-                if (!await Module_NhuongUI.ChoRanhAsync(Dung, ranhMs: 500, toiDaMs: 15000)) return;
                 ChuanBiTruocForm60();
             }
             catch (Exception ex)
@@ -4792,18 +4782,6 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
             _timerResize.Start();
         }
         // ===== Giảm chớp: bật DoubleBuffered cho container (không đụng TabControl/Krypton) =====
-        private static void BatDoubleBufferDeQuy(Control goc)
-        {
-            foreach (Control c in goc.Controls)
-            {
-                if (c is TableLayoutPanel || c is GroupBox || c is Panel || c is SplitContainer || c is TabPage)
-                {
-                    typeof(Control).GetProperty("DoubleBuffered",
-                        BindingFlags.Instance | BindingFlags.NonPublic)?.SetValue(c, true);
-                }
-                BatDoubleBufferDeQuy(c);   // SplitContainer.Controls gồm 2 SplitterPanel (là Panel) nên được phủ hết
-            }
-        }
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
             Module_HeThong.SuKienThayDoiCheDoXetThiDua -= OnCheDoThayDoi;

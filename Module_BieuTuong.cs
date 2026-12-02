@@ -8,6 +8,7 @@ using System.Text;
 using Krypton.Toolkit;
 using System.Runtime.CompilerServices;
 using System.Collections.Concurrent;
+using static PhanMemThiDua2026.Module_HinhVe;
 namespace PhanMemThiDua2026
 {
     /// <summary>
@@ -750,28 +751,7 @@ namespace PhanMemThiDua2026
             }
             return bmp;
         }
-        private static PointF[] Sao(float cx, float cy, float rNgoai, float rTrong)
-        {
-            var d = new PointF[10];
-            for (int i = 0; i < 10; i++)
-            {
-                double a = -Math.PI / 2 + i * Math.PI / 5;
-                float r = i % 2 == 0 ? rNgoai : rTrong;
-                d[i] = new PointF(cx + r * (float)Math.Cos(a), cy + r * (float)Math.Sin(a));
-            }
-            return d;
-        }
-        private static GraphicsPath BoGoc(RectangleF r, float bk)
-        {
-            var p = new GraphicsPath();
-            float d = bk * 2;
-            p.AddArc(r.X, r.Y, d, d, 180, 90);
-            p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
-            p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
-            p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
-            p.CloseFigure();
-            return p;
-        }
+        private static GraphicsPath BoGoc(RectangleF r, float bk) => Module_HinhVe.BoGocBanKinhThuc(r, bk);
     }
 }
 
@@ -860,7 +840,8 @@ namespace PhanMemThiDua2026
             "Form29_CBCSTrongDienQuanLy__toolStripStatusLabel4",
             "Form29_CBCSTrongDienQuanLy__xoaTimKiem_ToolStripMenuItem",
             "Form29_CBCSTrongDienQuanLy__xuatDuLieu_ToolStripMenuItem",
-            "Form30_ChinhSuaDataTanBinh__kryptonButton1_CapNhat",
+            "Form30_ThongTinThiDuaKhenThuongGanDay__kryptonButton_Dong",
+            "Form30_ThongTinThiDuaKhenThuongGanDay__kryptonButton_XuatData",
             "Form31_ChuyenGiaoDuLieu__btn_NhapDuLieuJson",
             "Form31_ChuyenGiaoDuLieu__btn_QuetTimKiem",
             "Form31_ChuyenGiaoDuLieu__btn_XuatDuLieuJson",
@@ -1078,8 +1059,6 @@ namespace PhanMemThiDua2026
             "Form63_CaiDatLichXet__kryptonButton_DatLaiMacDinh",
             "Form63_CaiDatLichXet__kryptonButton_Huy",
             "Form63_CaiDatLichXet__kryptonButton_Luu",
-            "Form64_ThongTinThiDuaKhenThuongNamCu__kryptonButton_Dong",
-            "Form64_ThongTinThiDuaKhenThuongNamCu__kryptonButton_XuatData",
             "Form6_XuLyData__cBCSTrongDienQuanLy_ToolStripMenuItem",
             "Form6_XuLyData__kryptonButton1_HuongDanThemDuLieu",
             "Form6_XuLyData__kryptonButton1_ThiDuaBaNhat",
@@ -1261,28 +1240,7 @@ namespace PhanMemThiDua2026
             }
             return bmp;
         }
-        private static PointF[] Sao(float cx, float cy, float rNgoai, float rTrong)
-        {
-            var d = new PointF[10];
-            for (int i = 0; i < 10; i++)
-            {
-                double a = -Math.PI / 2 + i * Math.PI / 5;
-                float r = i % 2 == 0 ? rNgoai : rTrong;
-                d[i] = new PointF(cx + r * (float)Math.Cos(a), cy + r * (float)Math.Sin(a));
-            }
-            return d;
-        }
-        private static GraphicsPath BoGoc(RectangleF r, float bk)
-        {
-            var p = new GraphicsPath();
-            float d = bk * 2;
-            p.AddArc(r.X, r.Y, d, d, 180, 90);
-            p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
-            p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
-            p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
-            p.CloseFigure();
-            return p;
-        }
+        private static GraphicsPath BoGoc(RectangleF r, float bk) => Module_HinhVe.BoGocBanKinhThuc(r, bk);
         // ======================================================================
         //  BIỂU TƯỢNG CHỨNG THƯ SỐ (thanh trên Form2): tấm khiên gradient xanh–tím + dấu tích trắng
         // ======================================================================

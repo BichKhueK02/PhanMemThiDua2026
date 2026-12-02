@@ -230,7 +230,8 @@ namespace PhanMemThiDua2026
                 {
                     if (reader.IsDBNull(0)) continue;
                     string ten = reader.GetString(0);
-                    if (!string.IsNullOrWhiteSpace(ten)) danhSachBang.Add(ten);
+                    if (!string.IsNullOrWhiteSpace(ten) && !ten.Equals(Module_ManifestCSDL.BANG_DA_KICH_HOAT, StringComparison.OrdinalIgnoreCase))
+                        danhSachBang.Add(ten);
                 }
             }
             danhSachBang.TrimExcess();

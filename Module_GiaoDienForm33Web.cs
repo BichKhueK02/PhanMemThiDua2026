@@ -51,7 +51,7 @@ namespace PhanMemThiDua2026
             Chay("nut", () => ChinhNut(f));
             Chay("luoi", () =>
             {
-                foreach (var g in Tim<DataGridView>(f)) DinhDangLuoi(g);
+                foreach (var g in Tim<DataGridView>(f)) { DinhDangLuoi(g); Module_BoCucThichUng.CotKhongCatChu(g); }
             });
         }
         private static void Chay(string ten, Action a)
@@ -78,6 +78,22 @@ namespace PhanMemThiDua2026
             {
                 t1.BackColor = MauNen;
                 t1.Padding = new Padding(10, 6, 10, 4);
+                // Hàng đầu trang (người khai thác + 3 nút) cao CỐ ĐỊNH theo DPI: chia theo % thì màn hình thấp nút bị bẹp, mất chữ
+                void CanHangDau()
+                {
+                    if (t1.RowStyles.Count > 0) t1.RowStyles[0] = new RowStyle(SizeType.Absolute, Module_BoCucThichUng.Px(f, 46));
+                    // 3 nút rộng đúng theo chữ + biểu tượng, 2 khối thông tin ăn phần còn lại
+                    if (Tim<TableLayoutPanel>(f, "tableLayoutPanel2") is not { } dau || dau.ColumnStyles.Count < 5) return;
+                    foreach (var nut in dau.Controls.OfType<KryptonButton>())
+                    {
+                        int cot = dau.GetColumn(nut);
+                        int rong = TextRenderer.MeasureText(nut.Values.Text, nut.StateCommon.Content.ShortText.Font ?? nut.Font).Width
+                                   + Module_BoCucThichUng.Px(f, 56);
+                        if (cot < dau.ColumnStyles.Count) dau.ColumnStyles[cot] = new ColumnStyle(SizeType.Absolute, rong);
+                    }
+                }
+                f.Load += (_, _) => CanHangDau();
+                f.DpiChangedAfterParent += (_, _) => CanHangDau();
             }
         }
         // Thẻ trắng bo góc chứa người khai thác / phiên bản / 3 nút

@@ -67,6 +67,8 @@ namespace PhanMemThiDua2026
             if (_daCloak) _sauKhiHien += hanhDong;
             else hanhDong();
         }
+        /// <summary>true khi cửa sổ đã Show nhưng còn bị ẩn để dựng giao diện.</summary>
+        internal bool DangAnChoHien => _daCloak;
         protected override void SetVisibleCore(bool value)
         {
             bool lanDau = value && !_daHienXong && !_daCloak && !DesignMode;
@@ -655,7 +657,7 @@ namespace PhanMemThiDua2026
             Text = "Phần mềm thi đua năm " + nam;
             XoaAnhNhoTrang();                 // ảnh nhớ của các trang còn ghi năm cũ
             Module_LichXet.BaoThayDoi();      // lịch tuần/tháng tính theo năm: Form15 nạp lại cột (hủy Form36), Form62 dựng lại
-            Module_HoSoThiDua.Huy();          // Form22/Form30/Form62 giữ trong RAM có nhãn theo năm
+            Module_HoSoThiDua.Huy();          // Form22/Form62 giữ trong RAM có nhãn theo năm
             // Khen thưởng (Form52 + trang con) ghi năm vào menu, tiêu đề, ô Ghi chú => dựng lại ở lần mở sau
             if (_forms.TryGetValue(typeof(Form52_QuanLyKhenThuong), out var khenThuong) && khenThuong != _currentChild)
             {
@@ -779,8 +781,8 @@ namespace PhanMemThiDua2026
      !_currentChild.IsDisposed &&
      _currentChild.GetType() == type)
                 {
-                    // Bấm lại đúng trang đang xem trong lúc trang tra cứu năm cũ đang đè lên => đóng trang đè
-                    if (type == typeof(Form6_XuLyData)) TrangTraCuuNamCuDangMo()?.DongTrang();
+                    // Bấm lại đúng trang đang xem trong lúc trang tra cứu gần đây đang đè lên => đóng trang đè
+                    if (type == typeof(Form6_XuLyData)) TrangTraCuuGanDayDangMo()?.DongTrang();
                     return;
                 }
                 if (!DongTrangNhapLieuDangMo()) return;   // chưa ghi được dữ liệu vừa nhập => ở lại trang nhập liệu
@@ -818,7 +820,7 @@ namespace PhanMemThiDua2026
                         using (Module_DoHieuNang.Doan($"  {type.Name}: chuẩn bị trước Show")) f12.ChuanBiHienLanDau(PanelContainer.ClientRectangle);
                     using (Module_DoHieuNang.Doan($"  {type.Name}: Show")) form.Show();
                     using (Module_DoHieuNang.Doan($"  {formCu?.GetType().Name}: Hide trang cũ")) formCu?.Hide();        // phủ form mới rồi mới ẩn form cũ -> không bị chớp nền
-                    TrangTraCuuNamCuDangMo()?.DongTrang(veTrangPhanLoai: false);   // sang trang khác: ẩn trang đè, trả dữ liệu
+                    TrangTraCuuGanDayDangMo()?.DongTrang(veTrangPhanLoai: false);   // sang trang khác: ẩn trang đè, trả dữ liệu
                     _currentChild = form;
                 }
                 finally
@@ -837,8 +839,8 @@ namespace PhanMemThiDua2026
                 Interlocked.Exchange(ref _switching, 0);
             }
         }
-        private Form64_ThongTinThiDuaKhenThuongNamCu? TrangTraCuuNamCuDangMo() =>
-            PanelContainer.Controls.OfType<Form64_ThongTinThiDuaKhenThuongNamCu>().FirstOrDefault(f => f.Visible && !f.IsDisposed);
+        private Form30_ThongTinThiDuaKhenThuongGanDay? TrangTraCuuGanDayDangMo() =>
+            PanelContainer.Controls.OfType<Form30_ThongTinThiDuaKhenThuongGanDay>().FirstOrDefault(f => f.Visible && !f.IsDisposed);
         /// <summary>
         /// Trang nhập liệu (Form60) nằm đè lên trang Phân loại. Chuyển sang trang khác thì ghi dữ liệu vào danh sách gốc
         /// rồi đóng hẳn, để trang sắp mở đọc được ngay. false = chưa ghi được, không chuyển trang.
@@ -1345,7 +1347,7 @@ namespace PhanMemThiDua2026
                 Module_TaiKhoan.XoaBoDemPhienBan();
                 XoaAnhNhoTrang();   // các trang dữ liệu sắp dựng lại theo phiên bản mới => ảnh nhớ cũ không còn đúng
                 Module_DataCache.Clear();
-                Module_HoSoThiDua.Huy();   // Form22/Form30 giữ trong RAM: dựng lại theo chế độ mới
+                Module_HoSoThiDua.Huy();   // Form22/Form62 giữ trong RAM: dựng lại theo chế độ mới
                 // 2. Ẩn/Hiện nút Khen thưởng
                 if (kryptonButton1_KhenThuong != null)
                 {
@@ -1386,7 +1388,7 @@ namespace PhanMemThiDua2026
                         var canHuy = panelChua.Controls.OfType<Form>()
                             .Where(f => (f is Form60_NhapLieuCBCS && !f.Visible) || f is Form55_QuanLyHeThongThiDuaBaNhat
                                         || f is Form26_PhanTichQuanSo || f is Form28_DataTrungTen || f is Form29_CBCSTrongDienQuanLy
-                                        || f is Form64_ThongTinThiDuaKhenThuongNamCu)
+                                        || f is Form30_ThongTinThiDuaKhenThuongGanDay)
                             .ToList();
                         foreach (var f in canHuy)
                         {
@@ -1761,7 +1763,9 @@ namespace PhanMemThiDua2026
                     // Sau đăng nhập: chỉ dựng trang nền khi người dùng đã RẢNH TAY ≥ 0,3 s (chờ tối đa 3 s). Trước đây 0,12 s / 0,6 s
                     // => đang bấm chuyển trang vẫn bị chen việc dựng form 150–450 ms (đo 23/11: 10 lần đứng, tổng ~2 s trong 5 s đầu).
                     // Trang ưu tiên (Phân loại): chờ tối đa 0,6 s, nếu không người dùng bấm tới trước khi dựng xong (đo 30/11).
-                    : await Module_NhuongUI.ChoRanhAsync(Dung, ranhMs: uuTien ? 120 : 300, toiDaMs: uuTien ? 600 : 3000);
+                    // Trang không ưu tiên (Khen thưởng, Nhật ký): chờ người dùng ngừng tay 0,5 s, tối đa 8 s (trước 0,3 s / 3 s
+                    // => người đang thao tác liên tục vẫn bị chen khối dựng trang). Bấm tới sớm thì OpenChildForm dựng ngay.
+                    : await Module_NhuongUI.ChoRanhAsync(Dung, ranhMs: uuTien ? 120 : 500, toiDaMs: uuTien ? 600 : 8000);
             }
             try
             {
@@ -1786,13 +1790,18 @@ namespace PhanMemThiDua2026
                 if (NapTruocFormConThongKe && !await BuocKho<Form53_QuanLyKetQuaThiDua>(f => f.DamBaoDaTaiAsync(),
                     truocKhiShow: f => f.DungSanTrangDauAsync(() => Dung() || !Module_KhoGiaoDien.LaTrongKho(f)), uuTien: true)) return;
                 moc.Append($", Form15 {sw.ElapsedMilliseconds}");
-                if (NapTruocFormConKhenThuong)   // khen thưởng có ở cả 3 chế độ
+                // Máy cấu hình thấp: hai trang ít dùng hơn (Khen thưởng, Nhật ký) không nạp sẵn, bấm tới mới dựng.
+                if (NapTruocFormConKhenThuong && !Module_CauHinhMay.MayYeu)   // khen thưởng có ở cả 3 chế độ
                 {
-                    if (!await BuocKho<Form52_QuanLyKhenThuong>(f => f.ChoTrangDauNapXongAsync())) return;
+                    if (!await BuocKho<Form52_QuanLyKhenThuong>(f => f.ChoTrangDauNapXongAsync(),
+                        truocKhiShow: f => f.DungSanTrangDauAsync(() => Dung() || !Module_KhoGiaoDien.LaTrongKho(f)))) return;
                     moc.Append($", Form34 {sw.ElapsedMilliseconds}");
                 }
-                if (NapTruocFormConNhatKy && !await BuocKho<Form10_NhatKy>(f => f.NapTruocDuLieuAsync())) return;
-                moc.Append($", Form10 {sw.ElapsedMilliseconds}");
+                if (NapTruocFormConNhatKy && !Module_CauHinhMay.MayYeu)
+                {
+                    if (!await BuocKho<Form10_NhatKy>(f => f.NapTruocDuLieuAsync())) return;
+                    moc.Append($", Form10 {sw.ElapsedMilliseconds}");
+                }
             }
             catch (Exception ex) { Debug.WriteLine("[Kho] " + ex); }
             finally
@@ -1950,7 +1959,9 @@ namespace PhanMemThiDua2026
         /// </summary>
         public void ApDungPhienDangNhap()
         {
-            if (!_loadExecuted || IsDisposed) return;
+            if (IsDisposed) return;
+            Module_ManifestCSDL.HienThongBaoSauDangNhap(this);   // chờ trang chính hiện xong rồi mới báo
+            if (!_loadExecuted) return;
             int rongMenuTruoc = sidebarWidth;
             KhoiTaoDuLieuNguoiDung();
             if (!sidebarExpanded && rongMenuTruoc > 0) sidebarWidth = rongMenuTruoc; // tránh ghi đè bằng 0 khi menu đang ẩn

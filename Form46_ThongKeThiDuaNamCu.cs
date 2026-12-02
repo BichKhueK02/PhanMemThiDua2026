@@ -2,6 +2,7 @@
 using Microsoft.Data.Sqlite;
 using System.Data;
 using System.Diagnostics;
+using static PhanMemThiDua2026.Module_HamDungChung;
 namespace PhanMemThiDua2026
 {
     //TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026
@@ -187,14 +188,6 @@ namespace PhanMemThiDua2026
             }
             if (!canGop) return gc.Trim();
             return string.Join(' ', gc.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
-        }
-        /// <summary>Mở rộng danh sách thả xuống theo ghi chú dài nhất (tối đa 600 px) để đọc được trọn câu.</summary>
-        private static void DatRongDanhSach(ComboBox cb)
-        {
-            int rong = cb.Width;
-            foreach (var it in cb.Items)
-                rong = Math.Max(rong, TextRenderer.MeasureText(cb.GetItemText(it), cb.Font).Width + SystemInformation.VerticalScrollBarWidth + 8);
-            cb.DropDownWidth = Math.Min(rong, (int)Math.Round(600 * cb.DeviceDpi / 96.0));
         }
         private bool _daKhoiTaoToolTip = false;
         private void InitToolTips()

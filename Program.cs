@@ -102,6 +102,8 @@ namespace PhanMemThiDua2026
                 // 5a. Máy chưa có khóa bảo mật hợp lệ => cửa sổ xin cấp khóa, TRƯỚC mọi thao tác mở CSDL.
                 if (!DamBaoCoKhoaBaoMat())
                     return ExitInitFailed;
+                // 5aa. Đối chiếu mã 5 tệp dữ liệu với manifest lần trước. PHẢI đứng trước mọi bước mở/khôi phục CSDL.
+                RunNonCritical("Đối chiếu manifest CSDL", Module_ManifestCSDL.DoiChieuLucKhoiDong);
                 // 5b. Làm nóng song song: nhân CPU còn lại nạp sẵn SQLite/AES/Krypton trong lúc luồng chính khởi tạo CSDL.
                 KhoiDongNongSongSong();
                 // 6. Hệ thống lõi + CSDL (bắt buộc)
@@ -111,7 +113,8 @@ namespace PhanMemThiDua2026
                     else ShowStartupFailure();
                     return ExitInitFailed;
                 }
-                // 6b. CSDL bị mất/hỏng và đã được tự tạo lại: báo cho người dùng biết để khôi phục bản sao lưu gần nhất
+                // 6b. CSDL bị mất/hỏng và đã được tự tạo lại: gộp vào thông báo sau đăng nhập
+                //     (riêng csdl1 chứa tài khoản thì phải báo ngay, nếu không người dùng không hiểu vì sao không đăng nhập được)
                 ShowDatabaseRecoveryWarning();
                 // 7. Theme/màu menu + bảng nhật ký chạy SONG SONG với việc dựng Form1 (thay vì nối đuôi nhau).
                 //    Vẫn chờ xong TRƯỚC Application.Run nên Form1 không bị nháy màu như trước.
@@ -294,6 +297,11 @@ namespace PhanMemThiDua2026
             {
                 var canhBao = Module_KhoiTaoCSDL.CanhBaoKhoiPhucCSDL;
                 if (canhBao.Count == 0) return;
+                if (!canhBao.Any(x => x.StartsWith("csdl1.db", StringComparison.OrdinalIgnoreCase)))
+                {
+                    Module_ManifestCSDL.ThemCanhBaoKhoiPhuc(canhBao);
+                    return;
+                }
                 MessageBox.Show(
                     "Phần mềm phát hiện tệp cơ sở dữ liệu bị mất hoặc hỏng và đã tự xử lý để có thể khởi động:\n\n" +
                     "• " + string.Join("\n• ", canhBao) + "\n\n" +
@@ -644,6 +652,8 @@ namespace PhanMemThiDua2026
             {
                 WriteFallbackLog("Xả nhật ký thất bại", ex.ToString());
             }
+            // 2b. Chốt manifest CSDL khi còn giữ mutex (bản mở lại không được đọc CSDL giữa chừng)
+            if (isPrimary) Module_ManifestCSDL.ChotKhiThoat();
             // 3. Giải phóng mutex (đúng thread đã sở hữu - Main thread).
             Mutex? mutex = _appMutex;
             _appMutex = null;

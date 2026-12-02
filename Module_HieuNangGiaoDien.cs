@@ -280,6 +280,56 @@ namespace PhanMemThiDua2026
             private int _daNha;
             public void Dispose() { if (Interlocked.Exchange(ref _daNha, 1) == 0) _luotNang.Release(); }
         }
+        // ---------------- Chỉ dựng sẵn trang con khi người dùng đã vào trang cha ----------------
+        // Đo 30/11 - 01/12 (hieunang, hơn 100 lần đăng nhập): các trang con cấp 2 (Form35, 49, 51, 59, 46, 55/42, 60, hồ sơ...)
+        // trước đây được dựng ngay sau đăng nhập dù người dùng chưa mở trang cha => giao diện đứng thêm nhiều nhịp 150-400 ms
+        // (riêng Form35 trung vị ~390 ms). Nay mỗi bộ chờ trang cha thật sự hiện trên Form2 rồi mới dựng lúc rảnh tay.
+        private const int NhipDoTrangMs = 250;
+        /// <summary>Trang đang thật sự hiện cho người dùng (không nằm trong kho giao diện, không bị ẩn).</summary>
+        public static bool DangDuocXem(Control c)
+            => !c.IsDisposed && c.Visible && !Module_KhoGiaoDien.LaTrongKho(c);
+        /// <summary>
+        /// Chờ (không chặn UI, không giới hạn thời gian) tới khi người dùng đang xem <paramref name="trang"/>.
+        /// Trả false khi phải dừng hẳn, hoặc máy cấu hình thấp (không dựng sẵn trang con: mở tới đâu dựng tới đó).
+        /// </summary>
+        public static async Task<bool> ChoTrangDuocXemAsync(Control trang, Func<bool> dung)
+        {
+            if (Module_CauHinhMay.MayYeu) return false;
+            while (!dung())
+            {
+                if (trang.IsDisposed) return false;
+                if (DangDuocXem(trang)) return true;
+                await Task.Delay(NhipDoTrangMs);
+            }
+            return false;
+        }
+        /// <summary>
+        /// Giữ "lượt nặng" đúng lúc người dùng ĐANG XEM trang cha và đã ngừng tay <paramref name="ranhMs"/>. Không bao giờ
+        /// ép chạy khi đang thao tác: người dùng đứng trên trang mà vẫn gõ / di chuột thì chờ tiếp (bấm tới trang con trước
+        /// lúc đó thì trang con được dựng ngay khi bấm, như cũ). Rời trang trong lúc chờ thì nhả lượt, chờ họ quay lại.
+        /// Trả null khi phải dừng hẳn (hoặc máy cấu hình thấp). Dispose để nhả lượt.
+        /// </summary>
+        /// <param name="ranhMs">Trang con ít dùng: giữ mặc định 1,5 s (người dùng đang đọc, không thấy khựng).
+        /// Trang con hay mở (chi tiết, hồ sơ, nhập liệu): đặt ngắn hơn.</param>
+        public static async Task<IDisposable?> GiuLuotKhiTrangRanhAsync(Control trang, Func<bool> dung, int ranhMs = 1500)
+        {
+            while (await ChoTrangDuocXemAsync(trang, dung))
+            {
+                await Module_UuTienDangNhap.NhuongAsync();
+                var luot = await GiuLuotNangAsync(dung);
+                if (luot == null) return null;
+                bool giu = false;
+                try
+                {
+                    bool RoiTrang() => dung() || !DangDuocXem(trang);
+                    if (!RoiTrang()) giu = await ChoRanhAsync(RoiTrang, ranhMs, int.MaxValue) && !RoiTrang();
+                }
+                finally { if (!giu) luot.Dispose(); }
+                if (giu) return luot;
+                await Task.Delay(NhipDoTrangMs);
+            }
+            return null;
+        }
         /// <summary>Số ms kể từ lần cuối người dùng bấm phím / di chuột (toàn hệ thống). Lỗi thì coi như đã rảnh.</summary>
         public static int MsKeTuLanThaoTacCuoi()
         {
@@ -363,6 +413,30 @@ namespace PhanMemThiDua2026
                 }
             }
             return true;
+        }
+    }
+}
+
+// ════════════════════ Phân loại cấu hình máy (2026-12-01) ════════════════════
+namespace PhanMemThiDua2026
+{
+    /// <summary>
+    /// Máy cấu hình thấp thì bớt việc nạp sẵn (đỡ tốn RAM, đỡ tranh CPU lúc vừa đăng nhập). Chỉ đọc thông tin do .NET cung cấp.
+    /// </summary>
+    internal static class Module_CauHinhMay
+    {
+        private const int SoLuongCpuToiThieu = 2;                        // 1-2 luồng CPU: máy yếu
+        private const long RamToiThieu = 4608L * 1024 * 1024;           // máy 4 GB (Windows báo ~3,8 GB) trở xuống: máy yếu
+        public static bool MayYeu { get; } = XacDinh();
+        private static bool XacDinh()
+        {
+            try
+            {
+                if (Environment.ProcessorCount <= SoLuongCpuToiThieu) return true;
+                long ram = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes;
+                return ram > 0 && ram < RamToiThieu;
+            }
+            catch { return false; }
         }
     }
 }

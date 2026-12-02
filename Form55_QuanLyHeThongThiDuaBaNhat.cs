@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using static PhanMemThiDua2026.Module_HamDungChung;
 namespace PhanMemThiDua2026
 {
     //TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026
@@ -72,18 +73,6 @@ namespace PhanMemThiDua2026
             Disposed += (s, e) => DonDepKhiDong();
         }
         private bool Dong() => _dangDongForm || IsDisposed;
-        // ===== Giảm chớp: DoubleBuffered cho container (không đụng control khác) =====
-        private static readonly System.Reflection.PropertyInfo? _pDoubleBuffered =
-            typeof(Control).GetProperty("DoubleBuffered", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
-        private static void BatDoubleBufferDeQuy(Control goc)
-        {
-            foreach (Control c in goc.Controls)
-            {
-                if (c is TableLayoutPanel || c is GroupBox || c is Panel || c is SplitContainer || c is TabPage)
-                    _pDoubleBuffered?.SetValue(c, true);
-                BatDoubleBufferDeQuy(c);
-            }
-        }
         // ===== Tắt/bật vẽ khi đổi trang: chỉ vẽ lại 1 lần sau khi Show/Hide xong =====
         [System.Runtime.InteropServices.DllImport("user32.dll")]
         private static extern int SendMessage(IntPtr h, int msg, int w, int l);

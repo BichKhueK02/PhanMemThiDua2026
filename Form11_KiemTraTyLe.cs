@@ -207,9 +207,9 @@ namespace PhanMemThiDua2026
                 if (isNam && !laTanBinh)
                 {
                     // 📌 CHẾ ĐỘ XÉT NĂM: Đọc từ bảng QuyDinhTyLe_XetThiDuaNam_CBCS (Chỉ có 1 dòng ID = 1)
-                    cmd.CommandText = """
+                    cmd.CommandText = $"""
                 SELECT TyLe_CSTD, TyLe_CSTT, TyLe_HTNV 
-                FROM [QuyDinhTyLe_XetThiDuaNam_CBCS] 
+                FROM [{Module_CheDoDoiTuong.CBCS_QuyDinhTyLeXetNam}] 
                 WHERE ID = 1;
             """;
                     using var reader = cmd.ExecuteReader();

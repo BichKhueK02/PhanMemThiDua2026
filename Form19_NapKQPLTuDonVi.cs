@@ -738,17 +738,7 @@ namespace PhanMemThiDua2026
             public static readonly Color PurplePressed = Color.FromArgb(196, 181, 253);
             public static readonly Color PurpleDark = Color.FromArgb(109, 40, 217);
         }
-        private static GraphicsPath RoundedRect(Rectangle r, int radius)
-        {
-            int d = Math.Max(1, radius * 2);
-            var path = new GraphicsPath();
-            path.AddArc(r.X, r.Y, d, d, 180, 90);
-            path.AddArc(r.Right - d, r.Y, d, d, 270, 90);
-            path.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
-            path.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
-            path.CloseFigure();
-            return path;
-        }
+        private static GraphicsPath RoundedRect(Rectangle r, int radius) => Module_HinhVe.BoGocBanKinh(r, radius);
         private sealed class RoundedPanel : Panel
         {
             private Color _fill = Color.White;

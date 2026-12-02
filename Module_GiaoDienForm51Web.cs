@@ -1,6 +1,7 @@
 ﻿using System.Diagnostics;
 using Color = System.Drawing.Color;
 using Font = System.Drawing.Font;
+using static PhanMemThiDua2026.Module_GiaoDienChung;
 namespace PhanMemThiDua2026
 {
     // =====================================================================================
@@ -82,14 +83,6 @@ namespace PhanMemThiDua2026
         }
         private static T? Tim<T>(Control goc, string ten) where T : Control
             => goc.Controls.Find(ten, true).OfType<T>().FirstOrDefault();
-        private static IEnumerable<T> TatCa<T>(Control goc) where T : Control
-        {
-            foreach (Control c in goc.Controls)
-            {
-                if (c is T t) yield return t;
-                foreach (var con in TatCa<T>(c)) yield return con;
-            }
-        }
         private static int Px(Control c, int v) => (int)Math.Round(v * c.DeviceDpi / 96f);
         private static readonly System.Reflection.PropertyInfo? PropDoubleBuffered =
             typeof(Control).GetProperty("DoubleBuffered", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
@@ -215,79 +208,6 @@ namespace PhanMemThiDua2026
             {
                 t8.Dock = DockStyle.Fill;
                 BocControlBangThe(t8, tieuDeNoiDung, new Padding(6, 6, 0, 0));
-            }
-        }
-        private static TheBoGocF4? TaoThe(string tenGoc, string tieuDe, Padding margin) => new TheBoGocF4
-        {
-            Name = "the_" + tenGoc,
-            Dock = DockStyle.Fill,
-            Margin = margin,
-            TieuDe = tieuDe,
-            Padding = new Padding(12, 36, 12, 8)
-        };
-        /// <summary>Thay GroupBox bằng thẻ cùng vị trí, chuyển nguyên control con sang thẻ (GroupBox giữ lại, không Dispose).</summary>
-        private static void ThayGroupBoxBangThe(GroupBox gb, Padding margin)
-        {
-            var cha = gb.Parent;
-            if (cha == null) return;
-            var the = TaoThe(gb.Name, gb.Text, margin)!;
-            cha.SuspendLayout();
-            the.SuspendLayout();
-            try
-            {
-                var con = gb.Controls.Cast<Control>().ToArray();
-                if (cha is TableLayoutPanel tlp)
-                {
-                    var vt = tlp.GetPositionFromControl(gb);
-                    tlp.Controls.Remove(gb);
-                    tlp.Controls.Add(the, vt.Column, vt.Row);
-                }
-                else
-                {
-                    cha.Controls.Remove(gb);
-                    cha.Controls.Add(the);
-                }
-                foreach (var c in con)
-                {
-                    gb.Controls.Remove(c);
-                    c.Dock = DockStyle.Fill;
-                    the.Controls.Add(c);
-                }
-            }
-            finally
-            {
-                the.ResumeLayout(false);
-                cha.ResumeLayout(true);
-            }
-        }
-        /// <summary>Bọc 1 control (đang nằm trong ô của TableLayoutPanel) vào 1 thẻ có tiêu đề, cùng ô.</summary>
-        private static void BocControlBangThe(Control noiDung, string tieuDe, Padding margin)
-        {
-            var cha = noiDung.Parent;
-            if (cha == null) return;
-            var the = TaoThe(noiDung.Name, tieuDe, margin)!;
-            cha.SuspendLayout();
-            the.SuspendLayout();
-            try
-            {
-                if (cha is TableLayoutPanel tlp)
-                {
-                    var vt = tlp.GetPositionFromControl(noiDung);
-                    tlp.Controls.Remove(noiDung);
-                    tlp.Controls.Add(the, vt.Column, vt.Row);
-                }
-                else
-                {
-                    cha.Controls.Remove(noiDung);
-                    cha.Controls.Add(the);
-                }
-                noiDung.Dock = DockStyle.Fill;
-                the.Controls.Add(noiDung);
-            }
-            finally
-            {
-                the.ResumeLayout(false);
-                cha.ResumeLayout(true);
             }
         }
         // ===================== THẺ 1: TÌM KIẾM =====================
@@ -506,11 +426,7 @@ namespace PhanMemThiDua2026
                 TieuDePhang(k.StatePressed.HeaderColumn.Back, k.StatePressed.HeaderColumn.Border);
             }
             private static void TieuDePhang(Krypton.Toolkit.PaletteBack back, Krypton.Toolkit.PaletteBorder vien)
-            {
-                back.ColorStyle = Krypton.Toolkit.PaletteColorStyle.Solid;
-                back.Color1 = MauTieuDeBang; back.Color2 = MauTieuDeBang;
-                vien.Color1 = MauTieuDeBang; vien.Color2 = MauTieuDeBang;
-            }
+                => Module_GiaoDienChung.TieuDeBangPhang(back, vien, MauTieuDeBang);
             // Vạch kẻ dọc giữa các cột tiêu đề + đường kẻ dưới hàng tiêu đề
             private void VeTieuDe(object? sender, PaintEventArgs e)
             {
@@ -579,13 +495,7 @@ namespace PhanMemThiDua2026
             lb.Margin = new Padding(dauHang ? 0 : 16, 0, 10, 0);
         }
         private static void KieuVienO(Krypton.Toolkit.PaletteBorder vien, Krypton.Toolkit.PaletteBorder vienActive)
-        {
-            vien.DrawBorders = Krypton.Toolkit.PaletteDrawBorders.All;
-            vien.Color1 = MauVienO; vien.Color2 = MauVienO;
-            vien.Rounding = 8F;
-            vien.Width = 1;
-            vienActive.Color1 = MauVienChon; vienActive.Color2 = MauVienChon;
-        }
+            => Module_GiaoDienChung.KieuVienOBoTron(vien, vienActive, MauVienO, MauVienChon);
         private static void NutTrongO(Form f, string ten, BoMauNut m, Padding margin)
         {
             var b = Tim<Krypton.Toolkit.KryptonButton>(f, ten);
@@ -597,31 +507,7 @@ namespace PhanMemThiDua2026
         }
         private static void KieuNut(Krypton.Toolkit.KryptonButton b, BoMauNut m)
         {
-            b.StateCommon.Back.ColorStyle = Krypton.Toolkit.PaletteColorStyle.Solid;
-            b.StateCommon.Border.Rounding = 8F;
-            b.StateCommon.Border.Width = 1;
-            b.StateCommon.Content.ShortText.Font = FontNut;
-            b.StateCommon.Content.ShortText.Color1 = m.Chu;
-            b.StateNormal.Back.Color1 = m.Nen; b.StateNormal.Back.Color2 = m.Nen;
-            b.StateNormal.Border.Color1 = m.Vien; b.StateNormal.Border.Color2 = m.Vien;
-            b.StateNormal.Content.ShortText.Color1 = m.Chu;
-            b.StateTracking.Back.Color1 = m.Hover; b.StateTracking.Back.Color2 = m.Hover;
-            b.StateTracking.Border.Color1 = m.Vien; b.StateTracking.Border.Color2 = m.Vien;
-            b.StateTracking.Border.Rounding = 8F;
-            b.StateTracking.Content.ShortText.Color1 = m.Chu;
-            b.StatePressed.Back.Color1 = m.Down; b.StatePressed.Back.Color2 = m.Down;
-            b.StatePressed.Border.Color1 = m.Vien; b.StatePressed.Border.Color2 = m.Vien;
-            b.StatePressed.Content.ShortText.Color1 = m.Chu;
-            foreach (var ov in new[] { b.OverrideFocus, b.OverrideDefault })
-            {
-                ov.Back.ColorStyle = Krypton.Toolkit.PaletteColorStyle.Solid;
-                ov.Back.Color1 = m.Nen; ov.Back.Color2 = m.Nen;
-                ov.Border.Color1 = m.Vien; ov.Border.Color2 = m.Vien;
-                ov.Content.ShortText.Color1 = m.Chu;
-            }
-            b.StateDisabled.Back.Color1 = Color.FromArgb(245, 243, 255); b.StateDisabled.Back.Color2 = Color.FromArgb(245, 243, 255);
-            b.StateDisabled.Border.Color1 = Color.FromArgb(221, 214, 254); b.StateDisabled.Border.Color2 = Color.FromArgb(221, 214, 254);
-            b.StateDisabled.Content.ShortText.Color1 = Color.FromArgb(167, 139, 250);
+            Module_GiaoDienChung.KieuNutBoTron(b, (m.Nen, m.Hover, m.Down, m.Vien, m.Chu), FontNut);
             b.Cursor = Cursors.Hand;
         }
     }

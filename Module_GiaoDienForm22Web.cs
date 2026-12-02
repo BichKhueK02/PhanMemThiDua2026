@@ -837,16 +837,6 @@ namespace PhanMemThiDua2026
 
         private static int Dp(Control c, int v) => (int)Math.Round(v * c.DeviceDpi / 96.0);
 
-        private static GraphicsPath BoGoc(Rectangle r, int ban)
-        {
-            int d = Math.Max(2, ban * 2);
-            var p = new GraphicsPath();
-            p.AddArc(r.X, r.Y, d, d, 180, 90);
-            p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
-            p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
-            p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
-            p.CloseFigure();
-            return p;
-        }
+        private static GraphicsPath BoGoc(Rectangle r, int ban) => Module_HinhVe.BoGocBanKinhToiThieu2(r, ban);
     }
 }

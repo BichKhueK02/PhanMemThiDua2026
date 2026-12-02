@@ -7,6 +7,7 @@ using System.Data;
 using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
+using static PhanMemThiDua2026.Module_HamDungChung;
 namespace PhanMemThiDua2026
 {
     //TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026
@@ -639,19 +640,6 @@ namespace PhanMemThiDua2026
             }
         }
         // ===== Giảm chớp: DoubleBuffered cho container (không đụng Krypton/ComboBox/StatusStrip) =====
-        private static void BatDoubleBufferDeQuy(Control goc)
-        {
-            foreach (Control c in goc.Controls)
-            {
-                if (c is TableLayoutPanel || c is GroupBox || c is Panel || c is SplitContainer || c is TabPage)
-                {
-                    typeof(Control).GetProperty("DoubleBuffered",
-                        System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
-                        ?.SetValue(c, true);
-                }
-                BatDoubleBufferDeQuy(c);
-            }
-        }
         private void EnableDoubleBuffered(Control control)
         {
             typeof(Control).InvokeMember("DoubleBuffered",
@@ -803,9 +791,9 @@ namespace PhanMemThiDua2026
                 colID.Resizable = DataGridViewTriState.False;
             }
             // 5. GIỚI HẠN ĐỘ RỘNG MỘT SỐ CỘT
-            DatagridSetWidth(dgv, "ThoiGian", 120, 180);
+            DatagridSetWidth(dgv, "ThoiGian", 150, 180);   // đủ hiện trọn ngày giờ
             DatagridSetWidth(dgv, "TenMay", 100, 180);
-            DatagridSetWidth(dgv, "IP", 100, 160);
+            DatagridSetWidth(dgv, "IP", 115, 160);
             DatagridSetWidth(dgv, "ID_CPU", 140, 260);
             DatagridSetWidth(dgv, "TaiKhoan", 100, 180);
             DatagridSetWidth(dgv, "HanhDong", 140, 280);
@@ -815,7 +803,7 @@ namespace PhanMemThiDua2026
         {
             if (dgv.Columns[columnName] is not DataGridViewColumn col)
                 return;
-            col.MinimumWidth = minimumWidth;
+            col.MinimumWidth = dgv.LogicalToDeviceUnits(minimumWidth);   // px thiết kế -> px thật (125% / 150%)
             col.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
             // FillWeight kiểm soát tỷ lệ chiếm không gian.
             col.FillWeight = Math.Max(1, maximumWidth);

@@ -684,18 +684,7 @@ namespace PhanMemThiDua2026
             }
             return _textInfo.ToTitleCase(sb.ToString().ToLowerInvariant()).Normalize(NormalizationForm.FormC);
         }
-        private static string BoDau(string s)
-        {
-            if (string.IsNullOrEmpty(s)) return "";
-            string d = s.Normalize(NormalizationForm.FormD);
-            var sb = new StringBuilder(d.Length);
-            foreach (char c in d)
-            {
-                if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark) continue;
-                sb.Append(c == 'đ' || c == 'Đ' ? 'd' : char.ToLowerInvariant(c));
-            }
-            return sb.ToString();
-        }
+        private static string BoDau(string s) => Module_HamDungChung.BoDauChuThuong(s);
         #endregion
         #region Hiển thị danh sách (master) & chi tiết
         private void ApDungBoLoc()
@@ -1093,17 +1082,7 @@ namespace PhanMemThiDua2026
             public static readonly Color PurplePressed = Color.FromArgb(196, 181, 253);// Màu tím nhạt khi nhấn
             public static readonly Color PurpleDark = Color.FromArgb(109, 40, 217);   // Màu chữ/icon tím đậm cho tương phản
         }
-        private static GraphicsPath RoundedRect(Rectangle r, int radius)
-        {
-            int d = Math.Max(1, radius * 2);
-            var path = new GraphicsPath();
-            path.AddArc(r.X, r.Y, d, d, 180, 90);
-            path.AddArc(r.Right - d, r.Y, d, d, 270, 90);
-            path.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
-            path.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
-            path.CloseFigure();
-            return path;
-        }
+        private static GraphicsPath RoundedRect(Rectangle r, int radius) => Module_HinhVe.BoGocBanKinh(r, radius);
         private sealed class RoundedPanel : Panel
         {
             private Color _fill = Color.White;

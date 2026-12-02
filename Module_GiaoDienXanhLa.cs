@@ -157,6 +157,9 @@ namespace PhanMemThiDua2026
         private readonly List<(Control Nhan, Control ONhap, int Hang, int Cot, bool CaHang, bool Cao, Control? NutPhu)> _cacO = new();
         private readonly List<(Control Control, Func<TheXanh, Rectangle> Vung)> _tuDo = new();
 
+        /// <summary>Khoảng cách thêm giữa hai hàng ô (96 DPI); 0 = xếp sát như mẫu chung.</summary>
+        public int GianHang { get; init; }
+
         public TheXanh(string tieuDe)
         {
             _tieuDe = tieuDe;
@@ -166,7 +169,8 @@ namespace PhanMemThiDua2026
         }
 
         /// <summary>Chiều cao thẻ ở 96 DPI tính theo các ô (ô cao luôn nằm ở hàng cuối).</summary>
-        public int CaoChuan => CaoTieuDe + LeDuoi + (_cacO.Count == 0 ? 0 : (_cacO.Max(o => o.Hang) + 1) * CaoHang)
+        public int CaoChuan => CaoTieuDe + LeDuoi
+                               + (_cacO.Count == 0 ? 0 : (_cacO.Max(o => o.Hang) + 1) * (CaoHang + GianHang) - GianHang)
                                + (_cacO.Any(o => o.Cao) ? ThemHangCao : 0);
 
         public void Them(Control nhan, Control oNhap, int hang, int cot = 0, bool caHang = false, bool cao = false,
@@ -199,7 +203,7 @@ namespace PhanMemThiDua2026
             foreach (var (nhan, oNhap, hang, cot, caHang, cao, nutPhu) in _cacO)
             {
                 int x = le + cot * (rongCot + khe);
-                int y = Px(CaoTieuDe + hang * CaoHang);
+                int y = Px(CaoTieuDe + hang * (CaoHang + GianHang));
                 int rong = caHang ? Width - 2 * le : rongCot;
                 nhan.SetBounds(x, y, rong, Px(18));
                 int rongNut = nutPhu == null ? 0 : Px(42);

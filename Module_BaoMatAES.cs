@@ -574,7 +574,7 @@ public static class Module_BaoMatAES
     /// <summary>
     /// Khóa phụ 32 byte theo mục đích = HMAC-SHA256(khóa hệ thống, nhãn). Nhãn khác nhau => khóa độc lập nhau.
     /// Nơi gọi PHẢI tự xóa mảng trả về (CryptographicOperations.ZeroMemory). Ném lỗi nếu khóa hệ thống chưa nạp.
-    /// Dùng bởi Module_TokenCSDL (chữ ký toàn vẹn bộ CSDL).
+    /// Dùng bởi Module_TokenCSDL (dấu vân tay Token) và Module_ManifestCSDL (chữ ký tệp đối chiếu).
     /// </summary>
     public static byte[] TaoKhoaPhu(string nhan)
     {

@@ -115,7 +115,7 @@ namespace PhanMemThiDua2026
                 var tatCaCot = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 using (var cmdPragma = cn.CreateCommand())
                 {
-                    cmdPragma.CommandText = "PRAGMA table_info(ThongKe_PhanLoaiTapThe_CBCS)";
+                    cmdPragma.CommandText = $"PRAGMA table_info({Module_CheDoDoiTuong.CBCS_PhanLoaiTapThe})";
                     using var rd = cmdPragma.ExecuteReader();
                     while (rd.Read())
                         tatCaCot.Add(rd["name"].ToString()!);
@@ -128,7 +128,7 @@ namespace PhanMemThiDua2026
                 };
                 var cotTonTai = cotHopLe.Where(c => tatCaCot.Contains(c)).ToList();
                 if (cotTonTai.Count == 0) return;
-                string sql = $"SELECT {string.Join(",", cotTonTai.Select(c => $"\"{c}\""))} FROM ThongKe_PhanLoaiTapThe_CBCS WHERE ID = 1";
+                string sql = $"SELECT {string.Join(",", cotTonTai.Select(c => $"\"{c}\""))} FROM {Module_CheDoDoiTuong.CBCS_PhanLoaiTapThe} WHERE ID = 1";
                 using var cmd = cn.CreateCommand();
                 cmd.CommandText = sql;
                 using var reader = cmd.ExecuteReader();
@@ -198,29 +198,7 @@ namespace PhanMemThiDua2026
                 toolStripLabel1.ForeColor = Color.Red;
             }
         }
-        private string LayTenCotTheoThang()
-        {
-            if (comboBox1_ChonThangCanXuat.SelectedItem == null) return string.Empty;
-            string thangChon = comboBox1_ChonThangCanXuat.SelectedItem.ToString()!;
-            return thangChon switch
-            {
-                "Tháng 12 (Năm cũ)" => "Thang_12_Nam_Cu",
-                "Tháng 1" => "Thang_1",
-                "Tháng 2" => "Thang_2",
-                "Tháng 3" => "Thang_3",
-                "Tháng 4" => "Thang_4",
-                "Tháng 5" => "Thang_5",
-                "6 Tháng đầu năm" => "Sau_Thang_Dau_Nam",
-                "Tháng 6" => "Thang_6",
-                "Tháng 7" => "Thang_7",
-                "Tháng 8" => "Thang_8",
-                "Tháng 9" => "Thang_9",
-                "Tháng 10" => "Thang_10",
-                "Tháng 11" => "Thang_11",
-                "Tổng kết năm" => "TongKet_Nam",
-                _ => string.Empty
-            };
-        }
+        private string LayTenCotTheoThang() => Module_HamDungChung.TenCotTheoThang(comboBox1_ChonThangCanXuat.SelectedItem);
         private string LayGiaTriLoai()
         {
             if (comboBox1_ChonLoai.SelectedItem == null) return string.Empty;
@@ -307,7 +285,7 @@ namespace PhanMemThiDua2026
                 using var cmd = cn.CreateCommand();
                 cmd.Transaction = tran;
                 cmd.CommandText = $@"
-UPDATE ""ThongKe_PhanLoaiTapThe_CBCS""
+UPDATE ""{Module_CheDoDoiTuong.CBCS_PhanLoaiTapThe}""
 SET ""{tenCot}"" = @gt
 WHERE ID = 1;";
                 var parameter = cmd.Parameters.Add(

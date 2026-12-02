@@ -464,12 +464,12 @@ VALUES(@hvt,@sh,@dv,@tt,'0','0','0','0',@gt)", cn4, tran);
                     : Module_BaoMatAES.MaHoa(giatriAnhXa);
                 using var tr4 = cn4.BeginTransaction();
                 // 5. Kiểm tra sự tồn tại của ID = 1 trong bảng ThongKe_PhanLoaiTapThe_CBCS (CSDL4)
-                using var cmdCheck = new SqliteCommand("SELECT COUNT(1) FROM ThongKe_PhanLoaiTapThe_CBCS WHERE ID = 1", cn4, tr4);
+                using var cmdCheck = new SqliteCommand($"SELECT COUNT(1) FROM {Module_CheDoDoiTuong.CBCS_PhanLoaiTapThe} WHERE ID = 1", cn4, tr4);
                 bool isExisted = Convert.ToInt32(cmdCheck.ExecuteScalar()) > 0;
                 // 6. Cập nhật động theo cột (tenCot) được truyền từ ComboBox
                 string sql = isExisted
-                    ? $"UPDATE ThongKe_PhanLoaiTapThe_CBCS SET [{tenCot}] = @val WHERE ID = 1"
-                    : $"INSERT INTO ThongKe_PhanLoaiTapThe_CBCS (ID, [{tenCot}]) VALUES (1, @val)";
+                    ? $"UPDATE {Module_CheDoDoiTuong.CBCS_PhanLoaiTapThe} SET [{tenCot}] = @val WHERE ID = 1"
+                    : $"INSERT INTO {Module_CheDoDoiTuong.CBCS_PhanLoaiTapThe} (ID, [{tenCot}]) VALUES (1, @val)";
                 using var cmdGhi = new SqliteCommand(sql, cn4, tr4);
                 cmdGhi.Parameters.AddWithValue("@val", giatriMaHoaDuaVaoCSDL);
                 cmdGhi.ExecuteNonQuery();

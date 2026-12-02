@@ -1,5 +1,6 @@
 ﻿using System.ComponentModel;
 using System.Diagnostics;
+using System.Drawing.Drawing2D;
 namespace PhanMemThiDua2026
 {
     /// <summary>
@@ -146,11 +147,23 @@ namespace PhanMemThiDua2026
             }
             catch (Exception ex) { Debug.WriteLine("[KhoiDongLai] Mở màn hình chờ: " + ex.Message); }
         }
-        /// <summary>Thẻ nhỏ giữa màn hình "Đang khởi động lại...", không giành tiêu điểm, tự đóng sau 20 giây.</summary>
+        /// <summary>
+        /// Thẻ nhỏ nền xanh lá, bo góc, giữa màn hình "Đang khởi động lại...", không giành tiêu điểm, tự đóng sau 20 giây.
+        /// Tự vẽ toàn bộ (không có control con); mỗi nhịp chỉ vẽ lại vùng thanh chạy.
+        /// </summary>
         [DesignerCategory("Code")]
         private sealed class ManHinhCho : Form
         {
+            private const int ChuKyThanhMs = 1300;   // thời gian vạch sáng chạy hết một lượt
+            private static readonly Color XanhChuPhu = Color.FromArgb(220, 252, 231);
             private readonly System.Windows.Forms.Timer _hetHan = new() { Interval = ChoToiDaMs };
+            private readonly System.Windows.Forms.Timer _nhip = new() { Interval = 15 };
+            private readonly Stopwatch _dongHo = Stopwatch.StartNew();
+            private readonly Font _fontChinh;
+            private readonly Font _fontPhu;
+            private readonly Bitmap? _hinh;
+            private readonly float _k;
+            private readonly RectangleF _ranh;
             public ManHinhCho()
             {
                 AutoScaleMode = AutoScaleMode.None;
@@ -158,38 +171,71 @@ namespace PhanMemThiDua2026
                 ShowInTaskbar = false;
                 StartPosition = FormStartPosition.CenterScreen;
                 TopMost = true;
-                BackColor = Color.White;
-                float k = DeviceDpi / 96f;
-                ClientSize = new Size((int)(360 * k), (int)(104 * k));
-                var thanh = new ProgressBar
-                {
-                    Style = ProgressBarStyle.Marquee,
-                    MarqueeAnimationSpeed = 25,
-                    Bounds = new Rectangle((int)(32 * k), (int)(68 * k), (int)(296 * k), (int)(6 * k))
-                };
-                var chu = new Label
-                {
-                    Text = "Đang khởi động lại phần mềm...",
-                    Font = new Font("Segoe UI", 11.5F),
-                    ForeColor = Color.FromArgb(30, 41, 59),
-                    TextAlign = ContentAlignment.MiddleCenter,
-                    Bounds = new Rectangle((int)(8 * k), (int)(16 * k), (int)(344 * k), (int)(40 * k))
-                };
-                Controls.Add(chu);
-                Controls.Add(thanh);
+                BackColor = Module_GiaoDienCapKhoa.XanhDam;
+                SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true);
+                _k = DeviceDpi / 96f;
+                ClientSize = new Size((int)(390 * _k), (int)(116 * _k));
+                _ranh = new RectangleF(22 * _k, 88 * _k, 346 * _k, 6 * _k);
+                // Cỡ chữ tính bằng điểm ảnh theo DPI để luôn khớp với khung
+                _fontChinh = new Font("Segoe UI Semibold", 16F * _k, GraphicsUnit.Pixel);
+                _fontPhu = new Font("Segoe UI", 12.5F * _k, GraphicsUnit.Pixel);
+                using (var bieuTuong = Module_GiaoDienCapKhoa.BieuTuongExe(128))
+                    _hinh = bieuTuong?.ToBitmap();
+                Module_FormKhongVien.BoGocCoVien(this, Module_GiaoDienCapKhoa.Xanh);
+                var vungThanh = Rectangle.Inflate(Rectangle.Round(_ranh), 2, 2);
+                _nhip.Tick += (_, _) => Invalidate(vungThanh);
+                _nhip.Start();
                 _hetHan.Tick += (_, _) => Close();
                 _hetHan.Start();
             }
             protected override bool ShowWithoutActivation => true;
             protected override void OnPaint(PaintEventArgs e)
             {
-                base.OnPaint(e);
-                using var vien = new Pen(Color.FromArgb(200, 206, 216));
-                e.Graphics.DrawRectangle(vien, 0, 0, Width - 1, Height - 1);
+                Graphics g = e.Graphics;
+                using (var nen = new LinearGradientBrush(ClientRectangle, Module_GiaoDienCapKhoa.XanhSam, Module_GiaoDienCapKhoa.Xanh, 0f))
+                    g.FillRectangle(nen, ClientRectangle);
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                var vong = new RectangleF(22 * _k, 20 * _k, 50 * _k, 50 * _k);
+                g.FillEllipse(Brushes.White, vong);
+                if (_hinh != null)
+                {
+                    vong.Inflate(-9 * _k, -9 * _k);
+                    g.DrawImage(_hinh, vong);
+                }
+                int x = (int)(86 * _k);
+                TextRenderer.DrawText(g, "Đang khởi động lại phần mềm...", _fontChinh, new Point(x, (int)(23 * _k)),
+                    Color.White, TextFormatFlags.NoPadding);
+                TextRenderer.DrawText(g, "Vui lòng chờ trong giây lát", _fontPhu, new Point(x + (int)_k, (int)(49 * _k)),
+                    XanhChuPhu, TextFormatFlags.NoPadding);
+                VeThanhChay(g);
+            }
+            private void VeThanhChay(Graphics g)
+            {
+                float banKinh = _ranh.Height / 2;
+                using (var duong = Module_GiaoDienCapKhoa.BoGoc(_ranh, banKinh))
+                using (var to = new SolidBrush(Color.FromArgb(70, Color.White)))
+                    g.FillPath(to, duong);
+                // Vị trí tính theo thời gian thực nên chuyển động đều dù nhịp vẽ bị trễ
+                float dai = _ranh.Width * 0.32f;
+                float tienDo = _dongHo.ElapsedMilliseconds % ChuKyThanhMs / (float)ChuKyThanhMs;
+                float dau = _ranh.X - dai + tienDo * (_ranh.Width + dai);
+                float trai = Math.Max(dau, _ranh.X), phai = Math.Min(dau + dai, _ranh.Right);
+                if (phai - trai < _ranh.Height) return;
+                using var vach = Module_GiaoDienCapKhoa.BoGoc(new RectangleF(trai, _ranh.Y, phai - trai, _ranh.Height), banKinh);
+                using var mauVach = new SolidBrush(XanhChuPhu);
+                g.FillPath(mauVach, vach);
             }
             protected override void Dispose(bool disposing)
             {
-                if (disposing) _hetHan.Dispose();
+                if (disposing)
+                {
+                    _nhip.Dispose();
+                    _hetHan.Dispose();
+                    _fontChinh.Dispose();
+                    _fontPhu.Dispose();
+                    _hinh?.Dispose();
+                }
                 base.Dispose(disposing);
             }
         }
