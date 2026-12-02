@@ -371,6 +371,12 @@ namespace PhanMemThiDua2026
                         MessageBoxIcon.Error);
                     return;
                 }
+                string? loiGoi = Module_ExcelAnToan.KiemTraGoiDoc(filePath);
+                if (loiGoi != null)
+                {
+                    MessageBox.Show(this, loiGoi, "Lỗi tệp Excel", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    return;
+                }
                 var danhSachExcel = new List<TinhVaThanhPhoDto>();
                 using (var workbook = new XLWorkbook(filePath))
                 {

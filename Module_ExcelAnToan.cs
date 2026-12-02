@@ -81,6 +81,34 @@ namespace PhanMemThiDua2026
                 throw new IOException($"Không có quyền ghi tệp '{Path.GetFileName(fileDich)}' (tệp chỉ đọc hoặc thư mục bị khóa).", ex);
             }
         }
+        // ===================== KIỂM TRA TỆP ĐẦU VÀO (đọc) =====================
+        /// <summary>Tổng dung lượng SAU GIẢI NÉN tối đa của một tệp xlsx nhập vào. Danh sách 10.000 người chỉ khoảng 15-40 MB.</summary>
+        public const long GiaiNenToiDaBytes = 250L * 1024 * 1024;
+        /// <summary>
+        /// Kiểm tra nhanh tệp xlsx người dùng chọn TRƯỚC khi đưa vào ClosedXML: đúng gói ZIP, có workbook.xml, tổng dung lượng giải nén
+        /// không vượt giới hạn (dung lượng nén trên đĩa không phản ánh RAM thật khi mở). Chỉ đọc danh mục ZIP, không giải nén.
+        /// Trả null nếu hợp lệ, ngược lại là thông báo lỗi tiếng Việt.
+        /// </summary>
+        public static string? KiemTraGoiDoc(string tep)
+        {
+            try
+            {
+                using var zip = ZipFile.OpenRead(tep);
+                if (zip.GetEntry("xl/workbook.xml") is null)
+                    return "Tệp không phải sổ làm việc Excel hợp lệ (.xlsx/.xlsm).";
+                long tong = 0;
+                foreach (var e in zip.Entries)
+                {
+                    tong += e.Length;
+                    if (tong > GiaiNenToiDaBytes)
+                        return $"Tệp Excel có dữ liệu bên trong quá lớn (hơn {GiaiNenToiDaBytes / 1048576} MB sau khi giải nén). Hệ thống từ chối nạp để bảo vệ bộ nhớ.";
+                }
+                return null;
+            }
+            catch (InvalidDataException) { return "Tệp Excel bị hỏng hoặc không đúng định dạng .xlsx."; }
+            catch (IOException ex) { return "Không đọc được tệp Excel: " + ex.Message; }
+            catch (UnauthorizedAccessException) { return "Không có quyền đọc tệp Excel."; }
+        }
         private static void XacMinhGoiXlsx(string tep)
         {
             using (var fs = new FileStream(tep, FileMode.Open, FileAccess.ReadWrite, FileShare.Read))

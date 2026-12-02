@@ -3922,6 +3922,13 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
                 MessageBox.Show(this, "Tệp Excel quá lớn (Vượt quá 50MB). Hệ thống từ chối nạp để bảo vệ bộ nhớ.", "Cảnh báo an toàn", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
+            // 1.1b Dung lượng sau giải nén (tệp .xlsx nén nhỏ trên đĩa vẫn có thể phình rất lớn trong RAM)
+            string? loiGoi = Module_ExcelAnToan.KiemTraGoiDoc(excelPath);
+            if (loiGoi != null)
+            {
+                MessageBox.Show(this, loiGoi, "Cảnh báo an toàn", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
             // 1.2 Validate File Lock (Chặn lỗi sập ngầm do tệp đang mở)
             if (IsFileLocked(excelPath))
             {
@@ -3993,27 +4000,28 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
                 this.UseWaitCursor = false;
                 this.Enabled = true;
                 this.Activate();
-                var chonCapNhat = new TaskDialogCommandLinkButton("Chỉ cập nhật",
-                    "Sửa thông tin người đang có. Không thêm người, không đổi số hiệu.");
-                var chonNapThem = new TaskDialogCommandLinkButton("Nạp thêm",
-                    "Chỉ thêm người mới. Không đụng người đang có.");
-                var chonXoaHet = new TaskDialogCommandLinkButton("Xóa hết rồi nạp",
-                    "XÓA TOÀN BỘ danh sách hiện tại rồi nạp theo tệp.");
-                var cachNap = TaskDialog.ShowDialog(this, new TaskDialogPage
-                {
-                    Caption = "Chọn cách nạp dữ liệu",
-                    Heading = $"Tệp bạn chọn có khoảng {Math.Max(0, tongSoDongDuLieu - 1):N0} dòng dữ liệu",
-                    Text = "Bạn muốn nạp dữ liệu như thế nào?",
-                    Icon = TaskDialogIcon.Information,
-                    AllowCancel = true,
-                    Buttons = { chonCapNhat, chonNapThem, chonXoaHet, TaskDialogButton.Cancel },
-                    DefaultButton = chonCapNhat
-                });
-                CachNapExcel cach;
-                if (cachNap == chonCapNhat) cach = CachNapExcel.ChiCapNhat;
-                else if (cachNap == chonNapThem) cach = CachNapExcel.NapThem;
-                else if (cachNap == chonXoaHet) cach = CachNapExcel.XoaHetRoiNap;
-                else return;
+                // Chưa có người nào trong danh sách thì "Chỉ cập nhật" vô nghĩa => bỏ thẻ này (có dữ liệu mới hiện)
+                bool coDuLieuSan = dtDanhSachGoc != null && dtDanhSachGoc.Columns.Contains("HoVaTen")
+                                   && dtDanhSachGoc.AsEnumerable().Any(r => !string.IsNullOrWhiteSpace(r.Field<string>("HoVaTen")));   // dòng trống/dòng ảo không tính là dữ liệu
+                var cacCachNap = new List<(MucLuaChon Muc, CachNapExcel Cach)>();
+                if (coDuLieuSan)
+                    cacCachNap.Add((new MucLuaChon("Chỉ cập nhật", "Sửa thông tin người đang có. Không thêm người, không đổi số hiệu."), CachNapExcel.ChiCapNhat));
+                cacCachNap.Add((new MucLuaChon("Nạp thêm", "Chỉ thêm người mới. Không đụng người đang có."), CachNapExcel.NapThem));
+                cacCachNap.Add((new MucLuaChon("Xóa hết rồi nạp", "XÓA TOÀN BỘ danh sách hiện tại rồi nạp theo tệp.", NguyHiem: true), CachNapExcel.XoaHetRoiNap));
+                bool napXong = Module_HopThoaiXanhLa.ChonCachVaChay(
+                    this,
+                    "Chọn cách nạp dữ liệu",
+                    "Chọn cách nạp dữ liệu",
+                    $"Tệp bạn chọn có khoảng {Math.Max(0, tongSoDongDuLieu - 1):N0} dòng dữ liệu",
+                    "Bạn muốn nạp dữ liệu như thế nào?",
+                    cacCachNap.Select(x => x.Muc).ToList(),
+                    "Cập nhật dữ liệu Báo cáo thành tích",
+                    async (chiSoCach, capNhatBaoCao, hop) =>
+                    {
+                    try
+                    {
+                if (chiSoCach < 0 || chiSoCach >= cacCachNap.Count) return false;
+                CachNapExcel cach = cacCachNap[chiSoCach].Cach;
                 bool xoaDuLieuCu = cach == CachNapExcel.XoaHetRoiNap;
                 // 🔴 KHÓA LẠI UI ĐỂ CHẠY BACKGROUND THREAD
                 this.Enabled = false;
@@ -4021,6 +4029,7 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
                 this.Update(); // chỉ vẽ lại trạng thái khóa (không DoEvents: tránh tái nhập sự kiện)
                 //endregion
                 //region BƯỚC 4: NẠP DỮ LIỆU CHÍNH (Background Thread)
+                hop.DatTienTrinh(8, "Đang nạp danh sách người từ tệp Excel...");
                 // Dòng lỗi bị từ chối, dòng đúng vẫn nạp. Có cảnh báo => chỉ ghi khi người dùng đồng ý.
                 var kqNap = await Task.Run(() => Module_XuatNhapDuLieuThiDua.NhapDanhSachExcel(excelPath, cach, dongYCanhBao: false));
                 static string LietKe(List<string> ds)
@@ -4048,24 +4057,27 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
                 }
                 if (kqNap.SoDongNap == 0)
                 {
-                    this.UseWaitCursor = false; this.Enabled = true; this.Activate();
-                    MessageBox.Show(this, "Không có dòng nào được nạp, dữ liệu hiện tại được giữ nguyên.\n\n" + TomTatKetQua(kqNap),
+                    this.UseWaitCursor = false; this.Enabled = true;
+                    MessageBox.Show(hop, "Không có dòng nào được nạp, dữ liệu hiện tại được giữ nguyên.\n\n" + TomTatKetQua(kqNap),
                         "Không nạp được", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    return;
+                    return false;
                 }
                 if (kqNap.CanhBao.Count > 0)
                 {
-                    this.UseWaitCursor = false; this.Enabled = true; this.Activate();
+                    this.UseWaitCursor = false; this.Enabled = true;
                     string hoi = $"Có {kqNap.CanhBao.Count} cảnh báo:\n\n{LietKe(kqNap.CanhBao)}" +
                         "\n\nSố hiệu dùng để nối dữ liệu thi đua, khen thưởng của từng người.\n" +
                         "Yes: vẫn nạp theo tệp này.   No: hủy toàn bộ, không thay đổi dữ liệu.";
-                    if (MessageBox.Show(this, hoi, "Kiểm tra trước khi ghi", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
-                        return;
+                    if (MessageBox.Show(hop, hoi, "Kiểm tra trước khi ghi", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
+                        return false;
                     this.Enabled = false; this.UseWaitCursor = true; this.Update();
                     kqNap = await Task.Run(() => Module_XuatNhapDuLieuThiDua.NhapDanhSachExcel(excelPath, cach, dongYCanhBao: true));
+                    hop.DatTienTrinh(8, "Đang nạp danh sách người từ tệp Excel...");
                 }
+                hop.DatTienTrinh(40, "Đã nạp xong danh sách. Đang đồng bộ Sổ vàng Ba nhất...");
                 // ✅ Tự động chạy trích xuất và đồng bộ Sheet Sổ Vàng Ba Nhất
                 await Task.Run(() => Module_BaNhat.NhapDuLieuVaoBangQuanLyBaNhat(excelPath, _csdl2Path));
+                hop.DatTienTrinh(60, "Đang xử lý dữ liệu đi kèm...");
                 if (xoaDuLieuCu)
                 {
                     Module_NhatKy.GhiNhatKy(
@@ -4075,14 +4087,14 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
                 }
                 //endregion
                 //region BƯỚC 4.1: CẬP NHẬT BÁO CÁO TÓM TẮT (chỉ khi đã nạp thành công)
-                this.UseWaitCursor = false; this.Enabled = true; this.Activate();
-                if (trangThaiBaoCao == -1)
+                this.UseWaitCursor = false; this.Enabled = true;
+                if (capNhatBaoCao && trangThaiBaoCao == -1)
                 {
-                    MessageBox.Show(this, "Không thể giải mã chuỗi dữ liệu cấu hình!\nDữ liệu có thể đã bị chỉnh sửa...", "Lỗi bảo mật", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show(hop, "Không thể giải mã chuỗi dữ liệu cấu hình!\nDữ liệu có thể đã bị chỉnh sửa...", "Lỗi bảo mật", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
-                else if (trangThaiBaoCao == 1 &&
-                         MessageBox.Show(this, "Phát hiện kết quả tóm tắt thi đua trong tháng đi kèm.\nBạn có muốn cập nhật Báo cáo tổng hợp từ file này không?", "Xác nhận cập nhật", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
+                else if (capNhatBaoCao && trangThaiBaoCao == 1)
                 {
+                    hop.DatTienTrinh(70, "Đang cập nhật dữ liệu Báo cáo thành tích...");
                     this.Enabled = false; this.UseWaitCursor = true; this.Update();
                     await Task.Run(async () =>
                     {
@@ -4099,26 +4111,62 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
                         catch { await tran.RollbackAsync(); throw; }
                     });
                 }
+                // Kết quả phân loại đề nghị của chính đơn vị gửi tệp (B2..B4) -> bảng thi đua tập thể (chỉ CBCS, không phụ thuộc ô "Cập nhật Báo cáo thành tích")
+                if (!laTanBinh)
+                {
+                    hop.DatTienTrinh(74, "Đang ghi kết quả phân loại tập thể của đơn vị...");
+                    await Task.Run(() =>
+                    {
+                        try
+                        {
+                            // Chỉ nạp khi tên đơn vị trong tệp (B2) có ở cột "Tên đơn vị" của "Danh sách các đơn vị trực thuộc"
+                            // và quy được về 1 đơn vị đã khai báo; ngược lại bỏ qua, không báo gì.
+                            var tep = Module_ThiDuaTapThe.DocTuExcel(excelPath);
+                            if (tep == null) return;
+                            var pt = Module_ThiDuaTapThe.PhanTichKetQuaTep(tep, _csdl2Path);
+                            if (pt.Loi != null || pt.DonVi == null || pt.BangTen == null || !pt.BangTen.CoTen(tep.DonVi)) return;
+                            Module_ThiDuaTapThe.GhiKetQuaTep(pt, pt.DonVi, tep.PhanLoai, Path.GetFileName(excelPath));
+                        }
+                        catch (Exception ex)
+                        {
+                            Module_NhatKy.GhiNhatKy(Module_TaiKhoan.TenTaiKhoan_RAM, "Lỗi nạp thi đua tập thể từ tệp đơn vị", ex.Message);
+                        }
+                    });
+                }
                 this.Enabled = false; this.UseWaitCursor = true; this.Update();
                 //endregion
                 //region BƯỚC 5: ĐỒNG BỘ VÀ CLEANUP (UI Thread)
+                hop.DatTienTrinh(78, "Đang đồng bộ thông tin thi đua, khen thưởng...");
                 await Module_DongBoThongTinCBCS.DongBoNenAsync();   // Ba nhất, thi đua, khen thưởng theo thông tin vừa nạp
                 Module_DataCache.Clear();
+                hop.DatTienTrinh(86, "Đang tải lại danh sách...");
                 await ReloadDuLieu();
                 ApplyFilter();
                 CapNhatThongKeToanBoQuanSo();
                 KiemTraDuLieu();
                 YeuCauForm15DongBoLai(); // Form15 chưa tự biết CSDL2 vừa nạp thêm người -> bắt đồng bộ + nạp lại
+                hop.DatTienTrinh(94, "Đang cập nhật biểu đồ Trang chủ...");
                 await Module_BieuDoTronTrangChu.CapNhatBieuDoForm4Async();
                 var frm12 = Application.OpenForms.OfType<Form12>().FirstOrDefault();
                 if (frm12 != null && frm12.IsHandleCreated && !frm12.IsDisposed)
                     frm12.BeginInvoke(new Action(() => frm12.LoadFromSQLite()));
                 string nhomDoiTuong = laTanBinh ? Module_TaiKhoan.TenTB_Hoa : "CBCS";
                 Module_NhatKy.GhiNhatKy(Module_TaiKhoan.TenTaiKhoan_RAM, $"Nạp thành công dữ liệu thi đua {nhomDoiTuong} từ tệp Excel", DateTime.Now.ToString(Module_HeThong.DinhDang_NgayGio));
-                this.UseWaitCursor = false; this.Enabled = true; this.Activate();
-                MessageBox.Show(this, TomTatKetQua(kqNap), "Kết quả nạp dữ liệu", MessageBoxButtons.OK,
-                    kqNap.DongLoi.Count > 0 ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
+                this.UseWaitCursor = false; this.Enabled = true;
+                // Nạp trọn vẹn thì KHÔNG hiện thông báo thành công (thanh tiến trình đã báo, hộp tự đóng sau 1 giây);
+                // có dòng bị từ chối thì vẫn phải cho người dùng biết để sửa tệp.
+                if (kqNap.DongLoi.Count > 0)
+                    MessageBox.Show(hop, TomTatKetQua(kqNap), "Kết quả nạp dữ liệu", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return true;
                 //endregion
+                    }
+                    catch (Exception mainEx)
+                    {
+                        this.UseWaitCursor = false; this.Enabled = true;
+                        MessageBox.Show(hop, "Có sự cố xảy ra trong quá trình nạp dữ liệu!\nChi tiết: " + mainEx.Message, "Lỗi hệ thống", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        return false;
+                    }
+                    });
             }
             catch (Exception mainEx)
             {

@@ -965,7 +965,6 @@
             ContextMenuStrip = contextMenuStrip1;
             Controls.Add(statusStrip1);
             Controls.Add(tableLayoutPanel1);
-            Icon = (Icon)resources.GetObject("$this.Icon");
             Name = "Form6_XuLyData";
             Text = "Trang phân loại thi đua";
             Load += Form6_Load;

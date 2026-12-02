@@ -449,7 +449,6 @@
             ClientSize = new Size(1264, 681);
             Controls.Add(tableLayoutPanel2);
             Controls.Add(statusStrip1);
-            Icon = (Icon)resources.GetObject("$this.Icon");
             Margin = new Padding(2, 3, 2, 3);
             Name = "Form29_CBCSTrongDienQuanLy";
             Text = "CBCS trong diện quản lý";

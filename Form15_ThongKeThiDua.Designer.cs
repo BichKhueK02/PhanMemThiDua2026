@@ -518,7 +518,6 @@
             ClientSize = new Size(1264, 681);
             ContextMenuStrip = contextMenuStrip1;
             Controls.Add(tableLayoutPanel1);
-            Icon = (Icon)resources.GetObject("$this.Icon");
             Margin = new Padding(2, 3, 2, 3);
             Name = "Form15_ThongKeThiDua";
             Text = "Thống kê thi đua";

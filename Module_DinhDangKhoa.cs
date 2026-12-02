@@ -35,6 +35,12 @@ namespace PhanMemThiDua2026
         public const string TEN_TEP_DE_NGHI = "DeNghiCapKey" + DUOI_TEP_DE_NGHI;
         public const string TEN_EXE_CAP_KEY = "ServiceKey.exe";
         public const string TEN_TEP_KHO = "KhoaGocCapKey.pmtdkho";
+        // Chế độ TỰ ĐỘNG: phần mềm thi đua mở ServiceKey.exe kèm tham số này + thư mục phần mềm; ServiceKey đọc yêu cầu ở
+        // <thư mục>\Database\KhoaBaoMat, cấp khóa vào Database và Database Backup (cùng thư mục con KhoaBaoMat) rồi tự đóng.
+        public const string THAM_SO_TU_DONG = "--tu-dong";
+        public const string TEN_THU_MUC_KHOA = "KhoaBaoMat";
+        public const string TEN_THU_MUC_DATABASE = "Database";
+        public const string TEN_THU_MUC_DATABASE_BACKUP = "Database Backup";
         private const string DAU_KEY_THO = "PMTD-KEYFILE|1";
         private const string DAU_KEY_MAY = "PMTD-KHOAMAY|2";
         private const string DAU_LOP_TRONG = "PMTD-KHOAMAY|2|LOP2";

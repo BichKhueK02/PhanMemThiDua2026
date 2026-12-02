@@ -57,8 +57,8 @@
     <InternalsVisibleTo Include="PhanMemThiDua2026.Tests" />
   </ItemGroup>
   <ItemGroup>
-    <Content Remove="C:\Users\Asus ROG G531\.nuget\packages\pdfiumviewer.native.x86.v8-xfa\2018.4.8.256\Build\x86\pdfium.dll" />
-    <Content Remove="C:\Users\Asus ROG G531\.nuget\packages\pdfiumviewer.native.x86_64.v8-xfa\2018.4.8.256\Build\x64\pdfium.dll" />
+    <Content Remove="$(NuGetPackageRoot)pdfiumviewer.native.x86.v8-xfa\**\pdfium.dll" />
+    <Content Remove="$(NuGetPackageRoot)pdfiumviewer.native.x86_64.v8-xfa\**\pdfium.dll" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="Resources\ic_PhanMem.ico" />
@@ -75,7 +75,6 @@
     <PackageReference Include="ExcelDataReader.DataSet" Version="3.9.0" />
     <PackageReference Include="Krypton.Toolkit" Version="105.26.4.110" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.15" />
-    <PackageReference Include="Microsoft.Office.Interop.Excel" Version="16.0.18925.20022" />
     <PackageReference Include="PdfiumViewer" Version="2.13.0" />
   </ItemGroup>
   <ItemGroup>
@@ -98,11 +97,11 @@
     </None>
   </ItemGroup>
   <ItemGroup>
-    <EditorConfigFiles Remove="E:\PhanMemThiDua2026\.editorconfig" />
+    <EditorConfigFiles Remove="$(MSBuildProjectDirectory)\.editorconfig" />
   </ItemGroup>
   <ItemGroup>
     <None Include=".github\copilot-instructions.md" />
-    <None Include="E:\PhanMemThiDua2026\.editorconfig" />
+    <None Include=".editorconfig" />
     <None Include="Module_BaoMatAES.cs" />
   </ItemGroup>
   <ItemGroup>

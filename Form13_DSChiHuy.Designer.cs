@@ -481,7 +481,6 @@
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(815, 501);
             Controls.Add(TableLayoutPanel1);
-            Icon = (Icon)resources.GetObject("$this.Icon");
             Margin = new Padding(2, 3, 2, 3);
             Name = "Form13_DSChiHuy";
             Text = "Cập nhật danh sách chỉ huy ký duyệt";

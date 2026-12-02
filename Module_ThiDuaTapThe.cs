@@ -88,7 +88,8 @@ namespace PhanMemThiDua2026
         /// Danh sách dòng của bảng: đơn vị cấp trên, rồi MỌI đơn vị đã khai báo (đúng thứ tự khai báo, bỏ BCH và chính
         /// đơn vị cấp trên), cuối cùng là đơn vị còn kết quả nhưng không còn trong danh sách khai báo (không giấu dữ liệu).
         /// </summary>
-        public static List<DongTapThe> GhepDanhSach(IReadOnlyList<DongTapThe> daLuu, IEnumerable<string> donViKhaiBao, string tenDonViChinh)
+        public static List<DongTapThe> GhepDanhSach(IReadOnlyList<DongTapThe> daLuu, IEnumerable<string> donViKhaiBao, string tenDonViChinh,
+            bool kemDonViKhongKhaiBao = true)
         {
             var theoTen = new Dictionary<string, DongTapThe>(Module_DonVi.SoSanhBang);
             foreach (var d in daLuu)
@@ -106,8 +107,9 @@ namespace PhanMemThiDua2026
                 else if (!Module_DonVi.CungDonVi(ten, tenDonViChinh))
                     ketQua.Add(new DongTapThe(ten, Enumerable.Repeat("", CacKy.Count).ToArray()));
             }
-            foreach (var d in daLuu)
-                if (d.DonVi.Length > 0 && !daThem.Contains(d.DonVi)) ketQua.Add(d);
+            if (kemDonViKhongKhaiBao)   // năm cũ: đơn vị đã bỏ khỏi khai báo mà còn kết quả thì vẫn hiện, không giấu dữ liệu
+                foreach (var d in daLuu)
+                    if (d.DonVi.Length > 0 && !daThem.Contains(d.DonVi)) ketQua.Add(d);
             return ketQua;
         }
 
@@ -158,10 +160,74 @@ namespace PhanMemThiDua2026
             if (Module_DonVi.CungDonVi(tenTrongTep, tenDonViChinh)) return "";
             var ds = donViKhaiBao.Where(d => !Module_DonVi.LaBCH(d)).Select(d => d.Trim()).ToList();
             string? trung = ds.FirstOrDefault(d => Module_DonVi.CungDonVi(d, tenTrongTep));
-            if (trung != null || bangTen == null) return trung;
-            var theoTen = ds.Where(d => Module_DonVi.CungDonVi(bangTen.TenDayDu(d), tenTrongTep))
-                            .Distinct(Module_DonVi.SoSanhBang).ToList();
-            return theoTen.Count == 1 ? theoTen[0] : null;
+            if (trung != null) return trung;
+            if (bangTen != null)
+            {
+                var theoTen = ds.Where(d => Module_DonVi.CungDonVi(bangTen.TenDayDu(d), tenTrongTep))
+                                .Distinct(Module_DonVi.SoSanhBang).ToList();
+                if (theoTen.Count == 1) return theoTen[0];
+                if (theoTen.Count > 1) return null;
+            }
+            // Cuối cùng: tên khai báo có kèm đuôi đơn vị cấp trên
+            // ("Đại đội 1, Tiểu đoàn 2"). Chỉ nhận khi duy nhất 1 đơn vị khớp; tên lưu trong CSDL vẫn là tên khai báo.
+            static bool Gan(string a, string b) => Module_DonVi.CungDonVi(a, b);
+            string BoDuoi(string d)
+            {
+                int cham = d.LastIndexOf(',');
+                return cham > 0 && Gan(d[(cham + 1)..], tenDonViChinh) ? d[..cham].Trim() : d;
+            }
+            var gan = ds.Where(d => Gan(d, tenTrongTep) || Gan(BoDuoi(d), tenTrongTep)
+                                    || (bangTen != null && (Gan(bangTen.TenDayDu(d), tenTrongTep) || Gan(BoDuoi(bangTen.TenDayDu(d)), tenTrongTep))))
+                        .Distinct(Module_DonVi.SoSanhBang).ToList();
+            return gan.Count == 1 ? gan[0] : null;
+        }
+
+        /// <summary>Tên đơn vị cấp trên, các đơn vị đã khai báo và bảng tên đầy đủ - dùng cho <see cref="TimDonVi"/>.</summary>
+        public static (string TenChinh, List<string> KhaiBao, BangTenDonVi BangTen) LayBoDoiChieu(string duongDanCsdl2)
+        {
+            using var cn2 = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(duongDanCsdl2));
+            cn2.Open();
+            using var cmd = new SqliteCommand("SELECT TenTieuDoan FROM ThongTin WHERE ID = 1", cn2);
+            string tenChinh = Module_BaoMatAES.GiaiMa(cmd.ExecuteScalar()?.ToString()).Trim();
+            return (tenChinh, Module_DonVi.GetDanhSachDonVi(forceReload: true).ToList(), DocBangTenDonVi(cn2, tenChinh));
+        }
+
+        // ===================== NẠP TỪ TỆP CỦA ĐƠN VỊ (dùng chung Form6 + Form19) =====================
+        /// <summary>Kết quả đối chiếu B2..B4 của tệp: Loi != null = không nạp được; DonVi == null = tên không khớp đơn vị nào.</summary>
+        public sealed record PhanTichTep(string? Loi, string Cot, string Ky, string TenChinh, string? DonVi, BangTenDonVi? BangTen);
+
+        public static PhanTichTep PhanTichKetQuaTep(KetQuaDonVi tep, string duongDanCsdl2)
+        {
+            PhanTichTep Loi(string s) => new(s, "", "", "", null, null);
+            if (tep.DonVi.Length == 0) return Loi("Không đọc được tên đơn vị (ô B2) trong sheet BAO_CAO_TONG_HOP.");
+            if (tep.PhanLoai.Length == 0) return Loi($"Không đọc được phân loại đề nghị (ô B3) của đơn vị \"{tep.DonVi}\".");
+            string? cot = XacDinhCotKy(tep.PhanLoai, tep.Thang, Module_HeThong.IsCheDoXetThiDuaNam());
+            if (cot == null)
+                return Loi(tep.Thang.Length == 0
+                    ? "Tệp không có tháng đề nghị (ô B4). Hãy xuất lại tệp bằng phiên bản phần mềm mới."
+                    : $"Phân loại \"{tep.PhanLoai}\" hoặc tháng \"{tep.Thang}\" không hợp lệ.");
+            using var cn2 = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(duongDanCsdl2));
+            cn2.Open();
+            using var cmd = new SqliteCommand("SELECT TenTieuDoan FROM ThongTin WHERE ID = 1", cn2);
+            string tenChinh = Module_BaoMatAES.GiaiMa(cmd.ExecuteScalar()?.ToString()).Trim();
+            // Đối chiếu thêm "Danh sách các đơn vị trực thuộc": tệp ghi "ĐẠI ĐỘI 1" khớp đơn vị khai báo "C1,D2"
+            var bangTen = DocBangTenDonVi(cn2, tenChinh);
+            string? donVi = TimDonVi(tep.DonVi, tenChinh, Module_DonVi.GetDanhSachDonVi(forceReload: true), bangTen);
+            return new PhanTichTep(null, cot, CacKy.First(k => k.Cot == cot).TieuDe, tenChinh, donVi, bangTen);
+        }
+
+        /// <summary>Ghi kết quả đã phân tích cho đơn vị <paramref name="donVi"/> ("" = cấp trên) vào csdl4 + nhật ký.</summary>
+        public static void GhiKetQuaTep(PhanTichTep pt, string donVi, string phanLoai, string tenTep)
+        {
+            using (var cn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(Module_DanduongGPS.DuongDanCSDL4)))
+            {
+                cn.Open();
+                DamBaoBang(cn);
+                Ghi(cn, donVi, pt.Cot, phanLoai);
+            }
+            string tenGhi = donVi.Length == 0 ? pt.TenChinh : (pt.BangTen?.TenDayDu(donVi) ?? donVi);
+            Module_NhatKy.GhiNhatKy(Module_TaiKhoan.TenTaiKhoan_RAM, "Nạp thi đua tập thể từ tệp đơn vị",
+                $"Đơn vị: {tenGhi} | {pt.Ky}: {phanLoai} | Tệp: {tenTep}");
         }
 
         // ===================== TÊN ĐẦY ĐỦ THEO "DANH SÁCH CÁC ĐƠN VỊ TRỰC THUỘC" (Form47, csdl2) =====================
@@ -180,6 +246,8 @@ namespace PhanMemThiDua2026
                 _tenChinh = (tenDonViChinh ?? "").Trim();
                 _kyHieuChinh = (kyHieuDonViChinh ?? "").Trim();
             }
+            /// <summary>Tên có được quy định ở cột "Tên đơn vị" của "Danh sách các đơn vị trực thuộc" không (so nguyên văn).</summary>
+            public bool CoTen(string ten) => _danhMuc.Any(x => Module_DonVi.CungDonVi(x.Ten, ten));
             public string TenDayDu(string donVi)
             {
                 string goc = (donVi ?? "").Trim();
@@ -238,9 +306,9 @@ namespace PhanMemThiDua2026
         public sealed record DongHienThi(string Khoa, string Ten, string[] GiaTri);
 
         public static List<DongHienThi> TaoDongHienThi(IReadOnlyList<DongTapThe> daLuu, IEnumerable<string> donViKhaiBao,
-            BangTenDonVi bangTen, string tenDonViChinh)
+            BangTenDonVi bangTen, string tenDonViChinh, bool kemDonViKhongKhaiBao = true)
         {
-            var cacDong = GhepDanhSach(daLuu, donViKhaiBao, tenDonViChinh);
+            var cacDong = GhepDanhSach(daLuu, donViKhaiBao, tenDonViChinh, kemDonViKhongKhaiBao);
             var cacTen = cacDong.Select(d => d.DonVi.Length == 0 ? tenDonViChinh : bangTen.TenDayDu(d.DonVi)).ToList();
             var tenBiTrung = cacTen.GroupBy(x => x, Module_DonVi.SoSanhBang).Where(g => g.Count() > 1)
                 .Select(g => g.Key).ToHashSet(Module_DonVi.SoSanhBang);
@@ -251,7 +319,7 @@ namespace PhanMemThiDua2026
         /// <summary>
         /// Đọc bảng tập thể (csdl4 hoặc tệp năm cũ) kèm tên đơn vị cấp trên, đơn vị đã khai báo và danh mục tên (csdl2).
         /// </summary>
-        public static List<DongHienThi> DocDongHienThi(string duongDanTapThe, string duongDanCsdl2)
+        public static List<DongHienThi> DocDongHienThi(string duongDanTapThe, string duongDanCsdl2, bool kemDonViKhongKhaiBao = true)
         {
             List<DongTapThe> daLuu;
             using (var cn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(duongDanTapThe)))
@@ -264,7 +332,8 @@ namespace PhanMemThiDua2026
             using var cmd = new SqliteCommand("SELECT TenTieuDoan FROM ThongTin WHERE ID = 1", cn2);
             string tenChinh = Module_BaoMatAES.GiaiMa(cmd.ExecuteScalar()?.ToString()).Trim();
             if (tenChinh.Length == 0) tenChinh = "ĐƠN VỊ";
-            return TaoDongHienThi(daLuu, Module_DonVi.GetDanhSachDonVi(forceReload: true), DocBangTenDonVi(cn2, tenChinh), tenChinh);
+            return TaoDongHienThi(daLuu, Module_DonVi.GetDanhSachDonVi(forceReload: true), DocBangTenDonVi(cn2, tenChinh), tenChinh,
+                kemDonViKhongKhaiBao);
         }
 
         // ===================== GHI =====================

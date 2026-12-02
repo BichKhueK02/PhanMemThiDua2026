@@ -53,7 +53,7 @@ namespace PhanMemThiDua2026.Tests
             var ttm = ds.Single(d => d.DonVi == "Tổ Tham mưu");
             Assert.Equal("Loại 2", O(ttm, "Thang_1"));
             Assert.Equal("Loại 4", O(ttm, "Thang_2"));
-            Assert.Equal(0L, Chay(cn, $"SELECT COUNT(*) FROM {T.Bang} WHERE DonVi LIKE '%Tham%' OR Thang_1 LIKE '%Lo%'"));
+            Assert.Equal(0L, Chay(cn, $"SELECT COUNT(*) FROM {T.Bang} WHERE DonVi IN ('Tổ Tham mưu', 'Đại đội 2') OR Thang_1 IN ('Loại 1', 'Loại 2', 'Loại 3')"));   // so khớp nguyên văn: LIKE trên bản mã ngẫu nhiên thỉnh thoảng trùng chuỗi con
         }
 
         [Fact]
@@ -107,6 +107,14 @@ namespace PhanMemThiDua2026.Tests
             Assert.Null(T.TimDonVi("", "", khaiBao));
         }
 
+        [Fact]
+        public void TimDonVi_TenKhaiBaoCoDuoiDonViCapTren()
+        {
+            var khaiBao = new[] { "Đại đội 1, TIỂU ĐOÀN 2", "Đại đội 3, TIỂU ĐOÀN 2" };
+            Assert.Equal("Đại đội 1, TIỂU ĐOÀN 2", T.TimDonVi("Đại đội 1", "TIỂU ĐOÀN 2", khaiBao));
+            Assert.Null(T.TimDonVi("Đại đội 2", "TIỂU ĐOÀN 2", khaiBao));
+        }
+
         private static readonly (string, string)[] DanhMuc =
         {
             ("TIỂU ĐOÀN 2", "D2"), ("TIỂU ĐOÀN 3", "D3"), ("ĐẠI ĐỘI 1", "C1"), ("ĐẠI ĐỘI 4", "C4"), ("ĐẠI ĐỘI 5", "C4"),
@@ -150,6 +158,23 @@ namespace PhanMemThiDua2026.Tests
         }
 
         [Fact]
+        public void CoTen_ChiNhanTenCoTrongDanhMuc()
+        {
+            var bang = new T.BangTenDonVi(new[] { ("TIỂU ĐOÀN 2", "D2"), ("ĐẠI ĐỘI 1", "C1") }, "TIỂU ĐOÀN 2", "D2");
+            Assert.True(bang.CoTen("ĐẠI ĐỘI 1"));
+            Assert.False(bang.CoTen("ĐẠI ĐỘI 9"));
+            Assert.False(bang.CoTen("C1"));
+        }
+
+        [Fact]
+        public void GhepDanhSach_Form23KhongHienDonViKhongKhaiBao()
+        {
+            var daLuu = new[] { new T.DongTapThe("", new string[T.CacKy.Count]), new T.DongTapThe("ĐẠI ĐỘI 1", new string[T.CacKy.Count]) };
+            var kq = T.GhepDanhSach(daLuu, new[] { "C1,D2" }, "TIỂU ĐOÀN 2", kemDonViKhongKhaiBao: false);
+            Assert.Equal(new[] { "", "C1,D2" }, kq.Select(d => d.DonVi));
+        }
+
+        [Fact]
         public void DocTuExcel_DocDungTepForm6Xuat()
         {
             string tep = Path.Combine(Path.GetTempPath(), $"pmtd_baocao_{Guid.NewGuid():N}.xlsx");
@@ -161,20 +186,20 @@ namespace PhanMemThiDua2026.Tests
                 using (var wb = new ClosedXML.Excel.XLWorkbook())
                 {
                     wb.Worksheets.Add("DuLieu");
-                    (string, string, string, string)? tt = (Module_BaoMatAES.MaHoa("tóm tắt"), Module_BaoMatAES.MaHoa("C1,D2"),
-                        Module_BaoMatAES.MaHoa("Loại 2"), Module_BaoMatAES.MaHoa("11"));
+                    (string, string, string, string)? tt = (Module_BaoMatAES.MaHoa("tóm tắt"), "ĐẠI ĐỘI 1", "Loại 2", "11");
                     them.Invoke(null, new object?[] { wb, tt });
                     var ws = wb.Worksheet("BAO_CAO_TONG_HOP");
                     Assert.Equal("Tháng đề nghị", ws.Cell("A4").GetString());
-                    foreach (string o in new[] { "B2", "B3", "B4" }) Assert.StartsWith("v3|", ws.Cell(o).GetString());
+                    Assert.StartsWith("v3|", ws.Cell("B1").GetString());   // B1 vẫn mã hóa
+                    Assert.Equal(new[] { "ĐẠI ĐỘI 1", "Loại 2", "11" }, new[] { "B2", "B3", "B4" }.Select(o => ws.Cell(o).GetString()));   // B2..B4 chữ rõ
                     wb.SaveAs(tep);
                 }
-                Assert.Equal(new T.KetQuaDonVi("C1,D2", "Loại 2", "11"), T.DocTuExcel(tep));
+                Assert.Equal(new T.KetQuaDonVi("ĐẠI ĐỘI 1", "Loại 2", "11"), T.DocTuExcel(tep));
             }
             finally { if (File.Exists(tep)) File.Delete(tep); }
         }
 
-        private static void NapExcel(string duongDan, string[] cot, params string?[][] dong)
+        private static List<string> NapExcel(string duongDan, string[] cot, params string?[][] dong)
         {
             var module = typeof(T).Assembly.GetType("PhanMemThiDua2026.Module_XuatNhapDuLieuThiDua")!;
             var kieu = module.GetNestedType("DuLieuTapThe", BindingFlags.NonPublic)!;
@@ -183,7 +208,8 @@ namespace PhanMemThiDua2026.Tests
             var chiSo = (List<int>)kieu.GetProperty("ChiSoCot")!.GetValue(du)!;
             for (int i = 0; i < cot.Length; i++) { tenCot.Add(cot[i]); chiSo.Add(i); }
             ((List<string?[]>)kieu.GetProperty("Dong")!.GetValue(du)!).AddRange(dong);
-            module.GetMethod("GhiTapThe", BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, new[] { duongDan, du });
+            Func<string, string?> khop = ten => ten.StartsWith("Lạ") ? null : ten;   // đơn vị "Lạ…" = không khớp khai báo
+            return (List<string>)module.GetMethod("GhiTapTheVoi", BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, new object[] { duongDan, du, khop })!;
         }
 
         [Fact]
@@ -217,6 +243,11 @@ namespace PhanMemThiDua2026.Tests
                 Assert.Equal(new[] { "", "Đại đội 2" }, ds.Select(d => d.DonVi));
                 Assert.Equal("", O(ds[0], "Thang_1"));
                 Assert.Equal(1L, Chay(cn, $"SELECT COUNT(*) FROM {T.Bang} WHERE ID = 1 AND DonVi IS NULL"));
+                // Đơn vị không khớp khai báo: không được tạo dòng mới, được báo lại
+                var boQua = NapExcel(tep, new[] { "Thang_1", "DonVi" }, new[] { "Loại 1", "Đại đội 2" }, new[] { "Loại 2", "Lạ 9" });
+                ds = T.Doc(cn);
+                Assert.Equal(new[] { "", "Đại đội 2" }, ds.Select(d => d.DonVi));
+                Assert.Equal(new[] { "Lạ 9" }, boQua);
             }
             finally
             {

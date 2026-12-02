@@ -1,6 +1,5 @@
 ﻿///Phiên bản 3 (Tối ưu khởi động: bỏ khôi phục CSDL trùng lặp, đẩy tuần tra/đồng bộ nặng xuống nền)
 ///Trung Kiên
-using Microsoft.Win32;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
@@ -18,7 +17,6 @@ namespace PhanMemThiDua2026
         private const int ExitAlreadyRunning = 2;
         private const int ExitInitFailed = 3;
         private const string AdminContact = "Admin TrungKien: 0975.287.973";
-        private const int IeEmulationMode = 11001;        // IE11 edge mode cho WebBrowser
         private const int SlowStartupThresholdMs = 1500;  // ngưỡng ghi log "khởi động chậm" (cả khối lõi)
         private const int SlowStepThresholdMs = 300;      // ngưỡng ghi log từng bước chậm
         private const int BackgroundStartDelayMs = 1500;  // nhường CPU/đĩa cho Form1 dựng xong rồi mới chạy nền
@@ -94,8 +92,6 @@ namespace PhanMemThiDua2026
                 // 3b. ServiceBackup / ServiceRestore đang đọc/ghi CSDL => chờ xong mới được mở CSDL
                 if (!Module_CapKhoaDichVu.ChoDichVuSaoLuuKhoiPhucXong())
                     return ExitAlreadyRunning;
-                // 4. Phải xong trước khi có WebBrowser đầu tiên được tạo
-                SetBrowserFeatureControl();
                 // 5. Cảnh báo tỷ lệ màn hình: lỗi ở đây không được phép làm sập app
                 RunNonCritical("Kiểm tra tỷ lệ màn hình",
                     () => Module_KhoiDongTrangChu.KiemTraVaCanhBaoTyLeManHinh());
@@ -255,23 +251,7 @@ namespace PhanMemThiDua2026
             var mucLa = Module_KhoiTaoCSDL.TimMucLaTrongThuMucPhanMem();
             if (mucLa.Count == 0) return true;
             Module_KhoiDongLai.DongManHinhCho();
-            string danhSach = "• " + string.Join("\n• ", mucLa.Take(SoMucLaHienThi));
-            if (mucLa.Count > SoMucLaHienThi)
-                danhSach += $"\n... và {mucLa.Count - SoMucLaHienThi} mục khác.";
-            MessageBox.Show(
-                "Phần mềm không thể khởi động vì thư mục đang chứa phần mềm có tệp, thư mục không thuộc phần mềm.\n\n" +
-                $"Thư mục hiện tại: {AppContext.BaseDirectory}\n\n" +
-                $"Phát hiện {mucLa.Count} mục:\n{danhSach}\n\n" +
-                "Khắc phục (chọn một cách):\n" +
-                "1. Di chuyển các tệp, thư mục nêu trên ra nơi khác rồi mở lại phần mềm.\n" +
-                "2. Tạo thư mục mới tên \"PhanMemThiDua2026\" rồi đưa phần mềm vào trong đó (tệp PhanMemThiDua2026.exe " +
-                "cùng các tệp đi kèm, thư mục \"Database\" và \"Database Backup\").\n" +
-                "Nếu bạn vừa lỡ tay cắt phần mềm sang đây, hãy chuyển nó trở lại thư mục cũ.\n\n" +
-                "Phần mềm KHÔNG xóa tệp, thư mục nào trong danh sách trên.\n\n" +
-                $"Nếu cần hỗ trợ, vui lòng liên hệ {AdminContact}.",
-                "Phần mềm đặt sai vị trí",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Warning);
+            Module_HopThoaiViTriSai.Hien(AppContext.BaseDirectory, mucLa.Take(SoMucLaHienThi).ToList(), mucLa.Count, AdminContact);
             return false;
         }
         /// <summary>true = đã có key hợp lệ cho máy này (sẵn có, hoặc vừa cài qua Form_CapKhoa).</summary>
@@ -663,25 +643,6 @@ namespace PhanMemThiDua2026
                 try { mutex.ReleaseMutex(); } catch { }
             }
             mutex.Dispose();
-        }
-        // Chỉ ghi registry khi giá trị hiện tại chưa đúng, tránh I/O thừa mỗi lần khởi động.
-        private static void SetBrowserFeatureControl()
-        {
-            try
-            {
-                string appName = Path.GetFileName(Environment.ProcessPath ?? Application.ExecutablePath);
-                using RegistryKey key = Registry.CurrentUser.CreateSubKey(
-                    @"Software\Microsoft\Internet Explorer\Main\FeatureControl\FEATURE_BROWSER_EMULATION");
-                object? current = key.GetValue(appName);
-                if (current is not int currentValue || currentValue != IeEmulationMode)
-                {
-                    key.SetValue(appName, IeEmulationMode, RegistryValueKind.DWord);
-                }
-            }
-            catch (Exception ex)
-            {
-                WriteFallbackLog("Không ghi được FEATURE_BROWSER_EMULATION", ex.ToString());
-            }
         }
     }
 }

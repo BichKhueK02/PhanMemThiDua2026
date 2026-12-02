@@ -90,7 +90,8 @@ namespace PhanMemThiDua2026
         private static bool LaKhoaGocChapNhan(BoKhoaGoc bo)
         {
             if (bo == _khoaDaDoiChieu) return true;
-            if (Module_DinhDangKhoa.LaDungKhoaGoc(bo) == false) return false;
+            // Fail-closed: null (bản build không nhúng dấu kiểm tra) cũng bị từ chối, không coi là "chưa có gì để so"
+            if (Module_DinhDangKhoa.LaDungKhoaGoc(bo) != true) return false;
             _khoaDaDoiChieu = bo;
             return true;
         }

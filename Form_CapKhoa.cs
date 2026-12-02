@@ -54,7 +54,9 @@ namespace PhanMemThiDua2026
             theMay.Hien(new[] { ("Tên máy", Environment.MachineName), ("Mã máy", LayMaMay()) });
 
             _buocTao = new TheBuoc(1, "Tạo yêu cầu cấp khóa",
-                "Lưu tệp " + Module_DinhDangKhoa.TEN_TEP_DE_NGHI + " rồi gửi cho người cấp khóa.",
+                CoServiceKey()
+                    ? "Phần mềm tự mở " + Module_DinhDangKhoa.TEN_EXE_CAP_KEY + ": nhập mật khẩu để được cấp khóa."
+                    : "Lưu tệp " + Module_DinhDangKhoa.TEN_TEP_DE_NGHI + " rồi gửi cho người cấp khóa.",
                 "Tạo yêu cầu", false, RONG_THE) { Location = new Point(LE, 226), TabIndex = 0 };
             _buocChon = new TheBuoc(2, "Chọn tệp khóa được cấp",
                 "Chọn tệp " + Module_DinhDangKhoa.TEN_TEP_KHOA + ", phần mềm tự làm phần còn lại.",
@@ -93,8 +95,13 @@ namespace PhanMemThiDua2026
         }
 
         // ===================== BƯỚC 1 =====================
-        private void TaoYeuCau()
+        private static string DuongDanServiceKey => Path.Combine(AppContext.BaseDirectory, Module_DinhDangKhoa.TEN_EXE_CAP_KEY);
+        private static bool CoServiceKey() => File.Exists(DuongDanServiceKey);
+
+        private async void TaoYeuCau()
         {
+            // Có ServiceKey.exe đi kèm: yêu cầu ghi thẳng vào Database\KhoaBaoMat rồi mở ServiceKey cấp khóa tại chỗ
+            if (CoServiceKey()) { await TaoYeuCauVaCapTuDong(); return; }
             using var hop = new SaveFileDialog
             {
                 Title = "Lưu tệp yêu cầu cấp khóa",
@@ -116,6 +123,56 @@ namespace PhanMemThiDua2026
             catch (Exception ex)
             {
                 BaoKetQua("Không tạo được tệp yêu cầu: " + ex.Message, Module_GiaoDienCapKhoa.Do);
+            }
+        }
+
+        /// <summary>
+        /// Tạo yêu cầu trong Database\KhoaBaoMat, mở ServiceKey.exe (cán bộ nhập mật khẩu), chờ nó đóng rồi nạp khóa vừa cấp.
+        /// Nhập sai/đóng ServiceKey thì ở lại cửa sổ này như bình thường; đúng thì đóng cửa sổ để vào đăng nhập.
+        /// </summary>
+        private async Task TaoYeuCauVaCapTuDong()
+        {
+            string tepDeNghi = Path.Combine(Path.GetDirectoryName(Module_TepKhoa.DuongDanChinh)!, Module_DinhDangKhoa.TEN_TEP_DE_NGHI);
+            _buocTao.Nut.Enabled = false;
+            _buocChon.Nut.Enabled = false;
+            try
+            {
+                GhiTepDeNghi(tepDeNghi);
+                _tepDeNghiDaLuu = tepDeNghi;
+                _buocTao.HoanThanh = true;
+                BaoKetQua("Đang chờ cấp khóa: nhập mật khẩu trong cửa sổ " + Module_DinhDangKhoa.TEN_EXE_CAP_KEY + "...",
+                    Module_GiaoDienCapKhoa.XanhDam);
+                var psi = new ProcessStartInfo
+                {
+                    FileName = DuongDanServiceKey,
+                    WorkingDirectory = AppContext.BaseDirectory,
+                    UseShellExecute = false
+                };
+                psi.ArgumentList.Add(Module_DinhDangKhoa.THAM_SO_TU_DONG);
+                psi.ArgumentList.Add(AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar));
+                using (var p = Process.Start(psi) ?? throw new InvalidOperationException("Không mở được " + Module_DinhDangKhoa.TEN_EXE_CAP_KEY + "."))
+                    await p.WaitForExitAsync();
+                if (IsDisposed) return;
+                // ServiceKey đã ghi khóa vào Database\KhoaBaoMat: đối chiếu máy + khóa gốc như mọi lần nạp
+                if (Module_TepKhoa.Nap() != null)
+                {
+                    _buocChon.HoanThanh = true;
+                    DonTepDeNghi(null);
+                    DialogResult = DialogResult.OK;
+                    Close();
+                    return;
+                }
+                _buocTao.HoanThanh = false;
+                BaoKetQua("Chưa cấp được khóa (chưa nhập đúng mật khẩu hoặc đã đóng " + Module_DinhDangKhoa.TEN_EXE_CAP_KEY +
+                          "). Bấm \"Tạo yêu cầu\" để thử lại.", Module_GiaoDienCapKhoa.Do);
+            }
+            catch (Exception ex)
+            {
+                BaoKetQua("Không cấp được khóa tự động: " + ex.Message, Module_GiaoDienCapKhoa.Do);
+            }
+            finally
+            {
+                if (!IsDisposed) { _buocTao.Nut.Enabled = true; _buocChon.Nut.Enabled = true; }
             }
         }
 

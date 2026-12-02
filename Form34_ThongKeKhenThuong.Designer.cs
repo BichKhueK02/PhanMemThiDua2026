@@ -693,7 +693,6 @@
             ContextMenuStrip = contextMenuStrip1;
             Controls.Add(tableLayoutPanel1);
             Controls.Add(kryptonStatusStrip1);
-            Icon = (Icon)resources.GetObject("$this.Icon");
             Name = "Form34_ThongKeKhenThuong";
             Text = "Thống kê công tác khen thưởng";
             Load += Form34_ThongKeKhenThuong_Load;

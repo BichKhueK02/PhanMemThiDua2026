@@ -773,7 +773,6 @@ namespace PhanMemThiDua2026
             Controls.Add(pnlStripe);
             Controls.Add(pnlHeader);
             DoubleBuffered = true;
-            Icon = (Icon)resources.GetObject("$this.Icon");
             Margin = new Padding(2);
             MinimumSize = new Size(760, 480);
             Name = "Form14";

@@ -67,11 +67,11 @@ namespace PhanMemThiDua2026
                             "Phần mềm đã ký số nhưng chứng thư đã hết hạn.",
                             "Rủi ro bảo mật do chứng thư lỗi thời."
                         }, chungThu.NotBefore, chungThu.NotAfter)
-                    : new KetQuaXacThuc(MucXacThuc.HopLe, "Chữ ký số hợp lệ", "The software is digitally signed",
+                    : new KetQuaXacThuc(MucXacThuc.HopLe, "Phần mềm đã được ký số", "The software is digitally signed",
                         thongTin, new[]
                         {
-                            "Đảm bảo tính toàn vẹn của tệp (.exe).",
-                            "Tệp thực thi (.exe) không bị chỉnh sửa.",
+                            "Tệp (.exe) có chứa chữ ký số, chứng thư còn hiệu lực.",
+                            "Thông tin trên là của chứng thư nhúng trong tệp; chưa đối chiếu độ tin cậy của chứng thư trên máy này.",
                             "Tương thích Windows 7 đến Windows 11."
                         }, chungThu.NotBefore, chungThu.NotAfter);
             }

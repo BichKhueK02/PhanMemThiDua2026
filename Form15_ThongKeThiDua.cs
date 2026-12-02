@@ -838,6 +838,7 @@ namespace PhanMemThiDua2026
             var apDung = await doc;
             if (IsDisposed || apDung == null) return;
             apDung();
+            if (_dongBoLoi) BaoDongBoChuaHoanTat();
             _ = GhiNhoVanTayAsync(laTanBinh, chuKy, _phienDuLieu);
         }
         // Mở trang / quay lại trang: HIỆN NGAY dữ liệu đang có trong CSDL4, đồng bộ sau; đồng bộ có thay đổi mới đọc lại.
@@ -864,7 +865,14 @@ namespace PhanMemThiDua2026
                 phien = _phienDuLieu;
                 await NapLaiBoLocVaLocAsync(datLaiTinhTrang: false, giuGhiChu: true); // giữ bộ lọc vừa chọn
             }
+            if (!IsDisposed && _dongBoLoi) BaoDongBoChuaHoanTat();
             if (!IsDisposed && apDung != null) _ = GhiNhoVanTayAsync(laTanBinh, chuKy, phien);
+        }
+        // Đồng bộ CSDL2 -> CSDL4 lỗi (đã hoàn tác): dữ liệu đang hiện là bản cũ; lần mở/cập nhật sau sẽ thử lại.
+        private void BaoDongBoChuaHoanTat()
+        {
+            try { toolStripStatusLabel1.Text = "Đồng bộ chưa hoàn tất - dữ liệu có thể chưa mới nhất. Nhấn F5 để thử lại."; }
+            catch { }
         }
         // Vân tay nội dung của MỌI thứ Form15 hiển thị (chạy ở luồng nền). null = không xác định được -> cứ nạp lại.
         private ulong? TinhVanTay(bool laTanBinh)
@@ -3536,6 +3544,8 @@ namespace PhanMemThiDua2026
                 bool coDuLieuKhongHopLeTanBinh = false;
                 await Task.Run(() =>
                 {
+                    string? loiGoi = Module_ExcelAnToan.KiemTraGoiDoc(filePath);
+                    if (loiGoi != null) throw new Exception(loiGoi);
                     using var wb = new XLWorkbook(filePath);
                     if (!wb.Worksheets.TryGetWorksheet("ThongKeThiDua", out IXLWorksheet? ws))
                         throw new Exception("Không tìm thấy Sheet 'ThongKeThiDua'.");

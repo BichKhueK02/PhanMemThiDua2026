@@ -241,7 +241,6 @@
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(718, 399);
             Controls.Add(tableLayoutPanel1);
-            Icon = (Icon)resources.GetObject("$this.Icon");
             Margin = new Padding(2, 3, 2, 3);
             Name = "Form20_DonVi";
             Text = "Cập nhật danh sách đơn vị trực thuộc";

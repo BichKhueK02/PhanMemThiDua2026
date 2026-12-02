@@ -175,16 +175,21 @@ namespace PhanMemThiDua2026
     {
         /// <summary>Một người ở dạng BẢN RÕ (đã giải mã).</summary>
         public readonly record struct Nguoi(string Ht, string Sh, string Dv);
-        /// <summary>Giải mã không bao giờ ném lỗi. GiaiMa trả "" khi không giải được (dữ liệu cũ chưa mã hóa) => dùng lại chuỗi gốc.</summary>
+        /// <summary>
+        /// Giải mã không bao giờ ném lỗi. GiaiMa trả "" khi không giải được:
+        ///  - chuỗi KHÔNG mang tiền tố bản mã (dữ liệu cũ chưa mã hóa) => dùng lại chuỗi gốc;
+        ///  - chuỗi mang tiền tố bản mã (v2|/v5|) mà giải thất bại (bản mã hỏng) => trả "" (không dùng bản mã làm khóa/giá trị nghiệp vụ).
+        /// </summary>
         public static string GiaiMaAnToan(string? giaTri)
         {
             if (string.IsNullOrWhiteSpace(giaTri)) return string.Empty;
             try
             {
                 string kq = Module_BaoMatAES.GiaiMa(giaTri);
-                return string.IsNullOrEmpty(kq) ? giaTri.Trim() : kq.Trim();
+                if (!string.IsNullOrEmpty(kq)) return kq.Trim();
+                return Module_BaoMatAES.LaChuoiMa(giaTri.TrimStart()) ? string.Empty : giaTri.Trim();
             }
-            catch { return giaTri.Trim(); }
+            catch { return Module_BaoMatAES.LaChuoiMa(giaTri.TrimStart()) ? string.Empty : giaTri.Trim(); }
         }
         /// <summary>Dòng không có cả Họ tên lẫn Số hiệu thì bỏ qua (giữ đúng luật cũ của Form15).</summary>
         public static bool BoQua(string ht, string sh) => string.IsNullOrWhiteSpace(ht) && string.IsNullOrWhiteSpace(sh);

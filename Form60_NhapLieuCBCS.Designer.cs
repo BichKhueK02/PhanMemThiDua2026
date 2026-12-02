@@ -822,7 +822,6 @@ namespace PhanMemThiDua2026
             ClientSize = new Size(1264, 681);
             ContextMenuStrip = contextMenuStrip1;
             Controls.Add(tableLayoutPanel1);
-            Icon = (Icon)resources.GetObject("$this.Icon");
             Name = "Form60_NhapLieuCBCS";
             Text = "Thêm CBCS vào phần mềm";
             Load += Form60_NhapLieuCBCS_Load;

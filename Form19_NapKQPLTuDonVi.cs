@@ -327,6 +327,8 @@ namespace PhanMemThiDua2026
             dt.Columns.Add("DongExcel", typeof(int));
             try
             {
+                string? loiGoi = Module_ExcelAnToan.KiemTraGoiDoc(duongDanFile);
+                if (loiGoi != null) throw new Exception(loiGoi);
                 using var stream = File.Open(duongDanFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
                 using var wb = new XLWorkbook(stream);
                 var ws = wb.Worksheets.FirstOrDefault() ?? throw new Exception("File Excel không có Sheet.");
@@ -496,27 +498,11 @@ namespace PhanMemThiDua2026
                 tieuDe, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             try
             {
-                if (tep.DonVi.Length == 0) { KhongNap("Không đọc được tên đơn vị (ô B2) trong sheet BAO_CAO_TONG_HOP."); return; }
-                if (tep.PhanLoai.Length == 0) { KhongNap($"Không đọc được phân loại đề nghị (ô B3) của đơn vị \"{tep.DonVi}\"."); return; }
-                string? cot = Module_ThiDuaTapThe.XacDinhCotKy(tep.PhanLoai, tep.Thang, Module_HeThong.IsCheDoXetThiDuaNam());
-                if (cot == null)
-                {
-                    KhongNap(tep.Thang.Length == 0
-                        ? "Tệp không có tháng đề nghị (ô B4). Hãy xuất lại tệp bằng phiên bản phần mềm mới."
-                        : $"Phân loại \"{tep.PhanLoai}\" hoặc tháng \"{tep.Thang}\" không hợp lệ.");
-                    return;
-                }
-                string tenChinh = DocTenDonViChinh();
+                var pt = Module_ThiDuaTapThe.PhanTichKetQuaTep(tep, _csdl2Path);
+                if (pt.Loi != null) { KhongNap(pt.Loi); return; }
+                string tenChinh = pt.TenChinh, ky = pt.Ky;
                 var khaiBao = Module_DonVi.GetDanhSachDonVi(forceReload: true);
-                // Đối chiếu thêm "Danh sách các đơn vị trực thuộc": tệp ghi "ĐẠI ĐỘI 1" khớp đơn vị khai báo "C1,D2"
-                Module_ThiDuaTapThe.BangTenDonVi bangTen;
-                using (var cn2 = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(_csdl2Path)))
-                {
-                    cn2.Open();
-                    bangTen = Module_ThiDuaTapThe.DocBangTenDonVi(cn2, tenChinh);
-                }
-                string? donVi = Module_ThiDuaTapThe.TimDonVi(tep.DonVi, tenChinh, khaiBao, bangTen);
-                string ky = Module_ThiDuaTapThe.CacKy.First(k => k.Cot == cot).TieuDe;
+                string? donVi = pt.DonVi;
                 if (donVi == null)
                 {
                     string? dangChon = donViChon == MucTatCaDonVi ? null : Module_ThiDuaTapThe.TimDonVi(donViChon, tenChinh, khaiBao);
@@ -533,16 +519,8 @@ namespace PhanMemThiDua2026
                         return;
                     donVi = dangChon;
                 }
-                using (var cn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(Module_DanduongGPS.DuongDanCSDL4)))
-                {
-                    cn.Open();
-                    Module_ThiDuaTapThe.DamBaoBang(cn);
-                    Module_ThiDuaTapThe.Ghi(cn, donVi, cot, tep.PhanLoai);
-                }
                 // Thành công thì không hiện thông báo (chỉ ghi nhật ký); chỉ lỗi mới báo
-                string tenGhi = donVi.Length == 0 ? tenChinh : bangTen.TenDayDu(donVi);
-                Module_NhatKy.GhiNhatKy(Module_TaiKhoan.TenTaiKhoan_RAM, "Nạp thi đua tập thể từ tệp đơn vị",
-                    $"Đơn vị: {tenGhi} | {ky}: {tep.PhanLoai} | Tệp: {Path.GetFileName(duongDanFile)}");
+                Module_ThiDuaTapThe.GhiKetQuaTep(pt, donVi, tep.PhanLoai, Path.GetFileName(duongDanFile));
             }
             catch (Exception ex)
             {

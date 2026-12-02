@@ -1208,7 +1208,6 @@
             Controls.Add(tableLayoutPanel1);
             Controls.Add(statusStrip1);
             Font = new Font("Microsoft Sans Serif", 8.25F);
-            Icon = (Icon)resources.GetObject("$this.Icon");
             Margin = new Padding(2, 3, 2, 3);
             Name = "Form4_TrangDauTien";
             Text = "Trang chủ";

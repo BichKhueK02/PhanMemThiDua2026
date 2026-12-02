@@ -178,9 +178,9 @@ public static class Module_BaNhat
     private static string? KiemTraKichThuocTep(string path)
     {
         long len = new FileInfo(path).Length;
-        return len > TepExcelToiDaBytes
-            ? $"Tệp Excel quá lớn ({len / 1048576} MB). Giới hạn cho phép là {TepExcelToiDaBytes / 1048576} MB."
-            : null;
+        if (len > TepExcelToiDaBytes)
+            return $"Tệp Excel quá lớn ({len / 1048576} MB). Giới hạn cho phép là {TepExcelToiDaBytes / 1048576} MB.";
+        return Module_ExcelAnToan.KiemTraGoiDoc(path);   // dung lượng sau giải nén
     }
     private static string? KiemTraTieuDe(IXLWorksheet ws, int hang, string[] chuan)
     {

@@ -842,8 +842,10 @@ namespace PhanMemThiDua2026
                         try
                         {
                             long folderSize = GetDirSize(di);
-                            RemoveReadOnlyRecursive(di.FullName);
-                            di.Delete(true);
+                            // Junction/symlink: chỉ gỡ chính liên kết, không đụng vào nội dung thư mục đích
+                            bool laLienKet = (di.Attributes & FileAttributes.ReparsePoint) != 0;
+                            if (!laLienKet) RemoveReadOnlyRecursive(di.FullName);
+                            di.Delete(!laLienKet);
                             di.Refresh();
                             if (!di.Exists)
                             {
@@ -1047,11 +1049,13 @@ namespace PhanMemThiDua2026
         {
             try
             {
-                foreach (string file in Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories))
+                // Không đi xuyên junction/symlink: tránh đổi thuộc tính tệp nằm ngoài vùng của phần mềm
+                var khongTheoLienKet = new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint };
+                foreach (string file in Directory.EnumerateFiles(folder, "*", khongTheoLienKet))
                 {
                     try { File.SetAttributes(file, FileAttributes.Normal); } catch { }
                 }
-                foreach (string dir in Directory.EnumerateDirectories(folder, "*", SearchOption.AllDirectories))
+                foreach (string dir in Directory.EnumerateDirectories(folder, "*", khongTheoLienKet))
                 {
                     try { new DirectoryInfo(dir).Attributes = FileAttributes.Normal; } catch { }
                 }

@@ -344,10 +344,12 @@ namespace PhanMemThiDua2026
             using var rd = cmd.ExecuteReader();
             if (!rd.Read()) return null;
             string Doc(int i) => rd.IsDBNull(i) ? "" : rd.GetString(i);
-            return (Doc(0), Doc(1), Doc(2), Doc(3));
+            // B1 giữ bản mã; B2..B4 ghi chữ rõ (người dùng muốn tự kiểm tra) nên giải mã ở đây
+            static string Ro(string v) => Module_BaoMatAES.LaChuoiMa(v) ? Module_BaoMatAES.GiaiMa(v).Trim() : v.Trim();
+            return (Doc(0), Ro(Doc(1)), Ro(Doc(2)), Ro(Doc(3)));
         }
         /// <summary>B1 = tóm tắt (Form6 đọc lại khi nạp), B2 = tên đơn vị, B3 = phân loại đề nghị, B4 = tháng đề nghị
-        /// (Form19 đọc lại B2..B4 để ghi thi đua tập thể); cả 4 ô đều là chuỗi mã hóa.</summary>
+        /// (Form6/Form19 đọc lại B2..B4 để ghi thi đua tập thể); B1 là chuỗi mã hóa, B2..B4 là chữ rõ.</summary>
         private static void ThemSheetBaoCaoTongHop(XLWorkbook wb, (string TomTat, string TenDonVi, string PhanLoaiDeNghi, string Thang)? thongTin)
         {
             var ws = wb.Worksheets.Add("BAO_CAO_TONG_HOP");
@@ -362,9 +364,10 @@ namespace PhanMemThiDua2026
             if (thongTin is { } tt)
             {
                 ws.Cell("B1").Value = Module_BaoMatAES.MaHoaGiaCo(tt.TomTat);
-                ws.Cell("B2").Value = Module_BaoMatAES.MaHoaGiaCo(tt.TenDonVi);
-                ws.Cell("B3").Value = Module_BaoMatAES.MaHoaGiaCo(tt.PhanLoaiDeNghi);
-                ws.Cell("B4").Value = Module_BaoMatAES.MaHoaGiaCo(tt.Thang);
+                // Chữ rõ: Cơ quan ban hành (Form12), phân loại đề nghị, tháng đề nghị
+                ws.Cell("B2").Value = tt.TenDonVi;
+                ws.Cell("B3").Value = tt.PhanLoaiDeNghi;
+                ws.Cell("B4").Value = tt.Thang;
                 ws.Row(1).Height = 190;
                 ws.Rows(2, 4).Height = 48;
             }
@@ -657,15 +660,21 @@ namespace PhanMemThiDua2026
                 MessageBoxIcon.Question);
             if (traLoi != DialogResult.Yes) return;
             // 4. Ghi CSDL ở luồng nền; thông báo lỗi hiển thị trên luồng UI
+            List<string> boQua;
             try
             {
-                await Task.Run(() => GhiTapThe(csdl4Path, du));
+                boQua = await Task.Run(() => GhiTapThe(csdl4Path, du));
             }
             catch (Exception ex)
             {
                 MessageBox.Show(owner, "Lỗi khi nạp dữ liệu tập thể vào CSDL:\n" + ex.Message, Module_HeThong.TieuDe_Loi, MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
+            if (boQua.Count > 0)
+                MessageBox.Show(owner, "Các đơn vị sau trong tệp không khớp đơn vị nào đã khai báo nên KHÔNG được nạp:\n\n"
+                    + string.Join("\n", boQua.Take(15).Select(x => "• " + x)) + (boQua.Count > 15 ? $"\n... và {boQua.Count - 15} đơn vị khác" : "")
+                    + "\n\n(Đã đối chiếu tên và ký hiệu trong \"Danh sách các đơn vị trực thuộc\".)",
+                    "Thi đua tập thể", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             // Ghi nhật ký nằm NGOÀI khối ghi CSDL: lỗi nhật ký không còn bị nhầm thành lỗi nạp dữ liệu
             try
             {
@@ -715,7 +724,10 @@ namespace PhanMemThiDua2026
             } while (reader.NextResult());
             return null;
         }
-        private static void GhiTapThe(string csdl4Path, DuLieuTapThe du)
+        /// <summary>Trả về tên các đơn vị trong tệp không khớp đơn vị đã khai báo (bị bỏ qua).</summary>
+        private static List<string> GhiTapThe(string csdl4Path, DuLieuTapThe du) => GhiTapTheVoi(csdl4Path, du, null);
+        /// <param name="doiChieu">Tên trong tệp -> tên đơn vị đã khai báo (null = không khớp). null = đối chiếu theo csdl2 hiện hành.</param>
+        private static List<string> GhiTapTheVoi(string csdl4Path, DuLieuTapThe du, Func<string, string?>? doiChieu)
         {
             using var conn = MoKetNoi(csdl4Path);
             Module_ThiDuaTapThe.DamBaoBang(conn);
@@ -759,11 +771,20 @@ namespace PhanMemThiDua2026
             for (int k = 0; k < ps.Length; k++) ps[k] = cmd.Parameters.Add(dsThamSo[k], SqliteType.Text);
             string TenDonViCua(string?[] d) => viTriDonVi >= 0 ? (d[viTriDonVi] ?? "").Trim() : "";
             var donViDaGhi = new HashSet<string>(Module_DonVi.SoSanhBang);
+            var boQua = new List<string>();
+            // Tên đơn vị trong tệp phải quy về đúng tên đã khai báo (ví dụ "ĐẠI ĐỘI 1" => "C1,D2"), không thì bỏ qua: tránh sinh thêm đơn vị lạ
+            if (viTriDonVi >= 0 && doiChieu == null)
+            {
+                var (tenChinh, khaiBao, bangTen) = Module_ThiDuaTapThe.LayBoDoiChieu(Csdl2Path);
+                doiChieu = ten => Module_ThiDuaTapThe.TimDonVi(ten, tenChinh, khaiBao, bangTen);
+            }
             // 1 command + tham số tạo 1 lần, chỉ đổi Value theo từng dòng (trước đây: tạo command + AddWithValue mỗi dòng)
             // Đơn vị cấp trên (không có tên đơn vị) ghi TRƯỚC để giữ ID = 1
             foreach (var dong in du.Dong.OrderBy(d => TenDonViCua(d).Length > 0))
             {
-                string donVi = TenDonViCua(dong);
+                string tenTrongTep = TenDonViCua(dong);
+                string? donVi = tenTrongTep.Length == 0 ? "" : doiChieu!(tenTrongTep);
+                if (donVi == null) { if (!boQua.Contains(tenTrongTep)) boQua.Add(tenTrongTep); continue; }
                 if (!donViDaGhi.Add(donVi)) continue; // trùng đơn vị: giữ dòng đầu
                 pId.Value = donVi.Length == 0 ? Module_ThiDuaTapThe.IdDonViChinh : DBNull.Value;
                 for (int k = 0; k < ps.Length; k++)
@@ -775,6 +796,7 @@ namespace PhanMemThiDua2026
             }
             tran.Commit();
             Module_ThiDuaTapThe.DamBaoBang(conn);   // tệp không có dòng đơn vị cấp trên: tạo lại dòng ID = 1 trống
+            return boQua;
         }
         private static Dictionary<string, string> DocTenCotBang(SqliteConnection conn, string tenBang)
         {

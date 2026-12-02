@@ -321,7 +321,7 @@ namespace PhanMemThiDua2026
             luoi.DataSource = null;
             string dbPath = _csdl4Path;
             if (!File.Exists(dbPath)) return;
-            var cacDong = Module_ThiDuaTapThe.DocDongHienThi(dbPath, _csdl2Path);
+            var cacDong = Module_ThiDuaTapThe.DocDongHienThi(dbPath, _csdl2Path, kemDonViKhongKhaiBao: false);
             DataTable dt = new();
             dt.Columns.Add(CotKhoaDonVi);
             dt.Columns.Add(CotTenDonVi);

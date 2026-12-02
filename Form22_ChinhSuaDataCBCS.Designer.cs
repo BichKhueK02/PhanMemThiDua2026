@@ -738,7 +738,6 @@
             ClientSize = new Size(676, 524);
             Controls.Add(tableLayoutPanel1);
             Controls.Add(toolStrip1);
-            Icon = (Icon)resources.GetObject("$this.Icon");
             Margin = new Padding(2, 3, 2, 3);
             Name = "Form22_ChinhSuaDataCBCS";
             Text = "Thông tin thi đua - khen thưởng CBCS";

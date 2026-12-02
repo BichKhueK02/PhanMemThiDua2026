@@ -61,17 +61,42 @@ namespace PhanMemThiDua2026
             this.FormClosing += FormWelcome_FormClosing;
             btn_BatDau.Click += btn_BatDau_Click;
             // Bo tròn góc form + kéo form bằng chuột (vì không còn thanh tiêu đề)
-            this.Resize += (s, e) => ApplyRoundedRegion();
+            this.Resize += (s, e) => ApplyRoundedRegion();   // chỉ còn tác dụng ở máy không bo góc được bằng DWM (Windows 10)
             foreach (Control c in new Control[] { this, panelCard, panelHeader, pictureBox1, label1_TenPhanMem, label2_TinCayAnToan })
             {
                 c.MouseDown += DragForm_MouseDown;
             }
-            ApplyRoundedRegion();
             this.ResumeLayout(false);
         }
         // ===== Bo góc form =====
+        // Windows 11: nhờ DWM bo góc (mịn, khử răng cưa). Windows 10 trở xuống không có => dùng Region
+        // (Region là mặt nạ nhị phân nên mép góc vẫn hơi răng cưa, không có cách khử trong WinForms thuần).
+        [DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
+        private const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
+        private const int DWMWCP_ROUND = 2;
+        private bool _boGocBangDwm;
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            try
+            {
+                int kieu = DWMWCP_ROUND;
+                _boGocBangDwm = Environment.OSVersion.Version.Build >= 22000
+                                && DwmSetWindowAttribute(Handle, DWMWA_WINDOW_CORNER_PREFERENCE, ref kieu, sizeof(int)) == 0;
+            }
+            catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException)
+            {
+                _boGocBangDwm = false;   // máy không có DWM: dùng Region
+            }
+            ApplyRoundedRegion();
+        }
         private void ApplyRoundedRegion()
         {
+            if (_boGocBangDwm)
+            {
+                if (this.Region != null) { this.Region.Dispose(); this.Region = null; }
+                return;
+            }
             const int radius = 22;
             int d = radius * 2;
             using var path = new GraphicsPath();

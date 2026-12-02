@@ -238,10 +238,17 @@ namespace PhanMemThiDua2026
                 string thoiGianHienTai = DateTime.Now.ToString(Module_HeThong.DinhDang_NgayGio);
                 // Thực hiện Update Admin
                 string sqlAdmin = @"UPDATE Admin SET TenTaiKhoan=@tk, MatKhau=@mk, Token=@token, ThoiGianDangNhap=@tg WHERE ID=1";
+                // MaHoa trả "" khi khóa chưa nạp: không được ghi rỗng đè tài khoản Admin (sẽ tự khóa người dùng)
+                string tkMa = Module_BaoMatAES.MaHoa(taiKhoanMoi), mkMa = Module_BaoMatAES.MaHoa(matKhauMoi), tokenMa = Module_BaoMatAES.MaHoa(token);
+                if (tkMa.Length == 0 || mkMa.Length == 0 || tokenMa.Length == 0)
+                {
+                    MessageBox.Show("Không mã hóa được thông tin (khóa bảo mật chưa sẵn sàng).\nChưa lưu gì, vui lòng khởi động lại phần mềm.", "Cảnh báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
                 using var cmdAdmin = new SqliteCommand(sqlAdmin, conn);
-                cmdAdmin.Parameters.AddWithValue("@tk", Module_BaoMatAES.MaHoa(taiKhoanMoi));
-                cmdAdmin.Parameters.AddWithValue("@mk", Module_BaoMatAES.MaHoa(matKhauMoi));
-                cmdAdmin.Parameters.AddWithValue("@token", Module_BaoMatAES.MaHoa(token));
+                cmdAdmin.Parameters.AddWithValue("@tk", tkMa);
+                cmdAdmin.Parameters.AddWithValue("@mk", mkMa);
+                cmdAdmin.Parameters.AddWithValue("@token", tokenMa);
                 cmdAdmin.Parameters.AddWithValue("@tg", thoiGianHienTai);
                 cmdAdmin.ExecuteNonQuery();
                 // Thực hiện Update Câu hỏi 1 & 2
