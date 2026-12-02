@@ -423,9 +423,9 @@ namespace PhanMemThiDua2026
             TaoForm42NeuCan();
             var f42 = _frm42;
             if (f42 == null || f42.IsDisposed) return Task.CompletedTask;
-            ChuyenForm(f42, _frm44);
-            CapNhatTieuDeFormChinh($"Quản lý phong trào thi đua Ba Nhất năm {_namHeThong}");
-            BatDauChuanBiNen();                      // dựng nốt phần còn lại (Form44...) lúc rảnh
+            using (Module_DoHieuNang.Doan("Form55.MoForm42: ChuyenForm (Show Form42)")) ChuyenForm(f42, _frm44);
+            using (Module_DoHieuNang.Doan("Form55.MoForm42: CapNhatTieuDe")) CapNhatTieuDeFormChinh($"Quản lý phong trào thi đua Ba Nhất năm {_namHeThong}");
+            using (Module_DoHieuNang.Doan("Form55.MoForm42: BatDauChuanBiNen")) BatDauChuanBiNen();                      // dựng nốt phần còn lại (Form44...) lúc rảnh
             return _bo42.YeuCau();
         }
         /// <summary>Hiện trang Sổ vàng NGAY (đồng bộ), dữ liệu nạp nền. Task hoàn tất khi lượt nạp nền xong.</summary>

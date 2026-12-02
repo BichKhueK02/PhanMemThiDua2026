@@ -893,24 +893,34 @@ public static class Module_BaNhat
     //  Bản cũ UPDATE mọi dòng (N lần giải mã + N lần mã hóa + N lệnh ghi) dù không có gì đổi.
     //  Nay chỉ ghi những dòng THỰC SỰ thay đổi.
     // =====================================================================================================
+    /// <summary>
+    /// Chuỗi "Tình trạng" của người đã vào Sổ vàng: "Đã đề nghị tháng 11/2026" (tháng lấy từ cột "Tháng vào sổ" của Sổ vàng,
+    /// người dùng có thể đã gõ sẵn chữ "Tháng"); Sổ vàng chưa ghi tháng thì chỉ "Đã đề nghị".
+    /// </summary>
+    internal static string TinhTrangDaDeNghi(string thangVaoSo)
+    {
+        string t = (thangVaoSo ?? "").Trim();
+        if (t.StartsWith("tháng", StringComparison.OrdinalIgnoreCase)) t = t.Substring(5).Trim();
+        return t.Length == 0 ? "Đã đề nghị" : "Đã đề nghị tháng " + t;
+    }
     private static void CapNhatTinhTrangSoVang(string dbPath)
     {
         var bang = ChonBang();
         using var cn = MoKetNoi(dbPath, false);
-        var daVaoSo = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        // Số hiệu (đã giải mã) -> tình trạng mới. Tra bằng Dictionary: 1 lượt đọc Sổ vàng, không truy vấn lặp theo từng người.
+        var daVaoSo = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         if (BangTonTai(cn, bang.SoVang))
         {
             using var cmd = cn.CreateCommand();
-            cmd.CommandText = $"SELECT SoHieu FROM [{bang.SoVang}]";
+            cmd.CommandText = $"SELECT SoHieu, ThangCongNhan FROM [{bang.SoVang}]";
             using var rd = cmd.ExecuteReader();
             while (rd.Read())
             {
                 string sh = GiaiCot(rd, 0);
-                if (sh.Length > 0) daVaoSo.Add(sh);
+                if (sh.Length > 0) daVaoSo[sh] = TinhTrangDaDeNghi(GiaiCot(rd, 1));
             }
         }
         if (!BangTonTai(cn, bang.DanhSach)) return;
-        const string DA_DE_NGHI = "Đã đề nghị";
         var canGhi = new List<(int Id, string TinhTrang)>();
         using (var cmd = cn.CreateCommand())
         {
@@ -921,7 +931,7 @@ public static class Module_BaNhat
                 int id = rd.GetInt32(0);
                 if (id == -1) continue;                                   // dòng đệm mồi của CSDL
                 string sh = GiaiCot(rd, 1);
-                string moi = sh.Length > 0 && daVaoSo.Contains(sh) ? DA_DE_NGHI : "";
+                string moi = sh.Length > 0 && daVaoSo.TryGetValue(sh, out string? tt) ? tt : "";
                 string cu = GiaiCot(rd, 2);
                 if (!string.Equals(cu, moi, StringComparison.Ordinal)) canGhi.Add((id, moi));
             }

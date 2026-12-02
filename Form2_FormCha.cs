@@ -782,7 +782,7 @@ namespace PhanMemThiDua2026
      _currentChild.GetType() == type)
                 {
                     // Bấm lại đúng trang đang xem trong lúc trang tra cứu gần đây đang đè lên => đóng trang đè
-                    if (type == typeof(Form6_XuLyData)) TrangTraCuuGanDayDangMo()?.DongTrang();
+                    if (type == typeof(Form56_QuanLyDuLieuThiDua)) TrangTraCuuGanDayDangMo()?.DongTrang();
                     return;
                 }
                 if (!DongTrangNhapLieuDangMo()) return;   // chưa ghi được dữ liệu vừa nhập => ở lại trang nhập liệu
@@ -814,8 +814,8 @@ namespace PhanMemThiDua2026
                     }
                     form.BringToFront();   // đưa lên trên TRƯỚC khi Show: tránh layout/vẽ 2 lần như trước (Show rồi mới BringToFront)
                     // Trang Phân loại mở lần đầu mà chưa dựng sẵn xong: đặt đúng cỡ + tạo cửa sổ con trước khi Show
-                    if (form is Form6_XuLyData f6)
-                        using (Module_DoHieuNang.Doan($"  {type.Name}: chuẩn bị trước Show")) f6.ChuanBiHienLanDau(PanelContainer.ClientRectangle);
+                    if (form is Form56_QuanLyDuLieuThiDua f56)
+                        using (Module_DoHieuNang.Doan($"  {type.Name}: chuẩn bị trước Show")) f56.ChuanBiHienLanDau(PanelContainer.ClientRectangle);
                     else if (form is Form12 f12)
                         using (Module_DoHieuNang.Doan($"  {type.Name}: chuẩn bị trước Show")) f12.ChuanBiHienLanDau(PanelContainer.ClientRectangle);
                     using (Module_DoHieuNang.Doan($"  {type.Name}: Show")) form.Show();
@@ -987,8 +987,8 @@ namespace PhanMemThiDua2026
             DongToanBoHuongDanSuDung();
             if (!AllowSwitch()) return;
             HighlightNavButton((KryptonButton)sender!);
-            OpenChildForm<Form6_XuLyData>("Trang phân loại thi đua");
-            if (_currentChild is Form6_XuLyData frm)
+            OpenChildForm<Form56_QuanLyDuLieuThiDua>("Trang phân loại thi đua");
+            if (_currentChild is Form56_QuanLyDuLieuThiDua frm)
             {
                 // Form6 nạp dữ liệu lần đầu đúng 1 lần (đã nạp sẵn lúc ẩn, hoặc Form6_Load vừa bắt đầu nạp): chỉ chờ lượt đó.
                 // Bản cũ gọi thêm ReloadDuLieu ở đây => lần mở đầu tiên nạp toàn bộ danh sách 2 lần liên tiếp.
@@ -1356,7 +1356,7 @@ namespace PhanMemThiDua2026
                 // 3. QUAN TRỌNG: Đóng các Form dữ liệu cũ đang mở để tránh ghi nhầm dữ liệu
                 // Xóa chúng khỏi bộ nhớ Cache (_forms) để khi click lại Menu, chúng sẽ tự tạo mới 100%
                 var danhSachFormCanDong = new[] {
-                    typeof(Form6_XuLyData),
+                    typeof(Form56_QuanLyDuLieuThiDua),   // vỏ chứa Form6 + Form55 (Ba nhất)
                     typeof(Form15_ThongKeThiDua),
                     typeof(Form34_ThongKeKhenThuong),
                     typeof(Form52_QuanLyKhenThuong)   // khung chứa khen thưởng (giữ Form34/35/49/50/51 của chế độ cũ trong RAM)
@@ -1776,7 +1776,7 @@ namespace PhanMemThiDua2026
                 moc.Append($"Form4 {sw.ElapsedMilliseconds}");
                 // Trang Phân loại hay được bấm ngay sau đăng nhập: ưu tiên (chờ rảnh ngắn) và tách phần khởi tạo + nạp dữ liệu
                 // ra trước bước Load, để không dồn thành 1 khối lớn trên luồng giao diện.
-                if (NapTruocFormConDuLieu && !await BuocKho<Form6_XuLyData>(f => f.NapTruocDuLieuAsync(),
+                if (NapTruocFormConDuLieu && !await BuocKho<Form56_QuanLyDuLieuThiDua>(f => f.NapTruocDuLieuAsync(),
                     truocKhiShow: f => { _ = f.NapTruocDuLieuAsync(); return Task.CompletedTask; }, uuTien: true)) return;
                 moc.Append($", Form6 {sw.ElapsedMilliseconds}");
                 // Trang Cài đặt nhẹ (~0,5 s) nên nạp ngay sau trang Phân loại: trước đây xếp cuối, sau đăng nhập 10-30 s mới

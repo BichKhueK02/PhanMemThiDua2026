@@ -102,7 +102,7 @@ namespace PhanMemThiDua2026
                 typeof(Form2_FormCha), typeof(Module_GiaoDienBoTron), typeof(Module_SidebarHienDai),
                 typeof(Form4_TrangDauTien), typeof(Module_GiaoDienForm4Web), typeof(BieuDoTron3D),
                 typeof(KryptonDataGridView), typeof(KryptonDateTimePicker),
-                typeof(Form6_XuLyData), typeof(Module_GiaoDienForm6Web), typeof(Form53_QuanLyKetQuaThiDua),
+                typeof(Form56_QuanLyDuLieuThiDua), typeof(Form6_XuLyData), typeof(Module_GiaoDienForm6Web), typeof(Form53_QuanLyKetQuaThiDua),
                 typeof(Form12), typeof(Form10_NhatKy), typeof(Module_GiaoDienForm10Web));
             InitializeComponent();
             // Đọc kiểu giao diện CHỈ ĐỌC (không tạo bảng/không ghi); lỗi hoặc chưa có => "Hiện đại"

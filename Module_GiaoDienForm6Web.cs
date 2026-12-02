@@ -38,7 +38,6 @@ namespace PhanMemThiDua2026
         private readonly GroupBox groupBox2_KhoiLenhDieuKhien;
         private readonly GroupBox groupBox3_ThongTinCBCS;
         private readonly Krypton.Toolkit.KryptonButton kryptonButton1_HuongDanThemDuLieu;
-        private readonly Krypton.Toolkit.KryptonButton kryptonButton1_ThiDuaBaNhat;
         private readonly Krypton.Toolkit.KryptonButton kryptonButton_LamMoiCacOTimKiem;
         private readonly Krypton.Toolkit.KryptonButton kryptonButton_LuuDataCapNhat;
         private readonly Krypton.Toolkit.KryptonButton kryptonButton_RefershCSDL;
@@ -104,7 +103,6 @@ namespace PhanMemThiDua2026
             groupBox2_KhoiLenhDieuKhien = Lay<GroupBox>("groupBox2_KhoiLenhDieuKhien");
             groupBox3_ThongTinCBCS = Lay<GroupBox>("groupBox3_ThongTinCBCS");
             kryptonButton1_HuongDanThemDuLieu = Lay<Krypton.Toolkit.KryptonButton>("kryptonButton1_HuongDanThemDuLieu");
-            kryptonButton1_ThiDuaBaNhat = Lay<Krypton.Toolkit.KryptonButton>("kryptonButton1_ThiDuaBaNhat");
             kryptonButton_LamMoiCacOTimKiem = Lay<Krypton.Toolkit.KryptonButton>("kryptonButton_LamMoiCacOTimKiem");
             kryptonButton_LuuDataCapNhat = Lay<Krypton.Toolkit.KryptonButton>("kryptonButton_LuuDataCapNhat");
             kryptonButton_RefershCSDL = Lay<Krypton.Toolkit.KryptonButton>("kryptonButton_RefershCSDL");
@@ -174,8 +172,6 @@ namespace PhanMemThiDua2026
             (Color.FromArgb(37, 99, 235), Color.FromArgb(29, 78, 216), Color.FromArgb(30, 64, 175), Color.FromArgb(37, 99, 235), Color.White);
         private static readonly (Color Nen, Color Hover, Color Down, Color Vien, Color Chu) NutXanhLa =
             (Color.FromArgb(22, 163, 74), Color.FromArgb(21, 128, 61), Color.FromArgb(22, 101, 52), Color.FromArgb(22, 163, 74), Color.White);
-        private static readonly (Color Nen, Color Hover, Color Down, Color Vien, Color Chu) NutXanhNhat =
-            (Color.FromArgb(239, 246, 255), Color.FromArgb(219, 234, 254), Color.FromArgb(191, 219, 254), Color.FromArgb(191, 219, 254), Color.FromArgb(29, 78, 216));
         private static readonly (Color Nen, Color Hover, Color Down, Color Vien, Color Chu) NutVien =
             (Color.White, Color.FromArgb(248, 250, 252), Color.FromArgb(241, 245, 249), Color.FromArgb(203, 213, 225), Color.FromArgb(51, 65, 85));
         private static readonly (Color Nen, Color Hover, Color Down, Color Vien, Color Chu) NutNguyHiem =
@@ -321,13 +317,18 @@ namespace PhanMemThiDua2026
             try
             {
                 t.ColumnStyles.Clear();
-                t.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 32F));      // 0 Họ và tên
-                t.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 23F));      // 1 Đơn vị
-                t.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 19F));      // 2 Xếp loại
-                t.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 26F));      // 3 Ghi chú
-                t.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 32F));     // 4 nút làm mới bộ lọc
+                // Nhãn đứng cùng dòng, bên TRÁI ô của nó: cột nhãn (chẵn) rộng đúng chữ, cột ô (lẻ) co giãn
+                t.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 60F));     // 0 nhãn Họ và tên
+                t.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 32F));      // 1 ô Họ và tên
+                t.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 50F));     // 2 nhãn Đơn vị
+                t.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 23F));      // 3 ô Đơn vị
+                t.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 60F));     // 4 nhãn Xếp loại
+                t.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 120F));    // 5 ô Xếp loại (rộng đúng nhãn dài nhất)
+                t.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 60F));     // 6 nhãn Ghi chú
+                t.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 26F));      // 7 ô Ghi chú
+                t.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 32F));     // 8 nút làm mới bộ lọc
                 t.RowStyles.Clear();
-                t.RowStyles.Add(new RowStyle(SizeType.Absolute, 20F));           // 0 nhãn
+                t.RowStyles.Add(new RowStyle(SizeType.Absolute, 0F));            // 0 (không còn hàng nhãn)
                 t.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));           // 1 ô nhập
                 t.RowCount = 2;
                 t.Margin = new Padding(0);
@@ -340,13 +341,13 @@ namespace PhanMemThiDua2026
                 {
                     var (nhan, o) = cot[i];
                     DinhNhan(nhan, true);
-                    nhan.Anchor = AnchorStyles.Left | AnchorStyles.Bottom;   // sát ngay trên ô của nó
-                    t.SetCellPosition(nhan, new TableLayoutPanelCellPosition(i, 0));
+                    nhan.Anchor = AnchorStyles.Left;                          // giữa theo chiều dọc, cùng hàng với ô
+                    t.SetCellPosition(nhan, new TableLayoutPanelCellPosition(2 * i, 1));
                     DinhODauVao(o);
-                    t.SetCellPosition(o, new TableLayoutPanelCellPosition(i, 1));
+                    t.SetCellPosition(o, new TableLayoutPanelCellPosition(2 * i + 1, 1));
                 }
-                t.SetCellPosition(kryptonButton_LamMoiCacOTimKiem, new TableLayoutPanelCellPosition(4, 1));
-                t.ColumnCount = 5;   // sau khi đã dời hết control về 5 cột đầu
+                t.SetCellPosition(kryptonButton_LamMoiCacOTimKiem, new TableLayoutPanelCellPosition(8, 1));
+                t.ColumnCount = 9;   // sau khi đã dời hết control về 5 cột đầu
                 KieuNut(kryptonButton_LamMoiCacOTimKiem, FontNut, NutVien);
                 kryptonButton_LamMoiCacOTimKiem.Anchor = AnchorStyles.Right;   // vuông, sát mép phải, căn giữa theo chiều dọc
                 kryptonButton_LamMoiCacOTimKiem.Margin = new Padding(0);
@@ -360,15 +361,15 @@ namespace PhanMemThiDua2026
         {
             tableLayoutPanel6.Margin = new Padding(0);
             tableLayoutPanel6.ColumnStyles.Clear();
-            for (int i = 0; i < 4; i++) tableLayoutPanel6.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 120F));
+            tableLayoutPanel6.ColumnCount = NutLenh.Length;
+            for (int i = 0; i < NutLenh.Length; i++) tableLayoutPanel6.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 120F));
             // Cùng khung 2 hàng với thẻ Tìm kiếm (hàng 0 trống = chỗ nhãn) => nút lệnh thẳng hàng với ô lọc
             tableLayoutPanel6.RowStyles.Clear();
-            tableLayoutPanel6.RowStyles.Add(new RowStyle(SizeType.Absolute, 20F));
+            tableLayoutPanel6.RowStyles.Add(new RowStyle(SizeType.Absolute, 0F));
             tableLayoutPanel6.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
             tableLayoutPanel6.RowCount = 2;
             for (int i = 0; i < NutLenh.Length; i++)
                 tableLayoutPanel6.SetCellPosition(NutLenh[i], new TableLayoutPanelCellPosition(i, 1));
-            KieuNut(kryptonButton1_ThiDuaBaNhat, FontNut, NutXanhNhat);
             KieuNut(kryptonButton_RefershCSDL, FontNut, NutVien);
             KieuNut(kryptonButton_XoaKetQuaPhanLoai, FontNut, NutNguyHiem);
             KieuNut(kryptonButton1_HuongDanThemDuLieu, FontNut, NutChinh);
@@ -383,7 +384,7 @@ namespace PhanMemThiDua2026
             Module_BieuTuongNut.TuCoGianBieuTuong(kryptonButton_LamMoiCacOTimKiem);
         }
         private Krypton.Toolkit.KryptonButton[] NutLenh => new[]
-            { kryptonButton1_ThiDuaBaNhat, kryptonButton_RefershCSDL, kryptonButton_XoaKetQuaPhanLoai, kryptonButton1_HuongDanThemDuLieu };
+            { kryptonButton_RefershCSDL, kryptonButton_XoaKetQuaPhanLoai, kryptonButton1_HuongDanThemDuLieu };
         // Chữ dài nhất mỗi nút lệnh có thể hiện (code nghiệp vụ đổi chữ lúc chạy) => bề rộng cố định, thẻ không "nhảy" khi đổi chữ
         private static IEnumerable<string> ChuCoTheHien(Krypton.Toolkit.KryptonButton b)
         {
@@ -439,15 +440,24 @@ namespace PhanMemThiDua2026
                 int cao = Math.Max(textBox_TimKiemTheoTen.Height, P(30));
                 // Hàng trên: vùng tiêu đề thẻ + hàng nhãn + ô/nút + khoảng thở. Lề thẻ (cả thẻ Cập nhật) nhân DPI như chữ tiêu đề.
                 var vungThe = new Padding(P(12), P(34), P(12), P(8));
-                int caoNhan = label3.PreferredHeight + P(3);
-                DatHang(tableLayoutPanel5, 0, caoNhan);
+                int caoNhan = label3.PreferredHeight + P(3);       // chỉ còn dùng cho thẻ 3 (nhãn nằm trên ô)
+                DatHang(tableLayoutPanel5, 0, 0);                    // thẻ 1 + 2: nhãn cùng dòng với ô, không còn hàng nhãn
                 var leO = new Padding(0, P(3), P(10), P(3));   // khe giữa các ô lọc
-                var leNhan = new Padding(P(1), 0, P(10), P(2));
+                var leNhan = new Padding(P(1), 0, P(8), 0);
                 foreach (var c in new Control[] { textBox_TimKiemTheoTen, comboBox_TimKiemDonVi, comboBox_XepLoaiThiDua, comboBox_LocGhiChu })
                     if (c.Margin != leO) c.Margin = leO;
                 foreach (var lb in new[] { label3, label4, label5, label_LocGhiChu })
                     if (lb.Margin != leNhan) lb.Margin = leNhan;
-                DatHang(tableLayoutPanel1, 0, vungThe.Vertical + caoNhan + cao + P(10));
+                DatHang(tableLayoutPanel1, 0, vungThe.Vertical + cao + P(10));
+                // Cột nhãn (chẵn) rộng đúng chữ + lề; tổng bề rộng nhãn trừ vào chỗ của các ô
+                int rongNhan = 0;
+                var nhanLoc = new[] { label3, label4, label5, label_LocGhiChu };
+                for (int i = 0; i < nhanLoc.Length; i++)
+                {
+                    int w = TextRenderer.MeasureText(nhanLoc[i].Text ?? "", nhanLoc[i].Font).Width + leNhan.Horizontal + P(4);
+                    DatCot(tableLayoutPanel5, 2 * i, w);
+                    rongNhan += w;
+                }
                 foreach (var the in new[] { _theTimKiem, _theLenh, _theCapNhat })
                     if (the != null && the.Padding != vungThe) the.Padding = vungThe;
                 var leThe = new Padding(0, 0, P(10), 0);
@@ -458,13 +468,13 @@ namespace PhanMemThiDua2026
                 if (nutLoc.MinimumSize != coNutLoc) nutLoc.MinimumSize = coNutLoc;
                 if (nutLoc.MaximumSize != coNutLoc) nutLoc.MaximumSize = coNutLoc;
                 if (nutLoc.Size != coNutLoc) nutLoc.Size = coNutLoc;
-                DatCot(tableLayoutPanel5, 4, cao);
+                DatCot(tableLayoutPanel5, 8, cao);
                 // Cột Xếp loại: đủ hiện trọn nhãn dài nhất + mũi tên; 3 ô còn lại chia phần dư theo tỉ lệ
                 int rongXL = 0;
                 foreach (var t in ChuXepLoai())
                     rongXL = Math.Max(rongXL, TextRenderer.MeasureText(t ?? "", comboBox_XepLoaiThiDua.Font).Width);
                 int cotXL = rongXL + P(40) + leO.Horizontal;
-                DatCot(tableLayoutPanel5, 2, cotXL);
+                DatCot(tableLayoutPanel5, 5, cotXL);
                 // Nút lệnh: đầy đủ = chữ dài nhất + biểu tượng + lề trong; gọn = chỉ biểu tượng
                 int khe = P(8);
                 int coAnh = Math.Max(12, Math.Min(P(18), cao - P(10)));
@@ -485,27 +495,27 @@ namespace PhanMemThiDua2026
                 }
                 // Chỗ còn cho 3 ô co giãn (tên, đơn vị, ghi chú) với logo/nút lệnh cho trước
                 int ChoO(int logo, int lenh) => rongHang - logo - (lenh + vungThe.Horizontal + 2) - leThe.Horizontal - vungThe.Horizontal
-                                                - 3 * leO.Horizontal - cao - cotXL;
+                                                - 3 * leO.Horizontal - cao - cotXL - rongNhan;
                 // Ngưỡng = phần chung tối thiểu để MỌI ô co giãn còn đủ chỗ: combo hiện trọn "Tất cả" + mũi tên, ô tên >= 110 px thiết kế.
                 // Phần chung chia theo tỉ lệ cột (32/23/26) => ô nào hụt trước quyết định ngưỡng.
                 int minCombo = TextRenderer.MeasureText(Module_HeThong.Tat_Ca, comboBox_TimKiemDonVi.Font).Width + P(48);   // (khe giữa ô đã trừ trong ChoO)
                 int minTen = P(110);
                 float tong = 0f;
-                foreach (int i in new[] { 0, 1, 3 }) tong += tableLayoutPanel5.ColumnStyles[i].Width;
-                int nguong = (int)Math.Ceiling(Math.Max(minTen * tong / tableLayoutPanel5.ColumnStyles[0].Width,
-                             Math.Max(minCombo * tong / tableLayoutPanel5.ColumnStyles[1].Width, minCombo * tong / tableLayoutPanel5.ColumnStyles[3].Width)));
+                foreach (int i in new[] { 1, 3, 7 }) tong += tableLayoutPanel5.ColumnStyles[i].Width;
+                int nguong = (int)Math.Ceiling(Math.Max(minTen * tong / tableLayoutPanel5.ColumnStyles[1].Width,
+                             Math.Max(minCombo * tong / tableLayoutPanel5.ColumnStyles[3].Width, minCombo * tong / tableLayoutPanel5.ColumnStyles[7].Width)));
                 bool anLogo = ChoO(P(88), tongDu) < nguong;
                 // Không đủ chỗ cho 4 nút đủ chữ trên 1 hàng => xếp 2 x 2 (vẫn ĐỦ CHỮ); hẹp hơn nữa mới chỉ còn biểu tượng
-                int cot0 = Math.Max(rongDu[0], rongDu[2]), cot1 = Math.Max(rongDu[1], rongDu[3] + khe);
+                int cot0 = Math.Max(rongDu[0], rongDu[2]), cot1 = rongDu[1];   // 3 nút: [0][1] hàng trên, [2] hàng dưới
                 bool haiHang = anLogo && ChoO(0, tongDu) < nguong && ChoO(0, cot0 + cot1) >= nguong;
                 bool gon = anLogo && !haiHang && ChoO(0, tongDu) < nguong;
-                int caoVung = caoNhan + cao + P(10);
+                int caoVung = cao + P(10);
                 int caoNut = haiHang ? Math.Min(cao, (caoVung - P(4)) / 2) : cao;
                 if (haiHang)
                 {
                     DatHang(tableLayoutPanel6, 0, caoVung / 2);
                 }
-                else DatHang(tableLayoutPanel6, 0, caoNhan);
+                else DatHang(tableLayoutPanel6, 0, 0);
                 int tongLenh = 0;
                 for (int i = 0; i < nut.Length; i++)
                 {

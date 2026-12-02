@@ -60,7 +60,7 @@ namespace PhanMemThiDua2026
                 Module_GiaoDienForm42_44Web.GanChuMoTimKiem(kryptonTextBox1_TimKiemTheoTen, Module_HeThong.Nhap_Tim_Kiem);   // chữ mờ gốc Windows: rê chuột không giật
                 Module_GiaoDienForm42_44Web.ApDung(this);
                 Module_HeThong.BocBoTronGiaoDien(richTextBox1_ThanhTich);
-                Module_GiaoDienForm42_44Web.XepBoCucGon(this, 38, 36F, 32F, 32F);   // 5 hàng ô
+                Module_GiaoDienForm42_44Web.XepBoCucGon(this, 34, 36F, 32F, 32F);   // 5 hàng ô
                 foreach (var b in new[] { kryptonButton2_GiamCoChuRichText, kryptonButton2_TangCoChuRichText })
                     Module_BieuTuongNut.TuCoGianBieuTuong(b);   // vẽ biểu tượng chữ nhỏ / chữ to theo tên nút
             });
@@ -228,8 +228,8 @@ namespace PhanMemThiDua2026
                 Cot("DonVi", Module_HeThong.TieuDeCot.DonVi, 70, giua),
                 Cot("PhanLoai", Module_HeThong.TieuDeCot.PhanLoai, 70, giua, hien: false),
                 Cot("GhiChu", Module_HeThong.TieuDeCot.GhiChu, 75, trai),          // Thu gọn bớt
-                Cot("ThanhTich", "Thành tích", 240, trai),   // TĂNG MẠNH lên 240 để hiển thị trọn vẹn nội dung dài
-                Cot("ThongBaoTrungDoan", "Thông báo E", 75, giua), // Thu gọn bớt
+                Cot("ThanhTich", "Thành tích", 150, trai),   // thu nhỏ: lưới chỉ hiện 25 ký tự đầu, nhường chỗ cho "Thông báo E"
+                Cot("ThongBaoTrungDoan", "Thông báo E", 110, giua, minW: 105), // đủ rộng để tiêu đề không rớt dòng
                 Cot("SoTTTrongSo", "Số vào sổ", 70, giua),
                 Cot("ThangCongNhan", "Tháng vào sổ", 85, giua));
             _cotThanhTich = g.Columns["ThanhTich"]!.Index;
@@ -238,7 +238,7 @@ namespace PhanMemThiDua2026
         // Tạo THẲNG cột Krypton: cột thường bị KryptonDataGridView gỡ + chèn lại từng cột ở mỗi lần gán DataSource
         // (AutoGenerateKryptonColumns) - tốn công và từng làm lưới Form42 mất cột (xem Form42.Cot).
         private static Krypton.Toolkit.KryptonDataGridViewTextBoxColumn Cot(string ten, string tieuDe, int rong,
-            DataGridViewContentAlignment canh, bool hien = true, bool fill = true)
+            DataGridViewContentAlignment canh, bool hien = true, bool fill = true, int minW = 40)
         {
             var c = new Krypton.Toolkit.KryptonDataGridViewTextBoxColumn
             {
@@ -250,7 +250,7 @@ namespace PhanMemThiDua2026
                 Visible = hien
             };
             c.DefaultCellStyle.Alignment = canh;
-            if (fill) { c.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill; c.FillWeight = rong; c.MinimumWidth = 40; }
+            if (fill) { c.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill; c.FillWeight = rong; c.MinimumWidth = minW; }
             else { c.AutoSizeMode = DataGridViewAutoSizeColumnMode.None; c.Width = rong; }
             return c;
         }
@@ -791,11 +791,13 @@ namespace PhanMemThiDua2026
                 }
                 Module_NhatKy.GhiNhatKy(Module_TaiKhoan.TenTaiKhoan_RAM, $"Sửa thông tin Sổ vàng Ba Nhất ({bang})", $"ID={id} | {giaTri[0]} | Đơn vị: {giaTri[6]}");
                 // Cập nhật thẳng dòng nguồn của lưới (không nạp + giải mã lại cả bảng).
-                // Không cần CapNhatTinhTrangSoVangAsync: Số hiệu không bị ghi lại nên tình trạng "Đã đề nghị" không thể đổi.
+                // Số hiệu không bị ghi lại nên chỉ có "Tháng vào sổ" đổi mới làm đổi tình trạng "Đã đề nghị tháng x/xxxx" bên Form42.
                 string donViCu = "";
+                bool doiThang = false;
                 if (kryptonDataGridView1.DataSource is DataTable dt && TimDong(dt, id) is DataRow dong)
                 {
                     donViCu = dong["DonVi"] as string ?? "";
+                    doiThang = !string.Equals((dong["ThangCongNhan"] as string ?? "").Trim(), kryptonTextBox1_ThangCongNhan.Text.Trim(), StringComparison.Ordinal);
                     dong.BeginEdit();
                     for (int i = 0; i < CotSua.Length; i++) dong[CotSua[i]] = giaTri[i];
                     dong.EndEdit();
@@ -807,6 +809,11 @@ namespace PhanMemThiDua2026
                     CapNhatDanhSachDonVi();
                 BoChonGhiChuKhongCon();
                 LocDuLieu();
+                if (doiThang)
+                {
+                    await Module_BaNhat.CapNhatTinhTrangSoVangAsync();   // chỉ ghi những dòng thật sự đổi (1 người)
+                    BaoForm55CanNapLai();                                // Form42 chỉ vá cột "Tình trạng"
+                }
                 ThongBaoTam($"Đã lưu thông tin {Module_HeThong.Tu_dong_chi} {giaTri[0]} thành công!");
             }
             catch (Exception ex)

@@ -34,6 +34,7 @@ namespace PhanMemThiDua2026
             IntPtr wParam,
             ref PARAFORMAT lParam);
         private bool _dangCanDeu = false;
+        private string KhoaCoChu => LaTapThe ? Module_CoChuVanBan.Form56_TomTatTapThe : Module_CoChuVanBan.Form43_TomTatBaNhat;
         private const float RichText_MinFontSize = 8f;
         private const float RichText_MaxFontSize = 30f;
         private const float RichText_FontStep = 1f;
@@ -44,9 +45,17 @@ namespace PhanMemThiDua2026
                 return Module_CheDoDoiTuong.TomTatBaNhat((Module_TaiKhoan.LayPhienBanPhanMem() ?? "").LayCheDo());
             }
         }
-        public Form43_TomTatThanhTichBaNhat()
+        // Một form dùng chung cho 2 loại tóm tắt: Ba nhất (theo chế độ) và Tập thể hằng tháng "Vì ANTQ" (ThongTin.TomTatGhiChu)
+        public enum KieuTomTat { BaNhat, TapThe }
+        private readonly KieuTomTat _kieu;
+        private bool LaTapThe => _kieu == KieuTomTat.TapThe;
+        public const string TenFormTapThe = "Form56_TomTatThanhTichTapTheHangThang";
+        public Form43_TomTatThanhTichBaNhat() : this(KieuTomTat.BaNhat) { }
+        public Form43_TomTatThanhTichBaNhat(KieuTomTat kieu)
         {
+            _kieu = kieu;
             InitializeComponent();
+            if (LaTapThe) ApDungGiaoDienTapThe();   // đặt Name trước khi áp biểu tượng (khóa biểu tượng theo tên form)
             Module_BieuTuongNut.ApDung(this);   // biểu tượng nút: Hiện đại = tự vẽ, Cổ điển = ảnh gốc nhúng trong exe
             this.ShowInTaskbar = false;
             this.MaximizeBox = false;
@@ -61,6 +70,23 @@ namespace PhanMemThiDua2026
             {
                 Module_HeThong.OnThoiGianChanged -= Module_HeThong_OnThoiGianChanged;
             };
+        }
+        private void ApDungGiaoDienTapThe()
+        {
+            Name = TenFormTapThe;
+            Text = "Thành tích tập thể";
+            // Tông xanh lá (cùng họ màu nút Lưu 22,163,74)
+            pnlHeader.BackColor = Color.FromArgb(21, 128, 61);
+            lblMoTa.ForeColor = Color.FromArgb(220, 252, 231);
+            BackColor = pnlBody.BackColor = Color.FromArgb(241, 248, 243);
+            pnlFooter.BackColor = pnlToolbar.BackColor = Color.FromArgb(247, 252, 249);
+            foreach (var nut in new[] { kryptonButton2_TangCoChuRichText, kryptonButton2_GiamCoChuRichText })
+            {
+                nut.StateTracking.Back.Color1 = nut.StateTracking.Back.Color2 = Color.FromArgb(240, 253, 244);
+                nut.StateTracking.Border.Color1 = nut.StateTracking.Border.Color2 = Color.FromArgb(74, 222, 128);
+            }
+            lblMoTa.Text = "Nhập nội dung tóm tắt thành tích hằng tháng của tập thể, sau đó nhấn Lưu để cập nhật hồ sơ đề nghị.";
+            lblHint.Text = "Gợi ý: trình bày ngắn gọn, nêu bật kết quả nổi bật của tập thể trong tháng.";
         }
         private async void Form43_TomTatThanhTichBaNhat_Load(object? sender, EventArgs e)
         {
@@ -97,7 +123,9 @@ namespace PhanMemThiDua2026
             {
                 // Tận dụng lại hàm đọc CSDL đã viết ở Module_HeThong
                 var (cheDo, thang, nam) = await Module_HeThong.LayThongTinThoiGianAsync(_csdl2Path);
-                string tieuDeGoc = "Tóm tắt thành tích trong phong trào thi đua \"Ba nhất\"";
+                string tieuDeGoc = LaTapThe
+                    ? "Tóm tắt thành tích tập thể phong trào thi đua \"Vì ANTQ\""
+                    : "Tóm tắt thành tích trong phong trào thi đua \"Ba nhất\"";
                 if (cheDo.Equals("Năm", StringComparison.OrdinalIgnoreCase))
                 {
                     // Chế độ NĂM: "Tóm tắt thành tích trong phong trào thi đua "Ba nhất" năm xxx"
@@ -228,7 +256,9 @@ namespace PhanMemThiDua2026
             {
                 { kryptonButton2_GiamCoChuRichText, "Giảm cỡ chữ" },
                 { kryptonButton2_TangCoChuRichText, "Tăng cỡ chữ" },
-                { kryptonButton_LuuDataDeNghi, "Lưu thông tin thi đua tập thể phong trào Ba nhất vào cơ sở dữ liệu" }
+                { kryptonButton_LuuDataDeNghi, LaTapThe
+                    ? "Lưu thông tin thi đua tập thể phong trào thi đua 'Vì ANTQ' vào cơ sở dữ liệu"
+                    : "Lưu thông tin thi đua tập thể phong trào Ba nhất vào cơ sở dữ liệu" }
             };
             foreach (var tip in tips)
             {
@@ -246,7 +276,9 @@ namespace PhanMemThiDua2026
                 using var conn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(_csdl2Path));
                 await conn.OpenAsync();
                 using var cmd = conn.CreateCommand();
-                cmd.CommandText = $"SELECT NoiDung FROM [{TenBangHienTai}] WHERE ID = 1";
+                cmd.CommandText = LaTapThe
+                    ? "SELECT TomTatGhiChu FROM ThongTin WHERE ID = 1"
+                    : $"SELECT NoiDung FROM [{TenBangHienTai}] WHERE ID = 1";
                 var result = await cmd.ExecuteScalarAsync();
                 if (result != null && result != DBNull.Value)
                 {
@@ -287,7 +319,9 @@ namespace PhanMemThiDua2026
                 using var conn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(_csdl2Path));
                 await conn.OpenAsync();
                 using var cmd = conn.CreateCommand();
-                cmd.CommandText = $@"
+                cmd.CommandText = LaTapThe
+                    ? "UPDATE ThongTin SET TomTatGhiChu = @NoiDung WHERE ID = 1;"
+                    : $@"
 INSERT OR REPLACE INTO [{TenBangHienTai}]
 (
     ID,
@@ -306,7 +340,9 @@ VALUES
                 }
                 Module_NhatKy.GhiNhatKy(
                   Module_TaiKhoan.TenTaiKhoan_RAM,
-                    hanhDong: $"Cập nhật thành tích tập thể phong trào Ba Nhất ({TenBangHienTai})",
+                    hanhDong: LaTapThe
+                        ? "Cập nhật thành tích tập thể phong trào thi đua Vì ANTQ"
+                        : $"Cập nhật thành tích tập thể phong trào Ba Nhất ({TenBangHienTai})",
                     ghiChu: $"Thời gian: {DateTime.Now:dd-MM-yyyy HH:mm:ss}"
                 );
                 await Task.Delay(400);
@@ -368,12 +404,12 @@ VALUES
                 richTextBox1_TomTatThanhTichBaNhat.ResumeLayout();
                 CanDeuRichTextBox(); // Căn đều lại sau khi đổi kích thước chữ
             }
-            Module_CoChuVanBan.Ghi(Module_CoChuVanBan.Form43_TomTatBaNhat, kichThuocMoi);
+            Module_CoChuVanBan.Ghi(KhoaCoChu, kichThuocMoi);
         }
         /// <summary>Lấy lại cỡ chữ người dùng đã chỉnh lần trước (lưu ở csdl2, bảng CoChuVanBan_HeThong).</summary>
         private void ApDungCoChuDaLuu()
         {
-            float? coChu = Module_CoChuVanBan.Doc(Module_CoChuVanBan.Form43_TomTatBaNhat, RichText_MinFontSize, RichText_MaxFontSize);
+            float? coChu = Module_CoChuVanBan.Doc(KhoaCoChu, RichText_MinFontSize, RichText_MaxFontSize);
             Font fontHienTai = richTextBox1_TomTatThanhTichBaNhat.Font;
             if (coChu == null || fontHienTai == null || Math.Abs(coChu.Value - fontHienTai.Size) < 0.01f) return;
             richTextBox1_TomTatThanhTichBaNhat.Font = new Font(fontHienTai.FontFamily, coChu.Value, fontHienTai.Style, GraphicsUnit.Point);

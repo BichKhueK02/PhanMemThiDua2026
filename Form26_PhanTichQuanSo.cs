@@ -279,15 +279,9 @@ namespace PhanMemThiDua2026
         private void kryptonButton1_Dong_Click(object? sender, EventArgs e) => DongVaQuayLaiForm6();
         private void DongVaQuayLaiForm6()
         {
-            if (Parent is Panel panel)
-            {
-                var form6 = panel.Controls.OfType<Form6_XuLyData>().FirstOrDefault();
-                if (form6 != null)
-                {
-                    form6.Show();
-                    form6.BringToFront();
-                }
-            }
+            // Form6 nay nằm trong vỏ Form56 (không còn là con trực tiếp của panel): nhờ Form6 hiện lại đúng trang gốc
+            var form6 = Form6_XuLyData.Instance;
+            if (form6 != null && !form6.IsDisposed) form6.HienLaiTrangPhanLoai();
             Hide();
         }
         private void CapNhatPhienBanPhanMem()

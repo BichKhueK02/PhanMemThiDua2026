@@ -16,7 +16,7 @@ namespace PhanMemThiDua2026
         private const float RichText_MaxFontSize = 30f;
         private const float RichText_FontStep = 1f;
         private const int GioiHanHienThiChu = 25;          // lưới chỉ hiện 25 ký tự đầu của Quê quán / Ghi chú / Thành tích
-        private const int GhiChuMin = 190, ThanhTichMin = 240;
+        private const int GhiChuMin = 190, ThanhTichMin = 150;
         // Quy ước: mục đầu tiên (chỉ số 0) của hai combobox lọc luôn là "Tất cả" = không lọc.
         private const string TenTatCa = "Tất cả";
         private const string TenDeNghi = "Đề nghị";
@@ -70,7 +70,7 @@ namespace PhanMemThiDua2026
                 BatDoubleBufferDeQuy(this);
                 EnableDoubleBuffer(kryptonDataGridView1);
                 Module_HeThong.BocBoTronGiaoDien(richTextBox1_ThanhTich);
-                Module_GiaoDienForm42_44Web.XepBoCucGon(this, 40, 33F, 35F, 32F);   // 4 hàng ô
+                Module_GiaoDienForm42_44Web.XepBoCucGon(this, 36, 33F, 35F, 32F);   // 4 hàng ô
             });
             Shown += Form42_QuanLyThiDuaBaNhat_Shown;
             Disposed += (s, e) => GiaiPhongTaiNguyenForm42();
@@ -87,6 +87,7 @@ namespace PhanMemThiDua2026
             // Sự kiện của lưới: gắn đúng 1 lần
             kryptonDataGridView1.CellClick += kryptonDataGridView1_CellClick;
             kryptonDataGridView1.CellFormatting += kryptonDataGridView1_CellFormatting;
+            kryptonDataGridView1.CellPainting += kryptonDataGridView1_CellPainting;   // ngôi sao vàng đầu Họ và tên người đã đề nghị
             kryptonDataGridView1.CellMouseClick += kryptonDataGridView1_CellMouseClick;
             kryptonDataGridView1.CellToolTipTextNeeded += kryptonDataGridView1_CellToolTipTextNeeded;
         }
@@ -304,20 +305,21 @@ namespace PhanMemThiDua2026
             g.Columns.AddRange(
                 Cot("ID", "ID", 50, giua, hien: false),
                 Cot("STT", "STT", 35, giua),
-                Cot("HoVaTen", Module_HeThong.TieuDeCot.HoVaTen, 215, trai),
+                Cot("HoVaTen", Module_HeThong.TieuDeCot.HoVaTen, 265, trai),   // rộng hơn: còn chỗ cho ngôi sao đề nghị
                 Cot("SoHieu", Module_HeThong.TieuDeCot.SoHieu, 90, giua),
                 Cot("NamSinh", Module_HeThong.TieuDeCot.NamSinh, 80, giua),
-                Cot("QueQuan", Module_HeThong.TieuDeCot.QueQuan, 210, trai),
+                Cot("QueQuan", Module_HeThong.TieuDeCot.QueQuan, 175, trai),
                 Cot("NgayVaoCAND", Module_HeThong.TieuDeCot.VaoCAND, 120, giua),
                 Cot("CapBac", Module_HeThong.TieuDeCot.CapBac, 90, giua),
                 Cot("ChucVu", Module_HeThong.TieuDeCot.ChucVu, 110, giua),
                 Cot("DonVi", Module_HeThong.TieuDeCot.DonVi, 85, giua),
                 Cot("PhanLoai", Module_HeThong.TieuDeCot.PhanLoai, 90, giua, hien: false),
-                Cot("DeNghi", "Đề nghị", 70, giua),
-                Cot("TinhTrang", "Tình trạng", 120, giua),
+                Cot("DeNghi", "Đề nghị", 70, giua, hien: false),   // ẩn: người đã đề nghị có ngôi sao vàng ở đầu Họ và tên
+                Cot("TinhTrang", "Tình trạng", 200, giua, minW: 190),   // đủ chỗ cho "Đã đề nghị tháng 11/2026"
                 Cot("GhiChu", Module_HeThong.TieuDeCot.GhiChu, GhiChuMin, trai, minW: GhiChuMin),
                 Cot("ThanhTich", "Thành tích", ThanhTichMin, trai, minW: ThanhTichMin));
             g.Columns["HoVaTen"]!.Frozen = true;          // cuộn ngang vẫn thấy STT + Họ tên
+            _cotHoTen = g.Columns["HoVaTen"]!.Index;
             _cotCatChu = new bool[g.Columns.Count];
             foreach (string ten in new[] { "QueQuan", "GhiChu", "ThanhTich" })
                 _cotCatChu[g.Columns[ten]!.Index] = true;
@@ -348,6 +350,30 @@ namespace PhanMemThiDua2026
             c.DefaultCellStyle.WrapMode = DataGridViewTriState.False;
             c.Width = rong;
             return c;
+        }
+        private int _cotHoTen = -1;
+        // Người đã đề nghị (DeNghi = "X"): vẽ ngôi sao vàng trước Họ và tên (giống Form6 với Loại 1). Đọc thẳng từ DataView, không đụng Rows[i].
+        private void kryptonDataGridView1_CellPainting(object? sender, DataGridViewCellPaintingEventArgs e)
+        {
+            if (e.RowIndex < 0 || e.ColumnIndex < 0 || e.ColumnIndex != _cotHoTen) return;
+            var g = kryptonDataGridView1;
+            if (g.DataSource is not DataTable dt || e.RowIndex >= dt.DefaultView.Count) return;
+            if (dt.DefaultView[e.RowIndex]["DeNghi"] is not string dn || !dn.Trim().Equals("X", StringComparison.OrdinalIgnoreCase)) return;
+            e.Paint(e.CellBounds, Module_IconLuoi.PhanNenO);                 // nền + nền bôi đen, KHÔNG viền riêng
+            int matPhaiIcon = Module_IconLuoi.VeTrongO(e.Graphics!, Module_IconLuoi.Loai.Sao, e.CellBounds, e.CellBounds.X + 6,
+                                                      Module_IconLuoi.CoTheoDpi(g));
+            string hoTen = Convert.ToString(e.Value) ?? string.Empty;
+            if (hoTen.Length > 0)
+            {
+                int textX = matPhaiIcon + 6;
+                var vung = new Rectangle(textX, e.CellBounds.Y, e.CellBounds.Right - textX, e.CellBounds.Height);
+                Color mau = (e.State & DataGridViewElementStates.Selected) == DataGridViewElementStates.Selected
+                    ? e.CellStyle!.SelectionForeColor : e.CellStyle!.ForeColor;
+                TextRenderer.DrawText(e.Graphics!, hoTen, e.CellStyle.Font, vung, mau,
+                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis |
+                    TextFormatFlags.NoPadding | TextFormatFlags.PreserveGraphicsClipping);
+            }
+            e.Handled = true;
         }
         private void kryptonDataGridView1_CellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)
         {

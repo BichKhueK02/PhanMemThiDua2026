@@ -260,17 +260,14 @@ namespace PhanMemThiDua2026
             if (formCha == null || formCha.IsDisposed) return;
             // 2. Tìm PanelContainer trên Form cha
             if (formCha.Controls.Find("PanelContainer", true).FirstOrDefault() is not Panel panel || panel.IsDisposed) return;
-            // 3. Ẩn Form55 đi thay vì Close/Dispose để GIỮ LẠI TRONG RAM
-            var form55 = panel.Controls.OfType<Form55_QuanLyHeThongThiDuaBaNhat>().FirstOrDefault();
-            if (form55 != null && !form55.IsDisposed)
-                form55.Hide();
-            // 4. Tìm Form6_XuLyData và hiển thị lại lên trước
-            var form6 = panel.Controls.OfType<Form6_XuLyData>().FirstOrDefault();
-            if (form6 != null && !form6.IsDisposed)
+            // 3-4. Form55 (tab Ba nhất) nằm trong vỏ Form56: chuyển về tab 1 (Form6) - Form55 chỉ bị ẩn, GIỮ LẠI TRONG RAM
+            var form56 = panel.Controls.OfType<Form56_QuanLyDuLieuThiDua>().FirstOrDefault(f => !f.IsDisposed);
+            if (form56 != null)
             {
-                form6.Dock = DockStyle.Fill;
-                form6.Show();
-                form6.BringToFront();
+                form56.Dock = DockStyle.Fill;
+                form56.Show();
+                form56.BringToFront();
+                form56.MoTabXetThiDua();
             }
             // 5. Cập nhật lại tiêu đề hệ thống
             formCha.CapNhatTieuDe("Trang phân loại thi đua");

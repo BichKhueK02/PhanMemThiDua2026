@@ -40,6 +40,27 @@ namespace PhanMemThiDua2026
         // Khai báo biến toàn cục ở đầu Class (bạn có thể đã thêm rồi)
         // Icon ngôi sao (Loại 1) tự vẽ + cache dùng chung ở Module_IconLuoi: dựng form không còn giải mã ảnh Resources
         public static Form6_XuLyData? Instance { get; private set; }
+        // ===== Cầu nối với Form56 (vỏ 2 tab: Xét thi đua + Ba nhất) =====
+        /// <summary>true = đang xét thi đua NĂM (CBCS), false = xét THÁNG. Cập nhật mỗi lần nạp danh sách.</summary>
+        internal bool LaCheDoXetNam => _isCheDoNam;
+        /// <summary>Báo Form56 đổi chữ tab 1 ("Xét thi đua tháng" / "năm") sau khi đọc lại chế độ xét.</summary>
+        internal event Action? CheDoXetThiDuaDaNap;
+        /// <summary>Danh sách đã có người để mở trang Ba nhất (báo lỗi y như nút "Thi đua Ba nhất" cũ).</summary>
+        internal bool CoDuLieuChoBaNhat() => KiemTraDuLieuSanSang("quản lý thi đua Ba Nhất");
+        /// <summary>Vỏ Form56 chứa Form6 (null nếu Form6 đứng riêng).</summary>
+        private Form56_QuanLyDuLieuThiDua? VoForm56 => Parent?.FindForm() as Form56_QuanLyDuLieuThiDua;
+        /// <summary>Control nằm TRỰC TIẾP trong PanelContainer đại diện cho trang này: Form56 nếu có vỏ, không thì chính Form6.</summary>
+        internal Control TrangGocTrongPanel => (Control?)VoForm56 ?? this;
+        /// <summary>Các trang đè (Form26/28/29) đóng lại thì gọi: hiện lại trang Phân loại (tab 1 của Form56).</summary>
+        internal void HienLaiTrangPhanLoai()
+        {
+            if (IsDisposed) return;
+            var goc = TrangGocTrongPanel;
+            goc.Dock = DockStyle.Fill;
+            goc.Show();
+            goc.BringToFront();
+            VoForm56?.MoTabXetThiDua();
+        }
         private System.Windows.Forms.Timer? timerLocDuLieu;
         private const string PLACEHOLDER_TIMKIEM = Module_HeThong.Nhap_Tim_Kiem;
         private bool _dangSetPlaceholder = false;
@@ -301,7 +322,7 @@ namespace PhanMemThiDua2026
                     return key switch
                     {
                         Keys.F8 => SafeExecute(kryptonButton_XoaKetQuaPhanLoai, () => kryptonButton_XoaKetQuaPhanLoai.PerformClick()),
-                        Keys.F9 => SafeExecute(kryptonButton1_ThiDuaBaNhat, () => kryptonButton1_ThiDuaBaNhat.PerformClick()),
+                        Keys.F9 => MoTabBaNhatBangPhim(),
                         Keys.F10 => SafeExecute(phanTichDuLieuTrungTen_ToolStripMenuItem, () => phanTichDuLieuTrungTen_ToolStripMenuItem.PerformClick()),
                         Keys.F11 => SafeExecute(cBCSTrongDienQuanLy_ToolStripMenuItem, () => cBCSTrongDienQuanLy_ToolStripMenuItem.PerformClick()),
                         Keys.F12 => SafeExecute(nhapKetQuaPhanLoaiTuDonVi_ToolStripMenuItem, () => nhapKetQuaPhanLoaiTuDonVi_ToolStripMenuItem.PerformClick()),
@@ -720,7 +741,6 @@ namespace PhanMemThiDua2026
                     (kryptonButton1_HuongDanThemDuLieu,  KiemTraPhienBanTanBinh()
                         ? $"Thêm {Module_TaiKhoan.TenTB_Thuong} vào phần mềm (nhập tay hoặc từ tệp Excel)"
                         : "Thêm CBCS vào phần mềm (nhập tay hoặc từ tệp Excel)"),
-                    (kryptonButton1_ThiDuaBaNhat,        "Quản lý phong trào thi đua Ba Nhất"),
                     (kryptonButton_LamMoiCacOTimKiem,    "Làm mới bộ lọc"),
                     (kryptonButton_LuuDataCapNhat,       "Lưu toàn bộ dữ liệu đã chỉnh sửa (Ctrl + S)"),
                     (comboBox_PhanLoai,                  "Chọn nhiều dòng (Ctrl/Shift + chuột) rồi chọn phân loại ở đây để lưu ngay cho cả nhóm.\nPhím tắt trên lưới: Ctrl+1..Ctrl+5, Ctrl+0 = để trống")
@@ -2777,9 +2797,37 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
             if (nguon < 0) return -1;
             return BoLocDanhSach.ViTriCuaNguon(_hienThi, nguon, dt.Rows.Count);
         }
-        private void lamMoiHeThong_Click(object? sender, EventArgs e)
+        private bool _dangLamMoiTrang;
+        private async void lamMoiHeThong_Click(object? sender, EventArgs e)
         {
-            kryptonButton_RefershCSDL.PerformClick();
+            // Chỉ vẽ lại trang theo dữ liệu đang có trong RAM (có thanh tiến trình); nạp lại từ CSDL là việc của nút "Làm mới" trên form
+            if (IsDisposed || _dangLamMoiTrang || _dangRefresh == 1) return;
+            _dangLamMoiTrang = true;
+            try
+            {
+                toolStripStatusLabel1.Text = "Đang làm mới trang...";
+                for (int v = 0; v <= 60; v += 10)
+                {
+                    HienTienTrinh(v);
+                    await Task.Delay(16);
+                    if (IsDisposed) return;
+                }
+                ApplyFilter();
+                kryptonDataGridView1.Invalidate();
+                for (int v = 70; v <= 100; v += 10)
+                {
+                    HienTienTrinh(v);
+                    await Task.Delay(16);
+                    if (IsDisposed) return;
+                }
+                toolStripStatusLabel1.Text = "Đã làm mới trang";
+                await Task.Delay(200);
+            }
+            finally
+            {
+                if (!IsDisposed) NghiTienTrinh();
+                _dangLamMoiTrang = false;
+            }
         }
         private void xoaTimKiem_Click(object? sender, EventArgs e)
         {
@@ -3006,31 +3054,17 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
                     _daLenLichForm55 = false;   // chưa có dữ liệu (nút cũng không mở được): lần gọi sau thử lại
                     return;
                 }
-                var panel = LayPanelContainerForm60(out _);
-                if (panel == null || panel.IsDisposed) { _daLenLichForm55 = false; return; }
-                var form55 = panel.Controls.OfType<Form55_QuanLyHeThongThiDuaBaNhat>().FirstOrDefault();
-                if (form55 != null && (form55.IsDisposed || form55.Visible || form55.DaLoadDuLieu)) return;   // đã có / đang dùng
-                form55 ??= TaoForm55An(panel);
+                var vo = VoForm56;   // Form55 nằm trong vỏ Form56 (tab 2), không còn nằm thẳng trong PanelContainer
+                if (vo == null || vo.IsDisposed) { _daLenLichForm55 = false; return; }
+                var form55 = vo.LayForm55HienCo();
+                if (form55 != null && (form55.Visible || form55.DaLoadDuLieu)) return;   // đang dùng / đã nạp
+                form55 ??= vo.TaoForm55An();
                 await form55.DungSanKhiAnAsync(Dung);
             }
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine("[ChuanBiTruocForm55] " + ex.Message);
             }
-        }
-        private static Form55_QuanLyHeThongThiDuaBaNhat TaoForm55An(Panel panel)
-        {
-            var f = new Form55_QuanLyHeThongThiDuaBaNhat
-            {
-                TopLevel = false,
-                FormBorderStyle = FormBorderStyle.None,
-                Dock = DockStyle.Fill
-            };
-            // Đặt sẵn đúng cỡ vùng chứa (form ẩn không được Dock dàn trang): Form42 dựng bên trong khỏi phải bố trí lại lần 2
-            Rectangle r = panel.ClientRectangle;
-            if (r.Width > 0 && r.Height > 0) f.Bounds = r;
-            panel.Controls.Add(f); // đang ẩn nên chưa vẽ gì
-            return f;
         }
         // NÚT MENU GỐC: Gọi luồng xuất bình thường
         private void xuatDuLieuThiDuaRaTepExcel_ToolStripMenuItem_Click(object? sender, EventArgs e)
@@ -3158,21 +3192,15 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
             var panel = formCha?.Controls["PanelContainer"] as Panel;
             if (panel != null)
             {
-                Form6_XuLyData? form6 = null;
-                for (int i = 0; i < panel.Controls.Count; i++)
-                {
-                    if (panel.Controls[i] is Form6_XuLyData f6)
-                    {
-                        form6 = f6;
-                        break;
-                    }
-                }
-                if (form6 != null && !form6.IsDisposed)
+                // Trang nằm trực tiếp trong PanelContainer: Form56 (vỏ chứa Form6) hoặc chính Form6
+                var goc = TrangGocTrongPanel;
+                if (!IsDisposed && !goc.IsDisposed && panel.Controls.Contains(goc))
                 {
                     // Hiện lại Form6 trong 1 khung hình (Form60 đã đóng nên không còn gì chồng lên)
-                    Module_ChuyenTrangMuot.Chuyen(panel, form6);
+                    Module_ChuyenTrangMuot.Chuyen(panel, goc);
+                    VoForm56?.MoTabXetThiDua();
                     // Báo người dùng biết lưới đang được làm mới (Form60 sẽ nạp xong rồi tự cập nhật)
-                    form6.toolStripStatusLabel1.Text = "Đang cập nhật danh sách...";
+                    toolStripStatusLabel1.Text = "Đang cập nhật danh sách...";
                 }
             }
             // Ép thu hồi tài nguyên đồ họa (GDI Handles) lập tức
@@ -3226,19 +3254,8 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
                 panel.Controls.Add(f);
                 f.Show();
                 f.BringToFront();
-                // khi đóng form29 thì hiện lại form6
-                var form6 = Application.OpenForms
-                    .OfType<Form6_XuLyData>()
-                    .FirstOrDefault();
-                f.FormClosed += (s, ev) =>
-                {
-                    if (form6 != null && !form6.IsDisposed)
-                    {
-                        form6.Dock = DockStyle.Fill;
-                        form6.Show();
-                        form6.BringToFront();
-                    }
-                };
+                // khi đóng form29 thì hiện lại form6 (và vỏ Form56 chứa nó)
+                f.FormClosed += (s, ev) => HienLaiTrangPhanLoai();
                 // 2. Tìm Form2 đang chạy và cập nhật tiêu đề
                 // var formCha = Application.OpenForms.OfType<Form2_FormCha>().FirstOrDefault();
                 if (formCha != null)
@@ -3268,7 +3285,6 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
             if (formCha == null) return;
             var panel = formCha.Controls.Find("PanelContainer", true).FirstOrDefault() as Panel;
             if (panel == null) return;
-            var form6 = panel.Controls.OfType<Form6_XuLyData>().FirstOrDefault();
             foreach (System.Windows.Forms.Control ctl in panel.Controls)
                 if (ctl is Form frm) frm.Hide();
             var form28 = panel.Controls.OfType<Form28_DataTrungTen>().FirstOrDefault();
@@ -3284,13 +3300,7 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
                 form28.FormClosed += (s, ev) =>
                 {
                     if (panel.IsDisposed) return;
-                    var f6 = panel.Controls.OfType<Form6_XuLyData>().FirstOrDefault();
-                    if (f6 != null && !f6.IsDisposed)
-                    {
-                        f6.Dock = DockStyle.Fill;
-                        f6.Show();
-                        f6.BringToFront();
-                    }
+                    HienLaiTrangPhanLoai();
                 };
                 panel.Controls.Add(form28);
             }
@@ -3594,7 +3604,6 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
         comboBox_XepLoaiThiDua,
         comboBox_LocGhiChu,
         kryptonButton_LamMoiCacOTimKiem,
-        kryptonButton1_ThiDuaBaNhat,
         kryptonButton_RefershCSDL
     };
             foreach (var ctrl in danhSachTriggers)
@@ -3692,7 +3701,6 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
                 if (formCha == null) return;
                 var panel = formCha.Controls.Find("PanelContainer", true).FirstOrDefault() as Panel;
                 if (panel == null) return;
-                var form6 = panel.Controls.OfType<Form6_XuLyData>().FirstOrDefault();
                 // Ẩn tất cả form đang mở trong Panel để nhường chỗ
                 foreach (Form frm in panel.Controls.OfType<Form>())
                 {
@@ -3710,15 +3718,7 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
                         Dock = DockStyle.Fill,
                         Text = "Phân tích quân số"
                     };
-                    form26.FormClosed += (s, ev) =>
-                    {
-                        if (form6 != null && !form6.IsDisposed)
-                        {
-                            form6.Dock = DockStyle.Fill;
-                            form6.Show();
-                            form6.BringToFront();
-                        }
-                    };
+                    form26.FormClosed += (s, ev) => HienLaiTrangPhanLoai();
                     panel.Controls.Add(form26);
                 }
                 // ĐIỂM MẤU CHỐT: Bắt Form 26 tự chọc vào DB để lấy dữ liệu tươi nhất
@@ -3737,37 +3737,18 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
         /// Kiểm tra bảng DanhSach có dữ liệu thực tế hay không
         /// để tự động ẩn/hiện các chức năng phân tích.
         /// </summary>
-        private async void kryptonButton1_ThiDuaBaNhat_Click(object? sender, EventArgs e)
+        /// <summary>Phím F9 (trước là nút "Thi đua Ba nhất"): chuyển sang tab "Xét thi đua Ba nhất" của Form56. false = không xử lý phím.</summary>
+        private bool MoTabBaNhatBangPhim()
         {
-            // 1. Kiểm tra an toàn
-            if (!KiemTraDuLieuSanSang("quản lý thi đua Ba Nhất"))
-            {
-                return;
-            }
-            // 2. Tìm Form cha (Form2) và Panel trung gian
-            var formCha = Application.OpenForms.OfType<Form2_FormCha>().FirstOrDefault();
-            if (formCha == null || formCha.IsDisposed) return;
-            var panel = formCha.Controls.Find("PanelContainer", true).FirstOrDefault() as Panel;
-            if (panel == null || panel.IsDisposed) return;
-            Module_DoHieuNang.BatDau("Mở trang Ba Nhất (Form55/Form42)", toiDaMs: 5000);
-            // 3. KIỂM TRA TRONG RAM: Form55 đã có (dựng sẵn lúc rảnh / đã mở trước đó) chưa
-            var form55 = panel.Controls.OfType<Form55_QuanLyHeThongThiDuaBaNhat>().FirstOrDefault();
-            bool daCo = form55 != null && !form55.IsDisposed;
-            if (form55 == null || form55.IsDisposed)
-                form55 = TaoForm55An(panel);   // chưa kịp dựng sẵn: tạo ngay (Form55.Load hiện khung chờ rồi dựng Form42)
-            else
-                form55.DanhDauCanNapLai();     // mở lại / đã nạp sẵn khi ẩn: đồng bộ NỀN với Loại 1 vừa sửa ở Form6
-                                               // (lưới đang có hiện ngay; chỉ nạp lại / vá cột khi thật sự có thay đổi)
-            // 4. Hiện Form55 + ẩn các trang khác trong 1 lượt vẽ (trước đây ẩn hết rồi mới hiện => chớp nền trống)
-            using (Module_DoHieuNang.Doan("Ba Nhất: Show Form55 (chuyển trang)"))
-                Module_ChuyenTrangMuot.Chuyen(panel, form55);
-            // 5. Cập nhật tiêu đề lớn của phần mềm
-            if (formCha.Label1 != null)
-            {
-                formCha.Label1.Text = "Hệ thống quản lý phong trào thi đua Ba Nhất";
-            }
-            // Lần đầu Show đã chạy Form55.Load -> MoForm42Async; gọi lại chỉ gộp vào lượt nạp đang chạy (không nạp lặp)
-            if (daCo) await form55.MoForm42Async();
+            var vo = VoForm56;
+            if (vo == null || !Visible) return false;
+            _ = MoTabBaNhatAnToanAsync(vo);
+            return true;
+        }
+        private static async Task MoTabBaNhatAnToanAsync(Form56_QuanLyDuLieuThiDua vo)
+        {
+            try { await vo.MoTabBaNhatAsync(); }
+            catch (Exception ex) { Debug.WriteLine("[Form6] mở tab Ba nhất: " + ex.Message); }
         }
         // Ô Đơn vị / Cấp bậc là DropDownList: gán .Text một giá trị KHÔNG có trong danh sách thì ô giữ nguyên giá trị của
         // người trước đó, bấm Lưu sẽ đổi nhầm đơn vị / cấp bậc. Giá trị lạ (vd. đơn vị chưa khai báo) được thêm vào danh sách.
@@ -4186,32 +4167,109 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
         /// <summary>
         /// Cấu hình thuộc tính ban đầu và kiểu dáng giao diện cho ProgressBar Làm mới.
         /// </summary>
+        private ThanhTienTrinhMuot? _thanhLamMoi;
+        /// <summary>
+        /// Thanh tiến trình tự vẽ "xx% [thanh]" đặt cố định sát lề phải thanh trạng thái. Không nằm trong danh sách item của
+        /// StatusStrip nên không bị dàn lại khi nhãn Loại 1/2/3 hiện/ẩn (StatusStrip còn tính trùng độ rộng item ẩn),
+        /// không bật/tắt Visible (nguyên nhân nhấp nháy), và không dính hoạt ảnh trễ của ProgressBar Windows.
+        /// </summary>
+        private sealed class ThanhTienTrinhMuot : Control
+        {
+            private int _giaTri = -1;
+            public ThanhTienTrinhMuot()
+            {
+                SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer
+                         | ControlStyles.ResizeRedraw | ControlStyles.Selectable, false);
+                SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+                TabStop = false;
+                Size = new Size(160, 26);
+            }
+            /// <summary>-1 = rảnh (vẽ trống hòa vào nền); 0..100 = đang chạy.</summary>
+            public int GiaTri
+            {
+                get => _giaTri;
+                set { value = Math.Clamp(value, -1, 100); if (value == _giaTri) return; _giaTri = value; Invalidate(); }
+            }
+            protected override void OnPaint(PaintEventArgs e)
+            {
+                var g = e.Graphics;
+                g.Clear(BackColor);
+                if (_giaTri < 0) return;
+                const int rongChu = 40, cao = 8, le = 8;
+                int rongThanh = Width - rongChu - le;
+                int y = (Height - cao) / 2;
+                var vungChu = new Rectangle(0, 0, rongChu, Height);
+                TextRenderer.DrawText(g, _giaTri + "%", Font, vungChu, Color.FromArgb(40, 120, 60),
+                    TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
+                var nen = new Rectangle(rongChu + 4, y, rongThanh - 4, cao);
+                g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                using (var path = HinhBoGoc(nen, cao / 2))
+                using (var bNen = new SolidBrush(Color.FromArgb(214, 226, 208)))
+                    g.FillPath(bNen, path);
+                int rongFill = (int)Math.Round(nen.Width * _giaTri / 100.0);
+                if (rongFill >= cao)
+                {
+                    var fill = new Rectangle(nen.X, nen.Y, rongFill, nen.Height);
+                    using var path = HinhBoGoc(fill, cao / 2);
+                    using var bFill = new SolidBrush(Color.FromArgb(40, 167, 69));
+                    g.FillPath(bFill, path);
+                }
+                else if (rongFill > 0)
+                {
+                    using var bFill = new SolidBrush(Color.FromArgb(40, 167, 69));
+                    g.FillEllipse(bFill, nen.X, nen.Y, cao, cao);
+                }
+            }
+            private static System.Drawing.Drawing2D.GraphicsPath HinhBoGoc(Rectangle r, int bk)
+            {
+                var gp = new System.Drawing.Drawing2D.GraphicsPath();
+                int d = Math.Max(1, bk * 2);
+                gp.AddArc(r.X, r.Y, d, d, 180, 90);
+                gp.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+                gp.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+                gp.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+                gp.CloseAllFigures();
+                return gp;
+            }
+        }
+        /// <summary>Đặt tiến trình 0..100 (chỉ vẽ lại khi giá trị đổi).</summary>
+        private void HienTienTrinh(int v)
+        {
+            if (_thanhLamMoi == null || IsDisposed) return;
+            _thanhLamMoi.GiaTri = Math.Clamp(v, 0, 100);
+        }
+        /// <summary>Về trạng thái rảnh: vị trí và kích thước không đổi, chỉ ngừng vẽ.</summary>
+        private void NghiTienTrinh()
+        {
+            if (_thanhLamMoi == null || IsDisposed) return;
+            _thanhLamMoi.GiaTri = -1;
+        }
+        private void DatViTriThanhLamMoi()
+        {
+            if (_thanhLamMoi == null) return;
+            var r = statusStrip1.Bounds;   // thanh nằm ĐÈ lên thanh trạng thái, cùng cha với nó
+            int x = r.Right - _thanhLamMoi.Width - Math.Max(10, statusStrip1.Padding.Right);
+            _thanhLamMoi.SetBounds(Math.Max(r.Left, x), r.Top, _thanhLamMoi.Width, r.Height);
+        }
+        /// <summary>
+        /// Cấu hình thanh tiến trình Làm mới: gắn thanh tự vẽ vào thanh trạng thái, cố định sát lề phải.
+        /// </summary>
         private void KhoiTaoProgressBarLamMoi()
         {
-            if (toolStripProgressBar1_LamMoi == null) return;
+            if (_thanhLamMoi != null) return;
             Action action = () =>
             {
-                toolStripProgressBar1_LamMoi.Visible = false;           // Ẩn mặc định khi chưa dùng
-                toolStripProgressBar1_LamMoi.AutoSize = false;          // Khóa chế độ tự co giãn
-                toolStripProgressBar1_LamMoi.Width = 120;               // Chiều rộng cố định
-                toolStripProgressBar1_LamMoi.Height = 14;               // Chiều cao cố định
-                toolStripProgressBar1_LamMoi.Minimum = 0;
-                toolStripProgressBar1_LamMoi.Maximum = 100;
-                toolStripProgressBar1_LamMoi.Value = 0;
-                toolStripProgressBar1_LamMoi.Style = ProgressBarStyle.Continuous; // Màu mượt liền khối
-                // Cấu hình màu xanh lá cây đậm hiện đại
-                toolStripProgressBar1_LamMoi.ForeColor = Color.FromArgb(40, 167, 69); // Xanh lá cây (Success Green)
-                toolStripProgressBar1_LamMoi.BackColor = Color.FromArgb(230, 230, 230);
+                if (toolStripProgressBar1_LamMoi != null) toolStripProgressBar1_LamMoi.Visible = false;   // item cũ của Designer: không dùng nữa
+                _thanhLamMoi = new ThanhTienTrinhMuot { BackColor = statusStrip1.BackColor, Font = statusStrip1.Font };
+                (statusStrip1.Parent ?? this).Controls.Add(_thanhLamMoi);   // ToolStrip tự dàn lại control con nên không đặt vào trong nó
+                _thanhLamMoi.BringToFront();
+                DatViTriThanhLamMoi();
+                statusStrip1.SizeChanged += (s, e) => DatViTriThanhLamMoi();
+                statusStrip1.LocationChanged += (s, e) => DatViTriThanhLamMoi();
+                statusStrip1.VisibleChanged += (s, e) => { if (_thanhLamMoi != null) _thanhLamMoi.Visible = statusStrip1.Visible; };
             };
             // Kiểm tra và thực thi an toàn trên UI Thread
-            if (this.InvokeRequired)
-            {
-                this.Invoke(action);
-            }
-            else
-            {
-                action();
-            }
+            if (this.InvokeRequired) this.Invoke(action); else action();
         }
         // PHẦN BỔ SUNG 1: FIELD + CLASS MỚI (đặt gần các field đầu class)
         // Bật true để giải mã AES song song (CHỈ bật sau khi kiểm tra Module_BaoMatAES.GiaiMa
@@ -4350,6 +4408,7 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
                     });
                 }
                 _isCheDoNam = isCheDoNam;
+                CheDoXetThiDuaDaNap?.Invoke();
                 if (dtKetQua == null) dtKetQua = new DataTable();
                 // BẢO KÊ DÒNG ẢO + nạp sẵn mọi dữ liệu phụ ngay trên luồng nền (không chặn UI)
                 var snap = await Task.Run(() =>
@@ -4996,20 +5055,7 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
             Image? imageGoc = kryptonButton_RefershCSDL.Values.Image;
             Action<int> updateProgressBarSmooth = (val) =>
             {
-                if (!IsDisposed && IsHandleCreated && toolStripProgressBar1_LamMoi != null)
-                {
-                    int clamped = Math.Clamp(val, 0, 100);
-                    if (clamped == 100)
-                    {
-                        toolStripProgressBar1_LamMoi.Value = 100;
-                        toolStripProgressBar1_LamMoi.Value = 99;
-                        toolStripProgressBar1_LamMoi.Value = 100;
-                    }
-                    else
-                    {
-                        toolStripProgressBar1_LamMoi.Value = clamped;
-                    }
-                }
+                if (!IsDisposed && IsHandleCreated) HienTienTrinh(val);
             };
             var progress = new Progress<int>(percent => updateProgressBarSmooth(percent));
             int mucTieuTienTrinh = 0;
@@ -5023,10 +5069,7 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
                 bool laDuLieuLon = tongDong >= 600 || dtDanhSachGoc == null;
                 if (toolStripProgressBar1_LamMoi != null)
                 {
-                    toolStripProgressBar1_LamMoi.Minimum = 0;
-                    toolStripProgressBar1_LamMoi.Maximum = 100;
-                    toolStripProgressBar1_LamMoi.Value = 0;
-                    toolStripProgressBar1_LamMoi.Visible = true;
+                    HienTienTrinh(0);
                 }
                 kryptonButton_RefershCSDL.Enabled = false;
                 kryptonButton_RefershCSDL.Values.Text = "Đang tải...";
@@ -5154,8 +5197,7 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
                     {
                         if (toolStripProgressBar1_LamMoi != null)
                         {
-                            toolStripProgressBar1_LamMoi.Value = 0;
-                            toolStripProgressBar1_LamMoi.Visible = false;
+                            NghiTienTrinh();
                         }
                         kryptonButton_RefershCSDL.Values.Text = textGoc;
                         kryptonButton_RefershCSDL.Values.Image = imageGoc;

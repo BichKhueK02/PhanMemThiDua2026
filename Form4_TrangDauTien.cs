@@ -3325,7 +3325,7 @@ WHERE ID = 1", conn);
             // 1. LƯU TRẠNG THÁI GỐC CỦA NÚT
             if (_textGocNutTomTatThanhTich == null) _textGocNutTomTatThanhTich = kryptonButton1_TomTatThanhTich.Text;
             // 2. KIỂM TRA FORM56 ĐÃ ĐƯỢC MỞ CHƯA
-            Form? frm = Application.OpenForms[nameof(Form56_TomTatThanhTichTapTheHangThang)];
+            Form? frm = Application.OpenForms[Form43_TomTatThanhTichBaNhat.TenFormTapThe];
             if (frm != null)
             {
                 // Form đã mở → kích hoạt lại
@@ -3344,7 +3344,7 @@ WHERE ID = 1", conn);
                 toolStripStatusLabel1?.Owner?.Invalidate();
                 toolStripStatusLabel1?.Owner?.Update();
                 // 5. TẠO FORM56
-                using var newForm = new Form56_TomTatThanhTichTapTheHangThang { ShowInTaskbar = false, StartPosition = FormStartPosition.CenterScreen };
+                using var newForm = new Form43_TomTatThanhTichBaNhat(Form43_TomTatThanhTichBaNhat.KieuTomTat.TapThe) { ShowInTaskbar = false, StartPosition = FormStartPosition.CenterScreen };
                 // 6. MỞ MODAL
                 newForm.ShowDialog(this);
             }

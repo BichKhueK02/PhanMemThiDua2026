@@ -1061,7 +1061,6 @@ namespace PhanMemThiDua2026
             "Form63_CaiDatLichXet__kryptonButton_Luu",
             "Form6_XuLyData__cBCSTrongDienQuanLy_ToolStripMenuItem",
             "Form6_XuLyData__kryptonButton1_HuongDanThemDuLieu",
-            "Form6_XuLyData__kryptonButton1_ThiDuaBaNhat",
             "Form6_XuLyData__kryptonButton_LamMoiCacOTimKiem",
             "Form6_XuLyData__kryptonButton_LuuDataCapNhat",
             "Form6_XuLyData__kryptonButton_RefershCSDL",

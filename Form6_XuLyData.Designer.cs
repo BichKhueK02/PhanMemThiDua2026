@@ -43,7 +43,6 @@
             tableLayoutPanel6 = new TableLayoutPanel();
             kryptonButton1_HuongDanThemDuLieu = new Krypton.Toolkit.KryptonButton();
             kryptonButton_XoaKetQuaPhanLoai = new Krypton.Toolkit.KryptonButton();
-            kryptonButton1_ThiDuaBaNhat = new Krypton.Toolkit.KryptonButton();
             kryptonButton_RefershCSDL = new Krypton.Toolkit.KryptonButton();
             splitContainer1 = new SplitContainer();
             groupBox3_ThongTinCBCS = new GroupBox();
@@ -300,15 +299,13 @@
             // 
             // tableLayoutPanel6
             // 
-            tableLayoutPanel6.ColumnCount = 4;
-            tableLayoutPanel6.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 28.88889F));
-            tableLayoutPanel6.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 23.1481476F));
-            tableLayoutPanel6.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 21.666666F));
-            tableLayoutPanel6.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 26.2962971F));
-            tableLayoutPanel6.Controls.Add(kryptonButton1_HuongDanThemDuLieu, 3, 0);
-            tableLayoutPanel6.Controls.Add(kryptonButton_XoaKetQuaPhanLoai, 2, 0);
-            tableLayoutPanel6.Controls.Add(kryptonButton1_ThiDuaBaNhat, 0, 0);
-            tableLayoutPanel6.Controls.Add(kryptonButton_RefershCSDL, 1, 0);
+            tableLayoutPanel6.ColumnCount = 3;
+            tableLayoutPanel6.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.3333321F));
+            tableLayoutPanel6.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.3333321F));
+            tableLayoutPanel6.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.3333321F));
+            tableLayoutPanel6.Controls.Add(kryptonButton1_HuongDanThemDuLieu, 2, 0);
+            tableLayoutPanel6.Controls.Add(kryptonButton_XoaKetQuaPhanLoai, 1, 0);
+            tableLayoutPanel6.Controls.Add(kryptonButton_RefershCSDL, 0, 0);
             tableLayoutPanel6.Dock = DockStyle.Fill;
             tableLayoutPanel6.Location = new Point(3, 20);
             tableLayoutPanel6.Name = "tableLayoutPanel6";
@@ -344,21 +341,6 @@
             kryptonButton_XoaKetQuaPhanLoai.Values.DropDownArrowColor = Color.Empty;
             kryptonButton_XoaKetQuaPhanLoai.Values.Text = "Đặt lại";
             kryptonButton_XoaKetQuaPhanLoai.Click += kryptonButton_XoaKetQuaPhanLoai_Click;
-            // 
-            // kryptonButton1_ThiDuaBaNhat
-            // 
-            kryptonButton1_ThiDuaBaNhat.Anchor = AnchorStyles.None;
-            kryptonButton1_ThiDuaBaNhat.Location = new Point(3, 8);
-            kryptonButton1_ThiDuaBaNhat.Name = "kryptonButton1_ThiDuaBaNhat";
-            kryptonButton1_ThiDuaBaNhat.Size = new Size(150, 30);
-            kryptonButton1_ThiDuaBaNhat.StateCommon.Border.Rounding = 4F;
-            kryptonButton1_ThiDuaBaNhat.StateCommon.Content.LongText.Font = new Font("Segoe UI", 8.064F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            kryptonButton1_ThiDuaBaNhat.StateCommon.Content.ShortText.Font = new Font("Segoe UI", 9.216F);
-            kryptonButton1_ThiDuaBaNhat.StateTracking.Border.Rounding = 4F;
-            kryptonButton1_ThiDuaBaNhat.TabIndex = 2;
-            kryptonButton1_ThiDuaBaNhat.Values.DropDownArrowColor = Color.Empty;
-            kryptonButton1_ThiDuaBaNhat.Values.Text = "Thi đua Ba nhất";
-            kryptonButton1_ThiDuaBaNhat.Click += kryptonButton1_ThiDuaBaNhat_Click;
             // 
             // kryptonButton_RefershCSDL
             // 
@@ -1046,7 +1028,6 @@
         private GroupBox groupBox2_KhoiLenhDieuKhien;
         private GroupBox groupBox3_ThongTinCBCS;
         private TableLayoutPanel tableLayoutPanel3;
-        private Krypton.Toolkit.KryptonButton kryptonButton1_ThiDuaBaNhat;
         private ToolStripMenuItem phanTichDuLieuTrungTen_ToolStripMenuItem;
         private ToolStripMenuItem cBCSTrongDienQuanLy_ToolStripMenuItem;
         private ToolStripMenuItem xoaToanBoDuLieuDSCBCS_ToolStripMenuItem;

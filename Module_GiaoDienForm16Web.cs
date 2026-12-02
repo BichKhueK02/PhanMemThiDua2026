@@ -31,7 +31,7 @@ namespace PhanMemThiDua2026
             try
             {
                 f.BackColor = MauNen;
-                f.ClientSize = new Size(f.LogicalToDeviceUnits(600), f.LogicalToDeviceUnits(372));
+                f.ClientSize = new Size(f.LogicalToDeviceUnits(640), f.LogicalToDeviceUnits(384));
                 var t1 = Tim<TableLayoutPanel>(f, "tableLayoutPanel1");
                 if (t1 != null)
                 {
@@ -41,7 +41,7 @@ namespace PhanMemThiDua2026
                     t1.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
                     t1.RowStyles.Clear();
                     t1.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-                    t1.RowStyles.Add(new RowStyle(SizeType.Absolute, 56F));
+                    t1.RowStyles.Add(new RowStyle(SizeType.Absolute, 68F));
                 }
                 var t4 = Tim<TableLayoutPanel>(f, "tableLayoutPanel4");
                 if (t4 != null)
@@ -114,8 +114,8 @@ namespace PhanMemThiDua2026
                 t2.BackColor = Color.White;
                 t2.Margin = new Padding(0);
                 t2.ColumnStyles.Clear();
-                t2.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 46F));
-                t2.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 54F));
+                t2.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 34F));
+                t2.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 66F));
             }
             foreach (var ten in new[] { "label1", "label2", "label3", "label4", "label5" })
             {
@@ -129,35 +129,73 @@ namespace PhanMemThiDua2026
                                         "checkBox1_GuiNguyenLoai4", "checkBox1_GuiNguyenKhongPhanLoai" })
                 BienThanhChip(Tim<CheckBox>(f, ten));
         }
-        // CheckBox -> chip bật/tắt phẳng: tắt = viền xám; bật = nền xanh nhạt + chữ xanh + dấu ✓
+        // CheckBox -> ô tích rõ ràng tự vẽ: ô vuông bo góc (tích = nền xanh + dấu ✓ trắng) + chữ nói rõ kết quả
+        //   tích   : "Giữ nguyên"      (xanh lá)
+        //   bỏ tích: "Đổi về Loại 2"   (xám)  -> người dùng hiểu ngay bỏ tích thì người đó sẽ bị đặt lại
         private static void BienThanhChip(CheckBox? c)
         {
             if (c == null) return;
             c.Appearance = Appearance.Button;
             c.FlatStyle = FlatStyle.Flat;
             c.AutoSize = false;
-            c.Size = new Size(c.LogicalToDeviceUnits(112), c.LogicalToDeviceUnits(30));
-            c.TextAlign = ContentAlignment.MiddleCenter;
+            c.Height = c.LogicalToDeviceUnits(32);
             c.UseVisualStyleBackColor = false;
             c.BackColor = Color.White;
-            c.Font = FontChip;
-            c.Anchor = AnchorStyles.Left;
-            c.Margin = new Padding(0);
+            c.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+            c.Margin = new Padding(0, 0, 4, 0);
             c.Cursor = Cursors.Hand;
-            var fa = c.FlatAppearance;
-            fa.BorderSize = 1;
-            fa.BorderColor = MauVien;
-            fa.MouseOverBackColor = Color.FromArgb(241, 245, 249);
-            fa.MouseDownBackColor = Color.FromArgb(226, 232, 240);
-            fa.CheckedBackColor = XanhNen;
-            void CapNhat()
+            c.FlatAppearance.BorderSize = 0;
+            c.FlatAppearance.CheckedBackColor = Color.White;
+            c.FlatAppearance.MouseOverBackColor = Color.White;
+            c.FlatAppearance.MouseDownBackColor = Color.White;
+            c.Text = "";   // chữ do Paint vẽ
+            bool tro = false;
+            c.MouseEnter += (s, e) => { tro = true; c.Invalidate(); };
+            c.MouseLeave += (s, e) => { tro = false; c.Invalidate(); };
+            c.CheckedChanged += (s, e) => c.Invalidate();
+            c.Paint += (s, e) =>
             {
-                c.Text = c.Checked ? "✓ Giữ nguyên" : "Giữ nguyên";
-                c.ForeColor = c.Checked ? XanhChu : MauChuPhu;
-                fa.BorderColor = c.Checked ? XanhVien : MauVien;
-            }
-            c.CheckedChanged += (s, e) => CapNhat();
-            CapNhat();
+                var g = e.Graphics;
+                var rc = c.ClientRectangle;
+                bool ok = c.Checked;
+                bool coDinh = !c.AutoCheck;   // Loại 2: luôn giữ nguyên, không đổi được
+                var nen = tro ? Color.FromArgb(241, 245, 249) : Color.White;   // không còn nền xanh khi tích
+                using (var bg = new SolidBrush(Color.White)) g.FillRectangle(bg, rc);
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                var khung = new Rectangle(0, 0, rc.Width - 1, rc.Height - 1);
+                using (var path = BoGoc(khung, c.LogicalToDeviceUnits(8)))
+                {
+                    using var f = new SolidBrush(nen);
+                    g.FillPath(f, path);
+                }
+                int o = c.LogicalToDeviceUnits(20);
+                var hop = new Rectangle(c.LogicalToDeviceUnits(8), (rc.Height - o) / 2, o, o);
+                using (var hp = BoGoc(hop, 5))
+                {
+                    if (ok)
+                    {
+                        using var f = new SolidBrush(coDinh ? Color.FromArgb(74, 222, 128) : Color.FromArgb(22, 163, 74));
+                        g.FillPath(f, hp);
+                        using var but = new Pen(Color.White, Math.Max(2f, o / 8f)) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
+                        g.DrawLines(but, new[]
+                        {
+                            new PointF(hop.Left + o * 0.24f, hop.Top + o * 0.54f),
+                            new PointF(hop.Left + o * 0.43f, hop.Top + o * 0.72f),
+                            new PointF(hop.Left + o * 0.77f, hop.Top + o * 0.30f)
+                        });
+                    }
+                    else
+                    {
+                        using var f = new SolidBrush(Color.White);
+                        g.FillPath(f, hp);
+                        using var pn = new Pen(Color.FromArgb(148, 163, 184), 1.5f);
+                        g.DrawPath(pn, hp);
+                    }
+                }
+                var vung = new Rectangle(hop.Right + c.LogicalToDeviceUnits(8), 0, rc.Width - hop.Right - c.LogicalToDeviceUnits(10), rc.Height);
+                TextRenderer.DrawText(g, ok ? "Giữ nguyên" : "Đổi về Loại 2", FontChip, vung, ok ? XanhChu : MauChuPhu,
+                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine);
+            };
         }
         // Thẻ 2: danh sách đơn vị — ô tích bo tròn tím tự vẽ + chân thẻ "Chọn tất cả | n/m đơn vị"
         private static void DinhDanhSachDonVi(CheckedListBox clb, TheF16 the)
@@ -255,7 +293,7 @@ namespace PhanMemThiDua2026
             if (b == null) return;
             Color nen = MauTim, hover = Color.FromArgb(109, 40, 217), down = Color.FromArgb(91, 33, 182), chu = Color.White;
             b.StateCommon.Back.ColorStyle = Krypton.Toolkit.PaletteColorStyle.Solid;
-            b.StateCommon.Border.Rounding = 10F;
+            b.StateCommon.Border.Rounding = 8F;
             b.StateCommon.Border.Width = 0;
             b.StateCommon.Content.ShortText.Font = FontNut;
             b.StateCommon.Content.ShortText.Color1 = chu;
@@ -280,7 +318,7 @@ namespace PhanMemThiDua2026
             b.StateDisabled.Content.ShortText.Color1 = Color.White;
             b.Anchor = AnchorStyles.None;            // nằm giữa ô, không giãn hết chiều ngang
             b.Margin = new Padding(0);
-            b.Size = new Size(b.LogicalToDeviceUnits(200), b.LogicalToDeviceUnits(38));
+            b.Size = new Size(b.LogicalToDeviceUnits(150), b.LogicalToDeviceUnits(32));
         }
         internal static GraphicsPath BoGoc(Rectangle r, int bk)
         {
