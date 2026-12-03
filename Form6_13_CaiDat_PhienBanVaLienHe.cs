@@ -54,11 +54,6 @@ namespace PhanMemThiDua2026
     private const string PLACEHOLDER = "—";
     //private const string DATE_FORMAT = "dd/MM/yyyy";
     /// <summary>
-    /// Timeout tối đa cho việc kiểm tra thu hồi chứng chỉ (revocation check) qua mạng.
-    /// Tránh treo UI vô thời hạn khi máy không có Internet hoặc CRL server không phản hồi.
-    /// </summary>
-    private static readonly TimeSpan ChainRevocationTimeout = TimeSpan.FromSeconds(5);
-    /// <summary>
     /// Kết quả xác thực chữ ký số — tách biệt hoàn toàn khỏi tầng hiển thị (UI),
     /// giúp hàm kiểm tra có thể unit-test độc lập, không phụ thuộc Form/Control.
     /// </summary>
@@ -81,13 +76,9 @@ namespace PhanMemThiDua2026
                 "⚠ The application executable file does not exist", Color.Red);
             return;
         }
-        // 🌟 CHẠY KIỂM TRA CHỮ KÝ SỐ TRÊN THREAD POOL, TRÁNH GIẬT/ĐƠ FORM
-        KetQuaChuKySo ketQua;
-        using (var cts = new CancellationTokenSource(ChainRevocationTimeout + TimeSpan.FromSeconds(2)))
-        {
-            ketQua = await Task.Run(() => KiemTraChuKySo(exePath, cts.Token), cts.Token)
-                               .ConfigureAwait(true); // true: quay lại UI thread để cập nhật control
-        }
+        // Băm toàn bộ tệp .exe mất thời gian: chạy ở luồng nền để không đơ form
+        KetQuaChuKySo ketQua = await Task.Run(() => KiemTraChuKySo(exePath));
+        if (IsDisposed) return;
         SetTrangThai(
             ketQua.TrangThai,
             ketQua.NguoiKyHoacNhaPhatHanh,
@@ -97,105 +88,46 @@ namespace PhanMemThiDua2026
             ketQua.MauHienThi);
     }
     /// <summary>
-    /// Logic thuần túy kiểm tra chữ ký số của file thực thi — KHÔNG đụng tới UI.
-    /// Tách riêng để có thể unit-test và tái sử dụng ở nơi khác (log hệ thống, CLI, v.v).
+    /// Kiểm tra chữ ký số của file thực thi — KHÔNG đụng tới UI.
+    /// Tính hợp lệ do Module_KiemTraChuKy quyết định (có đối chiếu nội dung tệp); chứng thư chỉ để hiển thị.
     /// </summary>
-    /// <param name="exePath">Đường dẫn file cần kiểm tra.</param>
-    /// <param name="cancellationToken">Cho phép hủy nếu kiểm tra revocation quá lâu.</param>
-    private KetQuaChuKySo KiemTraChuKySo(string exePath, CancellationToken cancellationToken)
+    private static KetQuaChuKySo KiemTraChuKySo(string exePath)
     {
-        X509Certificate2? cert = null;
-        X509Chain? chain = null;
         try
         {
-            // Bước 1: Đọc chữ ký số nhúng trong file (ném CryptographicException nếu chưa ký)
-            cert = new X509Certificate2(X509Certificate.CreateFromSignedFile(exePath));
-            string thoiHan = $"{cert.NotBefore:dd/MM/yyyy HH:mm:ss} → {cert.NotAfter:dd/MM/yyyy HH:mm:ss}";
-                // Bước 2: Kiểm tra hết hạn chứng chỉ
-            DateTime now = DateTime.Now;
-            if (now < cert.NotBefore || now > cert.NotAfter)
+            var trangThai = Module_KiemTraChuKy.KiemTra(exePath);
+            if (trangThai == Module_KiemTraChuKy.TrangThai.ChuaKy)
+                return new KetQuaChuKySo("Not digitally signed", PLACEHOLDER, PLACEHOLDER, PLACEHOLDER,
+                    "⚠ The software origin cannot be verified", Color.Red);
+            using var cert = new X509Certificate2(X509Certificate.CreateFromSignedFile(exePath));
+            var (tieuDe, ketLuan, mau) = trangThai switch
             {
-                return new KetQuaChuKySo(
-                    "Digital signature expired",
-                    LayTenNhaPhatHanh(cert),
-                    thoiHan,
-                    cert.Thumbprint,
-                    "⚠ The digital certificate is no longer valid",
-                    Color.OrangeRed);
-            }
-            // Bước 3: Kiểm tra chuỗi chứng chỉ (chain) — có timeout để không treo khi mất mạng
-            chain = new X509Chain
-            {
-                ChainPolicy =
-            {
-                RevocationMode = X509RevocationMode.Online,
-                RevocationFlag = X509RevocationFlag.EntireChain,
-                VerificationFlags = X509VerificationFlags.NoFlag,
-                UrlRetrievalTimeout = ChainRevocationTimeout
-            }
+                Module_KiemTraChuKy.TrangThai.HopLe => ("Digitally signed – Verified",
+                    "✔ Software integrity verified. Certificate chain valid.", Color.Green),
+                Module_KiemTraChuKy.TrangThai.BiSua => ("File has been modified",
+                    "⚠ The file was changed after it was signed", Color.Red),
+                Module_KiemTraChuKy.TrangThai.KhacNguoiPhatHanh => ("Signed by another publisher",
+                    "⚠ Not signed with the developer's root certificate", Color.Red),
+                Module_KiemTraChuKy.TrangThai.HetHan => ("Digital signature expired",
+                    "⚠ The digital certificate is no longer valid", Color.OrangeRed),
+                Module_KiemTraChuKy.TrangThai.ChuaTinCay => ("Certificate not trusted",
+                    "⚠ The root certificate is not installed on this computer", Color.OrangeRed),
+                _ => ("Invalid digital signature", "⚠ Digital signature verification failed", Color.Red)
             };
-            bool isValid = chain.Build(cert);
-            cancellationToken.ThrowIfCancellationRequested();
-            if (!isValid)
-            {
-                // Gom lý do cụ thể để hỗ trợ chẩn đoán (hết hạn CA, không rõ nguồn gốc, bị thu hồi...)
-                string lyDo = string.Join("; ",
-                    chain.ChainStatus.Select(s => s.StatusInformation.Trim()));
-                return new KetQuaChuKySo(
-                    "Invalid digital signature",
-                    LayTenNhaPhatHanh(cert),
-                    thoiHan,
-                    cert.Thumbprint,
-                    $"⚠ Certificate chain validation failed: {lyDo}",
-                    Color.Red);
-            }
-            // Bước 4: Hợp lệ hoàn toàn
-            return new KetQuaChuKySo(
-                "Digitally signed – Verified",
-                LayNguoiKy(cert),
-                thoiHan,
-                cert.Thumbprint,
-                "✔ Software integrity verified. Certificate chain valid.",
-                Color.Green);
-        }
-        catch (CryptographicException)
-        {
-            // File tồn tại nhưng KHÔNG có chữ ký số nhúng — phân biệt rõ với lỗi đọc file
-            return new KetQuaChuKySo(
-                "Not digitally signed",
-                PLACEHOLDER, PLACEHOLDER, PLACEHOLDER,
-                "⚠ The software origin cannot be verified",
-                Color.Red);
-        }
-        catch (OperationCanceledException)
-        {
-            return new KetQuaChuKySo(
-                "Verification timed out",
-                LayTenNhaPhatHanhAnToan(cert), PLACEHOLDER, cert?.Thumbprint ?? PLACEHOLDER,
-                "⚠ Revocation check timed out (no network or slow CRL server)",
-                Color.OrangeRed);
+            return new KetQuaChuKySo(tieuDe,
+                trangThai == Module_KiemTraChuKy.TrangThai.HopLe ? LayNguoiKy(cert) : LayTenNhaPhatHanh(cert),
+                $"{cert.NotBefore:dd/MM/yyyy HH:mm:ss} → {cert.NotAfter:dd/MM/yyyy HH:mm:ss}",
+                cert.Thumbprint, ketLuan, mau);
         }
         catch (Exception ex)
         {
             // Lỗi không lường trước (I/O, quyền truy cập...) — ghi log để chẩn đoán sau này
             Module_NhatKy.GhiNhatKy("System", "Kiểm tra chữ ký số",
                 $"Lỗi không xác định khi kiểm tra chữ ký số: {ex.Message}");
-            return new KetQuaChuKySo(
-                "Unable to read digital signature",
-                PLACEHOLDER, PLACEHOLDER, PLACEHOLDER,
-                "⚠ Digital signature verification failed",
-                Color.Red);
-        }
-        finally
-        {
-            // 🌟 GIẢI PHÓNG TÀI NGUYÊN NATIVE — TRÁNH RÒ RỈ HANDLE
-            chain?.Dispose();
-            cert?.Dispose();
+            return new KetQuaChuKySo("Unable to read digital signature", PLACEHOLDER, PLACEHOLDER, PLACEHOLDER,
+                "⚠ Digital signature verification failed", Color.Red);
         }
     }
-    /// <summary>Lấy tên nhà phát hành một cách an toàn, không ném lỗi nếu cert null.</summary>
-    private string LayTenNhaPhatHanhAnToan(X509Certificate2? cert)
-        => cert == null ? PLACEHOLDER : LayTenNhaPhatHanh(cert);
     private void SetTrangThai(
                     string trangThai,
                     string nhaPhatHanh,

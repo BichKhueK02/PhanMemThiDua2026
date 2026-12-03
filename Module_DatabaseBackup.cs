@@ -37,7 +37,7 @@ namespace PhanMemThiDua2026
             }
             else form.ShowDialog(chuSoHuu);
         }
-        // ===== ĐỌC CHỨNG THƯ (chỉ đọc tệp .exe, không truy cập mạng) =====
+        // ===== ĐỌC CHỨNG THƯ VÀ XÁC MINH CHỮ KÝ (chỉ đọc tệp .exe, không truy cập mạng) =====
         internal static KetQuaXacThuc DocChungThu(string exePath)
         {
             if (!File.Exists(exePath))
@@ -47,7 +47,7 @@ namespace PhanMemThiDua2026
             {
                 using var chungThuGoc = X509Certificate.CreateFromSignedFile(exePath);
                 using var chungThu = new X509Certificate2(chungThuGoc);
-                bool hetHan = DateTime.Now > chungThu.NotAfter;
+                var trangThai = Module_KiemTraChuKy.KiemTra(exePath);
                 string nguoiKy = VanBan(chungThu.GetNameInfo(X509NameType.SimpleName, false));
                 var thongTin = new List<DongThongTin>
                 {
@@ -60,20 +60,31 @@ namespace PhanMemThiDua2026
                 thongTin.Add(new("Hiệu lực từ", chungThu.NotBefore.ToString(Module_HeThong.DinhDang_NgayGio_Gach)));
                 thongTin.Add(new("Hiệu lực đến", chungThu.NotAfter.ToString(Module_HeThong.DinhDang_NgayGio_Gach)));
                 thongTin.Add(new("Dấu vân tay", VanBan(chungThu.Thumbprint), ChuDeu: true));
-                return hetHan
-                    ? new KetQuaXacThuc(MucXacThuc.CanhBao, "Chứng thư số đã hết hạn", "The digital certificate has expired",
-                        thongTin, new[]
-                        {
-                            "Phần mềm đã ký số nhưng chứng thư đã hết hạn.",
-                            "Rủi ro bảo mật do chứng thư lỗi thời."
-                        }, chungThu.NotBefore, chungThu.NotAfter)
-                    : new KetQuaXacThuc(MucXacThuc.HopLe, "Phần mềm đã được ký số", "The software is digitally signed",
-                        thongTin, new[]
-                        {
-                            "Tệp (.exe) có chứa chữ ký số, chứng thư còn hiệu lực.",
-                            "Thông tin trên là của chứng thư nhúng trong tệp; chưa đối chiếu độ tin cậy của chứng thư trên máy này.",
-                            "Tương thích Windows 7 đến Windows 11."
-                        }, chungThu.NotBefore, chungThu.NotAfter);
+                var (muc, tieuDe, moTa, danhGia) = trangThai switch
+                {
+                    Module_KiemTraChuKy.TrangThai.HopLe => (MucXacThuc.HopLe, "Phần mềm đã được ký số",
+                        "The software is digitally signed",
+                        "Chữ ký hợp lệ, tệp (.exe) chưa bị thay đổi kể từ khi ký."),
+                    Module_KiemTraChuKy.TrangThai.BiSua => (MucXacThuc.Loi, "Tệp đã bị thay đổi",
+                        "The file was modified after signing",
+                        "Nội dung tệp (.exe) không còn khớp chữ ký. Hãy cài lại từ bản phát hành gốc."),
+                    Module_KiemTraChuKy.TrangThai.KhacNguoiPhatHanh => (MucXacThuc.CanhBao, "Chữ ký không phải của nhà phát triển",
+                        "Signed by another publisher",
+                        "Tệp được ký bằng chứng thư không thuộc chứng thư gốc của nhà phát triển."),
+                    Module_KiemTraChuKy.TrangThai.HetHan => (MucXacThuc.CanhBao, "Chứng thư số đã hết hạn",
+                        "The digital certificate has expired",
+                        "Phần mềm đã ký số nhưng chứng thư đã hết hạn và chữ ký không có dấu thời gian."),
+                    Module_KiemTraChuKy.TrangThai.ChuaTinCay => (MucXacThuc.CanhBao, "Chưa cài chứng thư trên máy này",
+                        "The certificate is not trusted",
+                        "Máy chưa tin chứng thư gốc nên chưa xác nhận được người ký."),
+                    Module_KiemTraChuKy.TrangThai.ChuaKy => (MucXacThuc.CanhBao, "Phần mềm chưa được ký số",
+                        "The software is not digitally signed",
+                        "Không thể xác minh nguồn gốc và tính toàn vẹn."),
+                    _ => (MucXacThuc.Loi, "Chữ ký không hợp lệ", "Invalid digital signature",
+                        "Windows không xác minh được chữ ký số của tệp (.exe).")
+                };
+                return new KetQuaXacThuc(muc, tieuDe, moTa, thongTin, new[] { danhGia },
+                    chungThu.NotBefore, chungThu.NotAfter);
             }
             catch (CryptographicException)
             {
