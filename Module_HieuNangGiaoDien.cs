@@ -8,7 +8,7 @@ namespace PhanMemThiDua2026
     /// <summary>
     /// "KHO GIAO DIỆN TRONG RAM": các trang nặng (Trang chủ, Phân loại, Thống kê, Khen thưởng, Nhật ký, Cài đặt) được dựng,
     /// chạy Load, NẠP DỮ LIỆU và VẼ THẬT một lần ngay từ lúc người dùng còn ở màn hình đăng nhập, trong một cửa sổ chứa ẩn.
-    /// Khi đăng nhập / bấm menu, Form_HeThong_KhungChinh chỉ việc "nhấc" trang từ kho sang (đổi cha của cửa sổ, KHÔNG dựng lại, KHÔNG nạp lại).
+    /// Khi đăng nhập / bấm menu, Form_02_HeThong_KhungChinh chỉ việc "nhấc" trang từ kho sang (đổi cha của cửa sổ, KHÔNG dựng lại, KHÔNG nạp lại).
     ///
     /// Cửa sổ kho:
     ///  - bình thường ẨN hẳn: form con vẫn chạy Load/dàn trang đúng kích thước, nhưng mọi lệnh Focus() đều vô hiệu
@@ -28,13 +28,13 @@ namespace PhanMemThiDua2026
             {
                 k = _kho = new FormKho();
                 _ = k.Handle;   // tạo handle (kèm cloak) ngay, cửa sổ vẫn ẩn
-                // Trang vào kho được bo góc / tô viền y như khi nằm trong Form_HeThong_KhungChinh (Form_HeThong_KhungChinh áp cho control thêm vào nó; nay trang
-                // vào kho trước nên kho phải áp). Mỗi control chỉ xử lý 1 lần, đưa sang Form_HeThong_KhungChinh không xử lý lại.
+                // Trang vào kho được bo góc / tô viền y như khi nằm trong Form_02_HeThong_KhungChinh (Form_02_HeThong_KhungChinh áp cho control thêm vào nó; nay trang
+                // vào kho trước nên kho phải áp). Mỗi control chỉ xử lý 1 lần, đưa sang Form_02_HeThong_KhungChinh không xử lý lại.
                 Module_GiaoDienBoTron.ApDung(k);
             }
             return k;
         }
-        /// <summary>Control có đang nằm trong kho (chưa được đưa ra Form_HeThong_KhungChinh) không.</summary>
+        /// <summary>Control có đang nằm trong kho (chưa được đưa ra Form_02_HeThong_KhungChinh) không.</summary>
         public static bool LaTrongKho(Control? c)
         {
             var k = _kho;
@@ -43,7 +43,7 @@ namespace PhanMemThiDua2026
                 if (ReferenceEquals(p, k)) return true;
             return false;
         }
-        /// <summary>Đưa form con vào kho (chưa Show). Form đã ở chỗ khác (Form_HeThong_KhungChinh) thì không động tới.</summary>
+        /// <summary>Đưa form con vào kho (chưa Show). Form đã ở chỗ khác (Form_02_HeThong_KhungChinh) thì không động tới.</summary>
         public static void DuaVaoKho(Form f)
         {
             var k = Lay();
@@ -68,7 +68,7 @@ namespace PhanMemThiDua2026
             try { _createControlBool?.Invoke(f, new object[] { true }); }
             catch (Exception ex) { Debug.WriteLine("[Kho] CreateControl: " + (ex.InnerException ?? ex).Message); }
         }
-        /// <summary>Kích thước vùng chứa trang con (= PanelContainer của Form_HeThong_KhungChinh) để mọi trang được dàn đúng cỡ thật.</summary>
+        /// <summary>Kích thước vùng chứa trang con (= PanelContainer của Form_02_HeThong_KhungChinh) để mọi trang được dàn đúng cỡ thật.</summary>
         public static void DatKichThuoc(Size s)
         {
             if (s.Width < 300 || s.Height < 200) return;
@@ -216,7 +216,7 @@ namespace PhanMemThiDua2026
     /// <summary>
     /// Điều phối công việc "nạp trước" trên luồng giao diện sao cho KHÔNG tranh chấp với người dùng.
     ///
-    /// Vấn đề gốc: nạp trước Form_HeThong_KhungChinh + 5 trang con bắt buộc chạy trên luồng UI (WinForms không cho dựng Form ở
+    /// Vấn đề gốc: nạp trước Form_02_HeThong_KhungChinh + 5 trang con bắt buộc chạy trên luồng UI (WinForms không cho dựng Form ở
     /// luồng khác). Nếu chỉ nghỉ 15 ms giữa các bước thì máy gần như bị "bận liên tục" trong vài giây, và
     /// lúc người dùng gõ mật khẩu / bấm Đăng nhập thì chuột-bàn phím phải chờ hết khối đang dựng -> khựng.
     ///
@@ -237,15 +237,15 @@ namespace PhanMemThiDua2026
         /// <summary>
         /// Chế độ TĂNG TỐC: bật khi người dùng đã bấm Đăng nhập. Lúc này người dùng đang CHỜ nên không nhường nữa:
         /// bỏ qua chờ "rảnh tay", chia lát dài hơn và nhường bằng Task.Yield (không chờ đồng hồ ~15 ms của Task.Delay).
-        /// Do Module_GiaoDien_HeThong_KhungChinh bật/tắt; luôn được tắt lại khi việc dựng Form_HeThong_KhungChinh kết thúc.
+        /// Do Module_GiaoDien_02_HeThong_KhungChinh bật/tắt; luôn được tắt lại khi việc dựng Form_02_HeThong_KhungChinh kết thúc.
         /// </summary>
         public static volatile bool TangToc;
         // ---------------- Tín hiệu "kho giao diện chính đã nạp xong" ----------------
-        // Các trang con cấp 2 (Form_Vo_KhenThuong dựng sẵn Form_KhenThuong_TapThe/50/51/34, Form_Vo_ThiDua dựng sẵn Form_ThiDua_TapThe/59/46) trước đây chạy SONG SONG với kho
+        // Các trang con cấp 2 (Form_52_Vo_KhenThuong dựng sẵn Form_49_KhenThuong_TapThe/50/51/34, Form_53_Vo_ThiDua dựng sẵn Form_23_ThiDua_TapThe/59/46) trước đây chạy SONG SONG với kho
         // chính ngay sau đăng nhập => các khối 200–430 ms chen vào đúng lúc người dùng bắt đầu bấm (đo: hieunang 22/11 09:23).
         // Nay chúng chờ tín hiệu này: kho chính (5 trang hay dùng) xong hẳn rồi mới tới lượt trang con cấp 2.
         private static readonly TaskCompletionSource _khoChinhXong = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        /// <summary>Form_HeThong_KhungChinh gọi khi lượt nạp kho chính sau đăng nhập kết thúc (xong hoặc dừng). Gọi nhiều lần an toàn.</summary>
+        /// <summary>Form_02_HeThong_KhungChinh gọi khi lượt nạp kho chính sau đăng nhập kết thúc (xong hoặc dừng). Gọi nhiều lần an toàn.</summary>
         public static void BaoKhoChinhXong() => _khoChinhXong.TrySetResult();
         /// <summary>
         /// Chờ (không chặn UI) tới khi kho chính nạp xong, tối đa <paramref name="toiDaMs"/> (quá hạn vẫn cho chạy để không bị bỏ đói).
@@ -260,9 +260,9 @@ namespace PhanMemThiDua2026
             return !dung();
         }
         // ---------------- "Lượt nặng" dùng chung giữa các bộ dựng sẵn ----------------
-        // Form_Vo_KhenThuong (Form_KhenThuong_TapThe/50/51/34), Form_Vo_ThiDua (Form_ThiDua_TapThe/59/46) và Form_PhanLoai_DanhSach (Form_Vo_BaNhat -> Form_BaNhat_QuanLy) đều chờ "người dùng rảnh 0,5 s" rồi mới
+        // Form_52_Vo_KhenThuong (Form_49_KhenThuong_TapThe/50/51/34), Form_53_Vo_ThiDua (Form_23_ThiDua_TapThe/59/46) và Form_06_PhanLoai_DanhSach (Form_55_Vo_BaNhat -> Form_42_BaNhat_QuanLy) đều chờ "người dùng rảnh 0,5 s" rồi mới
         // dựng 1 khối nặng => cả 3 cùng thức dậy ở CÙNG một nhịp rảnh và chạy dồn liền nhau. Đo 22/11 12:55: UI kẹt 434 ms
-        // (new Form_BaNhat_QuanLy -> new Form_KhenThuong_TapThe -> tạo handle ComboBox -> Form_Vo_ThiDua...). Nay mỗi lúc chỉ 1 bộ được giữ lượt.
+        // (new Form_42_BaNhat_QuanLy -> new Form_49_KhenThuong_TapThe -> tạo handle ComboBox -> Form_53_Vo_ThiDua...). Nay mỗi lúc chỉ 1 bộ được giữ lượt.
         private static readonly SemaphoreSlim _luotNang = new(1, 1);
         /// <summary>
         /// Xếp hàng giữ "lượt nặng" (không chặn UI). Trả null nếu phải dừng hẳn trong lúc chờ. Dispose để nhả lượt.
@@ -281,9 +281,9 @@ namespace PhanMemThiDua2026
             public void Dispose() { if (Interlocked.Exchange(ref _daNha, 1) == 0) _luotNang.Release(); }
         }
         // ---------------- Chỉ dựng sẵn trang con khi người dùng đã vào trang cha ----------------
-        // Đo 30/11 - 01/12 (hieunang, hơn 100 lần đăng nhập): các trang con cấp 2 (Form_KhenThuong_ChiTiet, 49, 51, 59, 46, 55/42, 60, hồ sơ...)
+        // Đo 30/11 - 01/12 (hieunang, hơn 100 lần đăng nhập): các trang con cấp 2 (Form_35_KhenThuong_ChiTiet, 49, 51, 59, 46, 55/42, 60, hồ sơ...)
         // trước đây được dựng ngay sau đăng nhập dù người dùng chưa mở trang cha => giao diện đứng thêm nhiều nhịp 150-400 ms
-        // (riêng Form_KhenThuong_ChiTiet trung vị ~390 ms). Nay mỗi bộ chờ trang cha thật sự hiện trên Form_HeThong_KhungChinh rồi mới dựng lúc rảnh tay.
+        // (riêng Form_35_KhenThuong_ChiTiet trung vị ~390 ms). Nay mỗi bộ chờ trang cha thật sự hiện trên Form_02_HeThong_KhungChinh rồi mới dựng lúc rảnh tay.
         private const int NhipDoTrangMs = 250;
         /// <summary>Trang đang thật sự hiện cho người dùng (không nằm trong kho giao diện, không bị ẩn).</summary>
         public static bool DangDuocXem(Control c)
@@ -446,8 +446,8 @@ namespace PhanMemThiDua2026
 {
     /// <summary>
     /// "Đèn đỏ" cho mọi việc nền KHÔNG khẩn cấp trong lúc người dùng đang bấm Đăng nhập
-    /// (xác thực BCrypt + dựng/hiện Form_HeThong_KhungChinh). Lúc đó:
-    ///  - nạp trước Form_HeThong_KhungChinh / các trang con (chạy trên luồng UI) tự dừng ở nhịp kế tiếp,
+    /// (xác thực BCrypt + dựng/hiện Form_02_HeThong_KhungChinh). Lúc đó:
+    ///  - nạp trước Form_02_HeThong_KhungChinh / các trang con (chạy trên luồng UI) tự dừng ở nhịp kế tiếp,
     ///  - tuần tra CSDL, tường lửa, dọn dẹp... (luồng nền) tự chờ,
     /// để CPU / đĩa / luồng giao diện dành trọn cho việc đăng nhập. Hết đèn đỏ thì các việc đó chạy tiếp.
     /// Chỉ HOÃN, không hủy việc nào; có chốt chặn thời gian nên không bao giờ hoãn vô hạn.
@@ -504,13 +504,13 @@ namespace PhanMemThiDua2026
 {
     /// <summary>
     /// JIT SONG SONG: biên dịch trước (JIT) các phương thức của những lớp sắp dùng ở MỘT LUỒNG NỀN ưu tiên thấp,
-    /// trong lúc luồng giao diện còn đang hiện form đăng nhập. Lúc dựng Form_HeThong_KhungChinh/Form_HeThong_TrangChu/Form_PhanLoai_DanhSach/... luồng giao diện không còn
+    /// trong lúc luồng giao diện còn đang hiện form đăng nhập. Lúc dựng Form_02_HeThong_KhungChinh/Form_04_HeThong_TrangChu/Form_06_PhanLoai_DanhSach/... luồng giao diện không còn
     /// phải tự JIT các InitializeComponent khổng lồ (hàng trăm control) nữa.
     ///
     /// - Chỉ BIÊN DỊCH, không chạy phương thức nào, không tạo control nào (an toàn với luồng nền).
     /// - Bỏ qua phương thức generic mở, abstract, P/Invoke, extern. Mọi lỗi đều bị nuốt.
     /// - Duyệt cả lớp lồng nhau (lớp đóng gói của lambda, state machine của async).
-    /// - Bật bằng 1 dòng trong constructor Form_HeThong_DangNhap: Module_JitSong.BatDauNen(typeof(...), ...). Muốn tắt: xóa dòng đó.
+    /// - Bật bằng 1 dòng trong constructor Form_01_HeThong_DangNhap: Module_JitSong.BatDauNen(typeof(...), ...). Muốn tắt: xóa dòng đó.
     /// </summary>
     internal static class Module_JitSong
     {
@@ -574,7 +574,7 @@ private static int Thu(MethodBase m)
 }
 
 // ════════════════════ Phần gộp từ Module_LuoiAo.cs (2026-11-30) ════════════════════
-// Tiện ích dùng chung cho lưới ảo (VirtualMode) của Form_PhanLoai_DanhSach / Form_ThiDua_CaNhan / Form_KhenThuong_CaNhan.
+// Tiện ích dùng chung cho lưới ảo (VirtualMode) của Form_06_PhanLoai_DanhSach / Form_15_ThiDua_CaNhan / Form_34_KhenThuong_CaNhan.
 //
 // Vấn đề: DataGridView.RowCount GIẢM từng dòng một -> mỗi lần bớt 1 dòng lưới lại tính lại bố cục, vùng hiển thị...
 // Lọc 6000 người xuống ~3800 người = bớt ~2200 dòng = hàng chục giây (còn tăng dòng thì nhanh). Cách làm đúng:
@@ -666,7 +666,7 @@ namespace PhanMemThiDua2026
     ///
     /// Vì sao: f.SuspendLayout() chỉ chặn bố cục của CHÍNH form. Mỗi lần gán Margin / Font / Anchor / RowStyles... cho một
     /// control nằm trong TableLayoutPanel, chính TableLayoutPanel đó vẫn dàn lại ngay (cột AutoSize phải đo lại mọi ô Krypton).
-    /// Đo 22/11/2026 (bản Release, đã nóng JIT): Module_GiaoDien_BaNhat_QuanLyVaSoVang.ApDung mất 180–250 ms/lần chỉ vì vậy;
+    /// Đo 22/11/2026 (bản Release, đã nóng JIT): Module_GiaoDien_42_44_BaNhat_QuanLyVaSoVang.ApDung mất 180–250 ms/lần chỉ vì vậy;
     /// tạm dừng cả cây => ~5 ms, bố cục được dàn ĐÚNG 1 LẦN lúc mở lại.
     /// </summary>
     internal static class Module_TamDungBoCuc

@@ -9,9 +9,9 @@ namespace PhanMemThiDua2026
             = new Dictionary<string, int[]>();
         private static readonly int[] IDS = { 1, 2, 3 };
         // Bảng mà DeNghiMapping đang chứa số liệu. Mỗi chế độ (CBCS / Tân binh / Học viên) có bảng tỷ lệ riêng:
-        // đổi chế độ ở Form_CaiDat_TrangChinh => tên bảng khác => GetLoaiTapThe tự đọc lại (trước đây giữ mãi số của chế độ lúc mở Form_HeThong_TrangChu).
+        // đổi chế độ ở Form_12_CaiDat_TrangChinh => tên bảng khác => GetLoaiTapThe tự đọc lại (trước đây giữ mãi số của chế độ lúc mở Form_04_HeThong_TrangChu).
         private static volatile string? _bangDangNap;
-        // LOAD E29: CSDL → TextBox Form_CaiDat_TrangChinh + Dictionary
+        // LOAD E29: CSDL → TextBox Form_12_CaiDat_TrangChinh + Dictionary
         // HÀM TRỢ GIÚP ĐỂ LẤY TÊN BẢNG LINH HOẠT
         private static string TenBangHienTai => Module_CheDoDoiTuong.BangQuyDinhTyLe;   // QuyDinhTyLe / _TanBinh / _HocVien
         /// <summary>Kết quả đọc E29 (không chứa control nào: tạo được ở luồng nền).</summary>
@@ -30,9 +30,9 @@ namespace PhanMemThiDua2026
         }
         /// <summary>
         /// Phần CSDL của LoadE29, KHÔNG đụng giao diện -> gọi được trong Task.Run.
-        /// Form_HeThong_TrangChu gọi hàm này ở luồng nền: trước đây LoadE29 chạy ngay trong Form_HeThong_TrangChu_Load trên luồng giao diện
+        /// Form_04_HeThong_TrangChu gọi hàm này ở luồng nền: trước đây LoadE29 chạy ngay trong Form_04_HeThong_TrangChu_Load trên luồng giao diện
         /// (mở SQLite 2 lần + 1 giao dịch GHI CREATE/INSERT + 15 lần Controls.Find đệ quy không tìm thấy gì)
-        /// đúng lúc Form_HeThong_KhungChinh đang chờ hiện sau khi bấm Đăng nhập.
+        /// đúng lúc Form_02_HeThong_KhungChinh đang chờ hiện sau khi bấm Đăng nhập.
         /// </summary>
         public static KetQuaE29? DocE29()
         {

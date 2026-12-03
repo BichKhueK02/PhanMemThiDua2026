@@ -4,11 +4,11 @@ using System.Drawing.Drawing2D;
 namespace PhanMemThiDua2026
 {
     /// <summary>
-    /// Đóng hẳn phần mềm rồi TỰ MỞ LẠI (vd. sau khi đổi kiểu giao diện ở Form_CaiDat_TrangChinh).
+    /// Đóng hẳn phần mềm rồi TỰ MỞ LẠI (vd. sau khi đổi kiểu giao diện ở Form_12_CaiDat_TrangChinh).
     /// Cách làm an toàn:
     ///  1) Tiến trình hiện tại chạy 1 bản mới của chính nó với tham số --mo-lai-sau-pid=&lt;pid hiện tại&gt;;
     ///  2) chờ bản mới hiện màn hình chờ (để màn hình không bị trống giữa 2 bản)
-    ///     rồi thoát dứt khoát (Module_ThoatAnToan.ThoatDutKhoat: không bị FormClosing của Form_HeThong_KhungChinh chặn, ghi nốt nhật ký);
+    ///     rồi thoát dứt khoát (Module_ThoatAnToan.ThoatDutKhoat: không bị FormClosing của Form_02_HeThong_KhungChinh chặn, ghi nốt nhật ký);
     ///  3) bản mới (Program.Main gọi ChoTienTrinhCuThoat) CHỜ tiến trình cũ kết thúc hẳn — nhả khóa "1 phiên bản" và tệp CSDL —
     ///     rồi mới khởi động bình thường (màn hình đăng nhập). Màn hình chờ đóng khi màn hình đăng nhập đã hiện.
     /// </summary>
@@ -112,7 +112,7 @@ namespace PhanMemThiDua2026
             }
             catch (Exception ex) { Debug.WriteLine("[KhoiDongLai] Màn hình chờ: " + ex.Message); }
         }
-        // Màn hình chờ chạy trên luồng riêng: luồng chính còn bận chờ bản cũ, khởi tạo CSDL, dựng Form_HeThong_DangNhap
+        // Màn hình chờ chạy trên luồng riêng: luồng chính còn bận chờ bản cũ, khởi tạo CSDL, dựng Form_01_HeThong_DangNhap
         private static void MoManHinhCho(int pidCu)
         {
             try

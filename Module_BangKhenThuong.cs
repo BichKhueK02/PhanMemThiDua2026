@@ -28,7 +28,7 @@ namespace PhanMemThiDua2026
             ""ID"" INTEGER NOT NULL, ""HoVaTen"" TEXT, ""SoHieu"" TEXT, ""DonVi"" TEXT, ""TinhTrang"" TEXT,
             ""HinhThuc_Khen"" TEXT, ""QuyetDinh_Khen"" TEXT, ""NgayCapQD_Khen"" TEXT, ""DonVi_Khen"" TEXT, ""VeViec_Khen"" TEXT,
             ""TienThuong"" TEXT, ""NgayCapPhat"" TEXT, ""CanBoCapPhat"" TEXT, ""GhiChu_Khen"" TEXT, PRIMARY KEY(""ID"" AUTOINCREMENT));";
-        // Tập thể: giữ đúng lược đồ Form_KhenThuong_TapThe xưa nay vẫn tạo (ID INTEGER PRIMARY KEY - là rowid nên tự tăng khi chèn NULL)
+        // Tập thể: giữ đúng lược đồ Form_49_KhenThuong_TapThe xưa nay vẫn tạo (ID INTEGER PRIMARY KEY - là rowid nên tự tăng khi chèn NULL)
         private static string LenhTaoTapThe(string ten, string chiMuc) => $@"CREATE TABLE IF NOT EXISTS ""{ten}"" (
             ""ID"" INTEGER, ""STT"" INTEGER, ""TenTapThe"" TEXT, ""HinhThuc_KhenThuong"" TEXT, ""DonVi_CapKhenThuong"" TEXT,
             ""SoQuyetDinh"" TEXT, ""NgayQuyetDinh"" TEXT, ""NguoiKy"" TEXT, ""NoiDung_KhenThuong"" TEXT, ""TienThuong"" TEXT,
@@ -109,13 +109,13 @@ namespace PhanMemThiDua2026
 namespace PhanMemThiDua2026
 {
     // =====================================================================================
-    //  Ô "GHI CHÚ" DẠNG COMBOBOX CHO Form_KhenThuong_TapThe / Form_KhenThuong_TapTheNamCu (khen thưởng tập thể)
+    //  Ô "GHI CHÚ" DẠNG COMBOBOX CHO Form_49_KhenThuong_TapThe / Form_51_KhenThuong_TapTheNamCu (khen thưởng tập thể)
     //  - Designer vẫn giữ kryptonTextBox_GhiChu; lúc chạy ô này được thay bằng 1 ComboBox (Name = "comboBox_GhiChu")
     //    đặt đúng ô lưới cũ, cùng TabIndex. Ô cũ gỡ khỏi bố cục và giải phóng cùng ComboBox.
     //  - 3 giá trị: rỗng | "Đã dùng để xét phân loại tổng kết năm <năm>" | "Chưa dùng để xét tổng kết năm <năm>"
     //    với <năm> = năm hệ thống lưu trong CSDL (Module_HeThong.LayNamHeThong).
     //  - Kiểu DropDown (vẫn gõ được) => ghi chú tự do của bản ghi cũ vẫn hiện đủ, sửa rồi lưu không bị mất.
-    //  - Phải gọi TRƯỚC Module_GiaoDien_KhenThuong_TapThe/51Web.ApDung (module giao diện đổi font + bo góc bằng OComboWebF12).
+    //  - Phải gọi TRƯỚC Module_GiaoDien_49_KhenThuong_TapThe/51Web.ApDung (module giao diện đổi font + bo góc bằng OComboWebF12).
     // =====================================================================================
     internal static class Module_GhiChuKhenThuong
     {

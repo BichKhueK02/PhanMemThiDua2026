@@ -7,7 +7,7 @@ using Microsoft.Data.Sqlite;
 namespace PhanMemThiDua2026
 {
     /// <summary>
-    /// Giao diện chính (Form_HeThong_KhungChinh) kiểu dashboard web hiện đại:
+    /// Giao diện chính (Form_02_HeThong_KhungChinh) kiểu dashboard web hiện đại:
     ///  - Sidebar nền tím than đậm, mục menu dạng viên bo tròn, hover sáng, mục đang chọn tím nổi chữ trắng.
     ///  - Thu gọn = thanh icon hẹp (chỉ còn biểu tượng + chú thích khi rê chuột) thay vì ẩn hẳn.
     ///  - Nút Thoát tách xuống đáy sidebar, có đường kẻ phân cách.
@@ -17,7 +17,7 @@ namespace PhanMemThiDua2026
     internal static class Module_SidebarHienDai
     {
         //TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026
-        // ===== Bảng màu (đồng bộ tông tím của Trang chủ Form_HeThong_TrangChu) =====
+        // ===== Bảng màu (đồng bộ tông tím của Trang chủ Form_04_HeThong_TrangChu) =====
         public static Color Nen = Color.FromArgb(27, 24, 54);              // nền sidebar
         public static Color ChuThuong = Color.FromArgb(190, 184, 228);     // chữ mục thường
         public static Color ChuMo = Color.FromArgb(132, 125, 178);         // chữ phụ (ô "Tự động thu gọn")
@@ -243,9 +243,9 @@ namespace PhanMemThiDua2026
                 Module_BieuTuongMenu.DatDangChon(b, ReferenceEquals(b, tt.DangChon));
             }
         }
-        /// <summary>Form_HeThong_KhungChinh gọi sau khi DPI đổi (kéo sang màn hình khác tỷ lệ / đổi tỷ lệ Windows khi đang chạy).</summary>
+        /// <summary>Form_02_HeThong_KhungChinh gọi sau khi DPI đổi (kéo sang màn hình khác tỷ lệ / đổi tỷ lệ Windows khi đang chạy).</summary>
         /// <returns>true nếu đã đặt lại (DPI khác lần trước).</returns>
-        /// <param name="dpi">DPI mới của Form_HeThong_KhungChinh (DeviceDpi của panel con có thể chưa kịp cập nhật).</param>
+        /// <param name="dpi">DPI mới của Form_02_HeThong_KhungChinh (DeviceDpi của panel con có thể chưa kịp cập nhật).</param>
         public static bool CapNhatTheoDpi(Panel panel, int dpi)
         {
             if (dpi <= 0 || !_trangThai.TryGetValue(panel, out var tt) || tt.Dpi == dpi) return false;
@@ -260,7 +260,7 @@ namespace PhanMemThiDua2026
         public static int RongThuGon(int dpi) => SDpi(dpi, ChieuRongThuGon);
         private static int SDpi(int dpi, int v) => (int)Math.Round(v * (dpi / 96f));
         // ======================================================================
-        //  BỘ MÀU THANH MENU (Form_CaiDat_TrangChinh > Tab 2 > mục 9 "Chọn màu sắc menu hệ thống", kiểu Hiện đại)
+        //  BỘ MÀU THANH MENU (Form_12_CaiDat_TrangChinh > Tab 2 > mục 9 "Chọn màu sắc menu hệ thống", kiểu Hiện đại)
         //  "Mặc định" = màu tím than hiện tại. Đổi bộ màu: ApDungChuDe(panel, tên) => tô lại NGAY, không cần khởi động lại.
         // ======================================================================
         private sealed record ChuDeMenu(Color Nen, Color Hover, Color Pressed, Color Active, Color ActiveHover, Color ActivePressed,
@@ -295,11 +295,11 @@ namespace PhanMemThiDua2026
             ["Tre trời xanh"] = TaoChuDeTre(C(56, 160, 224), C(190, 230, 250)),
         };
         private static Color C(int r, int g, int b) => Color.FromArgb(r, g, b);
-        /// <summary>Tên các bộ màu của kiểu Hiện đại (Form_CaiDat_TrangChinh nạp vào ô chọn mục 9). Phần tử đầu = mặc định.</summary>
+        /// <summary>Tên các bộ màu của kiểu Hiện đại (Form_12_CaiDat_TrangChinh nạp vào ô chọn mục 9). Phần tử đầu = mặc định.</summary>
         public static IReadOnlyList<string> DanhSachMau => BangChuDe.Keys.ToList();
         public static Color ChuHover = Color.White;
         private static bool NenSang => (Nen.R * 299 + Nen.G * 587 + Nen.B * 114) / 1000 > 200;
-        /// <summary>Đặt bộ màu (chỉ đổi biến màu, chưa tô lại). Tên lạ/trống => "Mặc định". Gọi TRƯỚC KhoiTao lúc dựng Form_HeThong_KhungChinh.</summary>
+        /// <summary>Đặt bộ màu (chỉ đổi biến màu, chưa tô lại). Tên lạ/trống => "Mặc định". Gọi TRƯỚC KhoiTao lúc dựng Form_02_HeThong_KhungChinh.</summary>
         public static void DatChuDe(string? ten)
         {
             if (string.IsNullOrWhiteSpace(ten) || !BangChuDe.TryGetValue(ten.Trim(), out var cd)) cd = BangChuDe["Mặc định"];
@@ -549,7 +549,7 @@ namespace PhanMemThiDua2026
 namespace PhanMemThiDua2026
 {
     /// <summary>
-    /// Giao diện "Cổ điển" của Form_HeThong_KhungChinh (chọn ở Form_CaiDat_TrangChinh > Tab 2 > mục 10): menu trái tím lavender, mục menu dạng viên bo tròn,
+    /// Giao diện "Cổ điển" của Form_02_HeThong_KhungChinh (chọn ở Form_12_CaiDat_TrangChinh > Tab 2 > mục 10): menu trái tím lavender, mục menu dạng viên bo tròn,
     /// mục đang chọn là viên tím đậm chữ trắng; thanh trên + ẩn/hiện menu giữ nguyên như Designer.
     /// Đây là bản Module_SidebarHienDai trước đợt làm lại 2026-11-23, giữ NGUYÊN mã gốc (chỉ đổi tên lớp).
     /// Dùng: Module_SidebarCoDien.KhoiTao(PanelLeft, nut1, nut2, ...);
@@ -635,7 +635,7 @@ namespace PhanMemThiDua2026
 namespace PhanMemThiDua2026
 {
     /// <summary>
-    /// Lưu lựa chọn ô "Tự động thu gọn" (thanh menu trái Form_HeThong_KhungChinh) vào csdl2, bảng CauHinh_TuDongThuGonMenu (ID = 1).
+    /// Lưu lựa chọn ô "Tự động thu gọn" (thanh menu trái Form_02_HeThong_KhungChinh) vào csdl2, bảng CauHinh_TuDongThuGonMenu (ID = 1).
     /// Không theo chế độ CBCS/Tân binh/Học viên (là cài đặt giao diện, dùng chung). Mọi lỗi đều bỏ qua: mất cài đặt chứ không sập.
     /// </summary>
     internal static class Module_TuDongThuGonMenu

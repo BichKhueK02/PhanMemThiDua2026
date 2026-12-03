@@ -2,7 +2,7 @@
 using System.Runtime.InteropServices;
 namespace PhanMemThiDua2026
 {
-    /// <summary>Form hồ sơ thi đua được giữ lại trong RAM để dùng lại (Form_ThiDua_HoSoCBCS / Form_ThiDua_KetQuaTuan).</summary>
+    /// <summary>Form hồ sơ thi đua được giữ lại trong RAM để dùng lại (Form_22_ThiDua_HoSoCBCS / Form_62_ThiDua_KetQuaTuan).</summary>
     internal interface IHoSoDungLai
     {
         /// <summary>true khi được Module_HoSoThiDua quản lý: bấm đóng chỉ ẩn, không hủy.</summary>
@@ -12,7 +12,7 @@ namespace PhanMemThiDua2026
     }
 
     /// <summary>
-    /// MỞ HỒ SƠ THI ĐUA TỨC THÌ (Form_ThiDua_HoSoCBCS - CBCS, Form_ThiDua_KetQuaTuan - Tân binh/Học viên) từ Form_PhanLoai_DanhSach (xem) và Form_ThiDua_CaNhan (sửa).
+    /// MỞ HỒ SƠ THI ĐUA TỨC THÌ (Form_22_ThiDua_HoSoCBCS - CBCS, Form_62_ThiDua_KetQuaTuan - Tân binh/Học viên) từ Form_06_PhanLoai_DanhSach (xem) và Form_15_ThiDua_CaNhan (sửa).
     ///
     /// Đo 24/11/2026 (bench Release ngoài phần mềm): new form hồ sơ chỉ ~10 ms, đọc + giải mã 6.000 dòng ~5 ms,
     /// nhưng Show() mất 430–520 ms MỖI LẦN — gần hết là tạo handle ~20 ComboBox (10–25 ms/ô, ô sau chậm hơn ô trước vì
@@ -21,7 +21,7 @@ namespace PhanMemThiDua2026
     ///
     /// Cách làm: mỗi loại giữ 1 form trong RAM; dựng sẵn lúc người dùng rảnh (tạo handle theo lát + chạy Load một lần ở ngoài
     /// màn hình, không kích hoạt); bấm đóng chỉ Hide. Mở = nạp dữ liệu (đồng bộ, vài ms) + Show (~10 ms).
-    /// Form_ThiDua_CaNhan cần hộp thoại "modal": khóa cửa sổ cha bằng EnableWindow giống hệt ShowDialog (không đổi Enabled nên các control
+    /// Form_15_ThiDua_CaNhan cần hộp thoại "modal": khóa cửa sổ cha bằng EnableWindow giống hệt ShowDialog (không đổi Enabled nên các control
     /// không bị vẽ lại màu xám), mở khóa trước khi ẩn để Windows trả con trỏ về đúng cửa sổ.
     /// </summary>
     internal static class Module_HoSoThiDua
@@ -32,8 +32,8 @@ namespace PhanMemThiDua2026
             public Form? Cha;
             public Action? KhiLuu;
         }
-        private static Form_ThiDua_HoSoCBCS? _f22;
-        private static Form_ThiDua_KetQuaTuan? _f62;
+        private static Form_22_ThiDua_HoSoCBCS? _f22;
+        private static Form_62_ThiDua_KetQuaTuan? _f62;
         private static readonly Dictionary<Form, TrangThai> _trangThai = new();
         private static bool _dangDungSan;
 
@@ -43,14 +43,14 @@ namespace PhanMemThiDua2026
         private const int DWMWA_CLOAK = 13;
         private const int DWMWA_TRANSITIONS_FORCEDISABLED = 3;
 
-        private static Form_ThiDua_HoSoCBCS Lay22()
+        private static Form_22_ThiDua_HoSoCBCS Lay22()
         {
-            if (_f22 == null || _f22.IsDisposed) _f22 = Gan(new Form_ThiDua_HoSoCBCS { DungLai = true });
+            if (_f22 == null || _f22.IsDisposed) _f22 = Gan(new Form_22_ThiDua_HoSoCBCS { DungLai = true });
             return _f22;
         }
-        private static Form_ThiDua_KetQuaTuan Lay62()
+        private static Form_62_ThiDua_KetQuaTuan Lay62()
         {
-            if (_f62 == null || _f62.IsDisposed) _f62 = Gan(new Form_ThiDua_KetQuaTuan { DungLai = true });
+            if (_f62 == null || _f62.IsDisposed) _f62 = Gan(new Form_62_ThiDua_KetQuaTuan { DungLai = true });
             return _f62;
         }
         private static T Gan<T>(T f) where T : Form
@@ -66,7 +66,7 @@ namespace PhanMemThiDua2026
             return f;
         }
 
-        /// <summary>Mở Form_ThiDua_HoSoCBCS (CBCS). <paramref name="hopThoai"/> = khóa cửa sổ cha tới khi đóng (thay ShowDialog).</summary>
+        /// <summary>Mở Form_22_ThiDua_HoSoCBCS (CBCS). <paramref name="hopThoai"/> = khóa cửa sổ cha tới khi đóng (thay ShowDialog).</summary>
         public static void MoHoSoCBCS(Control chu, bool hopThoai, int id, string soHieu, string hoTen, string donVi,
             string tinhTrang, bool chiXem, Action? khiLuu = null, string? tepNamCu = null, int namTep = 0)
         {
@@ -74,7 +74,7 @@ namespace PhanMemThiDua2026
             f.NapHoSo(id, soHieu, hoTen, donVi, tinhTrang, chiXem, tepNamCu, namTep);
             Hien(f, chu, hopThoai, khiLuu);
         }
-        /// <summary>Mở Form_ThiDua_KetQuaTuan (Tân binh / Học viên - nhóm xét theo tuần, dựng theo Module_LichXet của chế độ hiện tại).</summary>
+        /// <summary>Mở Form_62_ThiDua_KetQuaTuan (Tân binh / Học viên - nhóm xét theo tuần, dựng theo Module_LichXet của chế độ hiện tại).</summary>
         public static void MoFormNhomTuan(Control chu, bool hopThoai, int id, string soHieu, string hoTen, string donVi,
             bool chiXem, Action? khiLuu = null)
         {
@@ -90,7 +90,7 @@ namespace PhanMemThiDua2026
             Form? cha = chu.TopLevelControl as Form ?? chu.FindForm();
             if (f.Visible)
             {
-                // Đang mở (vd đang xem từ Form_PhanLoai_DanhSach): dữ liệu đã nạp lại, chỉ đưa lên trước
+                // Đang mở (vd đang xem từ Form_06_PhanLoai_DanhSach): dữ liệu đã nạp lại, chỉ đưa lên trước
                 if (hopThoai && tt.ChaBiKhoa == IntPtr.Zero) KhoaCha(f, tt, cha);
                 if (f.WindowState == FormWindowState.Minimized) f.WindowState = FormWindowState.Normal;
                 f.BringToFront();
@@ -161,7 +161,7 @@ namespace PhanMemThiDua2026
         }
 
         /// <summary>
-        /// Dựng sẵn form hồ sơ của chế độ hiện tại lúc người dùng rảnh tay (Form_PhanLoai_DanhSach/Form_ThiDua_CaNhan gọi khi Load).
+        /// Dựng sẵn form hồ sơ của chế độ hiện tại lúc người dùng rảnh tay (Form_06_PhanLoai_DanhSach/Form_15_ThiDua_CaNhan gọi khi Load).
         /// Xếp hàng chung "lượt nặng" với các bộ dựng sẵn khác để không chạy dồn một nhịp.
         /// </summary>
         public static async Task DungSanAsync(Control chu)
@@ -172,12 +172,12 @@ namespace PhanMemThiDua2026
             {
                 await Task.Delay(1500);
                 if (!await Module_NhuongUI.ChoKhoChinhXongAsync(Dung)) return;
-                // Mỗi trang gọi (Form_PhanLoai_DanhSach, Form_ThiDua_CaNhan) chờ riêng tới khi chính nó được xem, rồi mới tranh cờ "đang dựng":
+                // Mỗi trang gọi (Form_06_PhanLoai_DanhSach, Form_15_ThiDua_CaNhan) chờ riêng tới khi chính nó được xem, rồi mới tranh cờ "đang dựng":
                 // trang chưa mở không được giữ cờ, chặn trang đang xem.
                 using var luot = await Module_NhuongUI.GiuLuotKhiTrangRanhAsync(chu, Dung, ranhMs: 800);
                 if (luot == null || _dangDungSan) return;
                 _dangDungSan = daGiuCo = true;
-                // Form_PhanLoai_DanhSach mở hồ sơ theo Số hiệu => phải giải mã cả cột SoHieu của bảng thi đua; lần đầu (bộ đệm giải mã lạnh)
+                // Form_06_PhanLoai_DanhSach mở hồ sơ theo Số hiệu => phải giải mã cả cột SoHieu của bảng thi đua; lần đầu (bộ đệm giải mã lạnh)
                 // ~200 ms/6.000 dòng, đã có bộ đệm ~10 ms. Làm nóng ở luồng nền (giải mã an toàn đa luồng).
                 string bang = Module_CheDoDoiTuong.BangThiDuaThang;
                 _ = Task.Run(() => LamNongGiaiMaSoHieu(bang));

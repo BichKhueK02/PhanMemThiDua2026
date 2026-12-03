@@ -6,13 +6,13 @@ using System.Text;
 namespace PhanMemThiDua2026
 {
     /// <summary>
-    /// Phần dùng chung của các trang khen thưởng (Form_KhenThuong_CaNhan, Form_KhenThuong_TapThe, Form_KhenThuong_CaNhanNamCu_KhongDung, Form_KhenThuong_TapTheNamCu) — riêng BỘ LỌC KÉP nay dùng cho mọi trang có
-    /// nhiều ô lọc (Form_PhanLoai_DanhSach, 10, 15, 29, 36, 42, 44, 46, 60): lõi <see cref="LocKep{T}"/> + cột ẩn tìm kiếm không dấu cho lưới RowFilter.
+    /// Phần dùng chung của các trang khen thưởng (Form_34_KhenThuong_CaNhan, Form_49_KhenThuong_TapThe, Form_50_KhenThuong_CaNhanNamCu_KhongDung, Form_51_KhenThuong_TapTheNamCu) — riêng BỘ LỌC KÉP nay dùng cho mọi trang có
+    /// nhiều ô lọc (Form_06_PhanLoai_DanhSach, 10, 15, 29, 36, 42, 44, 46, 60): lõi <see cref="LocKep{T}"/> + cột ẩn tìm kiếm không dấu cho lưới RowFilter.
     ///  1. BỘ LỌC KÉP: mỗi combo chỉ liệt kê giá trị còn xuất hiện trong các dòng thỏa MỌI bộ lọc KHÁC (lọc theo đơn vị thì combo
     ///     hình thức/đơn vị khen chỉ còn những gì đơn vị đó có, và ngược lại) => không bao giờ chọn ra tổ hợp rỗng vô lý.
     ///     Giá trị đang chọn luôn được giữ trong danh sách (không tự đổi lựa chọn của người dùng). Danh sách không đổi thì không nạp lại.
     ///  2. Nút thao tác GỌN: bề ngang cố định theo DPI thay vì kéo giãn theo cả thẻ.
-    ///  3. Tín hiệu "kho CSDL năm cũ đã đổi" để Form_KhenThuong_CaNhanNamCu_KhongDung (cá nhân) và Form_KhenThuong_TapTheNamCu (tập thể) — cùng đọc tệp KhenThuong_CBCS_Nam*.db —
+    ///  3. Tín hiệu "kho CSDL năm cũ đã đổi" để Form_50_KhenThuong_CaNhanNamCu_KhongDung (cá nhân) và Form_51_KhenThuong_TapTheNamCu (tập thể) — cùng đọc tệp KhenThuong_CBCS_Nam*.db —
     ///     luôn khớp nhau khi một tệp/bảng năm cũ bị xóa hoặc ghi đè.
     /// </summary>
     internal static class Module_BoLocKhenThuong
@@ -57,7 +57,7 @@ namespace PhanMemThiDua2026
                 if (!string.Equals(cb.GetItemText(cb.Items[i]), moi[i], StringComparison.Ordinal)) return false;
             return true;
         }
-        /// <summary>Mục đặc biệt của combo lọc Ghi chú: lọc các dòng chưa có ghi chú (Form_ThiDua_TinhPhanLoaiThang, Form_BaNhat_SoVang).</summary>
+        /// <summary>Mục đặc biệt của combo lọc Ghi chú: lọc các dòng chưa có ghi chú (Form_36_ThiDua_TinhPhanLoaiThang, Form_44_BaNhat_SoVang).</summary>
         public const string GhiChuTrong = "(Không có ghi chú)";
         /// <summary>Mở rộng danh sách thả xuống theo mục dài nhất (tối đa 600 px theo DPI) để đọc trọn câu ghi chú dài.</summary>
         public static void DatRongDanhSach(ComboBox? cb)
@@ -158,7 +158,7 @@ namespace PhanMemThiDua2026
             }
             return kq;
         }
-        // ---------- Dùng cho các lưới gắn thẳng DataTable + DataView.RowFilter (Form_ThiDua_TinhPhanLoaiThang, Form_BaNhat_QuanLy, Form_BaNhat_SoVang, Form_PhanLoai_NhapCBCS) ----------
+        // ---------- Dùng cho các lưới gắn thẳng DataTable + DataView.RowFilter (Form_36_ThiDua_TinhPhanLoaiThang, Form_42_BaNhat_QuanLy, Form_44_BaNhat_SoVang, Form_60_PhanLoai_NhapCBCS) ----------
         /// <summary>Cột ẩn chứa chuỗi tìm kiếm đã bỏ dấu + chữ thường (ColumnMapping = Hidden, lưới đặt AutoGenerateColumns = false).</summary>
         public const string COT_TIM_KIEM = "__TimKiem";
         private const string KHOA_MOC_TIM_KIEM = "__TimKiem_Nguon";
@@ -269,7 +269,7 @@ namespace PhanMemThiDua2026
         public const int CaoNut = 34;
         public static int Px(Control c, int v) => (int)Math.Round(v * c.DeviceDpi / 96.0);
         /// <summary>
-        /// Xếp khối nút của Form_KhenThuong_TapThe/Form_KhenThuong_TapTheNamCu thành MỘT hàng: [Giảm cỡ chữ][Tăng cỡ chữ] ... khoảng trống ... [Thêm][Sửa][Xóa].
+        /// Xếp khối nút của Form_49_KhenThuong_TapThe/Form_51_KhenThuong_TapTheNamCu thành MỘT hàng: [Giảm cỡ chữ][Tăng cỡ chữ] ... khoảng trống ... [Thêm][Sửa][Xóa].
         /// Bản cũ 2 hàng (cỡ chữ ở trên, 3 nút ở dưới, chia 3 cột 33%) và hàng nút chiếm 38% thẻ. Nay hàng nút cao cố định,
         /// phần còn lại của thẻ (tableLayoutPanel8) dành hết cho ô soạn thảo Nội dung khen thưởng.
         /// </summary>
@@ -354,7 +354,7 @@ namespace PhanMemThiDua2026
         }
         /// <summary>
         /// Tệp năm cũ còn bảng <paramref name="tenBang"/> và bảng đó còn ít nhất 1 dòng? Dùng để ẨN năm khỏi combo chọn CSDL khi dữ liệu
-        /// của trang đó đã bị xóa hết: Form_KhenThuong_CaNhanNamCu_KhongDung xét bảng giấy khen, Form_KhenThuong_TapTheNamCu xét bảng tập thể (ThongKe_GiayKhen_* / ThongKe_KhenThuongTapThe_*).
+        /// của trang đó đã bị xóa hết: Form_50_KhenThuong_CaNhanNamCu_KhongDung xét bảng giấy khen, Form_51_KhenThuong_TapTheNamCu xét bảng tập thể (ThongKe_GiayKhen_* / ThongKe_KhenThuongTapThe_*).
         /// Tệp của bản trước còn tên bảng cũ vẫn đọc được (TenBangCoTrongTep). Tệp lỗi / khóa = không có.
         /// </summary>
         public static bool CoDuLieuBang(string? duongDan, string tenBang)
@@ -392,7 +392,7 @@ namespace PhanMemThiDua2026
 }
 
 // ════════════════════ Phần gộp từ Module_LocDanhSach.cs (2026-11-30) ════════════════════
-// Bộ lọc danh sách CBCS cho Form_PhanLoai_DanhSach (chạy trên mảng chuỗi đã chuẩn hóa sẵn, KHÔNG dùng DataView.RowFilter).
+// Bộ lọc danh sách CBCS cho Form_06_PhanLoai_DanhSach (chạy trên mảng chuỗi đã chuẩn hóa sẵn, KHÔNG dùng DataView.RowFilter).
 //
 // Vì sao nhanh:
 //  - Chuẩn hóa (bỏ dấu, chữ thường) chỉ làm 1 lần khi nạp dữ liệu (ở luồng nền), không làm lại ở mỗi lần lọc.

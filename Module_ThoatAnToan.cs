@@ -72,11 +72,11 @@ namespace PhanMemThiDua2026
         /// Thoát DỨT KHOÁT, không đi qua Application.Exit() và FormClosing. Dùng khi phần mềm BẮT BUỘC phải tắt:
         ///  - đã bàn giao cho ServiceBackup / ServiceRestore / trình gỡ cài đặt (chúng cần phần mềm mẹ nhả tệp CSDL);
         ///  - chính sách bảo mật (nhập sai mật khẩu quá số lần).
-        /// LÝ DO: Application.Exit() duyệt Application.OpenForms và gọi FormClosing của từng Form; Form_HeThong_KhungChinh lại Dispose
+        /// LÝ DO: Application.Exit() duyệt Application.OpenForms và gọi FormClosing của từng Form; Form_02_HeThong_KhungChinh lại Dispose
         /// các Form con trong FormClosing => "Collection was modified; enumeration operation may not execute" (InvalidOperationException),
-        /// phần mềm KHÔNG thoát. Ngoài ra nếu Cài đặt chọn "Trở về form đăng nhập", Form_HeThong_KhungChinh hủy lệnh đóng và mở lại Form đăng nhập.
+        /// phần mềm KHÔNG thoát. Ngoài ra nếu Cài đặt chọn "Trở về form đăng nhập", Form_02_HeThong_KhungChinh hủy lệnh đóng và mở lại Form đăng nhập.
         /// Ở đây: ẩn mọi cửa sổ (không đổi danh sách Form), ghi nốt nhật ký (có giới hạn thời gian), rồi Environment.Exit —
-        /// đúng như nhánh "thoát hoàn toàn" của Form_HeThong_KhungChinh vẫn làm. Có chốt chặn ~3 giây tự kết thúc tiến trình nếu bước nào kẹt.
+        /// đúng như nhánh "thoát hoàn toàn" của Form_02_HeThong_KhungChinh vẫn làm. Có chốt chặn ~3 giây tự kết thúc tiến trình nếu bước nào kẹt.
         /// </summary>
         public static void ThoatDutKhoat()
         {
@@ -160,7 +160,7 @@ namespace PhanMemThiDua2026
             catch { }
         }
         /// <summary>
-        /// true khi phần mềm đang CHỦ ĐỘNG thoát (ThoatDutKhoat / ThoatKhanCap / thoát thường, Form_HeThong_KhungChinh thoát hẳn).
+        /// true khi phần mềm đang CHỦ ĐỘNG thoát (ThoatDutKhoat / ThoatKhanCap / thoát thường, Form_02_HeThong_KhungChinh thoát hẳn).
         /// Lúc này các tác vụ nền còn dở (await gửi về form đã hủy...) có thể ném lỗi vô hại:
         /// bộ bẫy lỗi toàn cục (Program) chỉ ghi nhật ký, KHÔNG bật hộp thoại (trước đây hộp "Lỗi Hệ Thống" chớp lên rồi biến mất).
         /// </summary>

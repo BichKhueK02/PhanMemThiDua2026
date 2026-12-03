@@ -7,7 +7,7 @@ namespace PhanMemThiDua2026
 {
     // =====================================================================================
     //  MẪU GIAO DIỆN "KIỂU TRANG WEB" TÔNG XANH LÁ — phần dùng chung, CHỈ TRÌNH BÀY
-    //  Dùng cho: Form_CaiDat_PhienBanVaLienHe (thông tin, chữ ký số), Form_CaiDat_GoCaiDat (gỡ cài đặt), Form_HeThong_DangKyTaiKhoan (tạo tài khoản), hộp "Phiên bản".
+    //  Dùng cho: Form_07_CaiDat_PhienBanVaLienHe (thông tin, chữ ký số), Form_09_CaiDat_GoCaiDat (gỡ cài đặt), Form_03_HeThong_DangKyTaiKhoan (tạo tài khoản), hộp "Phiên bản".
     //  Gồm: dải đầu trang (DauTrang + bảng màu trong Module_GiaoDienCapKhoa.cs), thẻ trắng bo góc TheXanh,
     //  khung tự xếp KhungXanh và kiểu cho ô nhập / nhãn / nút Krypton của Designer.
     //  Kích thước tính theo 96 DPI rồi nhân DeviceDpi (không dùng TableLayoutPanel để tránh lề ô Krypton bị nhân lặp).

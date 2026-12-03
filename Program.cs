@@ -19,7 +19,7 @@ namespace PhanMemThiDua2026
         private const string AdminContact = "Admin TrungKien: 0975.287.973";
         private const int SlowStartupThresholdMs = 1500;  // ngưỡng ghi log "khởi động chậm" (cả khối lõi)
         private const int SlowStepThresholdMs = 300;      // ngưỡng ghi log từng bước chậm
-        private const int BackgroundStartDelayMs = 1500;  // nhường CPU/đĩa cho Form_HeThong_DangNhap dựng xong rồi mới chạy nền
+        private const int BackgroundStartDelayMs = 1500;  // nhường CPU/đĩa cho Form_01_HeThong_DangNhap dựng xong rồi mới chạy nền
         private const int BackgroundShutdownWaitMs = 3000;
         private const int LogRetentionDays = 30;
         private const int SoMucLaHienThi = 10;             // số tệp/thư mục lạ liệt kê trong cảnh báo sai vị trí
@@ -40,7 +40,7 @@ namespace PhanMemThiDua2026
         /// MULTICORE JIT (System.Runtime.ProfileOptimization): lần chạy này ghi lại danh sách hàm đã JIT vào
         /// Database\NhatKyNhaPhatTrien\jit-khoidong.profile; từ lần chạy SAU, .NET biên dịch trước các hàm đó trên luồng nền
         /// song song (đúng thứ tự đã dùng), nên lúc dựng form lớn luồng giao diện không còn phải tự JIT.
-        /// Đo 22/11/2026 (bản build thường, không ReadyToRun): JIT ~3,4 s/phiên; dựng Form_BaNhat_QuanLy lần đầu riêng JIT ~250 ms,
+        /// Đo 22/11/2026 (bản build thường, không ReadyToRun): JIT ~3,4 s/phiên; dựng Form_42_BaNhat_QuanLy lần đầu riêng JIT ~250 ms,
         /// bấm Sổ vàng lần đầu UI kẹt 428 ms trong đó JIT 215 ms. Bản publish ReadyToRun vẫn có lợi (phần còn phải JIT).
         /// Tệp nằm trong thư mục nhật ký nhà phát triển (đã có trong danh sách trắng, việc dọn dẹp chỉ xóa *.log) - không ghi AppData.
         /// Lỗi bất kỳ => bỏ qua, phần mềm chạy như cũ.
@@ -112,8 +112,8 @@ namespace PhanMemThiDua2026
                 // 6b. CSDL bị mất/hỏng và đã được tự tạo lại: gộp vào thông báo sau đăng nhập
                 //     (riêng csdl1 chứa tài khoản thì phải báo ngay, nếu không người dùng không hiểu vì sao không đăng nhập được)
                 ShowDatabaseRecoveryWarning();
-                // 7. Theme/màu menu + bảng nhật ký chạy SONG SONG với việc dựng Form_HeThong_DangNhap (thay vì nối đuôi nhau).
-                //    Vẫn chờ xong TRƯỚC Application.Run nên Form_HeThong_DangNhap không bị nháy màu như trước.
+                // 7. Theme/màu menu + bảng nhật ký chạy SONG SONG với việc dựng Form_01_HeThong_DangNhap (thay vì nối đuôi nhau).
+                //    Vẫn chờ xong TRƯỚC Application.Run nên Form_01_HeThong_DangNhap không bị nháy màu như trước.
                 var tacVuSong = new[]
                 {
                     Task.Run(() => RunNonCritical("Nạp theme", () => Module_GiaoDien.KhoiDongDocTheme())),
@@ -128,13 +128,13 @@ namespace PhanMemThiDua2026
                 // 8. Tác vụ nền (tuần tra/đồng bộ CSDL, làm sạch, đồng bộ Hướng dẫn...)
                 //    chạy sau khi giao diện đã hiện.
                 ScheduleBackgroundMaintenance();
-                // 9. Giao diện chính: dựng Form_HeThong_DangNhap trên luồng chính trong lúc các tác vụ ở bước 7 đang chạy nền.
-                var form1 = new Form_HeThong_DangNhap();
+                // 9. Giao diện chính: dựng Form_01_HeThong_DangNhap trên luồng chính trong lúc các tác vụ ở bước 7 đang chạy nền.
+                var form1 = new Form_01_HeThong_DangNhap();
                 form1.Shown += (_, _) => Module_KhoiDongLai.DongManHinhCho();
-                // Đo hiệu năng phiên khởi động (Database\NhatKyNhaPhatTrien\hieunang-*.log). new Form_HeThong_DangNhap() đã cài
+                // Đo hiệu năng phiên khởi động (Database\NhatKyNhaPhatTrien\hieunang-*.log). new Form_01_HeThong_DangNhap() đã cài
                 // WindowsFormsSynchronizationContext cho luồng này nên đo được độ kẹt UI ngay từ đây. Phiên kết thúc khi bấm Đăng nhập.
                 Module_DoHieuNang.BatDau("Khởi động → màn hình đăng nhập");
-                Module_DoHieuNang.Moc($"new Form_HeThong_DangNhap() xong - {MsTuLucMoTienTrinh()} ms kể từ lúc mở phần mềm (gồm khởi tạo CSDL)");
+                Module_DoHieuNang.Moc($"new Form_01_HeThong_DangNhap() xong - {MsTuLucMoTienTrinh()} ms kể từ lúc mở phần mềm (gồm khởi tạo CSDL)");
                 using (Module_DoHieuNang.Doan("Chờ theme/màu menu/bảng nhật ký trước Application.Run"))
                 {
                     try { Task.WaitAll(tacVuSong); } catch { /* lỗi từng bước đã được RunNonCritical ghi nhật ký */ }
@@ -206,7 +206,7 @@ namespace PhanMemThiDua2026
         }
         // Ghi chú: .GetAwaiter().GetResult() ở đây là BLOCKING có chủ đích. Main() chưa gọi
         // Application.Run nên chưa có WindowsFormsSynchronizationContext -> không deadlock,
-        // và giữ nguyên thread STA cho Application.Run(new Form_HeThong_DangNhap()).
+        // và giữ nguyên thread STA cho Application.Run(new Form_01_HeThong_DangNhap()).
         // Đánh đổi: UI chưa hiện cho tới khi bước khôi phục tệp thiếu xong.
         //
         // LƯU Ý: HanhTrinhToiColombiaAsync() đã gọi Module_KhoiTaoCSDL.BinhMinhOSantoriniAsync()
@@ -320,9 +320,9 @@ namespace PhanMemThiDua2026
             }
         }
         //  TÁC VỤ NỀN
-        // Hẹn giờ ở lần Idle đầu tiên (sau khi Form_HeThong_DangNhap đã dựng xong), chờ thêm một nhịp
-        // BackgroundStartDelayMs để không tranh CPU/đĩa với Form_HeThong_DangNhap, rồi chạy TUẦN TỰ trong
-        // một task duy nhất -> không tranh writer SQLite với Form_HeThong_DangNhap và các bước không giẫm
+        // Hẹn giờ ở lần Idle đầu tiên (sau khi Form_01_HeThong_DangNhap đã dựng xong), chờ thêm một nhịp
+        // BackgroundStartDelayMs để không tranh CPU/đĩa với Form_01_HeThong_DangNhap, rồi chạy TUẦN TỰ trong
+        // một task duy nhất -> không tranh writer SQLite với Form_01_HeThong_DangNhap và các bước không giẫm
         // chân nhau. Khi thoát app, token bị hủy nên các bước chưa chạy sẽ được bỏ qua.
         private static void ScheduleBackgroundMaintenance()
         {
@@ -368,7 +368,7 @@ namespace PhanMemThiDua2026
         private static void RunBackgroundStep(CancellationToken ct, string stepName, Action action)
         {
             if (ct.IsCancellationRequested) return;
-            // Người dùng đang bấm Đăng nhập (BCrypt + dựng Form_HeThong_KhungChinh): nhường CPU/đĩa, xong rồi mới chạy bước kế tiếp.
+            // Người dùng đang bấm Đăng nhập (BCrypt + dựng Form_02_HeThong_KhungChinh): nhường CPU/đĩa, xong rồi mới chạy bước kế tiếp.
             using (Module_DoHieuNang.Khoang("Bảo trì nền nhường đăng nhập trước bước: " + stepName))
                 Module_UuTienDangNhap.NhuongNen(ct);
             if (ct.IsCancellationRequested) return;

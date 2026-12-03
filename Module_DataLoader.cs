@@ -6,7 +6,7 @@ using System.Diagnostics;
 using System.Globalization;
 public static class Module_DataLoader
 {
-    // Hai nơi gọi (Form_HeThong_KhungChinh + làm nóng Form_HeThong_KhungChinh) có thể chạy song song ở luồng nền lúc đăng nhập:
+    // Hai nơi gọi (Form_02_HeThong_KhungChinh + làm nóng Form_02_HeThong_KhungChinh) có thể chạy song song ở luồng nền lúc đăng nhập:
     // khóa để lượt thứ hai chờ rồi dùng lại bộ đệm, không đọc + giải mã cả bảng thêm lần nữa.
     // Chỉ gọi từ luồng nền (luồng UI không bao giờ chờ khóa này => không thể khóa chéo với Invoke của Module_ThongBao).
     private static readonly object _khoaNap = new();
@@ -149,7 +149,7 @@ public static class Module_DataCache
 }
 
 // ════════════════════ Phần gộp từ Module_NapDanhSach.cs (2026-11-30) ════════════════════
-// Đọc bảng danh sách CBCS (CSDL2) vào DataTable theo cách nhanh, dùng chung cho Form_PhanLoai_DanhSach và Module_DataLoader.
+// Đọc bảng danh sách CBCS (CSDL2) vào DataTable theo cách nhanh, dùng chung cho Form_06_PhanLoai_DanhSach và Module_DataLoader.
 //
 // Cách cũ: DataTable.Load rồi gán lại từng ô đã giải mã. Đo với 10.000 người: Load ~260 ms, gán 3 cột ~400 ms
 // (mỗi lần gán ô trong bảng đã nạp đều phải cập nhật phiên bản dòng + chỉ mục).
@@ -164,7 +164,7 @@ namespace PhanMemThiDua2026
             || ten.Equals("ThuTuSapXep", StringComparison.OrdinalIgnoreCase);
 
         /// <summary>
-        /// Trả về cả bảng, đã sắp theo STT rồi ID (cùng thứ tự Form_PhanLoai_NhapCBCS).
+        /// Trả về cả bảng, đã sắp theo STT rồi ID (cùng thứ tự Form_60_PhanLoai_NhapCBCS).
         /// </summary>
         /// <param name="cotGiaiMa">Cột được thay bằng giá trị đã giải mã.</param>
         /// <param name="giaiMa">Hàm giải mã (phải an toàn đa luồng).</param>
@@ -219,7 +219,7 @@ namespace PhanMemThiDua2026
                         if (o[c] is string s && s.Length > 0) giaiMa(s);
                 });
             }
-            // STT rỗng coi như 0 (giữ đúng thứ tự cũ của Form_PhanLoai_DanhSach)
+            // STT rỗng coi như 0 (giữ đúng thứ tự cũ của Form_06_PhanLoai_DanhSach)
             int oStt = dt.Columns.IndexOf("STT"), oId = dt.Columns.IndexOf("ID");
             static long So(object[] o, int c) => c >= 0 && o[c] is long v ? v : 0;
             IEnumerable<object[]> thuTu = oStt < 0 ? dong : dong.OrderBy(o => So(o, oStt)).ThenBy(o => So(o, oId));

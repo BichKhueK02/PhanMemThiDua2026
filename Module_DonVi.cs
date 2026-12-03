@@ -9,7 +9,7 @@ namespace PhanMemThiDua2026
         //TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026
         private static List<string>? _cacheDonVi;
         // Bộ đệm nạp từ bảng nào / CSDL nào: đổi phiên bản (DanhSach_DonVi_CBCS <-> DanhSach_DonVi_TanBinh) hoặc đổi CSDL thì tự đọc lại.
-        // (Trước đây đổi CBCS -> Tân binh vẫn trả đơn vị CBCS => Form_PhanLoai_PhanTichQuanSo/Form_ThiDua_CaNhan/Form_HeThong_TrangChu không khớp đơn vị nào.)
+        // (Trước đây đổi CBCS -> Tân binh vẫn trả đơn vị CBCS => Form_26_PhanLoai_PhanTichQuanSo/Form_15_ThiDua_CaNhan/Form_04_HeThong_TrangChu không khớp đơn vị nào.)
         private static string _cacheKhoa = "";
         // Thứ tự đơn vị đã khai báo (theo ID trong bảng đơn vị của chế độ đang chạy), tra theo chuỗi tên nguyên văn.
         // Dựng lại mỗi khi nạp lại danh sách; đọc từ luồng nền an toàn (đối tượng không đổi sau khi tạo).
@@ -91,7 +91,7 @@ namespace PhanMemThiDua2026
         /// <summary>Giá trị dùng để so khớp đơn vị: chính chuỗi tên, chỉ cắt khoảng trắng hai đầu.</summary>
         public static string GiaTriSoKhop(string? ten) => (ten ?? "").Trim();
 
-        /// <summary>Khóa sắp xếp/lọc của Form_ThiDua_CaNhan, Form_KhenThuong_CaNhan: chính chuỗi tên (đã Trim).</summary>
+        /// <summary>Khóa sắp xếp/lọc của Form_15_ThiDua_CaNhan, Form_34_KhenThuong_CaNhan: chính chuỗi tên (đã Trim).</summary>
         public static string KhoaSapXep(string? ten) => (ten ?? "").Trim();
 
         /// <summary>Hai tên có phải cùng một đơn vị không: so sánh chuỗi CHÍNH XÁC (đã Trim).</summary>

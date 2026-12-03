@@ -180,7 +180,7 @@ namespace PhanMemThiDua2026.Tests
             string tep = Path.Combine(Path.GetTempPath(), $"pmtd_baocao_{Guid.NewGuid():N}.xlsx");
             try
             {
-                // Đúng như Form_PhanLoai_DanhSach xuất: bản mã CSDL được bọc thêm lớp gia cố
+                // Đúng như Form_06_PhanLoai_DanhSach xuất: bản mã CSDL được bọc thêm lớp gia cố
                 var module = typeof(T).Assembly.GetType("PhanMemThiDua2026.Module_XuatNhapDuLieuThiDua")!;
                 var them = module.GetMethod("ThemSheetBaoCaoTongHop", BindingFlags.NonPublic | BindingFlags.Static)!;
                 using (var wb = new ClosedXML.Excel.XLWorkbook())
