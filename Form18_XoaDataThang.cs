@@ -24,6 +24,7 @@ namespace PhanMemThiDua2026
         // Tân binh / Học viên: mốc theo lịch xét (Module_LichXet), cùng thứ tự hiển thị <-> tên cột
         private static string[] ThangDisplayTanBinh => Module_LichXet.DanhSachChon(Module_CheDoDoiTuong.Hien).Keys.ToArray();
         private static string[] ThangNamesTanBinh => Module_LichXet.DanhSachChon(Module_CheDoDoiTuong.Hien).Values.ToArray();
+        private const string MucTatCa = "Tất cả";
         public Form18_XoaDataThang(Form15_ThongKeThiDua frm15)
         {
             InitializeComponent();
@@ -46,6 +47,7 @@ namespace PhanMemThiDua2026
                         ? ThangDisplayTanBinh
                         : ThangDisplay
                 );
+                comboBox1_ChonThangCanXoaDuLieu.Items.Add(MucTatCa);
                 if (comboBox1_ChonThangCanXoaDuLieu.Items.Count > 0)
                 {
                     comboBox1_ChonThangCanXoaDuLieu.SelectedIndex = 0;
@@ -86,8 +88,11 @@ namespace PhanMemThiDua2026
                 }
                 string tenHienThi =
                     comboBox1_ChonThangCanXoaDuLieu.Text.Trim();
+                bool tatCa = index == comboBox1_ChonThangCanXoaDuLieu.Items.Count - 1;
                 DialogResult rs = MessageBox.Show(
-                    $"Bạn có chắc chắn muốn xóa dữ liệu của \"{tenHienThi}\" ?",
+                    tatCa
+                        ? "Bạn có chắc chắn muốn xóa TOÀN BỘ dữ liệu thi đua của tất cả các tháng?"
+                        : $"Bạn có chắc chắn muốn xóa dữ liệu của \"{tenHienThi}\" ?",
                     "Xác nhận",
                     MessageBoxButtons.YesNo,
                     MessageBoxIcon.Question);
@@ -106,24 +111,26 @@ namespace PhanMemThiDua2026
                     cmd.Transaction = tran;
                     if (!laTanBinh)
                     {
-                        if (index >= ThangNames.Length)
-                            throw new InvalidOperationException(
+                        string[] cacCot = tatCa ? ThangNames
+                            : index < ThangNames.Length ? new[] { ThangNames[index] }
+                            : throw new InvalidOperationException(
                                 "Dữ liệu tháng không hợp lệ.");
-                        string cotThang = ThangNames[index];
+                        string gan = string.Join(", ", cacCot.Select(c => $"[{c}] = NULL"));
                         cmd.CommandText =
-                            $"UPDATE [{Module_CheDoDoiTuong.ThiDuaThang(CheDoDoiTuong.CBCS)}] SET [{cotThang}] = NULL";
+                            $"UPDATE [{Module_CheDoDoiTuong.ThiDuaThang(CheDoDoiTuong.CBCS)}] SET {gan}";
                         cmd.ExecuteNonQuery();
                     }
                     else
                     {
-                        if (index >= ThangNamesTanBinh.Length)
+                        string[] cacCotTb = ThangNamesTanBinh;
+                        if (!tatCa && index >= cacCotTb.Length)
                             throw new InvalidOperationException(
                                 "Dữ liệu tuần/tháng không hợp lệ.");
-                        string cotCanXoa =
-                            ThangNamesTanBinh[index];
+                        string gan = string.Join(", ",
+                            (tatCa ? cacCotTb : new[] { cacCotTb[index] }).Select(c => $"[{c}] = NULL"));
                         cmd.CommandText =
                             $"UPDATE [{Module_CheDoDoiTuong.BangThiDuaThang}] " +
-                            $"SET [{cotCanXoa}] = NULL";
+                            $"SET {gan}";
                         cmd.ExecuteNonQuery();
                         using var cmdReset = cn.CreateCommand();
                         cmdReset.Transaction = tran;

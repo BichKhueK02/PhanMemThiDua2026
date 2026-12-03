@@ -145,12 +145,11 @@ namespace PhanMemThiDua2026
                 string chiTiet = string.Join("\n", ds);
                 Module_NhatKy.GhiNhatKy(Module_TaiKhoan.TenTaiKhoan_RAM, "Cảnh báo dữ liệu bị thay đổi khi phần mềm đang tắt", chiTiet);
 
-                MessageBox.Show(form,
+                Module_HopThoaiXanhLa.Hien(form, TIEU_DE, TIEU_DE, "Dữ liệu đã thay đổi so với lần sử dụng trước",
                     "Phát hiện dữ liệu có thay đổi so với lần sử dụng trước" +
                     (lanDong.Length > 0 ? $" (đóng phần mềm lúc {lanDong})" : "") + ":\n\n" +
                     chiTiet + "\n\n" +
-                    "Nếu bạn không tự thay đổi, hãy vào Cài đặt → Khôi phục CSDL và chọn bản sao lưu gần nhất.",
-                    TIEU_DE, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    "Nếu bạn không tự thay đổi, hãy vào Cài đặt → Khôi phục CSDL và chọn bản sao lưu gần nhất.");
 
                 lock (_khoa)
                 {

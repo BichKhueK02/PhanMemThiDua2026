@@ -108,8 +108,6 @@ namespace PhanMemThiDua2026
             (Color.FromArgb(239, 246, 255), Color.FromArgb(219, 234, 254), Color.FromArgb(191, 219, 254), Color.FromArgb(191, 219, 254), Color.FromArgb(29, 78, 216));
         private static readonly (Color Nen, Color Hover, Color Down, Color Vien, Color Chu) NutVien =
             (Color.White, Color.FromArgb(248, 250, 252), Color.FromArgb(241, 245, 249), Color.FromArgb(203, 213, 225), Color.FromArgb(51, 65, 85));
-        private static readonly PropertyInfo? PropDoubleBuffered =
-            typeof(Control).GetProperty("DoubleBuffered", BindingFlags.Instance | BindingFlags.NonPublic);
         // =====================================================================================
         //  ÁP DỤNG GIAO DIỆN
         // =====================================================================================
@@ -119,7 +117,7 @@ namespace PhanMemThiDua2026
             try
             {
                 _f.BackColor = MauNen;
-                BatDoubleBuffer(_f);
+                Module_HeThong.BatDoubleBuffer(_f);
                 DinhBoCucTong();
                 DinhHeader();
                 DinhKhoiThan();
@@ -132,8 +130,8 @@ namespace PhanMemThiDua2026
                 BocThe(tableLayoutPanel2, new Padding(0), new Padding(14, 38, 14, 10), tieuDe: "XUẤT / NHẬP DỮ LIỆU");
                 foreach (var t in new[] { tableLayoutPanel1, tableLayoutPanel2, tableLayoutPanel3, tableLayoutPanel4, tableLayoutPanel5,
                                           tableLayoutPanel6, tableLayoutPanel7, tableLayoutPanel8, tableLayoutPanel9 })
-                    BatDoubleBuffer(t);
-                BatDoubleBuffer(checkedListBox1_clb_DanhSachBang);
+                    Module_HeThong.BatDoubleBuffer(t);
+                Module_HeThong.BatDoubleBuffer(checkedListBox1_clb_DanhSachBang);
             }
             finally
             {
@@ -297,11 +295,6 @@ namespace PhanMemThiDua2026
             {
                 if (c.BackColor.A != 0) c.BackColor = Color.Transparent;   // đặt về trong suốt sẽ không kích hoạt lại vòng lặp
             };
-        }
-        private static void BatDoubleBuffer(Control c)
-        {
-            try { PropDoubleBuffered?.SetValue(c, true); }
-            catch { /* không quan trọng */ }
         }
         private static void DinhNhanPhai(Label lb)
         {

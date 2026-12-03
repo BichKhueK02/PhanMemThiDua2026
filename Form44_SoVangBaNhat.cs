@@ -1043,6 +1043,7 @@ namespace PhanMemThiDua2026
                 // 2. Chọn nơi lưu
                 using var saveFileDialog = new SaveFileDialog
                 {
+                    ClientGuid = Module_HeThong.NhoThuMuc_BaNhat,
                     Filter = "Excel Files|*.xlsx",
                     FileName = LamSachTenTep($"SỔ VÀNG BA NHẤT CỦA {kyHieuTieuDoan} {DateTime.Now:yyyyMMdd_HHmm}") + ".xlsx",
                     Title = "Chọn nơi lưu danh sách Sổ Vàng"
@@ -1116,6 +1117,7 @@ namespace PhanMemThiDua2026
             {
                 using var sfd = new SaveFileDialog
                 {
+                    ClientGuid = Module_HeThong.NhoThuMuc_BaNhat,
                     Filter = "Excel Files|*.xlsx",
                     FileName = $"DanhSach_Goc_SoVangBaNhat_{DateTime.Now:yyyyMMdd_HHmmss}.xlsx",
                     Title = "Chọn nơi lưu file Danh sách gốc Sổ Vàng"

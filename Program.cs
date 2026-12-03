@@ -282,15 +282,13 @@ namespace PhanMemThiDua2026
                     Module_ManifestCSDL.ThemCanhBaoKhoiPhuc(canhBao);
                     return;
                 }
-                MessageBox.Show(
+                HienThongBaoXanh("Cảnh báo dữ liệu", "Cảnh báo dữ liệu", "Tệp cơ sở dữ liệu bị mất hoặc hỏng",
                     "Phần mềm phát hiện tệp cơ sở dữ liệu bị mất hoặc hỏng và đã tự xử lý để có thể khởi động:\n\n" +
                     "• " + string.Join("\n• ", canhBao) + "\n\n" +
                     "Dữ liệu đang hiển thị có thể KHÔNG phải dữ liệu làm việc gần nhất.\n" +
                     "Khắc phục: vào Cài đặt → Khôi phục CSDL và chọn bản sao lưu gần nhất trong danh sách.\n\n" +
                     $"Nếu cần hỗ trợ, vui lòng liên hệ {AdminContact}.",
-                    "Cảnh báo dữ liệu",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning);
+                    "Đã hiểu", MessageBoxIcon.Warning);
             }
             catch (Exception ex)
             {
@@ -299,14 +297,27 @@ namespace PhanMemThiDua2026
         }
         private static void ShowStartupFailure()
         {
-            MessageBox.Show(
+            HienThongBaoXanh("Thông báo sự cố không hồi đáp", "Sự cố không hồi đáp", "Phần mềm chưa thể khởi động",
                 "Tình trạng: Thiếu CSDL khởi động hoặc thư viện hệ thống\n\n" +
                 "Lỗi: Không thể kết nối cơ sở dữ liệu hoặc cấu hình không hợp lệ.\n\n" +
                 "Khắc phục: Vui lòng đóng phần mềm và mở lại để hệ thống khôi phục lại cấu hình mặc định.\n\n" +
                 $"Nếu lỗi vẫn tiếp diễn, vui lòng liên hệ {AdminContact}.",
-                "Thông báo sự cố không hồi đáp",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Error);
+                "Đóng", MessageBoxIcon.Error);
+        }
+        /// <summary>Hộp thoại tông xanh lá lúc khởi động; không dựng được (thiếu thư viện/font) thì quay về MessageBox.</summary>
+        private static void HienThongBaoXanh(string tieuCuaSo, string tieuDe, string dongPhu, string noiDung,
+            string chuNut, MessageBoxIcon bieuTuongDuPhong, int rong = 620)
+        {
+            Module_KhoiDongLai.DongManHinhCho();
+            try
+            {
+                Module_HopThoaiXanhLa.Hien(null, tieuCuaSo, tieuDe, dongPhu, noiDung, chuNut, rong);
+            }
+            catch (Exception ex)
+            {
+                LogException("Dựng hộp thoại: " + tieuCuaSo, ex);
+                MessageBox.Show(noiDung, tieuCuaSo, MessageBoxButtons.OK, bieuTuongDuPhong);
+            }
         }
         //  TÁC VỤ NỀN
         // Hẹn giờ ở lần Idle đầu tiên (sau khi Form1 đã dựng xong), chờ thêm một nhịp
@@ -486,8 +497,8 @@ namespace PhanMemThiDua2026
             if (!acquired) return; // đã có hộp thoại khác đang hiện
             try
             {
-                MessageBox.Show("Phần mềm hiện đang chạy trong hệ thống.",
-                    "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                HienThongBaoXanh("Thông báo", "Phần mềm đang chạy", "Không cần mở thêm lần nữa",
+                    "Phần mềm hiện đang chạy trong hệ thống.", "Đã hiểu", MessageBoxIcon.Information, rong: 480);
             }
             finally
             {

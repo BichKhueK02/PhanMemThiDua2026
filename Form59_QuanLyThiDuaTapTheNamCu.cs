@@ -133,7 +133,7 @@ namespace PhanMemThiDua2026
             foreach (char c in Path.GetInvalidFileNameChars()) tenFile = tenFile.Replace(c, '_');
             using SaveFileDialog sfd = new()
             {
-                InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.Desktop),
+                ClientGuid = Module_HeThong.NhoThuMuc_ThiDuaTapThe,
                 FileName = tenFile,
                 Filter = Module_HeThong.BoLoc_Excel,
                 AddExtension = true,
@@ -659,7 +659,8 @@ namespace PhanMemThiDua2026
             dgv.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.None;
             dgv.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             dgv.GridStyles.Style = DataGridViewStyle.List;
-            dgv.RowTemplate.Height = 30;
+            dgv.RowTemplate.Height = 38;
+            foreach (DataGridViewRow dong in dgv.Rows) dong.Height = 38;   // dòng đã nạp không ăn theo RowTemplate mới
             dgv.ColumnHeadersHeight = 66;
             dgv.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
             dgv.StateCommon.HeaderColumn.Content.Font = _fontTieuDeLuoi;

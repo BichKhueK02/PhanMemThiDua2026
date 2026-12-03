@@ -715,12 +715,12 @@ namespace PhanMemThiDua2026
             string fileName = $"DanhSachTinhVaThanhPho_{DateTime.Now:yyyyMMdd_HHmmss}.xlsx";
             using var saveFileDialog = new SaveFileDialog
             {
+                ClientGuid = Module_HeThong.NhoThuMuc_TinhThanhPho,
                 Title = "Chọn nơi lưu danh sách Tỉnh / Thành phố",
                 Filter = Module_HeThong.BoLoc_Excel,
                 DefaultExt = "xlsx",
                 AddExtension = true,
                 FileName = fileName,
-                InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.Desktop),
                 OverwritePrompt = true
             };
             if (saveFileDialog.ShowDialog() != DialogResult.OK)

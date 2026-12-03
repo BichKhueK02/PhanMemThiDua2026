@@ -68,7 +68,47 @@
             // Nếu không trúng phím tắt nào -> lập tức trả về false để hệ điều hành lo việc gõ chữ
             return false;
         }    
-        // HÀM GỌI (INVOKE) AN TOÀN VÀ CHỐNG SPAM        
+        // ===== CHUYỂN PHÍM TẮT VÀO TRANG ĐANG XEM =====
+        // Các trang là form con nhúng: ProcessCmdKey / phím tắt menu của trang chỉ chạy khi con trỏ nhập nằm TRONG trang.
+        // Vừa bấm menu trái, thanh trên hay nút chuyển tab thì con trỏ nhập ở ngoài => cửa sổ chính phải chuyển phím vào.
+        private static bool _dangChuyenPhim;
+        /// <summary>Gọi trong ProcessCmdKey của cửa sổ chính. true = trang đang xem đã nhận và xử lý phím.</summary>
+        public static bool ChuyenVaoTrangDangXem(ref Message msg, Keys keyData, Control vungTrang)
+        {
+            if (_dangChuyenPhim || !LaPhimLenhChung(keyData)) return false;
+            Form? trang = TimTrangTrenCung(vungTrang);
+            // Con trỏ nhập đã ở trong trang: trang đã được nhận phím theo đường bình thường rồi
+            if (trang == null || !trang.IsHandleCreated || !trang.Enabled || trang.ContainsFocus) return false;
+            Message banSao = msg;
+            banSao.HWnd = trang.Handle;   // ToolStripManager dựa vào HWnd để tìm đúng menu của trang
+            _dangChuyenPhim = true;       // phím trang không dùng sẽ nổi ngược lên cửa sổ chính: không chuyển lần nữa
+            try { return trang.PreProcessMessage(ref banSao); }
+            finally { _dangChuyenPhim = false; }
+        }
+        // Chỉ F1..F12 và Ctrl / Ctrl+Shift (trừ chọn tất cả, chép, cắt, dán, hoàn tác).
+        // Delete, Enter, Esc, phím chữ phụ thuộc ô đang chọn nên không chuyển.
+        private static bool LaPhimLenhChung(Keys keyData)
+        {
+            Keys phim = keyData & Keys.KeyCode;
+            Keys boTro = keyData & Keys.Modifiers;
+            if ((boTro & Keys.Alt) != 0) return false;
+            if (phim >= Keys.F1 && phim <= Keys.F12) return true;
+            if ((boTro & Keys.Control) == 0) return false;
+            if (phim is Keys.ControlKey or Keys.ShiftKey) return false;
+            return boTro != Keys.Control || phim is not (Keys.A or Keys.C or Keys.V or Keys.X or Keys.Z or Keys.Insert);
+        }
+        // Trang đang nhìn thấy: form con trên cùng của vùng chứa, đi tiếp vào form con lồng bên trong (Form56 -> Form6...)
+        private static Form? TimTrangTrenCung(Control vung)
+        {
+            foreach (Control c in vung.Controls)   // thứ tự Controls = từ trên xuống dưới
+            {
+                if (!c.Visible) continue;
+                if (c is Form f) return TimTrangTrenCung((Control)f) is { } con ? con : f;
+                if (TimTrangTrenCung(c) is { } trongKhung) return trongKhung;
+            }
+            return null;
+        }
+        // HÀM GỌI (INVOKE) AN TOÀN VÀ CHỐNG SPAM
         private static bool Invoke(Action? action)
         {
             if (action == null) return false;

@@ -3199,8 +3199,7 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
                     // Hiện lại Form6 trong 1 khung hình (Form60 đã đóng nên không còn gì chồng lên)
                     Module_ChuyenTrangMuot.Chuyen(panel, goc);
                     VoForm56?.MoTabXetThiDua();
-                    // Báo người dùng biết lưới đang được làm mới (Form60 sẽ nạp xong rồi tự cập nhật)
-                    toolStripStatusLabel1.Text = "Đang cập nhật danh sách...";
+                    kryptonDataGridView1.Focus();   // trở về đúng chỗ đang làm trên lưới
                 }
             }
             // Ép thu hồi tài nguyên đồ họa (GDI Handles) lập tức
@@ -4531,8 +4530,10 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
             Module_DataCache.Clear(); // luôn bỏ cache cũ, kể cả khi form đang đóng/ẩn
             _ = Module_DongBoThongTinCBCS.DongBoNenAsync();   // người vừa thêm có thể đã có sẵn dữ liệu ở các trang khác
             if (IsDisposed || !IsHandleCreated) return;
+            var viTri = GhiNhoViTriLuoi();
             await ReloadDuLieu();
             if (IsDisposed || !IsHandleCreated) return;
+            KhoiPhucViTriLuoi(viTri);
             CapNhatThongKeToanBoQuanSo();
             try
             {
@@ -4543,6 +4544,48 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
                 Debug.WriteLine("Lỗi cập nhật biểu đồ Form4: " + ex.Message);
             }
         }
+        // ===== Giữ chỗ đang làm việc qua lượt nạp lại (bộ lọc tự giữ; đây là dòng đang chọn + vị trí cuộn) =====
+        private (string Id, int Cot, int DongDau, int CotCuon) GhiNhoViTriLuoi()
+        {
+            var g = kryptonDataGridView1;
+            var dong = LayDongHienThi(g.CurrentCell?.RowIndex ?? -1);
+            string id = dong != null && dong.Table.Columns.Contains("ID") ? dong["ID"]?.ToString() ?? "" : "";
+            return (id, g.CurrentCell?.ColumnIndex ?? -1, g.FirstDisplayedScrollingRowIndex, g.HorizontalScrollingOffset);
+        }
+
+        private void KhoiPhucViTriLuoi((string Id, int Cot, int DongDau, int CotCuon) cu)
+        {
+            var g = kryptonDataGridView1;
+            if (g.IsDisposed || g.RowCount == 0) return;
+            try
+            {
+                if (cu.DongDau >= 0) g.FirstDisplayedScrollingRowIndex = Math.Min(cu.DongDau, g.RowCount - 1);
+                g.HorizontalScrollingOffset = cu.CotCuon;
+
+                if (cu.Id.Length == 0 || dtDanhSachGoc?.Columns.Contains("ID") != true) return;
+                for (int i = 0; i < SoDongHienThi; i++)
+                {
+                    if (LayDongHienThi(i)?["ID"]?.ToString() != cu.Id) continue;
+
+                    int cot = cu.Cot >= 0 && cu.Cot < g.ColumnCount && g.Columns[cu.Cot].Visible
+                        ? cu.Cot
+                        : g.Columns.GetFirstColumn(DataGridViewElementStates.Visible)?.Index ?? -1;
+                    if (cot < 0) return;
+                    int dongDau = g.FirstDisplayedScrollingRowIndex;
+                    g.CurrentCell = g[cot, i];   // lưới có thể tự cuộn tới dòng này
+                    // Trước đó dòng đang trong màn hình thì giữ đúng chỗ cũ; bị đẩy ra ngoài thì để lưới cuộn tới
+                    if (dongDau >= 0 && i >= dongDau && i < dongDau + g.DisplayedRowCount(false))
+                        g.FirstDisplayedScrollingRowIndex = dongDau;
+                    KryptonDataGridView1_CellClick(g, new DataGridViewCellEventArgs(cot, i));   // đổ lại ô thông tin
+                    return;
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine("[Form6] khôi phục vị trí lưới: " + ex.Message);
+            }
+        }
+
         private void HoanTatLoadGiaoDien()
         {
             try

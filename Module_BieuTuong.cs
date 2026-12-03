@@ -38,7 +38,7 @@ namespace PhanMemThiDua2026
         private static readonly HashSet<string> NhanQuanSo = new(StringComparer.Ordinal)
         {
             "Form6_XuLyData.toolStripStatusLabel1", "Form15_ThongKeThiDua.toolStripStatusLabel1",
-            "Form34_ThongKeKhenThuong.toolStripStatusLabel1", "Form42_QuanLyThiDuaBaNhat.toolStripStatusLabel1",
+            "Form34_ThongKeKhenThuong.toolStripStatusLabel1", "Form64_ThongKeKhenThuongNamCu.toolStripStatusLabel1", "Form42_QuanLyThiDuaBaNhat.toolStripStatusLabel1",
             "Form44_SoVangBaNhat.toolStripStatusLabel1_ThongBao"
         };
         public static void ApDung(Form f)
@@ -103,6 +103,16 @@ namespace PhanMemThiDua2026
                 f.Load += KhiLoad;
             }
             catch (Exception ex) { Debug.WriteLine("[BieuTuongNut] " + ex.Message); }
+        }
+        /// <summary>Gắn biểu tượng VẼ cho nút do CODE tạo thêm lúc chạy, theo chữ của nút (vd "Hướng dẫn" => dấu hỏi).</summary>
+        public static void GanBieuTuongChoNutThem(KryptonButton b, int coPx)
+        {
+            try
+            {
+                string loai = ChonLoai(b, "");
+                b.Values.Image = VeBieuTuong(loai, coPx, MauCua(loai));
+            }
+            catch (Exception ex) { Debug.WriteLine("[BieuTuongNut] nút thêm " + b?.Name + ": " + ex.Message); }
         }
         /// <summary>
         /// Biểu tượng tự co giãn theo chiều cao THẬT của nút: mỗi khi nút đổi cỡ (hoặc bật lại sau khi code tạm bỏ/trả ảnh)
@@ -859,19 +869,26 @@ namespace PhanMemThiDua2026
             "Form33_KiemTraSucKhoeCSDL__pictureBox3",
             "Form33_KiemTraSucKhoeCSDL__toolStripStatusLabel1_ThoiGianKhaiThac",
             "Form34_ThongKeKhenThuong__capNhatThongTinKhenThuong_ToolStripMenuItem",
+            "Form64_ThongKeKhenThuongNamCu__capNhatThongTinKhenThuong_ToolStripMenuItem",
             "Form34_ThongKeKhenThuong__khoiPhucDuLieuKhenThuong_ToolStripMenuItem",
             "Form34_ThongKeKhenThuong__kryptonButton_GoiFromChiTietKhenThuong",
+            "Form64_ThongKeKhenThuongNamCu__kryptonButton_GoiFromChiTietKhenThuong",
             "Form34_ThongKeKhenThuong__kryptonButton_LamMoiCacOTimKiem",
+            "Form64_ThongKeKhenThuongNamCu__kryptonButton_LamMoiCacOTimKiem",
             "Form34_ThongKeKhenThuong__lamMoi_ToolStripMenuItem",
+            "Form64_ThongKeKhenThuongNamCu__lamMoi_ToolStripMenuItem",
             "Form34_ThongKeKhenThuong__phanTichKhenThuong_ToolStripMenuItem",
             "Form34_ThongKeKhenThuong__saoLuuToanBoDuLieuKhenThuong_toolStripMenuItem",
             "Form34_ThongKeKhenThuong__thongKeKhenThuong_ToolStripMenuItem",
             "Form34_ThongKeKhenThuong__toolStripMenuItem_LuuKetQuaThiDuaTheoNam",
             "Form34_ThongKeKhenThuong__toolStripMenuItem_XuatToanBoDanhSachRaTepExcel",
             "Form34_ThongKeKhenThuong__toolStripStatusLabel1",
+            "Form64_ThongKeKhenThuongNamCu__toolStripStatusLabel1",
             "Form34_ThongKeKhenThuong__xoaTimKiem_ToolStripMenuItem",
+            "Form64_ThongKeKhenThuongNamCu__xoaTimKiem_ToolStripMenuItem",
             "Form34_ThongKeKhenThuong__xoaToanBoDuLieu_ToolStripMenuItem",
             "Form34_ThongKeKhenThuong__xuatDuLieuRaTepExcel_ToolStripMenuItem",
+            "Form64_ThongKeKhenThuongNamCu__xuatDuLieuRaTepExcel_ToolStripMenuItem",
             "Form35_ChiTietKhenThuong__kryptonButton3_DongForm",
             "Form35_ChiTietKhenThuong__kryptonButton_Sua",
             "Form35_ChiTietKhenThuong__kryptonButton_Them",
@@ -949,7 +966,6 @@ namespace PhanMemThiDua2026
             "Form46_ThongKeThiDuaNamCu__toolStripMenuItem_XoaCSDL",
             "Form46_ThongKeThiDuaNamCu__toolStripMenuItem_XoaTimKiem",
             "Form46_ThongKeThiDuaNamCu__toolStripStatusLabel1",
-            "Form46_ThongKeThiDuaNamCu__xoaCSDL_ToolStripMenuItem",
             "Form46_ThongKeThiDuaNamCu__xoaTimKiem_ToolStripMenuItem",
             "Form46_ThongKeThiDuaNamCu__xuatDuLieuTepExcel_ToolStripMenuItem",
             "Form46_ThongKeThiDuaNamCu__xuatDuLieuToolStripMenuItem",

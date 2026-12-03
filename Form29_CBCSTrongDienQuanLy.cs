@@ -364,6 +364,7 @@ namespace PhanMemThiDua2026
             string tenFileGoiY = $"Danh sách {soLuong} CBCS trong diện quản lý - {ngay}.xlsx";
             using SaveFileDialog save = new SaveFileDialog
             {
+                ClientGuid = Module_HeThong.NhoThuMuc_DanhSachCBCS,
                 Filter = Module_HeThong.BoLoc_Excel,
                 FileName = tenFileGoiY,
                 Title = "Xuất Excel"

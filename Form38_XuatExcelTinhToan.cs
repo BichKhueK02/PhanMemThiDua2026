@@ -58,10 +58,10 @@ namespace PhanMemThiDua2026
             string defaultFileName = $"THỐNG KÊ PHÂN LOẠI THI ĐUA THÁNG {DateTime.Now.Month} NĂM {Module_HeThong.NamCuaHomNay()}{cleanTenDonVi}.xlsx";
             using var sfd = new SaveFileDialog
             {
+                ClientGuid = Module_HeThong.NhoThuMuc_ThiDuaCaNhan,
                 Title = "Chọn nơi lưu file Excel thống kê",
                 Filter = Module_HeThong.BoLoc_Excel,
                 FileName = defaultFileName,
-                InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.Desktop)
             };
             if (sfd.ShowDialog() == DialogResult.OK)
             {

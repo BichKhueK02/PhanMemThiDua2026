@@ -53,6 +53,18 @@ namespace PhanMemThiDua2026
         // ⚠ Định dạng thời gian GHI VÀO CSDL (đã mã hóa) - dữ liệu cũ đọc lại theo đúng mẫu này => KHÔNG ĐỔI GIÁ TRỊ
         public const string DinhDang_NgayGio_CSDL = "yyyy-MM-dd HH:mm:ss";
         public const string BoLoc_Excel = "Excel Workbook (*.xlsx)|*.xlsx";
+        // Mã để Windows nhớ riêng thư mục xuất của từng nhóm chức năng (FileDialog.ClientGuid).
+        // Giữ nguyên giá trị: đổi mã là mất thư mục đã nhớ. Hộp thoại dùng mã này KHÔNG gán InitialDirectory/SelectedPath.
+        public static readonly Guid NhoThuMuc_ThiDuaCaNhan = new("e45ad569-4dbf-42a7-b850-1c51126b4eb0");
+        public static readonly Guid NhoThuMuc_ThiDuaTapThe = new("2d9b979c-8d75-41de-8c31-764c444f56d5");
+        public static readonly Guid NhoThuMuc_KhenThuongCaNhan = new("d2d4ea3a-a8ab-45fc-a57d-8cb8060e4251");
+        public static readonly Guid NhoThuMuc_KhenThuongTapThe = new("fa81ee8a-645f-499b-bf1d-6e277f7d6c14");
+        public static readonly Guid NhoThuMuc_BaNhat = new("fefdf9f2-a365-4f17-8010-d0f7b2b24c23");
+        public static readonly Guid NhoThuMuc_NhatKy = new("6c6bad03-675f-481f-a587-450c4fa296ce");
+        public static readonly Guid NhoThuMuc_TaiKhoan = new("b5bdfaff-0eda-46cd-a113-63c8bc700c27");
+        public static readonly Guid NhoThuMuc_DanhSachCBCS = new("1ac8c00e-8a07-49ba-a4ff-150e0752c12a");
+        public static readonly Guid NhoThuMuc_TraCuu = new("3c05b236-da27-4543-a0c3-4da213339297");
+        public static readonly Guid NhoThuMuc_TinhThanhPho = new("3569dbd3-83c9-415c-b1dd-de1b0098d037");
         /// <summary>Tiêu đề cột hiển thị trên lưới / xuất Excel.
         /// ⚠ Tệp Excel xuất ra được nạp lại bằng cách dò đúng chữ tiêu đề (Form19, Module_BaNhat) => KHÔNG ĐỔI GIÁ TRỊ.</summary>
         public static class TieuDeCot
@@ -429,6 +441,69 @@ namespace PhanMemThiDua2026
         /// <summary>Đưa năm vừa ghi (đã commit) vào bộ đệm: mọi nơi gọi LayNamHeThong thấy giá trị mới ngay.</summary>
         public static void NhoNamHeThongVuaLuu(int nam) =>
             _boDemNam = Tuple.Create(DbPath ?? string.Empty, nam, Environment.TickCount64);
+
+        // ---- Tự chuyển "Năm hiện tại" khi sang năm mới ----
+        // Bảng NamHeThong_TuDong nhớ năm (theo đồng hồ máy) đã xét, nên mỗi năm mới chỉ chuyển 1 lần:
+        // người dùng chỉnh lại năm trong Cài đặt thì phần mềm không tự đè nữa.
+        private const int NAM_CACH_TOI_DA = 2;   // lệch xa hơn: nhiều khả năng đồng hồ máy sai
+        private static Tuple<int, int>? _namVuaTuChuyen;   // (năm cũ, năm mới) chờ báo sau đăng nhập
+
+        /// <summary>Năm cần chuyển sang; null = giữ nguyên.</summary>
+        internal static int? TinhNamTuChuyen(int namDangCai, int namDaXet, int namMay) =>
+            LaNamHopLe(namMay) && namMay >= _namPhatHanh && namMay > namDaXet && namMay > namDangCai
+            && namMay - namDangCai <= NAM_CACH_TOI_DA ? namMay : null;
+
+        /// <summary>Gọi khi khởi động (luồng nền), trước lần đọc năm đầu tiên của trang chính. Không ném lỗi.</summary>
+        public static void TuDongChuyenNamMoi()
+        {
+            try
+            {
+                string duongDan = DbPath ?? string.Empty;
+                if (DocNamTuCSDL(duongDan) is not int namCu) return;
+                int namMay = DateTime.Now.Year;
+                if (!LaNamHopLe(namMay) || namMay < _namPhatHanh) return;
+
+                using var conn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(duongDan, khongTaoMoi: true, thoiGianCho: CHO_DOC_NAM_GIAY));
+                conn.Open();
+                using var tran = conn.BeginTransaction();
+                using var cmd = conn.CreateCommand();
+                cmd.Transaction = tran;
+                cmd.CommandText = "CREATE TABLE IF NOT EXISTS NamHeThong_TuDong(ID INTEGER PRIMARY KEY, NamDaXet INTEGER);" +
+                                  "SELECT NamDaXet FROM NamHeThong_TuDong WHERE ID = 1;";
+                // Chưa từng xét (bản trước chưa có tính năng): coi như đã xét tới năm đang cài
+                int namDaXet = ThuDocNam(cmd.ExecuteScalar(), out int n) ? n : namCu;
+                int? namMoi = TinhNamTuChuyen(namCu, namDaXet, namMay);
+                if (namMoi is int moi) GhiNamHeThong(conn, tran, moi);
+                cmd.CommandText = "INSERT OR REPLACE INTO NamHeThong_TuDong (ID, NamDaXet) VALUES (1, @n);";
+                cmd.Parameters.AddWithValue("@n", Math.Max(namDaXet, namMay));
+                cmd.ExecuteNonQuery();
+                tran.Commit();
+                if (namMoi is not int daChuyen) return;
+                NhoNamHeThongVuaLuu(daChuyen);
+                _namVuaTuChuyen = Tuple.Create(namCu, daChuyen);
+                Module_LoiTatDesktop.CapNhatNgam();
+            }
+            catch (Exception ex) { Debug.WriteLine("[TuDongChuyenNamMoi] " + ex.Message); }
+        }
+
+        /// <summary>Báo 1 lần (trên luồng giao diện) nếu lúc khởi động vừa tự chuyển năm.</summary>
+        public static async Task BaoNamVuaTuChuyenAsync(Form2_FormCha form)
+        {
+            if (Interlocked.Exchange(ref _namVuaTuChuyen, null) is not { } doi) return;
+            for (int i = 0; i < 100; i++)
+            {
+                await Task.Delay(200);
+                if (form.IsDisposed) return;
+                if (form.Visible && !form.DangAnChoHien) break;
+            }
+            if (form.IsDisposed || !form.Visible) return;
+            Module_NhatKy.GhiNhatKy(Module_TaiKhoan.TenTaiKhoan_RAM, "Tự động chuyển năm hệ thống", $"{doi.Item1} -> {doi.Item2}");
+            Module_HopThoaiXanhLa.Hien(form, "Thông báo", "Chào năm mới " + doi.Item2, "Phần mềm đã tự cập nhật \"Năm hiện tại\"",
+                $"\"Năm hiện tại\" đã được chuyển từ {doi.Item1} sang {doi.Item2} theo ngày giờ của máy.\n\n" +
+                $"Nếu bạn còn đang tổng kết, lưu trữ dữ liệu của năm {doi.Item1}, hãy vào Cài đặt chọn lại {doi.Item1} và bấm lưu. " +
+                "Phần mềm sẽ giữ đúng năm bạn đã chọn, không tự đổi lại.");
+        }
+
         /// <summary>
         /// ============================ QUẢN LÝ TÊN ĐƠN VỊ HIỆN TẠI =========================
         /// </summary>
@@ -1207,6 +1282,57 @@ namespace PhanMemThiDua2026
                     return false;
                 }
             }
+        }
+
+        // ===================== HÀM DÙNG CHUNG (giao diện + CSDL) =====================
+        // Trước đây nhiều form/module tự chép 1 bản giống hệt nhau. Mọi hàm ở đây KHÔNG giữ trạng thái.
+
+        private static readonly System.Reflection.PropertyInfo? _pDoubleBuffered =
+            typeof(Control).GetProperty("DoubleBuffered", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+
+        /// <summary>Bật DoubleBuffered cho control (thuộc tính này không public). Lỗi thì bỏ qua: chỉ để bớt nháy khi vẽ lại.</summary>
+        public static void BatDoubleBuffer(Control? c)
+        {
+            if (c == null) return;
+            try { _pDoubleBuffered?.SetValue(c, true); }
+            catch { /* không quan trọng */ }
+        }
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
+        private const int WM_SETREDRAW = 0x000B;
+
+        /// <summary>Tạm ngừng VẼ control (gom cả đợt layout + vẽ thành 1 lần). PHẢI gọi <see cref="TiepTucVe"/> trong finally.</summary>
+        public static void TamDungVe(Control c)
+        {
+            if (c.IsHandleCreated) SendMessage(c.Handle, WM_SETREDRAW, IntPtr.Zero, IntPtr.Zero);
+        }
+
+        /// <summary>Bật lại việc vẽ và vẽ lại control (kể cả control con) đúng 1 lần.</summary>
+        public static void TiepTucVe(Control c)
+        {
+            if (!c.IsHandleCreated) return;
+            SendMessage(c.Handle, WM_SETREDRAW, (IntPtr)1, IntPtr.Zero);
+            c.Invalidate(true);
+        }
+
+        /// <summary>Bảng có tồn tại trong CSDL không (đọc sqlite_master, tên bảng truyền bằng tham số).</summary>
+        public static bool TonTaiBang(SqliteConnection conn, SqliteTransaction? tran, string tenBang)
+        {
+            using var cmd = conn.CreateCommand();
+            cmd.Transaction = tran;
+            cmd.CommandText = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = $ten LIMIT 1;";
+            cmd.Parameters.AddWithValue("$ten", tenBang);
+            return cmd.ExecuteScalar() != null;
+        }
+
+        /// <summary>Bảng có cột này không (không phân biệt hoa/thường). Bảng không tồn tại => false.</summary>
+        public static bool CoCot(SqliteConnection conn, string tenBang, string tenCot)
+        {
+            using var cmd = new SqliteCommand("SELECT 1 FROM pragma_table_info(@b) WHERE name = @c COLLATE NOCASE LIMIT 1", conn);
+            cmd.Parameters.AddWithValue("@b", tenBang);
+            cmd.Parameters.AddWithValue("@c", tenCot);
+            return cmd.ExecuteScalar() != null;
         }
     }
 }

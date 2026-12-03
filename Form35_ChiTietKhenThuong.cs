@@ -7,9 +7,14 @@ namespace PhanMemThiDua2026
     //TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026
     public partial class Form35_ChiTietKhenThuong : Form
     {
-        private readonly string _csdl4Path = Module_DanduongGPS.DuongDanCSDL4;
+        private string _csdl4Path;
+        /// <summary>true = đang sửa tệp khen thưởng NĂM CŨ (mở từ Form64): ghi vào tệp đó, Admin phải xác thực (Form24), ghi xong báo Form64 đọc lại.</summary>
+        private bool _namCu;
+        private string _tenNam = "";
+        /// <summary>Form64 đã gọi Form24 trước khi mở trang này: không hỏi lại ở từng lần Thêm / Sửa / Xóa.</summary>
+        internal bool DaXacMinh { get; set; }
         // Biến cục bộ để lưu trữ con trỏ Form 34 và vị trí dòng, phục vụ truy xuất O(1)
-        private Form34_ThongKeKhenThuong _form34Nguon = null!;
+        private INguonChiTietKhenThuong _form34Nguon = null!;
         private int _currentRowIndexForm34 = -1;
         private string _currentSoHieu = "";
         private string _currentHoTen = "";
@@ -23,9 +28,53 @@ namespace PhanMemThiDua2026
         private static readonly Font _fontSoDong = new Font(Module_HeThong.TenFontHeThong, 10F, FontStyle.Bold);
         // Dùng chung 1 StringFormat (bản cũ tạo mới cho MỖI dòng MỖI lần vẽ, không Dispose => rò rỉ GDI+)
         private static readonly StringFormat _canGiua = new() { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
-        public Form35_ChiTietKhenThuong()
+        /// <summary>
+        /// 1 Form35 DÙNG CHUNG cho Form34 (CSDL4) và Form64 (tệp năm cũ): dựng form mất ~650 ms nên chỉ dựng 1 lần, mỗi lần mở chỉ đổi nguồn.
+        /// Đang hiện (người dùng còn mở trang giấy khen ở nơi kia) thì KHÔNG mượn - dựng bản riêng, đóng là hủy.
+        /// </summary>
+        internal static Form35_ChiTietKhenThuong? DungChung { get; set; }
+        /// <summary>true từ lúc được mượn đến khi người dùng bấm Đóng (hoặc nơi mượn bỏ không mở nữa - xem <see cref="Tra"/>).</summary>
+        internal bool DangMo { get; set; }
+        /// <summary>Nơi mượn không đưa form lên trang được (đã sang trang khác...): trả lại để lần sau mượn tiếp; bản riêng thì hủy.</summary>
+        internal void Tra()
         {
+            if (DungLai) DangMo = false;
+            else if (!IsDisposed) Dispose();
+        }
+        internal static Form35_ChiTietKhenThuong Muon(string? duongDanNamCu, string tenNam)
+        {
+            var f = DungChung;
+            if (f == null || f.IsDisposed)
+            {
+                f = new Form35_ChiTietKhenThuong(duongDanNamCu, tenNam) { DungLai = true, DangMo = true };
+                DungChung = f;
+                return f;
+            }
+            // DangMo (không phải Visible): Form52 ẩn trang chi tiết khi người dùng sang tab khác, nhưng trang vẫn còn trong danh sách
+            // chi tiết của tab cũ - mượn lúc đó thì tab cũ quay lại sẽ thấy trang chi tiết của người khác / trang trắng.
+            if (f.DangMo) return new Form35_ChiTietKhenThuong(duongDanNamCu, tenNam);
+            if (Module_KhoGiaoDien.LaTrongKho(f)) f.Parent?.Controls.Remove(f);   // nhấc khỏi kho; Form52 gắn vào panel của nó
+            f.DatNguon(duongDanNamCu, tenNam);
+            f.DangMo = true;
+            return f;
+        }
+        /// <summary>Đổi tệp đang sửa (CSDL4 hoặc tệp năm cũ) cho lần mở kế tiếp.</summary>
+        internal void DatNguon(string? duongDanNamCu, string tenNam)
+        {
+            _namCu = !string.IsNullOrEmpty(duongDanNamCu);
+            _csdl4Path = _namCu ? duongDanNamCu! : Module_DanduongGPS.DuongDanCSDL4;
+            _tenNam = tenNam ?? "";
+            DaXacMinh = false;
+        }
+        public Form35_ChiTietKhenThuong() : this(null, "") { }
+        /// <summary>Bản cho tệp khen thưởng năm cũ: duongDanNamCu khác null thì đọc / ghi tệp đó thay cho CSDL4.</summary>
+        public Form35_ChiTietKhenThuong(string? duongDanNamCu, string tenNam)
+        {
+            _namCu = !string.IsNullOrEmpty(duongDanNamCu);
+            _csdl4Path = _namCu ? duongDanNamCu! : Module_DanduongGPS.DuongDanCSDL4;
+            _tenNam = tenNam ?? "";
             InitializeComponent();
+            FormClosing += (_, _) => DangMo = false;   // Form52 chặn đóng + chỉ ẩn khi DungLai, nên cờ phải hạ ở đây
             Module_CheDoDoiTuong.ApNhanTheoCheDo(this);   // nhãn "CBCS" -> "Tân binh"/"Học viên" theo chế độ (trước khi dựng giao diện hiện đại)
             Module_BieuTuongNut.ApDung(this);   // biểu tượng nút: Hiện đại = tự vẽ, Cổ điển = ảnh gốc nhúng trong exe
             the_ThongTin.TieuDe = Module_CheDoDoiTuong.DoiChuCBCS(the_ThongTin.TieuDe);   // TieuDe không phải Text nên đổi riêng
@@ -307,7 +356,7 @@ namespace PhanMemThiDua2026
         private bool _daKiemTraBang => string.Equals(_daKiemTraBangCho, _csdl4Path, StringComparison.OrdinalIgnoreCase) && File.Exists(_csdl4Path);
         // ⭐ CHUẨN KỸ SƯ: Bổ sung async void để có thể chờ (await) hàm tải dữ liệu
         // ⭐ CHUẨN KỸ SƯ: Bổ sung formNguon và rowIndex để truy xuất ngược
-        public async Task NhanDuLieuTuForm34(string hoTen, string soHieu, string donVi, string tinhTrangCu, Form34_ThongKeKhenThuong formNguon, int rowIndex,
+        public async Task NhanDuLieuTuForm34(string hoTen, string soHieu, string donVi, string tinhTrangCu, INguonChiTietKhenThuong formNguon, int rowIndex,
             long[]? idGiayKhen = null)
         {
             // 1. Lưu thông tin cơ bản
@@ -347,7 +396,7 @@ namespace PhanMemThiDua2026
         /// </summary>
         private async void Form35_VisibleChanged_DongBoLai(object? sender, EventArgs e)
         {
-            if (!Visible || IsDisposed || string.IsNullOrWhiteSpace(_currentSoHieu)) return;
+            if (!Visible || IsDisposed || _namCu || string.IsNullOrWhiteSpace(_currentSoHieu)) return;   // năm cũ: Form64 tự đồng bộ
             CapNhatTinhTrangTuForm34();
             string chuKy = Module_ChuKyCSDL.Lay();
             if (string.Equals(chuKy, _chuKyLucNap, StringComparison.Ordinal)) return;
@@ -376,14 +425,14 @@ namespace PhanMemThiDua2026
             string tinhTrangChinhXac = _currentTinhTrang;
             if (_form34Nguon != null && !_form34Nguon.IsDisposed)
             {
-                var nguoi = _form34Nguon.LayNguoiTheoSoHieu(_currentSoHieu);
-                if (!string.IsNullOrEmpty(nguoi?.TinhTrang)) tinhTrangChinhXac = nguoi.TinhTrang;
-                if (!string.IsNullOrEmpty(nguoi?.HoVaTen) && nguoi.HoVaTen != _currentHoTen)
+                var nguoi = _form34Nguon.LayThongTinNguoi(_currentSoHieu) ?? default;
+                if (!string.IsNullOrEmpty(nguoi.TinhTrang)) tinhTrangChinhXac = nguoi.TinhTrang;
+                if (!string.IsNullOrEmpty(nguoi.HoVaTen) && nguoi.HoVaTen != _currentHoTen)
                 {
                     _currentHoTen = nguoi.HoVaTen;
                     if (label1_HoVaTen != null) label1_HoVaTen.Text = Module_HeThong.Tu_Dong_Chi + ": " + _currentHoTen;
                 }
-                if (!string.IsNullOrEmpty(nguoi?.DonVi) && nguoi.DonVi != _currentDonVi)
+                if (!string.IsNullOrEmpty(nguoi.DonVi) && nguoi.DonVi != _currentDonVi)
                 {
                     _currentDonVi = nguoi.DonVi;
                     if (label1_DonVi != null) label1_DonVi.Text = "Đơn vị hiện tại: " + _currentDonVi;
@@ -747,10 +796,19 @@ namespace PhanMemThiDua2026
             // 3. Lấy số lượng dữ liệu
             int soLuong = kryptonDataGridView1_DanhSachCBCS.Rows.Count;
             // 4. Cập nhật trạng thái
-            toolStripStatusLabel1.Text =
-                $"Số lượng khen thưởng: {soLuong:N0} mục";
-            // 5. Chỉ hiển thị khi có dữ liệu
-            toolStripStatusLabel1.Visible = soLuong > 0;
+            // Đổi Text / Visible của nhãn làm CẢ thanh trạng thái (và form) dàn lại ngay, mỗi lần 30-150 ms dù form đang ẩn
+            // (đo trên 3 giấy khen: nạp dữ liệu 270 -> 20 ms): gộp 2 thay đổi, dàn lại 1 lần lúc vẽ.
+            var thanh = toolStripStatusLabel1.Owner;
+            thanh?.SuspendLayout();
+            try
+            {
+                string chu = $"Số lượng khen thưởng: {soLuong:N0} mục";
+                if (toolStripStatusLabel1.Text != chu) toolStripStatusLabel1.Text = chu;
+                // 5. Chỉ hiển thị khi có dữ liệu
+                bool hien = soLuong > 0;
+                if (toolStripStatusLabel1.Visible != hien) toolStripStatusLabel1.Visible = hien;
+            }
+            finally { thanh?.ResumeLayout(false); }
         }
         private void KryptonDataGridView1_DanhSachCBCS_RowPostPaint(object? sender, DataGridViewRowPostPaintEventArgs e)
         {
@@ -828,6 +886,7 @@ namespace PhanMemThiDua2026
             if (_dangGhiCSDL) return;
             if (string.IsNullOrWhiteSpace(_currentSoHieu)) return;
             if (!KiemTraDuLieuDauVao()) return;
+            if (!XacMinhAdmin()) return;
             _dangGhiCSDL = true;
             try
             {
@@ -840,7 +899,7 @@ namespace PhanMemThiDua2026
                 // => đẩy hẳn cả khối mở kết nối + mã hóa + ghi xuống luồng nền.
                 await Task.Run(() =>
                 {
-                    using var conn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(csdlPath));
+                    using var conn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(csdlPath, khongTaoMoi: _namCu));
                     conn.Open();
                     using var tran = conn.BeginTransaction();
                     try
@@ -878,7 +937,8 @@ namespace PhanMemThiDua2026
                     }
                     catch { tran.Rollback(); throw; }
                 });
-                GhiLogHeThong($"Thêm mới dữ liệu khen thưởng: {hoTen} (SH: {soHieu})");
+                GhiLogHeThong($"Thêm mới dữ liệu khen thưởng{HauToLog}: {hoTen} (SH: {soHieu})");
+                await BaoNguonDaDoiAsync();
                 if (IsDisposed) return;
                 if (string.Equals(soHieu, _currentSoHieu, StringComparison.Ordinal)) { _idGiayKhenCuaNguoi = ids; _rowIdBangTong = rowIdTong; }
                 XoaTrangGiaoDien();
@@ -900,6 +960,7 @@ namespace PhanMemThiDua2026
                 return;
             }
             if (!KiemTraDuLieuDauVao()) return;
+            if (!XacMinhAdmin()) return;
             _dangGhiCSDL = true;
             try
             {
@@ -909,7 +970,7 @@ namespace PhanMemThiDua2026
                 int idSua = _currentEditingID;
                 await Task.Run(() =>
                 {
-                    using var conn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(csdlPath));
+                    using var conn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(csdlPath, khongTaoMoi: _namCu));
                     conn.Open();
                     string sqlUpdate = $@"UPDATE {Module_CheDoDoiTuong.BangGiayKhen}
                                      SET HinhThuc_Khen = @HinhThuc, QuyetDinh_Khen = @SoQD, NgayCapQD_Khen = @Ngay,
@@ -928,9 +989,10 @@ namespace PhanMemThiDua2026
                     cmd.Parameters.AddWithValue("@CanBoCapPhat", Module_BaoMatAES.MaHoa(gk.CanBoCapPhat));
                     cmd.Parameters.AddWithValue("@GhiChu", Module_BaoMatAES.MaHoa(gk.GhiChu));
                     cmd.Parameters.AddWithValue("@ID", idSua);
-                    cmd.ExecuteNonQuery();
+                    if (cmd.ExecuteNonQuery() == 0 && _namCu) throw new InvalidOperationException(MatGiayKhenNamCu);
                 });
-                GhiLogHeThong($"Sửa dữ liệu khen thưởng: {hoTen} (SH: {soHieu})");
+                GhiLogHeThong($"Sửa dữ liệu khen thưởng{HauToLog}: {hoTen} (SH: {soHieu})");
+                await BaoNguonDaDoiAsync();
                 if (IsDisposed) return;
                 XoaTrangGiaoDien();
                 await ReloadDuLieuGiayKhen_CuaMotNguoiAsync();
@@ -954,6 +1016,7 @@ namespace PhanMemThiDua2026
             {
                 return;
             }
+            if (!XacMinhAdmin()) return;
             _dangGhiCSDL = true;
             try
             {
@@ -964,7 +1027,7 @@ namespace PhanMemThiDua2026
                 long rowIdTong = _rowIdBangTong;
                 await Task.Run(() =>
                 {
-                    using var conn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(csdlPath));
+                    using var conn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(csdlPath, khongTaoMoi: _namCu));
                     conn.Open();
                     using var tran = conn.BeginTransaction();
                     try
@@ -973,7 +1036,7 @@ namespace PhanMemThiDua2026
                         using (var cmd = new SqliteCommand(sqlDelete, conn, tran))
                         {
                             cmd.Parameters.AddWithValue("@ID", idXoa);
-                            cmd.ExecuteNonQuery();
+                            if (cmd.ExecuteNonQuery() == 0 && _namCu) throw new InvalidOperationException(MatGiayKhenNamCu);
                         }
                         ids ??= QuetIdGiayKhen(conn, tran, soHieu);
                         ids.Remove(idXoa);
@@ -982,7 +1045,8 @@ namespace PhanMemThiDua2026
                     }
                     catch { tran.Rollback(); throw; }
                 });
-                GhiLogHeThong($"Xóa dữ liệu khen thưởng: {hoTen} (SH: {soHieu})");
+                GhiLogHeThong($"Xóa dữ liệu khen thưởng{HauToLog}: {hoTen} (SH: {soHieu})");
+                await BaoNguonDaDoiAsync();
                 if (IsDisposed) return;
                 if (string.Equals(soHieu, _currentSoHieu, StringComparison.Ordinal)) { _idGiayKhenCuaNguoi = ids; _rowIdBangTong = rowIdTong; }
                 XoaTrangGiaoDien();
@@ -1002,6 +1066,26 @@ namespace PhanMemThiDua2026
             if (!DungLai) XoaTrangGiaoDien();
             // Rất chuẩn: Form 35 tự sát, không cần biết ai gọi nó ra.
             this.Close();
+        }
+        private const string MatGiayKhenNamCu = "Giấy khen này không còn trong tệp năm cũ (đã bị xóa ở nơi khác). Hãy tải lại danh sách.";
+        private string HauToLog => _namCu ? $" năm cũ {_tenNam}" : "";
+        /// <summary>Mọi thay đổi dữ liệu năm cũ đều phải được Admin xác nhận (Form24) trước khi ghi.</summary>
+        private bool XacMinhAdmin()
+        {
+            if (!_namCu || DaXacMinh) return true;
+            using var frm = new Form24_XacMinhAdmin { TopMost = true, StartPosition = FormStartPosition.CenterScreen };
+            return frm.ShowDialog(this) == DialogResult.OK;
+        }
+        /// <summary>Năm cũ: đã ghi xong thì báo Form64 đọc lại danh sách + số lượng (Form64 đóng thì Form50/51 đọc lại tệp).</summary>
+        private async Task BaoNguonDaDoiAsync()
+        {
+            if (!_namCu) return;
+            var nguon = _form34Nguon;
+            if (nguon == null || nguon.IsDisposed) return;
+            nguon.BaoDaThayDoi();
+            try { await nguon.ReloadDuLieu(); }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("[Form35] nạp lại nguồn năm cũ: " + ex.Message); return; }
+            if (!IsDisposed) CapNhatTinhTrangTuForm34();
         }
         // HÀM TIỆN ÍCH TỐI ƯU CỦA RIÊNG FORM 35 (Gọi Log)
         private void GhiLogHeThong(string hanhDong)

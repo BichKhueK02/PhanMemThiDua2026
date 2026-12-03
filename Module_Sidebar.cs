@@ -45,7 +45,7 @@ namespace PhanMemThiDua2026
         public static int ChieuRongThuGon = 68;
         public static int ChieuCaoNut = 46;         // đã gồm khoảng cách giữa các nút
         public static int KhoangCach = 3;           // mỗi bên (nút cách nhau 2 x giá trị này)
-        public static int BanKinhBo = 10;
+        public static int BanKinhBo = 12;
         public static int ChieuCaoThanhTren = 56;
         private static readonly Font FontThuong = new Font(Module_HeThong.TenFontHeThong, 10f, FontStyle.Regular);
         private static readonly Font FontDam = new Font(Module_HeThong.TenFontHeThongDam, 10f, FontStyle.Regular);
@@ -117,6 +117,7 @@ namespace PhanMemThiDua2026
                 b.StateCommon.Border.DrawBorders = PaletteDrawBorders.All;
                 b.StateCommon.Border.ColorStyle = PaletteColorStyle.Solid;
                 DatMauVien(b);
+                LamMinGocBo(b);
                 if (b.Name.Contains("Thoat", StringComparison.OrdinalIgnoreCase))
                 {
                     // Thoát nằm riêng ở đáy sidebar (trên ô "Tự động thu gọn"), như nút Đăng xuất của trang web
@@ -148,6 +149,12 @@ namespace PhanMemThiDua2026
                 panel.Invalidate(tt.NenVe != null);   // nền tự vẽ: các nút trong suốt cũng phải vẽ lại theo
             };
             CapNhatNenVe(panel, tt);
+        }
+        /// <summary>Khử răng cưa góc bo của viên menu (mặc định Krypton cắt góc bậc thang, thấy rõ trên nền tre).</summary>
+        internal static void LamMinGocBo(KryptonButton b)
+        {
+            b.StateCommon.Back.GraphicsHint = PaletteGraphicsHint.AntiAlias;
+            b.StateCommon.Border.GraphicsHint = PaletteGraphicsHint.AntiAlias;
         }
         /// <summary>
         /// Viền dày quanh nút = "margin" giữa các viên menu. Nền 1 màu: viền cùng màu nền. Nền tự vẽ: viền trong suốt
@@ -583,6 +590,7 @@ namespace PhanMemThiDua2026
                 // Viền dày cùng màu nền sidebar => tạo khoảng cách quanh viên thuốc, như "margin" trên web
                 b.StateCommon.Border.Rounding = BanKinhBo;
                 b.StateCommon.Border.Width = KhoangCach;
+                Module_SidebarHienDai.LamMinGocBo(b);
                 b.StateCommon.Border.Color1 = Nen;
                 b.StateCommon.Border.Color2 = Nen;
                 b.StateCommon.Content.Padding = new Padding(4, -1, 4, -1);

@@ -13,6 +13,8 @@ namespace PhanMemThiDua2026
         protected override bool ShowWithoutActivation => DangDungSan || base.ShowWithoutActivation;
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
+            // Đang sửa tệp năm cũ: nhả tay cầm tệp (pool) khi đóng/ẩn để màn hình khác còn xóa/dọn tệp được
+            if (_namTepCu > 0) SqliteConnection.ClearAllPools();
             if (Module_HoSoThiDua.XuLyDong(this, e)) return;
             base.OnFormClosing(e);
         }
@@ -20,8 +22,12 @@ namespace PhanMemThiDua2026
         /// Nạp hồ sơ mới vào form đang giữ trong RAM (đồng bộ: đọc + giải mã chỉ vài ms) để form hiện ra đã đủ dữ liệu.
         /// <paramref name="id"/> &gt; 0: tìm theo ID (Form15 sửa); ngược lại tìm theo Số hiệu (Form6 xem).
         /// </summary>
-        internal void NapHoSo(int id, string soHieu, string hoTen, string donVi, string tinhTrang, bool chiXem)
+        internal void NapHoSo(int id, string soHieu, string hoTen, string donVi, string tinhTrang, bool chiXem,
+            string? tepNamCu = null, int namTep = 0)
         {
+            // Form dùng chung cho mọi nơi gọi: MỖI lần nạp phải đặt lại nguồn dữ liệu (mặc định = CSDL năm hiện tại)
+            DatTepNamCu(string.IsNullOrEmpty(tepNamCu) || namTep <= 0 ? Module_DanduongGPS.DuongDanCSDL4 : tepNamCu,
+                        string.IsNullOrEmpty(tepNamCu) ? 0 : namTep);
             ID_CBCS = id > 0 ? id : -1;
             SoHieu = soHieu ?? "";
             HoVaTen = hoTen ?? "";
@@ -55,7 +61,7 @@ namespace PhanMemThiDua2026
         /// <summary>Tiêu đề nhóm, nhãn tháng theo năm hệ thống và dòng tình trạng công tác.</summary>
         private void CapNhatNhanNamVaTinhTrang()
         {
-            var namHienTai = Module_HeThong.LayNamHeThong();
+            var namHienTai = NamHienTaiHienThi;
             var namThiDuaTruoc = namHienTai - 1;
             groupBox1_ThongTinNamCu.Text = $"1. Thông tin thi đua năm cũ (Năm {namThiDuaTruoc})";
             groupBox2_ThongTinThiDuaKhenThuongNamHienTai.Text = $"2. Thông tin kết quả xét thi đua năm {namHienTai}";
@@ -112,7 +118,16 @@ namespace PhanMemThiDua2026
                 MessageBox.Show("Lỗi Database: " + ex.Message, Module_HeThong.TieuDe_Loi, MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
-        private readonly string _csdl4Path = Module_DanduongGPS.DuongDanCSDL4;
+        // Mặc định: CSDL năm hiện tại. Chế độ "tệp năm cũ" (Form46): trỏ sang tệp ThiDua_CBCS_Nam<N>.db, cùng cấu trúc bảng
+        private string _csdl4Path = Module_DanduongGPS.DuongDanCSDL4;
+        private int _namTepCu;   // > 0: đang sửa tệp năm cũ N (cột *_Nam_Cu = năm N-1, các tháng = năm N)
+        /// <summary>Đặt nguồn dữ liệu: tệp năm cũ (namTep &gt; 0) hoặc CSDL năm hiện tại (namTep = 0).</summary>
+        internal void DatTepNamCu(string duongDanTep, int namTep)
+        {
+            _csdl4Path = duongDanTep;
+            _namTepCu = namTep;
+        }
+        private int NamHienTaiHienThi => _namTepCu > 0 ? _namTepCu : Module_HeThong.LayNamHeThong();
         // Form chỉnh sửa dữ liệu CBCS: luôn bảng thi đua của CBCS (ThiDuaThang_CBCS)
         private static string BANG_THIDUA => Module_CheDoDoiTuong.ThiDuaThang(CheDoDoiTuong.CBCS);
         // CÁC PROPERTIES GỐC CỦA BẠN
@@ -295,7 +310,7 @@ namespace PhanMemThiDua2026
                 await Task.Delay(10);
                 // Dừng toàn bộ việc vẽ lại các thành phần con để nạp dữ liệu 1 lượt
                 SendMessage(this.Handle, WM_SETREDRAW, false, 0);
-                var namHienTai = Module_HeThong.LayNamHeThong();
+                var namHienTai = NamHienTaiHienThi;
                 var namThiDuaTruoc = namHienTai - 1;
                 groupBox1_ThongTinNamCu.Text = $"1. Thông tin thi đua năm cũ (Năm {namThiDuaTruoc})";
                 groupBox2_ThongTinThiDuaKhenThuongNamHienTai.Text = $"2. Thông tin kết quả xét thi đua năm {namHienTai}";
@@ -453,7 +468,7 @@ namespace PhanMemThiDua2026
                     [Thang_9] = @t9,
                     [Thang_10] = @t10,
                     [Thang_11] = @t11,
-                    [TongKet_Nam] = @tongket
+                    [TongKet_Nam] = @tongket{(_namTepCu > 0 ? ",\n                    [TS_Loai1] = @L1, [TS_Loai2] = @L2, [TS_Loai3] = @L3, [TS_Loai4] = @L4" : "")}
                 WHERE ID = @id
                 ", cn);
                 var comboValues = new[]
@@ -487,6 +502,20 @@ namespace PhanMemThiDua2026
                     cmd.Parameters.AddWithValue(paramNames[i], comboValues[i]);
                 }
                 cmd.Parameters.AddWithValue("@id", ID_CBCS);
+                if (_namTepCu > 0)
+                {
+                    // Tệp năm cũ: tính lại Tổng loại 1..4 như Form15 (đếm chữ số 1..4 trên Tháng 12 năm cũ + T1..T11 + "6 tháng",
+                    // KHÔNG tính cột 6 tháng đầu năm và Tổng kết năm). Rỗng khi bằng 0.
+                    int[] dem = new int[5];
+                    for (int i = 0; i < comboValues.Length; i++)
+                    {
+                        if (i < 3 || paramNames[i] == "@sauThang" || paramNames[i] == "@tongket") continue;
+                        foreach (char ch in comboValues[i] ?? "")
+                            if (ch >= '1' && ch <= '4') dem[ch - '0']++;
+                    }
+                    for (int k = 1; k <= 4; k++)
+                        cmd.Parameters.AddWithValue("@L" + k, dem[k] == 0 ? "" : dem[k].ToString());
+                }
                 int rows = cmd.ExecuteNonQuery();
                 if (rows > 0)
                 {

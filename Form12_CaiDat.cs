@@ -1372,20 +1372,28 @@ PRAGMA busy_timeout=15000;
             return true;
         }
         /// <summary>
-        /// Danh sách năm bao cả năm đã lưu lẫn năm theo đồng hồ (±5), luôn có <paramref name="namChon"/>: máy sai ngày giờ
-        /// vẫn thấy đúng năm đã cài và chọn lại được.
+        /// Gợi ý: năm có tệp lưu trữ trong CSDL, năm đang cài, năm theo đồng hồ máy, năm liền trước / liền sau.
+        /// Vẫn gõ tay được năm khác (KiemTraNamTruocKhiLuu chặn giá trị sai).
         /// </summary>
         private void NapDanhSachNam(int namChon)
         {
             int namMay = Module_HeThong.NamDuPhong();
-            int min = Math.Max(Module_HeThong.NAM_NHO_NHAT, Math.Min(namChon, namMay) - 5);
-            int max = Math.Min(Module_HeThong.NAM_LON_NHAT, Math.Max(namChon, namMay) + 5);
-            object[] danhSachNam = new object[max - min + 1];
-            for (int i = min; i <= max; i++)
-                danhSachNam[i - min] = i;
+            var cacNam = new SortedSet<int> { namChon - 1, namChon, namChon + 1, namMay - 1, namMay, namMay + 1 };
+            try
+            {
+                string thuMuc = Module_DanduongGPS.ThuMucLichSuThiDua;
+                if (Directory.Exists(thuMuc))
+                    foreach (string tep in Directory.EnumerateFiles(thuMuc, "*_Nam*.db"))
+                    {
+                        string ten = Path.GetFileNameWithoutExtension(tep);
+                        if (Module_HeThong.ThuDocNam(ten[(ten.LastIndexOf("_Nam", StringComparison.OrdinalIgnoreCase) + 4)..], out int nam))
+                            cacNam.Add(nam);
+                    }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Debug.WriteLine(ex.Message); }
             comboBox1_NamHienTai.BeginUpdate();
             comboBox1_NamHienTai.Items.Clear();
-            comboBox1_NamHienTai.Items.AddRange(danhSachNam);
+            comboBox1_NamHienTai.Items.AddRange(cacNam.Where(Module_HeThong.LaNamHopLe).Cast<object>().ToArray());
             comboBox1_NamHienTai.SelectedItem = namChon;
             comboBox1_NamHienTai.EndUpdate();
         }

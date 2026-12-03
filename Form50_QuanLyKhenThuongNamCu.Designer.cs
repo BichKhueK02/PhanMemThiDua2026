@@ -26,7 +26,6 @@
         private void InitializeComponent()
         {
             components = new System.ComponentModel.Container();
-            System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(Form50_QuanLyKhenThuongNamCu));
             tableLayoutPanel1 = new TableLayoutPanel();
             groupBox5 = new GroupBox();
             tableLayoutPanel8 = new TableLayoutPanel();
@@ -143,23 +142,23 @@
             statusStrip1.BackColor = Color.FromArgb(220, 248, 198);
             statusStrip1.ImageScalingSize = new Size(21, 21);
             statusStrip1.Items.AddRange(new ToolStripItem[] { toolStripStatusLabel1, toolStripStatusLabel2_TongSoCBCSDuocKhenThuong });
-            statusStrip1.Location = new Point(0, 655);
+            statusStrip1.Location = new Point(0, 659);
             statusStrip1.Name = "statusStrip1";
             statusStrip1.Padding = new Padding(1, 0, 11, 0);
-            statusStrip1.Size = new Size(1264, 26);
+            statusStrip1.Size = new Size(1264, 22);
             statusStrip1.TabIndex = 6;
             statusStrip1.Text = "statusStrip1";
             // 
             // toolStripStatusLabel1
             // 
             toolStripStatusLabel1.Name = "toolStripStatusLabel1";
-            toolStripStatusLabel1.Size = new Size(33, 21);
+            toolStripStatusLabel1.Size = new Size(12, 17);
             toolStripStatusLabel1.Text = "*";
             // 
             // toolStripStatusLabel2_TongSoCBCSDuocKhenThuong
             // 
             toolStripStatusLabel2_TongSoCBCSDuocKhenThuong.Name = "toolStripStatusLabel2_TongSoCBCSDuocKhenThuong";
-            toolStripStatusLabel2_TongSoCBCSDuocKhenThuong.Size = new Size(17, 21);
+            toolStripStatusLabel2_TongSoCBCSDuocKhenThuong.Size = new Size(17, 17);
             toolStripStatusLabel2_TongSoCBCSDuocKhenThuong.Text = "**";
             // 
             // tableLayoutPanel2
@@ -233,7 +232,7 @@
             comboBox_ChonCSDLNam.DropDownStyle = ComboBoxStyle.DropDownList;
             comboBox_ChonCSDLNam.Font = new Font("Segoe UI", 9.792F);
             comboBox_ChonCSDLNam.FormattingEnabled = true;
-            comboBox_ChonCSDLNam.Location = new Point(122, 11);
+            comboBox_ChonCSDLNam.Location = new Point(122, 12);
             comboBox_ChonCSDLNam.Margin = new Padding(2, 3, 2, 3);
             comboBox_ChonCSDLNam.Name = "comboBox_ChonCSDLNam";
             comboBox_ChonCSDLNam.Size = new Size(253, 25);
@@ -398,7 +397,7 @@
             comboBox_TimKiemDonVi.DropDownStyle = ComboBoxStyle.DropDownList;
             comboBox_TimKiemDonVi.Font = new Font("Segoe UI", 9.792F);
             comboBox_TimKiemDonVi.FormattingEnabled = true;
-            comboBox_TimKiemDonVi.Location = new Point(623, 9);
+            comboBox_TimKiemDonVi.Location = new Point(623, 8);
             comboBox_TimKiemDonVi.Margin = new Padding(2, 3, 2, 3);
             comboBox_TimKiemDonVi.Name = "comboBox_TimKiemDonVi";
             comboBox_TimKiemDonVi.Size = new Size(191, 25);
@@ -437,7 +436,7 @@
             comboBox1_HinhThucKT.DropDownStyle = ComboBoxStyle.DropDownList;
             comboBox1_HinhThucKT.Font = new Font("Segoe UI", 9.792F);
             comboBox1_HinhThucKT.FormattingEnabled = true;
-            comboBox1_HinhThucKT.Location = new Point(950, 9);
+            comboBox1_HinhThucKT.Location = new Point(950, 8);
             comboBox1_HinhThucKT.Margin = new Padding(2, 3, 2, 3);
             comboBox1_HinhThucKT.Name = "comboBox1_HinhThucKT";
             comboBox1_HinhThucKT.Size = new Size(202, 25);

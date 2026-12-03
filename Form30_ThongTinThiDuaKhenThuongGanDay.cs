@@ -227,10 +227,10 @@ namespace PhanMemThiDua2026
             string tenAnToan = string.Concat(_soHieu.Split(Path.GetInvalidFileNameChars()));
             using var sfd = new SaveFileDialog
             {
+                ClientGuid = Module_HeThong.NhoThuMuc_TraCuu,
                 Title = "Chọn nơi lưu tệp Excel thông tin thi đua, khen thưởng",
                 Filter = Module_HeThong.BoLoc_Excel,
                 FileName = $"ThongTinThiDuaKhenThuong_{tenAnToan}_{DateTime.Now:yyyyMMdd_HHmmss}.xlsx",
-                InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.Desktop)
             };
             if (sfd.ShowDialog(this) != DialogResult.OK) return;
             string duongDan = sfd.FileName;

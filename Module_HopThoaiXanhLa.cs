@@ -17,9 +17,11 @@ namespace PhanMemThiDua2026
     {
         /// <summary>Thông báo có 1 nút. Không có chủ sở hữu (trước khi có cửa sổ chính) thì hiện ở giữa màn hình.</summary>
         public static void Hien(IWin32Window? chu, string tieuCuaSo, string tieuDe, string dongPhu, string noiDung,
-            string chuNut = "Đã hiểu")
+            string chuNut = "Đã hiểu", int rong = 620)
         {
-            using var f = new FormHopThoaiXanh(tieuCuaSo, tieuDe, dongPhu, noiDung, Array.Empty<MucLuaChon>(), chuNut);
+            using var f = new FormHopThoaiXanh(tieuCuaSo, tieuDe, dongPhu, noiDung, Array.Empty<MucLuaChon>(), chuNut, rong: rong);
+            // Không có chủ sở hữu (lúc khởi động): cho hiện trên thanh tác vụ để hộp không bị lạc sau cửa sổ khác
+            if (chu == null) f.ShowInTaskbar = true;
             f.ShowDialog(chu);
         }
 
@@ -58,14 +60,22 @@ namespace PhanMemThiDua2026
         [System.Runtime.InteropServices.DllImport("user32.dll")]
         private static extern IntPtr SendMessage(IntPtr hWnd, int msg, int wParam, int lParam);
 
-        /// <summary>true = đã bo bằng DWM (không cần Region).</summary>
+        /// <summary>
+        /// true = đã bo bằng DWM (không cần Region). Khi đó tắt viền Windows và bỏ khe viền 1 px
+        /// tự chừa (Padding) — giữ lại thì thành 2 viền, dải đầu trang như chưa tô hết.
+        /// </summary>
         public static bool BoBangDwm(Form f)
         {
             try
             {
                 int kieu = 2;   // DWMWCP_ROUND
-                return Environment.OSVersion.Version.Build >= 22000
-                       && DwmSetWindowAttribute(f.Handle, 33, ref kieu, sizeof(int)) == 0;
+                if (Environment.OSVersion.Version.Build < 22000
+                    || DwmSetWindowAttribute(f.Handle, 33, ref kieu, sizeof(int)) != 0) return false;
+                int khongVien = unchecked((int)0xFFFFFFFE);   // DWMWA_COLOR_NONE: màu xanh tô sát mép, không có viền thứ hai
+                if (DwmSetWindowAttribute(f.Handle, 34, ref khongVien, sizeof(int)) == 0) f.Padding = Padding.Empty;
+                // Resize lúc đang tạo handle có thể đã cắt Region (bán kính khác DWM) => hở khe ở 4 góc
+                if (f.Region is { } cu) { f.Region = null; cu.Dispose(); }
+                return true;
             }
             catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException) { return false; }
         }
@@ -94,7 +104,7 @@ namespace PhanMemThiDua2026
     [DesignerCategory("Code")]
     internal sealed class FormHopThoaiXanh : Form
     {
-        private const int RongChuan = 620, LeNgang = 24, KheDoc = 10, CaoChanTrang = 68, CaoChanTrangTienTrinh = 112;
+        private const int LeNgang = 24, KheDoc = 10, CaoChanTrang = 68, CaoChanTrangTienTrinh = 112;
         private readonly List<TheLuaChon> _cacThe = new();
         private readonly Font _fontNoiDung = new(Module_HeThong.TenFontHeThong, 10F);
         private readonly string _noiDung;
@@ -123,7 +133,7 @@ namespace PhanMemThiDua2026
 
         public FormHopThoaiXanh(string tieuCuaSo, string tieuDe, string dongPhu, string noiDung,
             IReadOnlyList<MucLuaChon> cacCach, string chuNut, string? chuTick = null,
-            Func<int, bool, FormHopThoaiXanh, Task<bool>>? chay = null)
+            Func<int, bool, FormHopThoaiXanh, Task<bool>>? chay = null, int rong = 620)
         {
             _noiDung = noiDung ?? "";
             _chay = chay;
@@ -199,7 +209,8 @@ namespace PhanMemThiDua2026
 
             _than = new Panel { Dock = DockStyle.Fill, BackColor = Module_GiaoDienXanhLa.Nen };
 
-            int rongClient = (int)Math.Round(RongChuan * k);
+            // Rộng theo yêu cầu nhưng không vượt 92% màn hình
+            int rongClient = Math.Min((int)Math.Round(rong * k), (int)(Screen.FromPoint(Cursor.Position).WorkingArea.Width * 0.92));
             int le = (int)Math.Round(LeNgang * k), khe = (int)Math.Round(KheDoc * k);
             int rongKhoi = rongClient - 2 * le;
             int y = (int)Math.Round(16 * k);

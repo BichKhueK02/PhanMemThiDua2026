@@ -435,7 +435,7 @@ namespace PhanMemThiDua2026
                 {
                     cn2.Open();
                     string bangGoc = Module_TaiKhoan.BangDanhSach;
-                    if (CoCot(cn2, bangGoc, "SoHieu") && CoCot(cn2, bangGoc, "GhiChu"))
+                    if (Module_HeThong.CoCot(cn2, bangGoc, "SoHieu") && Module_HeThong.CoCot(cn2, bangGoc, "GhiChu"))
                     {
                         using var cmd = new SqliteCommand($"SELECT SoHieu, GhiChu FROM [{bangGoc}] ORDER BY rowid", cn2);
                         using var rd = cmd.ExecuteReader();
@@ -453,9 +453,9 @@ namespace PhanMemThiDua2026
             using var cn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(pathCsdlNamCu, pooling: false));
             cn.Open();
             using (var cmd = new SqliteCommand("PRAGMA busy_timeout=5000;", cn)) cmd.ExecuteNonQuery();
-            if (!CoCot(cn, tenBang, "SoHieu")) return;
+            if (!Module_HeThong.CoCot(cn, tenBang, "SoHieu")) return;
             var canGhi = new List<(long id, string gc)>();
-            bool daCoCot = CoCot(cn, tenBang, "GhiChu");
+            bool daCoCot = Module_HeThong.CoCot(cn, tenBang, "GhiChu");
             using (var cmd = new SqliteCommand(daCoCot
                        ? $"SELECT rowid, SoHieu FROM [{tenBang}] WHERE GhiChu IS NULL OR TRIM(GhiChu) = ''"
                        : $"SELECT rowid, SoHieu FROM [{tenBang}]", cn))
@@ -487,13 +487,6 @@ namespace PhanMemThiDua2026
             }
             tran.Commit();
         }
-        private static bool CoCot(SqliteConnection cn, string tenBang, string tenCot)
-        {
-            using var cmd = new SqliteCommand("SELECT 1 FROM pragma_table_info(@b) WHERE name = @c COLLATE NOCASE LIMIT 1", cn);
-            cmd.Parameters.AddWithValue("@b", tenBang);
-            cmd.Parameters.AddWithValue("@c", tenCot);
-            return cmd.ExecuteScalar() != null;
-        }
         public static string LuuTruDuLieuKhenThuongToanDienNam()
         {
             // Cả 3 chế độ: KhenThuong_CBCS_NamX / KhenThuong_TanBinh_NamX / KhenThuong_HocVien_NamX
@@ -505,38 +498,26 @@ namespace PhanMemThiDua2026
             if (!File.Exists(Module_DanduongGPS.DuongDanCSDL4))
                 throw new FileNotFoundException("Không tìm thấy cơ sở dữ liệu nguồn khen thưởng (CSDL số 4).");
             Directory.CreateDirectory(thuMucLuu);
-            if (File.Exists(targetPath))
+            bool tepDaCo = File.Exists(targetPath);
+            if (tepDaCo)
             {
                 System.Windows.Forms.DialogResult result = System.Windows.Forms.MessageBox.Show(
                     $"Dữ liệu khen thưởng tổng hợp năm {nam} đã tồn tại trong thư mục lưu trữ.\nBạn có muốn xóa phiên bản cũ và cập nhật lại bằng dữ liệu mới nhất không?",
                     "Xác nhận ghi đè dữ liệu", System.Windows.Forms.MessageBoxButtons.YesNo, System.Windows.Forms.MessageBoxIcon.Question, System.Windows.Forms.MessageBoxDefaultButton.Button1, System.Windows.Forms.MessageBoxOptions.DefaultDesktopOnly);
-                if (result == System.Windows.Forms.DialogResult.Yes)
-                {
-                    try
-                    {
-                        SqliteConnection.ClearAllPools();
-                        GC.Collect();
-                        GC.WaitForPendingFinalizers();
-                        File.Delete(targetPath);
-                    }
-                    catch (Exception ex)
-                    {
-                        throw new Exception($"Không thể xóa tệp dữ liệu cũ. Chi tiết lỗi: {ex.Message}");
-                    }
-                }
-                else return string.Empty;
+                if (result != System.Windows.Forms.DialogResult.Yes) return string.Empty;
+                tepDaCo = true;   // KHÔNG xóa trước: thay 3 bảng trong 1 giao dịch => lỗi giữa chừng thì bản cũ còn nguyên
             }
             try
             {
                 // CSDL4 cũ có thể chưa có đủ bảng của chế độ này -> tạo (rỗng) trước khi chép
                 Module_BangKhenThuong.DamBaoTrongTep(Module_DanduongGPS.DuongDanCSDL4, cheDo);
                 string[] cacBangCanSaoLuu = { Module_CheDoDoiTuong.KhenThuongNguoi(cheDo), Module_CheDoDoiTuong.GiayKhen(cheDo), Module_CheDoDoiTuong.KhenThuongTapThe(cheDo) };
-                SaoChepBangVaDuLieuChuanXac(Module_DanduongGPS.DuongDanCSDL4, targetPath, cacBangCanSaoLuu);
+                SaoChepBangVaDuLieuChuanXac(Module_DanduongGPS.DuongDanCSDL4, targetPath, cacBangCanSaoLuu, thayBangCu: tepDaCo);
             }
             catch
             {
                 SqliteConnection.ClearAllPools();
-                try { if (File.Exists(targetPath)) File.Delete(targetPath); } catch { }
+                if (!tepDaCo) { try { if (File.Exists(targetPath)) File.Delete(targetPath); } catch { } }   // tệp mới tạo dở thì dọn; tệp cũ giữ nguyên
                 throw;
             }
             return targetPath;

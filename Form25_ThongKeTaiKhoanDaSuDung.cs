@@ -472,10 +472,10 @@ namespace PhanMemThiDua2026
             }
             using var sfd = new SaveFileDialog
             {
+                ClientGuid = Module_HeThong.NhoThuMuc_TaiKhoan,
                 Title = "Chọn nơi lưu tệp excel thống kê tài khoản",
                 Filter = Module_HeThong.BoLoc_Excel,
                 FileName = $"ThongKeTaiKhoanDaSuDung_{DateTime.Now:yyyyMMdd_HHmmss}.xlsx",
-                InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.Desktop)
             };
             if (sfd.ShowDialog(this) != DialogResult.OK) return;
             string duongDan = sfd.FileName;

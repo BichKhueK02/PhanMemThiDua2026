@@ -962,11 +962,11 @@ namespace PhanMemThiDua2026
             string chuoiTieuDe = string.IsNullOrEmpty(soNam) ? "NĂM CŨ" : $"NĂM {soNam}";
             using var sfd = new SaveFileDialog
             {
+                ClientGuid = Module_HeThong.NhoThuMuc_KhenThuongTapThe,
                 Title = "Chọn nơi lưu file Excel thống kê",
                 Filter = Module_HeThong.BoLoc_Excel,
                 // ⭐ 2. CHÈN TÊN FILE SAFE VÀO (Sẽ ra dạng ThongKe_KhenThuongTapThe_Nam2025_...)
                 FileName = $"ThongKe_KhenThuongTapThe_{tenFileSafe}_{DateTime.Now:yyyyMMdd_HHmmss}.xlsx",
-                InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.Desktop)
             };
             if (sfd.ShowDialog() != DialogResult.OK) return;
             string filePath = sfd.FileName;

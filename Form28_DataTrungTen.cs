@@ -109,15 +109,6 @@ namespace PhanMemThiDua2026
             _ownedFonts.Add(f);
             return f;
         }
-        private Image? ResImg(string name)
-        {
-            try
-            {
-                var rm = new ComponentResourceManager(typeof(Form28_DataTrungTen));
-                return rm.GetObject(name) as Image;
-            }
-            catch { return null; }
-        }
         private void GiaiPhongTaiNguyenTuyChinh()
         {
             _searchTimer.Dispose();
@@ -159,18 +150,21 @@ namespace PhanMemThiDua2026
             // ===== Context menu =====
             _ctxMenu = new ContextMenuStrip(components) { Font = new Font(Module_HeThong.TenFontHeThong, 9F), ImageScalingSize = new Size(21, 21) };
             _ownedFonts.Add(_ctxMenu.Font);
-            _mnuLamMoi = new ToolStripMenuItem("Làm mới trang") { ShortcutKeys = Keys.F5, Image = ResImg("lamMoi_ToolStripMenuItem.Image") };
-            _mnuXoaTimKiem = new ToolStripMenuItem("Xóa tìm kiếm") { ShortcutKeys = Keys.F4, Image = ResImg("xoaTimKiem_ToolStripMenuItem.Image") };
-            _mnuDong = new ToolStripMenuItem("Đóng trang") { ShortcutKeys = Keys.Control | Keys.Q, Image = ResImg("quayLaiTrangXuLyDuLieu_ToolStripMenuItem.Image") };
+            _mnuLamMoi = new ToolStripMenuItem("Làm mới trang") { ShortcutKeys = Keys.F5 };
+            _mnuXoaTimKiem = new ToolStripMenuItem("Xóa tìm kiếm") { ShortcutKeys = Keys.F4 };
+            _mnuDong = new ToolStripMenuItem("Đóng trang") { ShortcutKeys = Keys.Control | Keys.Q };
             _mnuLamMoi.Click += lamMoi_ToolStripMenuItem_Click;
             _mnuXoaTimKiem.Click += xoaTimKiem_ToolStripMenuItem_Click;
             _mnuDong.Click += quayLaiTrangXuLyDuLieu_ToolStripMenuItem_Click;
             _ctxMenu.Items.AddRange(new ToolStripItem[] { _mnuLamMoi, new ToolStripSeparator(), _mnuXoaTimKiem, _mnuDong });
+            // Biểu tượng vẽ (gọi sau AddRange để lấy đúng ImageScalingSize của menu)
+            foreach (var muc in new[] { _mnuLamMoi, _mnuXoaTimKiem, _mnuDong })
+                Module_BieuTuongNut.GanBieuTuongChoMucThem(this, muc);
             ContextMenuStrip = _ctxMenu;
             // ===== Status strip =====
             _statusStrip = new StatusStrip { Dock = DockStyle.Bottom, BackColor = Color.White, SizingGrip = false, ImageScalingSize = new Size(20, 20) };
             _progress = new ToolStripProgressBar { Style = ProgressBarStyle.Marquee, MarqueeAnimationSpeed = 30, Size = new Size(90, 16), Visible = false };
-            _lblStatus = new ToolStripStatusLabel("Sẵn sàng") { Spring = true, TextAlign = ContentAlignment.MiddleLeft, Image = ResImg("toolStripStatusLabel1.Image"), ForeColor = UiColors.Text };
+            _lblStatus = new ToolStripStatusLabel("Sẵn sàng") { Spring = true, TextAlign = ContentAlignment.MiddleLeft, Image = Module_BieuTuongNut.VeBieuTuong("ThongTin", LogicalToDeviceUnits(16), Color.FromArgb(37, 99, 235)),ForeColor = UiColors.Text };
             _lblVersion = new ToolStripStatusLabel { Alignment = ToolStripItemAlignment.Right, ForeColor = UiColors.Muted, TextAlign = ContentAlignment.MiddleRight };
             _statusStrip.Items.AddRange(new ToolStripItem[] { _progress, _lblStatus, _lblVersion });
             // ===== Header =====
@@ -413,11 +407,9 @@ namespace PhanMemThiDua2026
             g.AlternatingRowsDefaultCellStyle.BackColor = UiColors.ZebraRow;
             g.AlternatingRowsDefaultCellStyle.SelectionBackColor = UiColors.GreenSoft;
             g.AlternatingRowsDefaultCellStyle.SelectionForeColor = UiColors.GreenDark;
-            BatDoubleBuffer(g);
+            Module_HeThong.BatDoubleBuffer(g);
             return g;
         }
-        private static void BatDoubleBuffer(Control c) =>
-            typeof(Control).GetProperty("DoubleBuffered", BindingFlags.Instance | BindingFlags.NonPublic)?.SetValue(c, true);
         #endregion
         #region Nạp & phân tích dữ liệu
         private string LayChuoiKetNoi()

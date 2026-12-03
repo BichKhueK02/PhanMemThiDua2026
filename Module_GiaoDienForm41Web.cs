@@ -121,7 +121,7 @@ namespace PhanMemThiDua2026
         {
             var luoi = Tim<TableLayoutPanel>(f, "tableLayoutPanel12");
             if (luoi == null) return;
-            BatDoubleBuffer(luoi);
+            Module_HeThong.BatDoubleBuffer(luoi);
             luoi.BackColor = Color.White;
             luoi.CellBorderStyle = TableLayoutPanelCellBorderStyle.None;
             // Hàng 0 = tiêu đề cột (cao cố định); các hàng còn lại chia đều
@@ -169,14 +169,6 @@ namespace PhanMemThiDua2026
         // Nền bảng và nền thẻ cùng màu trắng nên 4 góc vuông của bảng không lộ ra ngoài khung bo.
         private static void VeBangNhap(object? sender, TableLayoutCellPaintEventArgs e)
             => Module_GiaoDienChung.VeKhungBangNhap(sender, e, BanKinhBang, MauTieuDeBang, MauKeDong, MauVienBang);
-        private static void BatDoubleBuffer(Control c)
-        {
-            try
-            {
-                typeof(Control).GetProperty("DoubleBuffered", BindingFlags.Instance | BindingFlags.NonPublic)?.SetValue(c, true);
-            }
-            catch { /* không quan trọng: chỉ để bớt nháy khi vẽ lại */ }
-        }
         // ===================== HÀNG NÚT: THÔNG BÁO + LƯU =====================
         private static void DinhChanTrang(Form f)
         {

@@ -431,7 +431,7 @@ namespace PhanMemThiDua2026
                 $"BẢNG THỐNG KÊ PHÂN LOẠI THI ĐUA TẬP THỂ {tenDonVi} NĂM {nam}_{DateTime.Now:HHmmss}.xlsx";
             using SaveFileDialog sfd = new()
             {
-                InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.Desktop),
+                ClientGuid = Module_HeThong.NhoThuMuc_ThiDuaTapThe,
                 FileName = tenFile,
                 Filter = "Excel (*.xlsx)|*.xlsx",
                 AddExtension = true,

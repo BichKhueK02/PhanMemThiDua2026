@@ -126,6 +126,7 @@ namespace PhanMemThiDua2026
             // Chỉ cho lưu .xlsx: ClosedXML luôn ghi định dạng xlsx, đặt đuôi .xlsm sẽ khiến Excel từ chối mở.
             using var sfd = new SaveFileDialog
             {
+                ClientGuid = Module_HeThong.NhoThuMuc_DanhSachCBCS,
                 Filter = Module_HeThong.BoLoc_Excel,
                 DefaultExt = "xlsx",
                 AddExtension = true,

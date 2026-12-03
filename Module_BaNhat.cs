@@ -1096,6 +1096,7 @@ public static class Module_BaNhat
         string kyHieuTieuDoan = tt.KyHieuTieuDoan.Length > 0 ? tt.KyHieuTieuDoan : "D2";
         using var sfd = new SaveFileDialog
         {
+            ClientGuid = Module_HeThong.NhoThuMuc_BaNhat,
             Filter = "Excel Files|*.xlsx",
             FileName = LamSachTenTep($"BÁO CÁO BIỂU DƯƠNG PHONG TRÀO BA NHẤT CỦA {kyHieuTieuDoan} {DateTime.Now:yyyyMMdd_HHmmss}") + ".xlsx",
             Title = "Chọn nơi lưu file Excel"

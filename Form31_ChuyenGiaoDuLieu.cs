@@ -525,7 +525,7 @@ namespace PhanMemThiDua2026
         private void HienThiThongTinChonTatCa()
         {
             var rtb = richTextBox1_ThongTinDatabaseDuocChon;
-            TamDungVe(rtb);
+            Module_HeThong.TamDungVe(rtb);
             try
             {
                 rtb.Clear();
@@ -545,7 +545,7 @@ namespace PhanMemThiDua2026
             }
             finally
             {
-                TiepTucVe(rtb);
+                Module_HeThong.TiepTucVe(rtb);
             }
         }
         private static void AppendDongThongTin(RichTextBox rtb, string tieuDe, string giaTri)
@@ -1542,21 +1542,12 @@ namespace PhanMemThiDua2026
             Close();
         }
         // ==================== WIN32 (chỉ dùng riêng cho form này) ====================
-        private static void TamDungVe(Control c) =>
-            NativeMethods.SendMessage(c.Handle, NativeMethods.WM_SETREDRAW, IntPtr.Zero, IntPtr.Zero);
-        private static void TiepTucVe(Control c)
-        {
-            NativeMethods.SendMessage(c.Handle, NativeMethods.WM_SETREDRAW, new IntPtr(1), IntPtr.Zero);
-            c.Invalidate();
-        }
         private static class NativeMethods
         {
             public const int SW_RESTORE = 9;
-            public const int WM_SETREDRAW = 0x000B;
             [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
             [DllImport("user32.dll")] public static extern bool ShowWindowAsync(IntPtr hWnd, int nCmdShow);
             [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr hWnd);
-            [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
         }
         // ==================== CẬP NHẬT HAI COMBOBOX ====================
         private void CapNhatDanhSachComboboxHaiChieu(

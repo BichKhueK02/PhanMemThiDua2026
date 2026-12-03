@@ -4,8 +4,6 @@ using Krypton.Toolkit;
 using Microsoft.Data.Sqlite;
 using System.Data;
 using System.Diagnostics;
-using System.Drawing.Drawing2D;
-using System.Drawing.Imaging;
 using System.Reflection;
 using System.Text;
 namespace PhanMemThiDua2026
@@ -15,7 +13,7 @@ namespace PhanMemThiDua2026
     {
         //  NGUYÊN TẮC THIẾT KẾ PHIÊN BẢN 5
         //  1. Luồng UI chỉ làm việc nhẹ: dựng bố cục sẵn lúc form còn ẩn, gán dữ liệu đã chuẩn bị.
-        //  2. Mọi việc nặng (đọc CSDL, giải mã AES, ghi CSDL, decode logo) chạy NỀN.
+        //  2. Mọi việc nặng (đọc CSDL, giải mã AES, ghi CSDL) chạy NỀN.
         //  3. Dữ liệu lên lưới ngay khi đọc + giải mã xong; việc ghi lại bảng DanhSach_Nhap chạy song song phía sau.
         //  4. Mọi lệnh ghi CSDL đi qua MỘT hàng đợi tuần tự (_chuoiGhiDb) -> không tranh chấp, không chặn UI.
         //  5. Di chuyển lên/xuống cập nhật RAM tức thì (như web), CSDL ghi nền sau.
@@ -49,7 +47,6 @@ namespace PhanMemThiDua2026
         private static Font? _fontChu;
         private static Font? _fontTieuDeBold;
         private static Font? _fontStt;
-        private static Task<Image?>? _taskLogo;     // logo đã thu nhỏ (decode ở luồng nền)
         private const string SapXepMacDinh = "STT ASC, ID ASC";
         // Bật true để giải mã AES song song CHỈ KHI Module_BaoMatAES.GiaiMa đã được kiểm tra an toàn đa luồng.
         private const bool GIAI_MA_SONG_SONG = false;
@@ -71,48 +68,142 @@ namespace PhanMemThiDua2026
             var swKhoiTao = Stopwatch.StartNew();
             InitializeComponent();
             Module_BieuTuongNut.ApDung(this);   // biểu tượng nút: Hiện đại = tự vẽ, Cổ điển = ảnh gốc nhúng trong exe
-            _taskLogo ??= Task.Run(TaoLogoThuNho);   // decode logo 549x455 ở luồng nền, không chặn constructor
             BatDoubleBufferForm60();
             StartPosition = FormStartPosition.CenterScreen;
             FormBorderStyle = FormBorderStyle.FixedSingle;
             _connectionString = Module_KetNoiCSDL.ChuoiKetNoi(_csdl2Path);
             DangKyCacSuKien();
+            TaoBoLocGhiChu();   // phải trước module web: module định cột + bo tròn cả combo này
             CuaSo_KhoiTaoStatusStrip();
             DinhDangDataGridViewHienDai();   // dựng cột + giao diện lưới đúng 1 lần ngay từ đầu (lúc form còn ẩn)
+            KhoiTaoKeoThaDong();
             Module_GiaoDienForm60Web.ApDung(this);   // giao diện kiểu trang web (thẻ bo góc, nút, ô nhập, lưới)
         }
-        //  LOGO
-        private static Image? TaoLogoThuNho()
+        // ===== Ô lọc Ghi chú (tạo bằng code), đứng bên phải ô Đơn vị =====
+        // Tên trường giữ cố định: Module_GiaoDienForm60Web lấy theo tên bằng reflection.
+        private ComboBox comboBox_LocGhiChu = null!;
+        private Label label_LocGhiChu = null!;
+        private const string CotGhiChuLoc = "__GhiChuLoc";   // ghi chú đã chuẩn hóa, cột ẩn để RowFilter
+
+        private void TaoBoLocGhiChu()
         {
+            var t5 = tableLayoutPanel5;
+            label_LocGhiChu = new Label
+            {
+                Name = "label_LocGhiChu",
+                Text = Module_HeThong.TieuDeCot.GhiChu,
+                AutoSize = true,
+                Anchor = AnchorStyles.Right,
+                Font = label4.Font,
+                ForeColor = label4.ForeColor,
+                Margin = label4.Margin
+            };
+            comboBox_LocGhiChu = new ComboBox
+            {
+                Name = "comboBox_LocGhiChu",
+                DropDownStyle = ComboBoxStyle.DropDownList,
+                FormattingEnabled = true,
+                Anchor = AnchorStyles.Left | AnchorStyles.Right,
+                Font = comboBox_TimKiemDonVi.Font,
+                Margin = comboBox_TimKiemDonVi.Margin,
+                TabIndex = comboBox_TimKiemDonVi.TabIndex + 1
+            };
+            comboBox_LocGhiChu.Items.Add(Module_HeThong.Tat_Ca);
+            comboBox_LocGhiChu.SelectedIndex = 0;
+
+            t5.SuspendLayout();
             try
             {
-                var rm = new System.ComponentModel.ComponentResourceManager(typeof(Form60_NhapLieuCBCS));
-                using var goc = rm.GetObject("pictureBox1.Image") as Image;
-                if (goc == null) return null;
-                const int w = 184, h = 118; // gấp đôi kích thước hiển thị để vẫn nét khi 200% DPI
-                var bmp = new Bitmap(w, h, PixelFormat.Format32bppPArgb);
-                using (var g = Graphics.FromImage(bmp))
+                // [Họ tên | ô | Đơn vị | combo | Ghi chú | combo | nút làm mới]
+                t5.ColumnCount = 7;
+                while (t5.ColumnStyles.Count < 7) t5.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 10F));
+                t5.SetColumn(kryptonButton_LamMoiCacOTimKiem, 6);
+                t5.Controls.Add(label_LocGhiChu, 4, 0);
+                t5.Controls.Add(comboBox_LocGhiChu, 5, 0);
+            }
+            finally { t5.ResumeLayout(false); }
+        }
+
+        private static void DamBaoCotGhiChuLoc(DataTable dt)
+        {
+            if (dt.Columns.Contains(CotGhiChuLoc) || !dt.Columns.Contains("GhiChu")) return;
+            var cot = dt.Columns.Add(CotGhiChuLoc, typeof(string));
+            cot.ColumnMapping = MappingType.Hidden;
+            foreach (DataRow r in dt.Rows)
+                r[cot] = BoLocDanhSach.ChuanGhiChu(r["GhiChu"]?.ToString());
+        }
+
+        // ===== GHI NGẦM VÀO DANH SÁCH GỐC + LÀM MỚI FORM6 NGAY TRONG RAM =====
+        // Mỗi lần thêm / di chuyển: chờ ngưng thao tác một nhịp rồi ghi DanhSach (nền) và nạp lại Form6 khi nó còn ẩn.
+        // Lúc đóng trang, Form6 đã mới sẵn -> không còn cảnh hiện dữ liệu cũ rồi mới tải lại.
+        private System.Windows.Forms.Timer? _timerDongBo;
+        private bool _form6CanNapLai;
+        private Task _luotNapForm6 = Task.CompletedTask;
+        private bool _dangDong;
+
+        private void DanhDauThayDoi()
+        {
+            _coThayDoiDuLieu = true;
+            if (_timerDongBo == null)
+            {
+                _timerDongBo = new System.Windows.Forms.Timer { Interval = 800 };
+                _timerDongBo.Tick += async (s, e) => await DongBoVaLamMoiForm6Async();
+            }
+            _timerDongBo.Stop();
+            _timerDongBo.Start();
+        }
+
+        /// <summary>Ghi phần chưa ghi vào danh sách gốc rồi nạp lại Form6. Gọi từ luồng giao diện.</summary>
+        private async Task DongBoVaLamMoiForm6Async()
+        {
+            _timerDongBo?.Stop();
+            if (_coThayDoiDuLieu && !_bangNhapHong)
+            {
+                _coThayDoiDuLieu = false;
+                try
                 {
-                    g.InterpolationMode = InterpolationMode.HighQualityBicubic;
-                    g.SmoothingMode = SmoothingMode.HighQuality;
-                    g.PixelOffsetMode = PixelOffsetMode.HighQuality;
-                    g.DrawImage(goc, new Rectangle(0, 0, w, h));
+                    await XepHangGhiDb(() => DongBoDuLieuSangDanhSachGoc());   // sau mọi lệnh ghi bảng nhập đang chờ
+                    _form6CanNapLai = true;
                 }
-                return bmp;
+                catch (Exception ex)
+                {
+                    _coThayDoiDuLieu = true;   // để lần sau (hoặc lúc đóng trang) ghi lại
+                    MessageBox.Show($"Lỗi tự động đồng bộ dữ liệu:\n{ex.Message}", "Cảnh báo CSDL",
+                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
             }
-            catch { return null; }
+            await NapLaiForm6NeuCanAsync();
         }
-        private async Task GanLogoAsync()
+
+        /// <summary>Nạp lại Form6 nếu danh sách gốc đã đổi; các lời gọi chồng nhau xếp nối tiếp.</summary>
+        private Task NapLaiForm6NeuCanAsync()
         {
-            try
+            var truoc = _luotNapForm6;
+            return _luotNapForm6 = ChayAsync();
+
+            async Task ChayAsync()
             {
-                var t = _taskLogo;
-                if (t == null) return;
-                var img = await t;
-                if (img != null && !IsDisposed) pictureBox1.Image = img;
+                try
+                {
+                    await truoc;
+                    if (!_form6CanNapLai) return;
+                    _form6CanNapLai = false;
+                    var frm6 = TimForm6DangMo();
+                    if (frm6 == null)
+                    {
+                        Module_DataCache.Clear(); // không có Form6 thì vẫn phải bỏ cache cũ cho các form khác
+                        return;
+                    }
+                    await frm6.NapLaiSauKhiForm60DongAsync();
+                    frm6.DaLoadDuLieu = true;
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine("Lỗi reload Form6 từ Form60: " + ex.Message);
+                }
             }
-            catch { /* logo chỉ để trang trí */ }
         }
+
         //  DOUBLE BUFFER / FONT
         private void BatDoubleBufferForm60()
         {
@@ -168,7 +259,6 @@ namespace PhanMemThiDua2026
             {
                 // Đã biết phiên bản từ lần mở trước -> đặt tiêu đề đúng ngay, khỏi nhấp nháy chữ mặc định
                 if (_laTanBinhLanTruoc is bool b) ApDungNhanTheoPhienBan(b);
-                _ = GanLogoAsync();
                 await KhoiTaoAsync();
             }
             catch (Exception ex)
@@ -220,6 +310,8 @@ namespace PhanMemThiDua2026
                 CapNhatThanhTrangThaiStatusStrip(goi.Bang.DefaultView.Count);
                 if (!IsHandleCreated) TaoHandleDeQuy(this);
                 GanSuKienToanCuc();           // gắn sự kiện lọc SAU CÙNG để lúc nạp không kích hoạt lọc thừa
+                _daNapXong = true;
+                ApDungBoLoc();                // nạp danh sách cho ô lọc Ghi chú
                 ThuLenLichViecPhu();
                 if (goi.LoiChucVu != null)
                 {
@@ -604,11 +696,11 @@ namespace PhanMemThiDua2026
             var tips = new Dictionary<Control, string>
             {
                 { kryptonButton_LamMoiCacOTimKiem, "Làm mới các ô tìm kiếm" },
-                { kryptonButton_RefershCSDL, "Làm mới dữ liệu từ CSDL gốc" },
+                { kryptonButton_RefershCSDL, "Làm mới dữ liệu từ CSDL gốc (F5)" },
                 { btnThemMoi, "Thêm mới CBCS" },
-                { kryptonButton1_DiChuyenDataCBCSLen, "Di chuyển dữ liệu lên" },
-                { kryptonButton1_DiChuyenDataCBCSXuong, "Di chuyển dữ liệu xuống" },
-                { kryptonButton1_DongForm, "Đóng trang này và tự động đồng bộ dữ liệu vào Trang dữ liệu" }
+                { kryptonButton1_DiChuyenDataCBCSLen, "Di chuyển dữ liệu lên (Ctrl+↑) - hoặc kéo thả dòng trên lưới" },
+                { kryptonButton1_DiChuyenDataCBCSXuong, "Di chuyển dữ liệu xuống (Ctrl+↓) - hoặc kéo thả dòng trên lưới" },
+                { kryptonButton1_DongForm, "Đóng trang này và tự động đồng bộ dữ liệu vào Trang dữ liệu (Esc)" }
             };
             foreach (var tip in tips)
             {
@@ -627,7 +719,7 @@ namespace PhanMemThiDua2026
         {
             try
             {
-                toolStripStatusLabel1.Text = $"Tổng cộng: {tongQuanSo:N0} đồng chí";
+                toolStripStatusLabel1.Text = $"Tổng cộng: {tongQuanSo:N0} đồng chí   •   Kéo thả dòng để sắp xếp thứ tự";
             }
             catch (Exception ex)
             {
@@ -674,6 +766,7 @@ namespace PhanMemThiDua2026
             // Bảo đảm cột ẩn tìm kiếm không dấu TRƯỚC khi gắn lưới (bảng dựng từ luồng khác chưa có thì dựng ở đây)
             if (!dt.Columns.Contains(Module_BoLocKhenThuong.COT_TIM_KIEM))
                 Module_BoLocKhenThuong.DamBaoCotTimKiem(dt, "HoVaTen", "SoHieu");
+            DamBaoCotGhiChuLoc(dt);
             _dtGoc = dt;
             try { dt.DefaultView.Sort = SapXepMacDinh; }
             catch (Exception ex) { Debug.WriteLine("[SORT_ERR] " + ex.Message); }
@@ -712,6 +805,8 @@ namespace PhanMemThiDua2026
             textBox_TimKiemTheoTen.TextChanged += KhoiDongLocTre;
             comboBox_TimKiemDonVi.SelectedIndexChanged -= ThucHienLocKep;
             comboBox_TimKiemDonVi.SelectedIndexChanged += ThucHienLocKep;
+            comboBox_LocGhiChu.SelectedIndexChanged -= ThucHienLocKep;
+            comboBox_LocGhiChu.SelectedIndexChanged += ThucHienLocKep;
         }
         private IReadOnlyList<string> _thuTuDonViLoc = Array.Empty<string>();   // thứ tự gốc của combo Đơn vị lọc
         private bool _dangDatLaiLoc;   // đang đặt lại / nạp combo lọc bằng code -> không bắn lọc lẻ tẻ
@@ -755,19 +850,28 @@ namespace PhanMemThiDua2026
             }
             if (donViDuocChon.Length > 0)
                 dieuKien.Add(Module_DonVi.DieuKienRowFilter(dt, "DonVi", donViDuocChon));
+            string ghiChu = Module_BoLocKhenThuong.GiaTriLoc(comboBox_LocGhiChu);
+            bool coCotGhiChu = dt.Columns.Contains(CotGhiChuLoc);
+            if (coCotGhiChu && ghiChu.Length > 0)
+                dieuKien.Add($"{CotGhiChuLoc} = '{ghiChu.Replace("'", "''")}'");
+
             string filter = string.Join(" AND ", dieuKien);
-            // BỘ LỌC KÉP: combo Đơn vị chỉ còn đơn vị có người khớp ô tìm kiếm (giữ thứ tự gốc + giá trị đang chọn)
-            if (coCotTim)
+            // BỘ LỌC KÉP: Đơn vị <-> Ghi chú thu hẹp lẫn nhau, chỉ còn giá trị có người khớp ô tìm kiếm (giữ thứ tự gốc + giá trị đang chọn)
+            if (coCotTim && coCotGhiChu)
             {
                 string[] tu = Module_BoLocKhenThuong.TachTuKhoa(tuKhoa);
                 var tcDv = new Module_BoLocKhenThuong.TieuChiKep<DataRow>(donViDuocChon, r => Module_BoLocKhenThuong.Chuoi(r, "DonVi"), laDonVi: true);
+                var tcGc = new Module_BoLocKhenThuong.TieuChiKep<DataRow>(ghiChu, r => Module_BoLocKhenThuong.Chuoi(r, CotGhiChuLoc));
                 Module_BoLocKhenThuong.LocKep(Module_BoLocKhenThuong.DongConSong(dt),
-                    tu.Length == 0 ? null : r => Module_BoLocKhenThuong.KhopCotTimKiem(r, tu), tcDv);
+                    tu.Length == 0 ? null : r => Module_BoLocKhenThuong.KhopCotTimKiem(r, tu), tcDv, tcGc);
                 _dangDatLaiLoc = true;
                 try
                 {
                     Module_BoLocKhenThuong.NapLaiCombo(comboBox_TimKiemDonVi,
                         Module_BoLocKhenThuong.SapTheoThuTuChuan(tcDv.Con, _thuTuDonViLoc), "Tất cả");
+                    if (Module_BoLocKhenThuong.NapLaiCombo(comboBox_LocGhiChu,
+                            Module_BoLocKhenThuong.SapABC(tcGc.Con), Module_HeThong.Tat_Ca))
+                        Module_BoLocKhenThuong.DatRongDanhSach(comboBox_LocGhiChu);
                 }
                 finally { _dangDatLaiLoc = false; }
             }
@@ -803,6 +907,7 @@ namespace PhanMemThiDua2026
             {
                 textBox_TimKiemTheoTen.Text = string.Empty;
                 if (comboBox_TimKiemDonVi.Items.Count > 0) comboBox_TimKiemDonVi.SelectedIndex = 0; // "Tất cả"
+                if (comboBox_LocGhiChu.Items.Count > 0) comboBox_LocGhiChu.SelectedIndex = 0;
             }
             finally { _dangDatLaiLoc = false; }
             ApDungBoLoc();
@@ -818,6 +923,7 @@ namespace PhanMemThiDua2026
                 if (IsDisposed || Disposing) return;
                 textBox_TimKiemTheoTen.Text = string.Empty;
                 if (comboBox_TimKiemDonVi.Items.Count > 0) comboBox_TimKiemDonVi.SelectedIndex = 0;
+                if (comboBox_LocGhiChu.Items.Count > 0) comboBox_LocGhiChu.SelectedIndex = 0;
                 GanDuLieuLenGrid(dt);
                 toolStripStatusLabel1.Text = "Làm mới dữ liệu thành công.";
                 await Task.Delay(200);
@@ -1089,7 +1195,7 @@ namespace PhanMemThiDua2026
         private void kryptonButton1_DiChuyenDataCBCSXuong_Click(object sender, EventArgs e) => DiChuyenDongHienTai(+1);
         private void DiChuyenDongHienTai(int huong)
         {
-            if (!_daNapXong || _dtGoc == null || _dangThem || _dangLamMoi) return;
+            if (!_daNapXong || _dtGoc == null || _dangThem || _dangDong || _dangLamMoi) return;
             if (_bangNhapHong)
             {
                 MessageBox.Show("Bảng nhập tạm chưa sẵn sàng: " + _loiBangNhap, "Lỗi CSDL", MessageBoxButtons.OK, MessageBoxIcon.Error);
@@ -1109,7 +1215,7 @@ namespace PhanMemThiDua2026
                 int currentSTT = Convert.ToInt32(drvCurrent["STT"]);
                 int otherID = Convert.ToInt32(drvOther["ID"]);
                 int otherSTT = Convert.ToInt32(drvOther["STT"]);
-                _coThayDoiDuLieu = true;
+                DanhDauThayDoi();
                 // 1. RAM trước -> lưới nhảy dòng ngay lập tức
                 DatSTTTrongRam(drvCurrent.Row, otherSTT);
                 DatSTTTrongRam(drvOther.Row, currentSTT);
@@ -1117,15 +1223,12 @@ namespace PhanMemThiDua2026
                 if (!string.Equals(view.Sort, SapXepMacDinh, StringComparison.OrdinalIgnoreCase))
                     view.Sort = SapXepMacDinh;
                 // 2. CSDL ghi nền, tuần tự sau mọi lệnh trước đó; lỗi -> báo + nạp lại
-                var viec = XepHangGhiDb(() =>
+                XepHangGhiNen(() =>
                 {
-                    CapNhatSTTCSDL(currentID, otherSTT, otherID, currentSTT);
+                    CapNhatSTTCSDL(new[] { (currentID, otherSTT), (otherID, currentSTT) });
                     Module_NhatKy.GhiNhatKy(Module_TaiKhoan.TenTaiKhoan_RAM, $"Di chuyển thứ tự CBCS {(huong < 0 ? "lên" : "xuống")}",
                         $"ID={currentID}: STT {currentSTT} -> {otherSTT} (đổi chỗ với ID={otherID})");
-                    return 0;
                 });
-                _ = viec.ContinueWith(t => BaoLoiGhiNen(t.Exception?.GetBaseException().Message),
-                    CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
                 // 3. Đặt lại con trỏ vào dòng vừa di chuyển
                 BeginInvoke(new Action(() => DatLaiViTriChonTheoID(currentID)));
             }
@@ -1146,7 +1249,7 @@ namespace PhanMemThiDua2026
             row.EndEdit();   // chỉ 1 lần sắp xếp lại thay vì 2
         }
         /// <summary>Chạy NỀN. Ném ngoại lệ khi lỗi (hàng đợi sẽ báo).</summary>
-        private void CapNhatSTTCSDL(int id1, int stt1, int id2, int stt2)
+        private void CapNhatSTTCSDL(IReadOnlyList<(int Id, int Stt)> ds)
         {
             using var conn = new SqliteConnection(_connectionString);
             conn.Open();
@@ -1158,13 +1261,14 @@ namespace PhanMemThiDua2026
             SET STT = $STT, ThuTuSapXep = $STT
             WHERE ID = $ID;";
                 using var cmd = new SqliteCommand(query, conn, trans);
-                cmd.Parameters.AddWithValue("$STT", stt1);
-                cmd.Parameters.AddWithValue("$ID", id1);
-                cmd.ExecuteNonQuery();
-                cmd.Parameters.Clear();
-                cmd.Parameters.AddWithValue("$STT", stt2);
-                cmd.Parameters.AddWithValue("$ID", id2);
-                cmd.ExecuteNonQuery();
+                var pStt = cmd.Parameters.Add("$STT", SqliteType.Integer);
+                var pId = cmd.Parameters.Add("$ID", SqliteType.Integer);
+                foreach (var (id, stt) in ds)
+                {
+                    pStt.Value = stt;
+                    pId.Value = id;
+                    cmd.ExecuteNonQuery();
+                }
                 trans.Commit();
             }
             catch
@@ -1203,6 +1307,184 @@ namespace PhanMemThiDua2026
             DataGridViewCell cell = row.Cells[firstVisibleColumn.Index];
             if (cell.OwningRow == null || cell.OwningRow.IsNewRow || !firstVisibleColumn.Visible) return;
             kryptonDataGridView1.CurrentCell = cell;
+        }
+        //  KÉO THẢ DÒNG: thả lên nửa trên / nửa dưới của một dòng = chèn trước / sau dòng đó, lưu ngay như 2 nút di chuyển
+        private const string DinhDangKeoDong = "PMTD.Form60.IdDong";
+        private Rectangle _vungChuaKeo = Rectangle.Empty;  // chuột ra khỏi vùng này mới tính là kéo (không phải bấm)
+        private int _idDongKeo;
+        private int _yVachChen = -1;
+        private long _lanCuonKeo;
+        private void KhoiTaoKeoThaDong()
+        {
+            var dgv = kryptonDataGridView1;
+            dgv.AllowDrop = true;
+            dgv.MouseDown += Luoi_MouseDown_Keo;
+            dgv.MouseMove += Luoi_MouseMove_Keo;
+            dgv.MouseUp += (s, e) => _vungChuaKeo = Rectangle.Empty;
+            dgv.DragOver += Luoi_DragOver;
+            dgv.DragLeave += (s, e) => DatVachChen(-1);
+            dgv.DragDrop += Luoi_DragDrop;
+            dgv.Paint += Luoi_Paint_VachChen;
+        }
+        private bool DuocSapXep => _daNapXong && !_dangThem && !_dangLamMoi && !_bangNhapHong && _dtGoc != null;
+        private void Luoi_MouseDown_Keo(object? sender, MouseEventArgs e)
+        {
+            _vungChuaKeo = Rectangle.Empty;
+            if (e.Button != MouseButtons.Left || !DuocSapXep) return;
+            int dong = kryptonDataGridView1.HitTest(e.X, e.Y).RowIndex;
+            if (dong < 0 || kryptonDataGridView1.Rows[dong].DataBoundItem is not DataRowView drv) return;
+            _idDongKeo = Convert.ToInt32(drv["ID"]);
+            Size co = SystemInformation.DragSize;
+            _vungChuaKeo = new Rectangle(new Point(e.X - co.Width / 2, e.Y - co.Height / 2), co);
+        }
+        private void Luoi_MouseMove_Keo(object? sender, MouseEventArgs e)
+        {
+            if ((e.Button & MouseButtons.Left) == 0 || _vungChuaKeo.IsEmpty || _vungChuaKeo.Contains(e.Location)) return;
+            _vungChuaKeo = Rectangle.Empty;
+            try { kryptonDataGridView1.DoDragDrop(new DataObject(DinhDangKeoDong, _idDongKeo), DragDropEffects.Move); }
+            finally { DatVachChen(-1); }
+        }
+        // Dòng đích dưới con trỏ, chèn sau hay trước, và tọa độ vạch chỉ chỗ chèn (-1 = không thả được)
+        private (int Dong, bool ChenSau, int Y) ViTriTha(DragEventArgs e)
+        {
+            var dgv = kryptonDataGridView1;
+            Point p = dgv.PointToClient(new Point(e.X, e.Y));
+            int dong = dgv.HitTest(p.X, p.Y).RowIndex;
+            bool duoiDongCuoi = false;
+            if (dong < 0 && dgv.RowCount > 0)
+            {
+                Rectangle cuoi = dgv.GetRowDisplayRectangle(dgv.RowCount - 1, false);
+                duoiDongCuoi = cuoi.Height > 0 && p.Y >= cuoi.Bottom;
+                if (duoiDongCuoi) dong = dgv.RowCount - 1;
+            }
+            if (dong < 0) return (-1, false, -1);
+            Rectangle o = dgv.GetRowDisplayRectangle(dong, false);
+            bool sau = duoiDongCuoi || p.Y > o.Top + o.Height / 2;
+            return (dong, sau, sau ? o.Bottom - 1 : o.Top);
+        }
+        private void Luoi_DragOver(object? sender, DragEventArgs e)
+        {
+            if (!DuocSapXep || e.Data?.GetDataPresent(DinhDangKeoDong) != true)
+            {
+                e.Effect = DragDropEffects.None;
+                return;
+            }
+            e.Effect = DragDropEffects.Move;
+            CuonKhiKeoSatMep(e);
+            DatVachChen(ViTriTha(e).Y);
+        }
+        private void CuonKhiKeoSatMep(DragEventArgs e)
+        {
+            var dgv = kryptonDataGridView1;
+            if (dgv.RowCount == 0 || Environment.TickCount64 - _lanCuonKeo < 60) return;
+            int y = dgv.PointToClient(new Point(e.X, e.Y)).Y;
+            int mep = dgv.RowTemplate.Height;
+            int huong = y < dgv.ColumnHeadersHeight + mep ? -1 : y > dgv.ClientSize.Height - mep ? 1 : 0;
+            if (huong == 0) return;
+            int dau = dgv.FirstDisplayedScrollingRowIndex;
+            if (dau < 0) return;
+            _lanCuonKeo = Environment.TickCount64;
+            try { dgv.FirstDisplayedScrollingRowIndex = Math.Clamp(dau + huong, 0, dgv.RowCount - 1); } catch { }
+        }
+        private void DatVachChen(int y)
+        {
+            if (_yVachChen == y) return;
+            _yVachChen = y;
+            kryptonDataGridView1.Invalidate();
+        }
+        private void Luoi_Paint_VachChen(object? sender, PaintEventArgs e)
+        {
+            if (_yVachChen < 0) return;
+            using var but = new Pen(Color.FromArgb(22, 163, 74), LogicalToDeviceUnits(3));
+            e.Graphics.DrawLine(but, 0, _yVachChen, kryptonDataGridView1.ClientSize.Width, _yVachChen);
+        }
+        private void Luoi_DragDrop(object? sender, DragEventArgs e)
+        {
+            var viTri = ViTriTha(e);
+            DatVachChen(-1);
+            if (!DuocSapXep || viTri.Dong < 0 || e.Data?.GetData(DinhDangKeoDong) is not int idKeo) return;
+            if (kryptonDataGridView1.Rows[viTri.Dong].DataBoundItem is not DataRowView drvDich) return;
+            try { ChuyenDongDen(idKeo, Convert.ToInt32(drvDich["ID"]), viTri.ChenSau); }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Lỗi khi kéo thả dòng:\n{ex.Message}", "Lỗi giao diện", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+        /// <summary>
+        /// Đưa một người tới trước / sau người khác theo thứ tự CHUNG (đang lọc cũng đúng), đánh lại STT 1..n,
+        /// chỉ ghi những dòng đổi số. RAM trước, CSDL ghi nền theo hàng đợi.
+        /// </summary>
+        private void ChuyenDongDen(int idKeo, int idDich, bool chenSau)
+        {
+            if (_dtGoc == null || idKeo == idDich) return;
+            var thuTu = _dtGoc.Rows.Cast<DataRow>()
+                .OrderBy(r => Convert.ToInt64(r["STT"])).ThenBy(r => Convert.ToInt64(r["ID"]))
+                .ToList();
+            DataRow? keo = thuTu.Find(r => Convert.ToInt32(r["ID"]) == idKeo);
+            if (keo == null) return;
+            int viTriCu = thuTu.IndexOf(keo);
+            thuTu.RemoveAt(viTriCu);
+            int viTriMoi = thuTu.FindIndex(r => Convert.ToInt32(r["ID"]) == idDich);
+            if (viTriMoi < 0) return;
+            if (chenSau) viTriMoi++;
+            if (viTriMoi == viTriCu) return;   // thả đúng chỗ cũ
+            thuTu.Insert(viTriMoi, keo);
+            var doi = new List<(DataRow Dong, int Id, int Stt)>();
+            for (int i = 0; i < thuTu.Count; i++)
+                if (Convert.ToInt64(thuTu[i]["STT"]) != i + 1)
+                    doi.Add((thuTu[i], Convert.ToInt32(thuTu[i]["ID"]), i + 1));
+            DanhDauThayDoi();
+            var dgv = kryptonDataGridView1;
+            int dongDau = dgv.FirstDisplayedScrollingRowIndex;
+            var view = _dtGoc.DefaultView;
+            view.Sort = string.Empty;   // tắt sắp xếp trong lúc đổi hàng loạt, bật lại 1 lần
+            try { foreach (var d in doi) DatSTTTrongRam(d.Dong, d.Stt); }
+            finally { view.Sort = SapXepMacDinh; }
+            var ghi = doi.Select(d => (d.Id, d.Stt)).ToList();
+            string hoTen = keo["HoVaTen"]?.ToString() ?? string.Empty;
+            XepHangGhiNen(() =>
+            {
+                CapNhatSTTCSDL(ghi);
+                Module_NhatKy.GhiNhatKy(Module_TaiKhoan.TenTaiKhoan_RAM, "Kéo thả sắp xếp thứ tự CBCS",
+                    $"ID={idKeo} ({hoTen}): vị trí {viTriCu + 1} -> {viTriMoi + 1}");
+            });
+            BeginInvoke(new Action(() =>
+            {
+                if (dongDau >= 0 && dongDau < dgv.RowCount)
+                    try { dgv.FirstDisplayedScrollingRowIndex = dongDau; } catch { }
+                DatLaiViTriChonTheoID(idKeo);
+            }));
+        }
+        private void XepHangGhiNen(Action viec)
+        {
+            _ = XepHangGhiDb(() => { viec(); return 0; })
+                .ContinueWith(t => BaoLoiGhiNen(t.Exception?.GetBaseException().Message),
+                    CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
+        }
+        //  PHÍM TẮT (khớp chữ hiển thị trên menu chuột phải)
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            ToolStripMenuItem? muc = keyData switch
+            {
+                Keys.Control | Keys.D => xoaTimKiem_ToolStripMenuItem,
+                Keys.F5 => lamMoiTrang_ToolStripMenuItem,
+                Keys.Control | Keys.Up => diChuyenLen_ToolStripMenuItem,
+                Keys.Control | Keys.Down => diChuyenXuong_ToolStripMenuItem,
+                Keys.Control | Keys.O => nhapDuLieuTuTepExcel_ToolStripMenuItem,
+                Keys.Control | Keys.E => xuatTepMau_ToolStripMenuItem,
+                Keys.Escape when !DangXoDanhSach(this) => dongFrom_ToolStripMenuItem,
+                _ => null
+            };
+            if (muc == null) return base.ProcessCmdKey(ref msg, keyData);
+            muc.PerformClick();
+            return true;
+        }
+        // Esc khi đang xổ danh sách chọn thì để ComboBox tự đóng, không đóng trang
+        private static bool DangXoDanhSach(Control cha)
+        {
+            foreach (Control c in cha.Controls)
+                if (c is ComboBox { DroppedDown: true } || DangXoDanhSach(c)) return true;
+            return false;
         }
         private void DinhDangDataGridViewHienDai()
         {
@@ -1320,26 +1602,25 @@ namespace PhanMemThiDua2026
             try { kryptonDataGridView1.FirstDisplayedScrollingRowIndex = row.Index; } catch { }
         }
         //  ĐÓNG FORM / ĐỒNG BỘ
-        private void kryptonButton1_DongForm_Click(object sender, EventArgs e)
+        private async void kryptonButton1_DongForm_Click(object sender, EventArgs e)
         {
-            try
-            {
-                // 🌟 CHUẨN KỸ SƯ: Tìm lại Form6 đang mở và reset cờ để lần sau bật lên sẽ tự động nạp lại dữ liệu mới nhất
-                var form6 = Application.OpenForms.OfType<Form6_XuLyData>().FirstOrDefault();
-                if (form6 != null && !form6.IsDisposed)
-                {
-                    form6.DaLoadDuLieu = false; // Reset cờ để ép buộc form6 nạp lại dữ liệu mới từ CSDL
-                }
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine("Lỗi reset cờ Form6: " + ex.Message);
-            }
+            if (_dangDong || _dangThem) return;   // đang thêm dở: đợi xong để không bỏ sót người vừa nhập
+            _dangDong = true;
+
             Module_NhatKy.GhiNhatKy(
                 Module_TaiKhoan.TenTaiKhoan_RAM ?? "Admin",
                 "Đóng form nhập liệu cán bộ chiến sĩ và tự động đồng bộ dữ liệu từ DanhSach_Nhap vào DanhSach",
                 $"Vào lúc {DateTime.Now:HH:mm:ss}");
-            this.Close();
+
+            // Ghi + làm mới Form6 XONG rồi mới chuyển trang (thường đã xong sẵn từ lần đồng bộ ngầm)
+            if (_coThayDoiDuLieu || _form6CanNapLai || !_luotNapForm6.IsCompleted || !_chuoiGhiDb.IsCompleted)
+            {
+                toolStripStatusLabel1.Text = "Đang cập nhật danh sách...";
+                UseWaitCursor = true;
+                try { await DongBoVaLamMoiForm6Async(); }
+                finally { UseWaitCursor = false; }
+            }
+            if (!IsDisposed) this.Close();
         }
         private bool HienThiFormAo_XacNhan(string tieuDe, string noiDung)
         {
@@ -1519,6 +1800,9 @@ namespace PhanMemThiDua2026
             _tuDongNhapExcelSauKhiDongForm = true;
             kryptonButton1_DongForm.PerformClick();
         }
+        private static string KhoaNguoi(string? hoTen, string? namSinh, string? donVi)
+            => $"{hoTen?.Trim()}\u0001{namSinh?.Trim()}\u0001{donVi?.Trim()}";
+
         // [2] THAY THẾ NGUYÊN HÀM: DongBoDuLieuSangDanhSachGoc
         //     Khác bản cũ đúng 2 chỗ (có đánh dấu ★):
         //     ★ Khóa Số hiệu được Trim ở cả 2 phía (cũ: chỉ Trim phía DanhSach_Nhap -> lệch 1 khoảng trắng là
@@ -1569,18 +1853,26 @@ namespace PhanMemThiDua2026
                     .Where(c => !c.Equals("ID", StringComparison.OrdinalIgnoreCase) && cotDanhSachNhap.Contains(c))
                     .ToList();
                 Dictionary<string, long> mapSoHieuToIdGoc = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+                // Người KHÔNG có Số hiệu: nhận theo Họ tên + Năm sinh + Đơn vị, nếu không mỗi lần đồng bộ lại chèn thêm 1 bản
+                var idKhongSoHieu = new Dictionary<string, Queue<long>>(StringComparer.OrdinalIgnoreCase);
                 if (cotDanhSach.Contains("ID") && cotDanhSach.Contains("SoHieu"))
                 {
-                    using var cmdSelectGoc = new SqliteCommand($"SELECT ID, SoHieu FROM {Module_TaiKhoan.BangDanhSach};", conn, transaction);
+                    using var cmdSelectGoc = new SqliteCommand($"SELECT ID, SoHieu, HoVaTen, NamSinh, DonVi FROM {Module_TaiKhoan.BangDanhSach} ORDER BY STT, ID;", conn, transaction);
                     using var readerGoc = cmdSelectGoc.ExecuteReader();
                     while (readerGoc.Read())
                     {
-                        if (readerGoc["ID"] == DBNull.Value || readerGoc["SoHieu"] == DBNull.Value) continue;
+                        if (readerGoc["ID"] == DBNull.Value) continue;
                         long id = Convert.ToInt64(readerGoc["ID"]);
                         // ★ Trim khóa phía DanhSach
                         string soHieuGoc = GiaiMaAnToan(readerGoc["SoHieu"]?.ToString() ?? string.Empty).Trim();
                         if (!string.IsNullOrWhiteSpace(soHieuGoc) && !mapSoHieuToIdGoc.ContainsKey(soHieuGoc))
                             mapSoHieuToIdGoc[soHieuGoc] = id;
+                        else if (string.IsNullOrWhiteSpace(soHieuGoc))
+                        {
+                            string khoa = KhoaNguoi(GiaiMaAnToan(readerGoc["HoVaTen"]), GiaiMaAnToan(readerGoc["NamSinh"]), GiaiMaAnToan(readerGoc["DonVi"]));
+                            if (!idKhongSoHieu.TryGetValue(khoa, out var hangDoi)) idKhongSoHieu[khoa] = hangDoi = new Queue<long>();
+                            hangDoi.Enqueue(id);
+                        }
                     }
                 }
                 string updateSql = $@"
@@ -1607,6 +1899,13 @@ WHERE ID = $ID;";
                         int.TryParse(rowNhap["STT"].ToString(), out sttThucTe);
                     long existingId = 0;
                     bool daTonTai = !string.IsNullOrWhiteSpace(soHieuPlain) && mapSoHieuToIdGoc.TryGetValue(soHieuPlain, out existingId);
+                    if (!daTonTai && soHieuPlain.Length == 0
+                        && idKhongSoHieu.TryGetValue(KhoaNguoi(rowNhap["HoVaTen"].ToString(), rowNhap["NamSinh"].ToString(), rowNhap["DonVi"].ToString()), out var cho)
+                        && cho.Count > 0)
+                    {
+                        existingId = cho.Dequeue();
+                        daTonTai = true;
+                    }
                     if (daTonTai)
                     {
                         cmdUpdate.Parameters["$STT"].Value = sttThucTe;
@@ -1670,12 +1969,19 @@ SET STT = (SELECT NewSTT FROM Ranked WHERE Ranked.ID = {Module_TaiKhoan.BangDanh
         /// </summary>
         internal bool GhiDuLieuTruocKhiRoiTrang()
         {
-            if ((!_coThayDoiDuLieu && !_dangThem) || _bangNhapHong) return true;
+            _timerDongBo?.Stop();
+            if (_bangNhapHong) return true;
+            // Không còn gì chưa ghi và không có lượt ghi ngầm đang chạy
+            if (!_coThayDoiDuLieu && !_dangThem && _chuoiGhiDb.IsCompleted) return true;
             try
             {
                 Cursor.Current = Cursors.WaitCursor;
                 try { _chuoiGhiDb.GetAwaiter().GetResult(); } catch { /* lỗi ghi nền đã được báo riêng */ }
-                DongBoDuLieuSangDanhSachGoc();
+                if (_coThayDoiDuLieu || _dangThem)
+                {
+                    DongBoDuLieuSangDanhSachGoc();
+                    _form6CanNapLai = true;
+                }
                 _coThayDoiDuLieu = false;   // FormClosed không ghi lần nữa
                 Module_NhatKy.GhiNhatKy(
                     Module_TaiKhoan.TenTaiKhoan_RAM ?? "Admin",
@@ -1699,50 +2005,19 @@ SET STT = (SELECT NewSTT FROM Ranked WHERE Ranked.ID = {Module_TaiKhoan.BangDanh
                 _timerLoc.Dispose();
                 _timerLoc = null;
             }
+            _timerDongBo?.Stop();
+            _timerDongBo?.Dispose();
+            _timerDongBo = null;
+
             var formCha = Application.OpenForms.OfType<Form2_FormCha>().FirstOrDefault();
             if (formCha != null) formCha.CapNhatTieuDe("Trang phân loại thi đua");
             bool yeuCauNhapExcel = _tuDongNhapExcelSauKhiDongForm;
             _tuDongNhapExcelSauKhiDongForm = false;
-            // 1. Đồng bộ DanhSach_Nhap -> DanhSach (nền, một transaction). Đợi hàng đợi ghi nền xong trước.
-            if (_coThayDoiDuLieu && !_bangNhapHong)
-            {
-                Task chuoiGhi = _chuoiGhiDb;
-                try
-                {
-                    await Task.Run(() =>
-                    {
-                        try { chuoiGhi.GetAwaiter().GetResult(); } catch { }
-                        DongBoDuLieuSangDanhSachGoc();
-                    });
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show(
-                        $"Lỗi tự động đồng bộ khi đóng form: {ex.Message}",
-                        "Cảnh báo CSDL",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Warning);
-                }
-            }
-            // 2. Nạp lại Form6 đúng 1 lần (xóa cache + nạp + thống kê + biểu đồ Form4)
+            // 1. Ghi phần còn lại (nếu đóng bằng đường khác nút Đóng) và 2. nạp lại Form6 nếu danh sách đã đổi.
+            //    Không đổi gì thì không đụng tới Form6: giữ nguyên dòng đang chọn, vị trí cuộn.
+            await DongBoVaLamMoiForm6Async();
             var frm6 = TimForm6DangMo();
-            if (frm6 != null)
-            {
-                try
-                {
-                    frm6.DaLoadDuLieu = false;
-                    await frm6.NapLaiSauKhiForm60DongAsync();
-                    frm6.DaLoadDuLieu = true;
-                }
-                catch (Exception ex)
-                {
-                    Debug.WriteLine("Lỗi reload Form6 từ Form60: " + ex.Message);
-                }
-            }
-            else
-            {
-                Module_DataCache.Clear(); // không có Form6 thì vẫn phải bỏ cache cũ cho các form khác
-            }
+
             // 3. Có yêu cầu nhập Excel -> làm sau khi Form6 đã nạp xong (không cần Task.Delay đoán giờ nữa)
             if (yeuCauNhapExcel && frm6 != null && !frm6.IsDisposed && frm6.IsHandleCreated)
             {
@@ -1821,7 +2096,7 @@ SET STT = (SELECT NewSTT FROM Ranked WHERE Ranked.ID = {Module_TaiKhoan.BangDanh
         }
         private async void btnThemMoi_Click(object sender, EventArgs e)
         {
-            if (!_daNapXong || _dangThem || _dtGoc == null) return;
+            if (!_daNapXong || _dangThem || _dangDong || _dtGoc == null) return;
             bool laTanBinh = KiemTraLaTanBinh();
             // Tân binh: LUÔN cấp ID mới (dò trên RAM, tức thì)
             if (laTanBinh) textBox_SoHieu.Text = SinhSoHieuTanBinhTiepTheo();
@@ -1853,7 +2128,7 @@ SET STT = (SELECT NewSTT FROM Ranked WHERE Ranked.ID = {Module_TaiKhoan.BangDanh
                     CapNhatThanhTrangThaiStatusStrip(_dtGoc?.DefaultView.Count ?? 0);
                     return;
                 }
-                _coThayDoiDuLieu = true;
+                DanhDauThayDoi();
                 await LoadDuLieuLenGridAsync();
                 if (IsDisposed || Disposing) return;
                 if (!laTanBinh)

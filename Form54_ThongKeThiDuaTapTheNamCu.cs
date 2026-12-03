@@ -335,7 +335,7 @@ WHERE ID = 1;";
             string tenFile = $"BẢNG THỐNG KÊ PHÂN LOẠI THI ĐUA TẬP THỂ {tenDonVi} {_namHienThi.ToUpper().Replace(" ", "_")}_{DateTime.Now:HHmmss}.xlsx";
             using SaveFileDialog sfd = new SaveFileDialog
             {
-                InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.Desktop),
+                ClientGuid = Module_HeThong.NhoThuMuc_ThiDuaTapThe,
                 FileName = tenFile,
                 Filter = "Excel (*.xlsx)|*.xlsx",
                 AddExtension = true,

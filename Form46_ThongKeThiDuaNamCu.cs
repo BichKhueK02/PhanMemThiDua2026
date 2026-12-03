@@ -31,11 +31,10 @@ namespace PhanMemThiDua2026
         {
             InitializeComponent();
             DinhPhimTatMenuChuotPhai();         // trước ApDung: mục "Làm mới" mới thêm cũng được gắn biểu tượng
+            TaoNutXoaVaHuongDan();              // trước ApDung: 2 nút mới cũng được gắn biểu tượng + tô kiểu
             Module_BieuTuongNut.ApDung(this);   // biểu tượng nút: Hiện đại = tự vẽ, Cổ điển = ảnh gốc nhúng trong exe
             TaoBoLocGhiChu();                   // phải trước ApDung: module web định cột + bo tròn cả combo này
             Module_GiaoDienForm46Web.ApDung(this);
-            // Chỉ xóa BẢNG thi đua cá nhân của năm; bảng thi đua tập thể (Form59) trong cùng tệp vẫn giữ
-            xoaCSDL_ToolStripMenuItem.Text = "Xóa dữ liệu thi đua cá nhân";
             this.KeyPreview = true;
             this.VisibleChanged += Form46_VisibleChanged;
             // ⭐ KÍCH HOẠT VIRTUAL MODE CHUẨN MỰC GIỐNG FORM 15
@@ -55,6 +54,11 @@ namespace PhanMemThiDua2026
             // Đăng ký sự kiện nạp ô và vẽ số thứ tự cột Header
             kryptonDataGridView1.CellValueNeeded += KryptonDataGridView1_CellValueNeeded;
             kryptonDataGridView1.RowPostPaint += KryptonDataGridView1_RowPostPaint;
+            // Đúp chuột vào một dòng = "Cập nhật kết quả thi đua" (như mục menu chuột phải); bấm tiêu đề cột/hàng thì bỏ qua
+            kryptonDataGridView1.CellDoubleClick += (_, ev) =>
+            {
+                if (ev.RowIndex >= 0 && ev.ColumnIndex >= 0) capNhatKetQuaThiDua_Click(null, EventArgs.Empty);
+            };
         }
         private void Form46_ThongKeThiDuaNamCu_Load(object? sender, EventArgs e)
         {
@@ -98,10 +102,60 @@ namespace PhanMemThiDua2026
             lamMoi.Click += (_, _) => kryptonButton_CapNhat.PerformClick();
             contextMenuStrip1.Items.Insert(0, lamMoi);   // gắn vào menu TRƯỚC để lấy đúng cỡ ảnh của menu (ImageScalingSize)
             Module_BieuTuongNut.GanBieuTuongChoMucThem(this, lamMoi);
+            var capNhatKq = new ToolStripMenuItem { Name = "capNhatKetQuaThiDua_ToolStripMenuItem", Text = "Cập nhật kết quả thi đua" };
+            capNhatKq.Click += capNhatKetQuaThiDua_Click;
+            var xoaCbcs = new ToolStripMenuItem { Name = "xoaNguoiNamCu_ToolStripMenuItem", Text = "Xóa CBCS" };
+            // Chữ mục menu nối thêm họ tên người đang chọn: "Cập nhật kết quả thi đua - Nguyễn Văn A"
+            contextMenuStrip1.Opening += (_, _) =>
+            {
+                string ten = LayNguoiDangChon()?.hoTen?.Trim() ?? "";
+                capNhatKq.Text = ten.Length > 0 ? "Cập nhật kết quả thi đua - " + ten : "Cập nhật kết quả thi đua";
+                xoaCbcs.Text = ten.Length > 0 ? "Xóa CBCS - " + ten : "Xóa CBCS";
+            };
+            contextMenuStrip1.Items.Insert(contextMenuStrip1.Items.IndexOf(xuatDuLieuTepExcel_ToolStripMenuItem), capNhatKq);
+            Module_BieuTuongNut.GanBieuTuongChoMucThem(this, capNhatKq);   // "Cập nhật" => bút chì
+            xoaCbcs.Click += xoaNguoiNamCu_Click;
+            contextMenuStrip1.Items.Insert(contextMenuStrip1.Items.IndexOf(xuatDuLieuTepExcel_ToolStripMenuItem), xoaCbcs);
+            contextMenuStrip1.Items.Insert(contextMenuStrip1.Items.IndexOf(xuatDuLieuTepExcel_ToolStripMenuItem), new ToolStripSeparator());
+            Module_BieuTuongNut.GanBieuTuongChoMucThem(this, xoaCbcs);   // "Xóa" => thùng rác
             xoaTimKiem_ToolStripMenuItem.ShortcutKeyDisplayString = "F4";
             xuatDuLieuTepExcel_ToolStripMenuItem.ShortcutKeyDisplayString = "Ctrl+E";
-            xoaCSDL_ToolStripMenuItem.ShortcutKeyDisplayString = "Ctrl+Shift+Delete";
             huongDan_ToolStripMenuItem.ShortcutKeyDisplayString = "F1";
+        }
+        // ===================== NÚT "XÓA CSDL NĂM ..." (thẻ 1) + "HƯỚNG DẪN" (thẻ 2) =====================
+        private Krypton.Toolkit.KryptonButton _nutXoaCsdlNam = null!;
+        private Krypton.Toolkit.KryptonButton _nutHuongDan = null!;
+        private void TaoNutXoaVaHuongDan()
+        {
+            _nutXoaCsdlNam = new Krypton.Toolkit.KryptonButton { Name = "kryptonButton_XoaCsdlNam", TabIndex = 16 };
+            _nutXoaCsdlNam.Values.Text = "Xóa CSDL năm cũ";
+            _nutXoaCsdlNam.Click += XoaCsdlNam_Click;
+            tableLayoutPanel6.ColumnCount = 3;
+            tableLayoutPanel6.Controls.Add(_nutXoaCsdlNam, 2, 0);
+
+            _nutHuongDan = new Krypton.Toolkit.KryptonButton { Name = "kryptonButton_HuongDan" };
+            _nutHuongDan.Values.Text = "Hướng dẫn";
+            _nutHuongDan.Click += (_, _) => huongDan_ToolStripMenuItem.PerformClick();
+            // [Hướng dẫn][Xuất dữ liệu][Làm mới]
+            tableLayoutPanel3.ColumnCount = 3;
+            tableLayoutPanel3.SetColumn(kryptonButton_CapNhat, 2);
+            tableLayoutPanel3.SetColumn(kryptonButton_XuatData, 1);
+            tableLayoutPanel3.Controls.Add(_nutHuongDan, 0, 0);
+            _nutHuongDan.TabIndex = 0;
+            kryptonButton_XuatData.TabIndex = 1;
+            kryptonButton_CapNhat.TabIndex = 2;
+
+            comboBox_ChonCSDLNam.SelectedIndexChanged += (_, _) => CapNhatNutXoaCsdl();
+            CapNhatNutXoaCsdl();
+        }
+        // Chữ nút theo năm đang chọn; chưa có tệp nào thì khóa nút
+        private void CapNhatNutXoaCsdl()
+        {
+            string? duongDan = (comboBox_ChonCSDLNam.SelectedItem as FileLichSuDTO)?.DuongDan;
+            string nam = string.IsNullOrEmpty(duongDan) ? ""
+                : Path.GetFileNameWithoutExtension(duongDan).Split(new[] { "Nam" }, StringSplitOptions.None).Last().Trim('_', ' ');
+            _nutXoaCsdlNam.Values.Text = nam.Length > 0 ? "Xóa CSDL năm " + nam : "Xóa CSDL năm cũ";
+            _nutXoaCsdlNam.Enabled = nam.Length > 0;
         }
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {
@@ -109,10 +163,10 @@ namespace PhanMemThiDua2026
             {
                 Keys key = keyData & Keys.KeyCode;
                 Keys modifier = keyData & Keys.Modifiers;
-                // Ctrl+Shift+Delete: Xóa dữ liệu thi đua cá nhân của năm đang chọn (vẫn hỏi mật khẩu Admin như bấm menu)
+                // Ctrl+Shift+Delete: như nút "Xóa CSDL năm ..." (vẫn hỏi mật khẩu Admin)
                 if (modifier == (Keys.Control | Keys.Shift) && key == Keys.Delete)
                 {
-                    xoaCSDL_ToolStripMenuItem.PerformClick();
+                    _nutXoaCsdlNam.PerformClick();
                     return true;
                 }
                 if (Module_PhimTat.XuLy(
@@ -214,6 +268,8 @@ namespace PhanMemThiDua2026
                     (kryptonButton_LamMoiCacOTimKiem, "Xóa nội dung tìm kiếm và đặt lại các bộ lọc về trạng thái mặc định"),
                     (kryptonButton_XuatData, "Xuất dữ liệu ra tệp excel (*.xlsx)"),
                     (kryptonButton_CapNhat, "Cập nhật dữ liệu từ CSDL"),
+                    (_nutXoaCsdlNam, "Xóa dữ liệu thi đua cá nhân của năm đang chọn (cần mật khẩu Admin)"),
+                    (_nutHuongDan, "Hướng dẫn sử dụng (F1)"),
                     (comboBox_LocGhiChu, "Lọc theo Ghi chú đã lưu trong tệp năm cũ (danh sách tự thu hẹp theo các ô lọc khác)")
                 };
                 // 🌟 XỬ LÝ LỖI PHÂN MẢNH (ISOLATED EXCEPTION)
@@ -356,6 +412,7 @@ namespace PhanMemThiDua2026
             comboBox_ChonCSDLNam.DataSource = danhSachSach;
             comboBox_ChonCSDLNam.DisplayMember = "TenHienThi";
             comboBox_ChonCSDLNam.ValueMember = "DuongDan";
+            CapNhatNutXoaCsdl();   // danh sách rỗng không phát SelectedIndexChanged
             // 4. Khôi phục lại sự kiện
             comboBox_ChonCSDLNam.SelectedIndexChanged += comboBox_ChonCSDLNam_SelectedIndexChanged;
             // 5. XỬ LÝ GIAO DIỆN & ÉP NẠP DỮ LIỆU
@@ -935,10 +992,10 @@ namespace PhanMemThiDua2026
             // 2. KHỞI TẠO HỘP THOẠI LƯU TỆP EXCEL
             using var sfd = new SaveFileDialog
             {
+                ClientGuid = Module_HeThong.NhoThuMuc_ThiDuaCaNhan,
                 Title = "Chọn nơi lưu file Excel thống kê",
                 Filter = Module_HeThong.BoLoc_Excel,
                 FileName = fileName, // Tên tệp động đã cấu hình
-                InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.Desktop)
             };
             if (sfd.ShowDialog() != DialogResult.OK) return;
             string targetExcelPath = sfd.FileName;
@@ -1266,10 +1323,168 @@ namespace PhanMemThiDua2026
                 finally { grid.ResumeLayout(); }
             }
             grid.Invalidate();
+            KhoiPhucViTriLuoi();
         }
         private void xoaTimKiem_ToolStripMenuItem_Click(object sender, EventArgs e) => kryptonButton_LamMoiCacOTimKiem.PerformClick();
         private void xuatDuLieuTepExcel_ToolStripMenuItem_Click(object sender, EventArgs e) => kryptonButton_XuatData.PerformClick();
-        private void xoaCSDL_ToolStripMenuItem_Click(object sender, EventArgs e)
+        // Giữ nguyên lưới sau khi sửa/xóa tệp năm cũ: nhớ người đang chọn + vị trí cuộn, nạp xong thì chọn lại
+        private string? _idCanGiu;
+        private int _dongCanGiu = -1, _cuonCanGiu = -1;
+        private void GhiNhoViTriLuoi()
+        {
+            var g = kryptonDataGridView1;
+            _dongCanGiu = g.CurrentRow?.Index ?? -1;
+            _idCanGiu = LayNguoiTaiDong(_dongCanGiu)?.id;
+            _cuonCanGiu = g.FirstDisplayedScrollingRowIndex;
+        }
+        private void KhoiPhucViTriLuoi()
+        {
+            if (_dongCanGiu < 0 && _cuonCanGiu < 0) return;
+            var g = kryptonDataGridView1;
+            int soDong = g.RowCount, dich = -1;
+            if (soDong > 0)
+            {
+                if (_idCanGiu != null)
+                    for (int r = 0; r < soDong && dich < 0; r++)
+                        if (LayNguoiTaiDong(r)?.id == _idCanGiu) dich = r;
+                if (dich < 0 && _dongCanGiu >= 0) dich = Math.Min(_dongCanGiu, soDong - 1);   // người đã bị xóa: chọn dòng liền kề
+            }
+            try
+            {
+                if (dich >= 0)
+                {
+                    if (_cuonCanGiu >= 0 && _cuonCanGiu < soDong) g.FirstDisplayedScrollingRowIndex = _cuonCanGiu;
+                    var cot = g.Columns.GetFirstColumn(DataGridViewElementStates.Visible);
+                    g.CurrentCell = g.Rows[dich].Cells[cot?.Index ?? 0];
+                    g.Rows[dich].Selected = true;
+                    if (!g.Rows[dich].Displayed) g.FirstDisplayedScrollingRowIndex = Math.Max(0, dich - 3);
+                }
+            }
+            catch (Exception ex) { Debug.WriteLine("Khôi phục vị trí lưới: " + ex.Message); }
+            _idCanGiu = null; _dongCanGiu = _cuonCanGiu = -1;
+        }
+        /// <summary>Xóa người đang chọn khỏi tệp năm cũ đang xem (chỉ CBCS; hỏi xác nhận + mật khẩu Admin qua Form24).</summary>
+        private void xoaNguoiNamCu_Click(object? sender, EventArgs e)
+        {
+            if (comboBox_ChonCSDLNam.SelectedItem is not FileLichSuDTO tep || string.IsNullOrEmpty(tep.DuongDan) || !File.Exists(tep.DuongDan))
+            {
+                MessageBox.Show("Vui lòng chọn tệp năm cũ hợp lệ trên danh sách!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            if (tep.LaTanBinh)
+            {
+                MessageBox.Show("Chức năng này hiện chỉ hỗ trợ dữ liệu CBCS.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            if (LayNguoiDangChon() is not { } ng || !int.TryParse(ng.id, out int idNguoi) || idNguoi <= 0)
+            {
+                MessageBox.Show($"Vui lòng chọn {Module_HeThong.Tu_dong_chi} cần xóa trên lưới!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            if (MessageBox.Show(
+                    $"Bạn có chắc chắn muốn XÓA VĨNH VIỄN dữ liệu thi đua của:\n👉 {ng.hoTen} (Số hiệu: {ng.soHieu})\ntrong {tep.TenHienThi}?\n\n⚠️ Thao tác này không thể khôi phục!",
+                    "Xác nhận xóa CBCS khỏi dữ liệu năm cũ", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
+                return;
+            DialogResult kq;
+            using (var xm = new Form24_XacMinhAdmin())
+            {
+                xm.TopMost = true;
+                xm.StartPosition = FormStartPosition.CenterScreen;
+                kq = xm.ShowDialog();
+            }
+            if (kq != DialogResult.OK) return;
+            try
+            {
+                GhiNhoViTriLuoi();
+                using (var cn = Module_KetNoiCSDL.MoKetNoi(tep.DuongDan, khongTaoMoi: true, pooling: false))
+                using (var cmd = cn.CreateCommand())
+                {
+                    cmd.CommandText = $"DELETE FROM [{tep.BangThiDua}] WHERE ID = @id";
+                    cmd.Parameters.AddWithValue("@id", idNguoi);
+                    if (cmd.ExecuteNonQuery() == 0)
+                    {
+                        MessageBox.Show("Không tìm thấy dữ liệu cần xóa (có thể đã bị xóa trước đó).", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        return;
+                    }
+                }
+                try
+                {
+                    Module_NhatKy.GhiNhatKy(Module_TaiKhoan.TenTaiKhoan_RAM, "Xóa CBCS khỏi dữ liệu thi đua năm cũ",
+                        $"{tep.TenHienThi}: {ng.hoTen} (ID={idNguoi}, Số hiệu: {ng.soHieu})");
+                }
+                catch { }
+                ThucHienTaiDuLieuLichSu();   // nạp lại, giữ bộ lọc + dòng đang chọn (dòng kế nếu người này đã mất) + vị trí cuộn
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Không thể xóa dữ liệu:\n" + ex.Message, Module_HeThong.TieuDe_Loi, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+        /// <summary>Thông tin người ở dòng hiện hành của lưới (null nếu chưa có dòng nào).</summary>
+        private (string id, string soHieu, string hoTen, string donVi, string tinhTrang)? LayNguoiDangChon()
+            => LayNguoiTaiDong(kryptonDataGridView1.CurrentRow?.Index ?? -1);
+        private (string id, string soHieu, string hoTen, string donVi, string tinhTrang)? LayNguoiTaiDong(int dong)
+        {
+            if (dong < 0 || _filteredIndexes == null || dong >= _filteredIndexes.Count) return null;
+            if (comboBox_ChonCSDLNam.SelectedItem is not FileLichSuDTO { LaTanBinh: false }) return null;
+            int idx = _filteredIndexes[dong];
+            if (_isDataMaxMode)
+            {
+                if (idx < 0 || idx >= _dataCacheCBCS.Count) return null;
+                var d = _dataCacheCBCS[idx];
+                return (d.ID, d.SoHieu, d.HoVaTen, d.DonVi, d.TinhTrang);
+            }
+            if (_dtHienTai == null || idx < 0 || idx >= _dtHienTai.DefaultView.Count) return null;
+            var r = _dtHienTai.DefaultView[idx];
+            string L(string c) => _dtHienTai.Columns.Contains(c) && r[c] != DBNull.Value ? r[c]?.ToString() ?? "" : "";
+            return (L("ID"), L("SoHieu"), L("HoVaTen"), L("DonVi"), L("TinhTrang"));
+        }
+        /// <summary>Sửa kết quả thi đua của người đang chọn trong tệp năm cũ, tái dùng Form22 (chỉ CBCS).</summary>
+        private void capNhatKetQuaThiDua_Click(object? sender, EventArgs e)
+        {
+            if (comboBox_ChonCSDLNam.SelectedItem is not FileLichSuDTO tep || string.IsNullOrEmpty(tep.DuongDan) || !File.Exists(tep.DuongDan))
+            {
+                MessageBox.Show("Vui lòng chọn tệp năm cũ hợp lệ trên danh sách!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            if (tep.LaTanBinh)
+            {
+                MessageBox.Show("Chức năng này hiện chỉ hỗ trợ dữ liệu CBCS.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            int dong = kryptonDataGridView1.CurrentRow?.Index ?? -1;
+            if (dong < 0 || _filteredIndexes == null || dong >= _filteredIndexes.Count)
+            {
+                MessageBox.Show($"Vui lòng chọn {Module_HeThong.Tu_dong_chi} cần cập nhật kết quả thi đua trên lưới!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            string tenTep = Path.GetFileNameWithoutExtension(tep.DuongDan);
+            if (!int.TryParse(tenTep.Split(new[] { "Nam" }, StringSplitOptions.None).LastOrDefault(), out int namTep)) return;
+            if (LayNguoiDangChon() is not { } ng) return;
+            (string id, string soHieu, string hoTen, string donVi, string tinhTrang) = ng;
+            if (!int.TryParse(id, out int idNguoi) || idNguoi <= 0) return;
+            // Dữ liệu năm cũ: bắt buộc xác minh mật khẩu Admin (Form24) trước khi cho sửa
+            DialogResult kq;
+            using (var xm = new Form24_XacMinhAdmin())
+            {
+                xm.TopMost = true;
+                xm.StartPosition = FormStartPosition.CenterScreen;
+                kq = xm.ShowDialog();
+            }
+            if (kq != DialogResult.OK) return;
+            // Dùng Form22 giữ sẵn trong RAM (Module_HoSoThiDua) thay vì dựng mới; chỉ chạy khiLuu khi bấm Cập nhật thành công
+            string tenHienThiTep = tep.TenHienThi;
+            GhiNhoViTriLuoi();
+            Module_HoSoThiDua.MoForm22(this, hopThoai: true, idNguoi, soHieu, hoTen, donVi, tinhTrang, chiXem: false,
+                khiLuu: () =>
+                {
+                    Module_NhatKy.GhiNhatKy(Module_TaiKhoan.TenTaiKhoan_RAM, "Cập nhật kết quả thi đua năm cũ",
+                        $"{tenHienThiTep}: {hoTen} (ID={idNguoi})");
+                    if (!IsDisposed) ThucHienTaiDuLieuLichSu();   // nạp lại lưới từ tệp vừa sửa
+                },
+                tepNamCu: tep.DuongDan, namTep: namTep);
+        }
+        private void XoaCsdlNam_Click(object? sender, EventArgs e)
         {
             // 1. KIỂM TRA TỆP CSDL LỊCH SỬ ĐANG ĐƯỢC CHỌN
             if (comboBox_ChonCSDLNam.SelectedItem == null)
@@ -1386,22 +1601,22 @@ namespace PhanMemThiDua2026
    
         private void huongDan_ToolStripMenuItem_Click(object? sender, EventArgs e)
         {
-            string msgHuongDan = @"GIỚI THIỆU CHỨC NĂNG:
-                Màn hình ""Thống kê thi đua năm cũ"" giúp tra cứu, tổng hợp và kết xuất dữ liệu lịch sử của các năm trước. Hệ thống được trang bị lõi xử lý hiệu năng cao, tự động thay đổi cấu trúc bảng biểu phù hợp cho từng nhóm đối tượng (Cán bộ chiến sĩ, Tân binh hoặc Học viên).
-                HƯỚNG DẪN SỬ DỤNG:
-                1. Chọn dữ liệu: Chọn tệp CSDL năm cũ (VD: Năm 2025 - CBCS) tại danh sách thả xuống góc trái.
-                2. Tìm kiếm nhanh: 
-                   - Hỗ trợ lọc đa tầng theo: Đơn vị, Tình trạng, và Phân loại.
-                   - Ô tìm kiếm tên: Chỉ cần gõ tên (không cần bấm Enter), hệ thống sẽ tự động lọc kết quả sau 0.3 giây.
-                   - Bấm [Làm mới] để xóa các bộ lọc và hiển thị lại toàn bộ danh sách.
-                3. Cập nhật dữ liệu: Bấm [Cập nhật] để đồng bộ trạng thái mới nhất của quân số vào hồ sơ năm cũ.
-                4. Trích xuất báo cáo: Bấm [Xuất Data] để xuất danh sách đang hiển thị trên lưới ra tệp Excel chuyên nghiệp.
-                LƯU Ý QUAN TRỌNG:
-                - Chức năng [Xóa dữ liệu thi đua cá nhân] (chuột phải) chỉ xóa vĩnh viễn bảng thi đua cá nhân của năm đang chọn; dữ liệu thi đua tập thể của năm đó vẫn giữ. Tệp lưu trữ chỉ bị xóa khi không còn dữ liệu nào. Thao tác này không thể hoàn tác và yêu cầu phải có mật khẩu Admin.";
-            MessageBox.Show(msgHuongDan,
-                            "Hướng Dẫn Sử Dụng - Thống Kê Năm Cũ",
-                            MessageBoxButtons.OK,
-                            MessageBoxIcon.Information);
+            string noiDung = string.Join("\n",
+                "GIỚI THIỆU",
+                "Tra cứu, tổng hợp và xuất dữ liệu thi đua đã lưu của các năm trước. Bảng tự đổi cấu trúc theo đối tượng (CBCS, Tân binh, Học viên).",
+                "",
+                "CÁCH SỬ DỤNG",
+                "1. Chọn năm: chọn CSDL năm cũ ở thẻ \"1. Chọn CSDL năm cũ\".",
+                "2. Tìm kiếm: gõ tên (không cần bấm Enter) hoặc lọc theo Đơn vị, Tình trạng, Phân loại, Ghi chú. Nút xóa lọc (F4) đặt lại các ô.",
+                "3. Sửa kết quả: bấm đúp vào dòng, hoặc chuột phải chọn \"Cập nhật kết quả thi đua\" (cần mật khẩu Admin).",
+                "4. Xóa một người: chuột phải chọn \"Xóa CBCS\".",
+                "5. Làm mới (F5): nạp lại dữ liệu từ CSDL.",
+                "6. Xuất dữ liệu (Ctrl+E): xuất danh sách đang hiển thị ra tệp Excel.",
+                "",
+                "LƯU Ý QUAN TRỌNG",
+                "Nút \"Xóa CSDL năm ...\" (Ctrl+Shift+Delete) xóa vĩnh viễn dữ liệu thi đua cá nhân của năm đang chọn, cần mật khẩu Admin và không thể hoàn tác. Dữ liệu thi đua tập thể của năm đó vẫn được giữ; tệp lưu trữ chỉ bị xóa khi không còn dữ liệu nào.");
+            Module_HopThoaiXanhLa.Hien(this, "Hướng dẫn sử dụng - Thống kê năm cũ", "Hướng dẫn sử dụng",
+                "Quản lý thi đua năm cũ", noiDung, "Đã hiểu", rong: 900);
         }
         // 🔥 BIẾN CACHE INSTANCE FORM 54 TRÊN RAM (Tránh new/dispose lặp lại)
         private Form54_ThongKeThiDuaTapTheNamCu? _cachedForm54 = null;

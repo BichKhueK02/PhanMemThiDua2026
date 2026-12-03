@@ -557,17 +557,30 @@ WHERE ID <
                 }
             });
         }
-        public static void HienThiHuongDanFormNhatKy()
+        public static void HienThiHuongDanFormNhatKy(IWin32Window? chu = null)
         {
-            string msg = "HƯỚNG DẪN SỬ DỤNG NHẬT KÝ HỆ THỐNG\n\n" +
-                         "1. Chức năng chính:\n" +
-                         "- Theo dõi lịch sử thao tác & hành động trong hệ thống.\n" +
-                         "- Phân trang linh hoạt giúp tối ưu tốc độ tải dữ liệu.\n\n" +
-                         "2. Tùy chỉnh phân trang:\n" +
-                         "- Nhập số dòng hiển thị/trang (cho phép từ 1 đến 5000 dòng, mặc định 500 dòng).\n\n" +
-                         "3. Thanh trạng thái:\n" +
-                         "- Hiển thị trang hiện tại và số lượng: 'Hiển thị X / Y hành động'.";
-            MessageBox.Show(msg, "Hướng dẫn chức năng", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            string noiDung = string.Join("\n",
+                "1. XEM NHẬT KÝ",
+                "•  Trang ghi lại lịch sử thao tác trong phần mềm: thời gian, tên máy, địa chỉ IP, mã máy, tài khoản, hành động, ghi chú.",
+                "•  Bấm đúp vào một dòng để xem đầy đủ chi tiết của dòng đó.",
+                "",
+                "2. BỘ LỌC",
+                "•  Chọn Máy tính hoặc Tài khoản: danh sách lọc theo mục vừa chọn.",
+                "•  Chọn khoảng \"Từ ngày\" - \"đến\" rồi bấm \"Tiến hành lọc\".",
+                "•  \"Làm mới\" (Khối điều khiển): đưa bộ lọc về mặc định.",
+                "",
+                "3. SẮP XẾP VÀ PHÂN TRANG (cuối bảng)",
+                "•  \"Cũ trước\" / \"Mới trước\": đổi thứ tự theo thời gian.",
+                "•  \"Trở lại\" / \"Tiếp theo\": chuyển trang.",
+                "•  Số dòng/trang: nhập từ 1 đến 1000 (mặc định 500) rồi bấm \"Áp dụng\".",
+                "",
+                "4. MENU CHUỘT PHẢI TRÊN BẢNG",
+                "•  Làm mới trang, xuất tệp Excel nhật ký, chuyển trang, quản lý tài khoản, xóa toàn bộ dữ liệu.",
+                "",
+                "5. PHÍM TẮT",
+                "•  F5: làm mới trang     •  Ctrl + E: xuất Excel     •  Ctrl + T: quản lý tài khoản");
+            Module_HopThoaiXanhLa.Hien(chu, "Hướng dẫn", "Hướng dẫn sử dụng trang Nhật ký",
+                "Theo dõi, lọc và xuất lịch sử thao tác của phần mềm", noiDung, "Đã hiểu", rong: 900);
         }
     }
 }

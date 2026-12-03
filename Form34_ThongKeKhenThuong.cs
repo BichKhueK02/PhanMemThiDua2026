@@ -11,7 +11,7 @@ using System.Text;
 namespace PhanMemThiDua2026
 {
     //TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026
-    public partial class Form34_ThongKeKhenThuong : Form
+    public partial class Form34_ThongKeKhenThuong : Form, INguonChiTietKhenThuong
     {
         private readonly string _csdl2Path = Module_DanduongGPS.DuongDanCSDL2;
         private readonly string _csdl4Path = Module_DanduongGPS.DuongDanCSDL4;
@@ -108,6 +108,12 @@ namespace PhanMemThiDua2026
         // ⭐ KỸ THUẬT GIAO TIẾP CROSS-FORM AN TOÀN VÀ HIỆU SUẤT CAO
         /// <summary>Người có Số hiệu này theo lần nạp mới nhất (Họ tên, Đơn vị, Tình trạng đã đối chiếu Form6). null = không có.
         /// Form35 dùng hàm này thay cho chỉ số dòng: sau khi Form34 nạp lại / lọc, chỉ số dòng có thể trỏ sang người khác.</summary>
+        ThongTinNguoiKhenThuong? INguonChiTietKhenThuong.LayThongTinNguoi(string soHieu)
+        {
+            var n = LayNguoiTheoSoHieu(soHieu);
+            return n == null ? null : new ThongTinNguoiKhenThuong(n.HoVaTen, n.DonVi, n.TinhTrang);
+        }
+        void INguonChiTietKhenThuong.BaoDaThayDoi() {  }
         public ThongTinKhenThuongCBCS? LayNguoiTheoSoHieu(string soHieu)
         {
             var ds = _danhSachGoc;
@@ -211,6 +217,9 @@ namespace PhanMemThiDua2026
             // Cách này chạy cực nhanh, an toàn tuyệt đối và tương thích 100% với KryptonDataGridView ở chế độ VirtualMode.
             // Đếm bằng GetRowCount: KHÔNG tạo đối tượng Row/Cell. SelectedCells (bản cũ) phải dựng ~6 ô cho MỖI dòng được chọn
             // -> bấm chuột phải sau "Chọn tất cả" vài nghìn dòng là phình RAM và đứng hình.
+            int dong = grid.CurrentCell?.RowIndex ?? -1;   // đúng dòng mà "Cập nhật khen thưởng" sẽ mở
+            capNhatThongTinKhenThuong_ToolStripMenuItem.Text = Module_MenuChuotPhai.NoiHoTen("Cập nhật khen thưởng",
+                _danhSachHienThi != null && dong >= 0 && dong < _danhSachHienThi.Count ? _danhSachHienThi[dong].HoVaTen : null);
             int soDong = grid.Rows.GetRowCount(DataGridViewElementStates.Selected);
             _mnuXoaDongDaChon.Enabled = soDong > 0 && !_dangXoaNhieu;
             _mnuXoaDongDaChon.Text = soDong > 0
@@ -404,7 +413,7 @@ namespace PhanMemThiDua2026
         }
         private int XoaTheoBang(SqliteConnection conn, SqliteTransaction tran, string tenBang, HashSet<string> soHieuCanXoa)
         {
-            if (!TonTaiBang(conn, tran, tenBang)) return 0;
+            if (!Module_HeThong.TonTaiBang(conn, tran, tenBang)) return 0;
             var rowIds = new List<long>();
             using (var cmdDoc = conn.CreateCommand())
             {
@@ -431,14 +440,6 @@ namespace PhanMemThiDua2026
                 tong += cmdXoa.ExecuteNonQuery();
             }
             return tong;
-        }
-        private static bool TonTaiBang(SqliteConnection conn, SqliteTransaction tran, string tenBang)
-        {
-            using var cmd = conn.CreateCommand();
-            cmd.Transaction = tran;
-            cmd.CommandText = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = $ten LIMIT 1;";
-            cmd.Parameters.AddWithValue("$ten", tenBang);
-            return cmd.ExecuteScalar() != null;
         }
         // ===================== BỘ LỌC "KHEN THƯỞNG" =====================
         internal const string LOC_KT_TAT_CA = Module_HeThong.Tat_Ca, LOC_KT_DA_KHEN = "Đã khen thưởng", LOC_KT_CHUA_KHEN = "Chưa khen thưởng",
@@ -866,14 +867,6 @@ namespace PhanMemThiDua2026
             }
         }
         // Bảng có cột này không? (bảng DanhSach cũ có thể chưa có cột STT)
-        private static bool CoCot(SqliteConnection conn, string tenBang, string tenCot)
-        {
-            using var cmd = new SqliteCommand($"PRAGMA table_info({tenBang})", conn);
-            using var rd = cmd.ExecuteReader();
-            while (rd.Read())
-                if (string.Equals(Convert.ToString(rd["name"], CultureInfo.InvariantCulture), tenCot, StringComparison.OrdinalIgnoreCase)) return true;
-            return false;
-        }
         // Chuẩn hóa tên đơn vị CHỈ để so sánh/sắp xếp (không đổi dữ liệu hiển thị / lưu trữ).
         // Xử lý: Unicode NFC/NFD, khoảng trắng lạ (NBSP...), các loại gạch ngang, khoảng trắng quanh '-' ',' ';', hoa/thường.
         private static string ChuanHoaDonViSoSanh(string? input) => Module_DonVi.KhoaSapXep(input);
@@ -893,7 +886,7 @@ namespace PhanMemThiDua2026
                 using var cn2 = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(_csdl2Path));
                 cn2.Open();
                 // Bảng DanhSach cũ chưa có cột STT thì vẫn nạp bình thường (STT = lớn nhất, xếp theo ID như trước)
-                bool coCotSTT = CoCot(cn2, Module_TaiKhoan.BangDanhSach, "STT");
+                bool coCotSTT = Module_HeThong.CoCot(cn2, Module_TaiKhoan.BangDanhSach, "STT");
                 using var cmd = new SqliteCommand(coCotSTT
                     ? $"SELECT SoHieu, HoVaTen, DonVi, GhiChu, STT FROM {Module_TaiKhoan.BangDanhSach}"
                     : $"SELECT SoHieu, HoVaTen, DonVi, GhiChu FROM {Module_TaiKhoan.BangDanhSach}", cn2);
@@ -1473,9 +1466,10 @@ namespace PhanMemThiDua2026
                 // Chờ giấy khen vào lưới rồi mới đưa trang lên: hiện 1 lần đã đủ dữ liệu, không vẽ lưới trống rồi vẽ lại.
                 // Quét cả bảng quá lâu thì vẫn mở trang trước, dữ liệu vào sau.
                 await Task.WhenAny(nap, Task.Delay(ChoNapForm35ToiDaMs));
-                if (IsDisposed || form35.IsDisposed || !Visible) return;   // trong lúc chờ người dùng đã sang trang khác
+                if (IsDisposed || form35.IsDisposed || !Visible) { form35.Tra(); return; }   // trong lúc chờ người dùng đã sang trang khác
                 handler.Invoke(form35, "Chi tiết khen thưởng cá nhân");
             }
+            catch { form35.Tra(); throw; }
             finally { _dangMoChiTiet = false; }
         }
         private const int ChoNapForm35ToiDaMs = 400;
@@ -1486,19 +1480,12 @@ namespace PhanMemThiDua2026
         // => mỗi lần đóng lại phải dựng bản mới (khựng ~300 ms lúc rảnh tay; bấm sớm thì vẫn chậm như cũ).
         // Nay: Form34 giữ ĐÚNG 1 Form35 (DungLai = true). Đóng thì Form52 chỉ cất vào kho giao diện; mở lại chỉ nạp người mới.
         // Lần đầu: dựng sẵn lúc người dùng rảnh tay (kể cả cột lưới) để ngay lần mở đầu tiên cũng nhanh.
-        private Form35_ChiTietKhenThuong? _form35DuPhong;
+        private Form35_ChiTietKhenThuong? _form35DuPhong { get => Form35_ChiTietKhenThuong.DungChung; set => Form35_ChiTietKhenThuong.DungChung = value; }   // dùng chung với Form64
         private bool _dangDungForm35DuPhong;
         /// <summary>Form35 dùng chung (đang nằm trong kho => nhấc ra). Chưa có / đã bị hủy thì dựng mới 1 lần.</summary>
         internal Form35_ChiTietKhenThuong LayForm35DeMo()
         {
-            var f = _form35DuPhong;
-            if (f == null || f.IsDisposed)
-            {
-                f = new Form35_ChiTietKhenThuong { DungLai = true };
-                _form35DuPhong = f;
-            }
-            else if (Module_KhoGiaoDien.LaTrongKho(f)) f.Parent?.Controls.Remove(f);   // nhấc khỏi kho; Form52 gắn vào panel của nó
-            return f;
+            return Form35_ChiTietKhenThuong.Muon(null, "");
         }
         internal void ChuanBiForm35DuPhong()
         {
@@ -1864,6 +1851,7 @@ namespace PhanMemThiDua2026
             if (_dangXuatExcel) return;
             using var sfd = new SaveFileDialog
             {
+                ClientGuid = Module_HeThong.NhoThuMuc_KhenThuongCaNhan,
                 Title = "Lưu báo cáo thống kê",
                 Filter = "Excel Workbook (*.xlsx)|*.xlsx|Text File (*.txt)|*.txt",
                 FileName = $"ThongKe_DonViKhenThuong_{DateTime.Now:ddMMyyyy_HHmm}"
@@ -1921,6 +1909,7 @@ namespace PhanMemThiDua2026
             if (_dangXuatExcel) return;
             using var sfd = new SaveFileDialog
             {
+                ClientGuid = Module_HeThong.NhoThuMuc_KhenThuongCaNhan,
                 Filter = Module_HeThong.BoLoc_Excel,
                 Title = "Lưu file Thống kê số liệu khen thưởng",
                 FileName = $"ThongKe_SoLieuKhenThuong_{DateTime.Now:ddMMyyyy_HHmm}.xlsx"
@@ -2336,6 +2325,7 @@ namespace PhanMemThiDua2026
             }
             using var sfd = new SaveFileDialog
             {
+                ClientGuid = Module_HeThong.NhoThuMuc_KhenThuongCaNhan,
                 Title = "Chọn nơi lưu tệp Excel thống kê khen thưởng",
                 Filter = Module_HeThong.BoLoc_Excel,
                 FileName = $"DanhSach_ThongKeKhenThuong_{DateTime.Now:yyyyMMdd_HHmmss}.xlsx",

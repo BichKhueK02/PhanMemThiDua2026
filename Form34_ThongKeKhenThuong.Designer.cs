@@ -211,8 +211,8 @@
             tableLayoutPanel5.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 9.075044F));
             tableLayoutPanel5.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 10.9913692F));
             tableLayoutPanel5.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 10.6847992F));
-            tableLayoutPanel5.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 7.82083273F));
-            tableLayoutPanel5.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 19.276701F));
+            tableLayoutPanel5.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 12.5F));
+            tableLayoutPanel5.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 14.6F));
             tableLayoutPanel5.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 8.165018F));
             tableLayoutPanel5.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 20F));
             tableLayoutPanel5.Controls.Add(label2, 6, 0);
@@ -243,9 +243,9 @@
             label2.Location = new Point(855, 18);
             label2.Margin = new Padding(2, 0, 2, 0);
             label2.Name = "label2";
-            label2.Size = new Size(44, 17);
+            label2.Size = new Size(118, 17);
             label2.TabIndex = 5;
-            label2.Text = "Đơn vị";
+            label2.Text = "Đơn vị khen thưởng";
             // 
             // comboBox_TinhTrangCongTac
             // 
@@ -316,7 +316,7 @@
             kryptonButton_LamMoiCacOTimKiem.Location = new Point(1174, 11);
             kryptonButton_LamMoiCacOTimKiem.Margin = new Padding(2, 3, 2, 3);
             kryptonButton_LamMoiCacOTimKiem.Name = "kryptonButton_LamMoiCacOTimKiem";
-            kryptonButton_LamMoiCacOTimKiem.Size = new Size(44, 30);
+            kryptonButton_LamMoiCacOTimKiem.Size = new Size(44, 23);
             kryptonButton_LamMoiCacOTimKiem.StateCommon.Border.Rounding = 4F;
             kryptonButton_LamMoiCacOTimKiem.StateTracking.Border.Rounding = 4F;
             kryptonButton_LamMoiCacOTimKiem.TabIndex = 3;
@@ -553,7 +553,7 @@
             kryptonButton_GoiFromChiTietKhenThuong.Location = new Point(1121, 11);
             kryptonButton_GoiFromChiTietKhenThuong.Margin = new Padding(2, 3, 2, 3);
             kryptonButton_GoiFromChiTietKhenThuong.Name = "kryptonButton_GoiFromChiTietKhenThuong";
-            kryptonButton_GoiFromChiTietKhenThuong.Size = new Size(116, 30);
+            kryptonButton_GoiFromChiTietKhenThuong.Size = new Size(116, 29);
             kryptonButton_GoiFromChiTietKhenThuong.StateCommon.Border.Rounding = 4F;
             kryptonButton_GoiFromChiTietKhenThuong.StateCommon.Content.ShortText.Font = new Font("Segoe UI", 9.216F);
             kryptonButton_GoiFromChiTietKhenThuong.StateTracking.Border.Rounding = 4F;

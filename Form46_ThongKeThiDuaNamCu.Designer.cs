@@ -63,7 +63,6 @@
             xoaTimKiem_ToolStripMenuItem = new ToolStripMenuItem();
             toolStripMenuItem1 = new ToolStripSeparator();
             xuatDuLieuTepExcel_ToolStripMenuItem = new ToolStripMenuItem();
-            xoaCSDL_ToolStripMenuItem = new ToolStripMenuItem();
             toolStripMenuItem2 = new ToolStripSeparator();
             huongDan_ToolStripMenuItem = new ToolStripMenuItem();
             statusStrip1.SuspendLayout();
@@ -273,7 +272,7 @@
             groupBox3.Size = new Size(515, 72);
             groupBox3.TabIndex = 2;
             groupBox3.TabStop = false;
-            groupBox3.Text = "1. Chọn CSDL đã lưu theo năm";
+            groupBox3.Text = "1. Chọn CSDL năm cũ";
             // 
             // tableLayoutPanel6
             // 
@@ -298,7 +297,7 @@
             comboBox_ChonCSDLNam.Font = new Font("Segoe UI", 9.792F);
             comboBox_ChonCSDLNam.FormattingEnabled = true;
             comboBox_ChonCSDLNam.Items.AddRange(new object[] { "CSTĐ", "CSTT", "HTNV", "KHTNV", "Không PL" });
-            comboBox_ChonCSDLNam.Location = new Point(117, 11);
+            comboBox_ChonCSDLNam.Location = new Point(117, 12);
             comboBox_ChonCSDLNam.Margin = new Padding(2, 3, 2, 3);
             comboBox_ChonCSDLNam.Name = "comboBox_ChonCSDLNam";
             comboBox_ChonCSDLNam.Size = new Size(392, 25);
@@ -381,7 +380,7 @@
             comboBox1_PhanLoaiThiDuaNamCu.Font = new Font("Segoe UI", 9.792F);
             comboBox1_PhanLoaiThiDuaNamCu.FormattingEnabled = true;
             comboBox1_PhanLoaiThiDuaNamCu.Items.AddRange(new object[] { "Tất cả", "CSTĐ", "CSTT", "HTNV", "KHTNV", "Không PL" });
-            comboBox1_PhanLoaiThiDuaNamCu.Location = new Point(1011, 11);
+            comboBox1_PhanLoaiThiDuaNamCu.Location = new Point(1011, 10);
             comboBox1_PhanLoaiThiDuaNamCu.Margin = new Padding(2, 3, 2, 3);
             comboBox1_PhanLoaiThiDuaNamCu.Name = "comboBox1_PhanLoaiThiDuaNamCu";
             comboBox1_PhanLoaiThiDuaNamCu.Size = new Size(161, 25);
@@ -432,7 +431,7 @@
             comboBox_TimKiemDonVi.DropDownStyle = ComboBoxStyle.DropDownList;
             comboBox_TimKiemDonVi.Font = new Font("Segoe UI", 9.792F);
             comboBox_TimKiemDonVi.FormattingEnabled = true;
-            comboBox_TimKiemDonVi.Location = new Point(473, 11);
+            comboBox_TimKiemDonVi.Location = new Point(473, 10);
             comboBox_TimKiemDonVi.Margin = new Padding(2, 3, 2, 3);
             comboBox_TimKiemDonVi.Name = "comboBox_TimKiemDonVi";
             comboBox_TimKiemDonVi.Size = new Size(144, 25);
@@ -472,7 +471,7 @@
             comboBox1_TinhTrang.Font = new Font("Segoe UI", 9.792F);
             comboBox1_TinhTrang.FormattingEnabled = true;
             comboBox1_TinhTrang.Items.AddRange(new object[] { "Tất cả", "Đang công tác", "Chuyển công tác" });
-            comboBox1_TinhTrang.Location = new Point(721, 11);
+            comboBox1_TinhTrang.Location = new Point(721, 10);
             comboBox1_TinhTrang.Margin = new Padding(2, 3, 2, 3);
             comboBox1_TinhTrang.Name = "comboBox1_TinhTrang";
             comboBox1_TinhTrang.Size = new Size(152, 25);
@@ -507,7 +506,7 @@
             // 
             contextMenuStrip1.Font = new Font("Segoe UI", 9F);
             contextMenuStrip1.ImageScalingSize = new Size(19, 19);
-            contextMenuStrip1.Items.AddRange(new ToolStripItem[] { xoaTimKiem_ToolStripMenuItem, toolStripMenuItem1, xuatDuLieuTepExcel_ToolStripMenuItem, xoaCSDL_ToolStripMenuItem, toolStripMenuItem2, huongDan_ToolStripMenuItem });
+            contextMenuStrip1.Items.AddRange(new ToolStripItem[] { xoaTimKiem_ToolStripMenuItem, toolStripMenuItem1, xuatDuLieuTepExcel_ToolStripMenuItem, toolStripMenuItem2, huongDan_ToolStripMenuItem });
             contextMenuStrip1.Name = "contextMenuStrip1";
             contextMenuStrip1.Size = new Size(198, 104);
             // 
@@ -530,13 +529,6 @@
             xuatDuLieuTepExcel_ToolStripMenuItem.Text = "Xuất dữ liệu (Tệp excel)";
             xuatDuLieuTepExcel_ToolStripMenuItem.Click += xuatDuLieuTepExcel_ToolStripMenuItem_Click;
             // 
-            // xoaCSDL_ToolStripMenuItem
-            // 
-            xoaCSDL_ToolStripMenuItem.Name = "xoaCSDL_ToolStripMenuItem";
-            xoaCSDL_ToolStripMenuItem.Size = new Size(197, 22);
-            xoaCSDL_ToolStripMenuItem.Text = "Xóa tệp CSDL";
-            xoaCSDL_ToolStripMenuItem.Click += xoaCSDL_ToolStripMenuItem_Click;
-            // 
             // toolStripMenuItem2
             // 
             toolStripMenuItem2.Name = "toolStripMenuItem2";
@@ -546,7 +538,7 @@
             // 
             huongDan_ToolStripMenuItem.Name = "huongDan_ToolStripMenuItem";
             huongDan_ToolStripMenuItem.Size = new Size(197, 22);
-            huongDan_ToolStripMenuItem.Text = "Hướng dấn sử dụng";
+            huongDan_ToolStripMenuItem.Text = "Hướng dẫn sử dụng";
             huongDan_ToolStripMenuItem.Click += huongDan_ToolStripMenuItem_Click;
             // 
             // Form46_ThongKeThiDuaNamCu
@@ -558,7 +550,6 @@
             Controls.Add(statusStrip1);
             Controls.Add(tableLayoutPanel1);
             Name = "Form46_ThongKeThiDuaNamCu";
-            Text = "Form46_ThongKeThiDuaNamCu";
             Load += Form46_ThongKeThiDuaNamCu_Load;
             statusStrip1.ResumeLayout(false);
             statusStrip1.PerformLayout();
@@ -618,7 +609,6 @@
         private ToolStripMenuItem toolStripMenuItem_XoaTimKiem;
         private ToolStripMenuItem xoaTimKiem_ToolStripMenuItem;
         private ToolStripMenuItem xuatDuLieuTepExcel_ToolStripMenuItem;
-        private ToolStripMenuItem xoaCSDL_ToolStripMenuItem;
         private ToolStripSeparator toolStripMenuItem1;
         private ToolStripSeparator toolStripMenuItem2;
         private ToolStripMenuItem huongDan_ToolStripMenuItem;

@@ -74,22 +74,17 @@ namespace PhanMemThiDua2026
         }
         private bool Dong() => _dangDongForm || IsDisposed;
         // ===== Tắt/bật vẽ khi đổi trang: chỉ vẽ lại 1 lần sau khi Show/Hide xong =====
-        [System.Runtime.InteropServices.DllImport("user32.dll")]
-        private static extern int SendMessage(IntPtr h, int msg, int w, int l);
-        private const int WM_SETREDRAW = 0x000B;
-        private static void TatVe(Control c) { if (c.IsHandleCreated) SendMessage(c.Handle, WM_SETREDRAW, 0, 0); }
-        private static void BatVe(Control c) { if (c.IsHandleCreated) { SendMessage(c.Handle, WM_SETREDRAW, 1, 0); c.Invalidate(true); } }
         private void ChuyenForm(Form hien, Form? an)
         {
             if (an != null && an.IsDisposed) an = null;
-            TatVe(panelContent);
+            Module_HeThong.TamDungVe(panelContent);
             try
             {
                 hien.Show();
                 hien.BringToFront();
                 if (an != null && !ReferenceEquals(an, hien)) an.Hide();
             }
-            finally { BatVe(panelContent); }
+            finally { Module_HeThong.TiepTucVe(panelContent); }
         }
         // ===================== DỰNG FORM CON (LAZY) =====================
         // Đặt sẵn đúng kích thước vùng chứa TRƯỚC khi dựng bố cục: lúc Show thật (Dock = Fill) kích thước không đổi

@@ -10,9 +10,9 @@ namespace PhanMemThiDua2026
     //  combo bo tròn, nút theme tím nhạt, bảng có khung bo tròn liền mạch + tiêu đề tím nhạt.
     //
     //  BỐ CỤC GỌN (24/11) — ưu tiên diện tích cho lưới:
-    //   ┌ Thẻ "thanh lọc" (1 hàng, tự xuống dòng khi hẹp) ───────────────────────────────────────────┐
-    //   │ Máy tính [▾]  Tài khoản [▾]  Từ ngày [..] đến [..]  [Tiến hành lọc] [Làm mới]          (?) │
-    //   └────────────────────────────────────────────────────────────────────────────────────────────┘
+    //   ┌ Bộ lọc (tự xuống dòng khi hẹp) ──────────────────────────────────┐ ┌ Khối điều khiển ──────┐
+    //   │ Máy tính [▾]  Tài khoản [▾]  Từ ngày [..] đến [..] [Tiến hành lọc] │ │ [Hướng dẫn] [Làm mới] │
+    //   └──────────────────────────────────────────────────────────────────┘ └───────────────────────┘
     //   ┌ Thẻ lưới ──────────────────────────────────────────────────────────────────────────────────┐
     //   │ [ bảng nhật ký ]                                                                           │
     //   │ Sắp xếp (•) Cũ trước ( ) Mới trước     Trang x/y [Trở lại][Tiếp theo]  Số dòng/trang [..][Áp dụng] │
@@ -50,8 +50,7 @@ namespace PhanMemThiDua2026
         private const int DemKhungBang = 5;
         private const int CaoHangDieuKhien = 36;   // chiều cao 1 hàng điều khiển (thanh lọc / chân bảng), px 100%
         private const int CaoNut = 30;             // chiều cao nút, px 100% (Module_TyLeDpi nhân lúc Load)
-        private const int RongNutLoc = 140;        // bề rộng chung của "Tiến hành lọc" / "Làm mới", px 100%
-        private const int KheNutLoc = 32;          // khoảng cách giữa 2 nút đó, px 100%
+        private const int RongNutLoc = 130;        // bề rộng chung của "Tiến hành lọc" / "Hướng dẫn" / "Làm mới", px 100%
         private static readonly Color MauTieuDeBang = Color.FromArgb(238, 232, 255);
         private static readonly Color MauChuTieuDeBang = Color.FromArgb(75, 20, 130);
         // (Nền, Hover, Nhấn, Viền, Chữ) — theme tím nhạt của Form4
@@ -72,7 +71,7 @@ namespace PhanMemThiDua2026
                 An(() => DungThanhLoc(f), "ThanhLoc");
                 An(() => BoTronCacCombo(f), "Combo");         // sau khi chuyển combo sang khung mới (ô bo tròn bám theo chuỗi cha)
                 An(() => DinhThanhTrangThai(f), "TrangThai");
-                An(() => Module_BoCucThichUng.CuonKhiQuaNho(f, 860, 420), "Cuon");
+                An(() => Module_BoCucThichUng.CuonKhiQuaNho(f, 900, 440), "Cuon");
             }
             finally
             {
@@ -182,53 +181,52 @@ namespace PhanMemThiDua2026
                 CapNhatRadio(rb);
             }
         }
-        // ===================== THANH LỌC (thẻ trên cùng) =====================
+        // ===================== HÀNG TRÊN: thẻ "Bộ lọc" (trái) + thẻ "Khối điều khiển" (phải) =====================
+        private const int CaoTieuDeThe = 30;   // chỗ cho tiêu đề thẻ (TheBoGocF4 tự vẽ)
         private static void DungThanhLoc(Form f)
         {
             var sc = Tim<SplitContainer>(f, "splitContainer1");
             if (sc == null) return;
             float k = HeSo(f);
             int khe = S(k, 14);    // khoảng cách giữa các cụm
-            var the = new TheBoGocF4
+            TheBoGocF4 TaoTheTren(string ten, string tieuDe) => new TheBoGocF4
             {
-                Name = "the_ThanhLoc",
-                Dock = DockStyle.Top,
-                TieuDe = "",
-                Margin = new Padding(0),
-                Padding = P(k, 14, 7, 10, 7),
-                Height = S(k, CaoHangDieuKhien + 14)
-            };
-            // [cụm lọc tự xuống dòng | biểu tượng hướng dẫn]
-            var bang = new TableLayoutPanel
-            {
-                Name = "bang_ThanhLoc",
+                Name = ten,
                 Dock = DockStyle.Fill,
-                ColumnCount = 2,
-                RowCount = 1,
+                TieuDe = tieuDe,
                 Margin = new Padding(0),
-                Padding = new Padding(0),
-                BackColor = Color.White
+                Padding = P(k, 14, CaoTieuDeThe, 10, 7)
             };
-            bang.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-            bang.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-            bang.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-            var luong = new FlowLayoutPanel
+            var theLoc = TaoTheTren("the_BoLoc", "1. Bộ lọc");
+            var theDieuKhien = TaoTheTren("the_DieuKhien", "2. Khối điều khiển");
+            FlowLayoutPanel TaoLuong(string ten, bool xuongDong) => new FlowLayoutPanel
             {
-                Name = "luong_ThanhLoc",
+                Name = ten,
                 Dock = DockStyle.Fill,
                 FlowDirection = FlowDirection.LeftToRight,
-                WrapContents = true,
+                WrapContents = xuongDong,
                 Margin = new Padding(0),
                 Padding = new Padding(0),
                 BackColor = Color.White
             };
-            // 2 nút lọc rộng bằng nhau (px 100%: Module_TyLeDpi nhân Min/MaxSize lúc Load)
+            var luong = TaoLuong("luong_ThanhLoc", true);
+            var luongNut = TaoLuong("luong_DieuKhien", false);
+            // Nút "Hướng dẫn" thay cho ảnh hướng dẫn trước đây (ảnh gốc nằm lại trong khung đã thu gọn, không hiện)
+            var nutHuongDan = new Krypton.Toolkit.KryptonButton { Name = "kryptonButton_HuongDan", Anchor = AnchorStyles.Left };
+            nutHuongDan.Values.Text = "Hướng dẫn";
+            KieuNut(nutHuongDan, NutTim);
+            nutHuongDan.StateCommon.Content.Padding = new Padding(10, 1, 10, 1);
+            Module_BieuTuongNut.GanBieuTuongChoNutThem(nutHuongDan, S(k, 18));
+            nutHuongDan.Click += (s, e) => Module_NhatKy.HienThiHuongDanFormNhatKy(f);
+            // 3 nút rộng bằng nhau. Nút gốc: px 100% (Module_TyLeDpi nhân Min/MaxSize lúc Load);
+            // nút "Hướng dẫn" tạo tại đây nên không nằm trong bản chụp DPI => tự nhân.
             foreach (var ten in new[] { "kryptonButton1_LocTheoNgayThangNam", "kryptonButton1_LamMoiBoLoc" })
                 if (Tim<Krypton.Toolkit.KryptonButton>(f, ten) is { } nut)
                 {
                     nut.MaximumSize = new Size(RongNutLoc, CaoNut);
                     nut.MinimumSize = new Size(RongNutLoc, CaoNut);
                 }
+            nutHuongDan.MinimumSize = nutHuongDan.MaximumSize = nutHuongDan.Size = new Size(S(k, RongNutLoc), S(k, CaoNut));
             var cum = new List<Control?>
             {
                 Cum(k, new Padding(0, 0, khe, 0), (Tim<Label>(f, "label4"), S(k, 6)), (Tim<ComboBox>(f, "comboBox1_MayTinh"), 0)),
@@ -236,88 +234,75 @@ namespace PhanMemThiDua2026
                 Cum(k, new Padding(0, 0, khe, 0),
                     (Tim<Label>(f, "label3"), S(k, 6)), (Tim<Control>(f, "kryptonDateTimePicker1_NgayThangNamBatDau"), S(k, 6)),
                     (Tim<Label>(f, "label5"), S(k, 6)), (Tim<Control>(f, "kryptonDateTimePicker1_NgayThangNamKetThuc"), 0)),
-                Cum(k, new Padding(0),
-                    (Tim<Control>(f, "kryptonButton1_LocTheoNgayThangNam"), S(k, KheNutLoc)),(Tim<Control>(f, "kryptonButton1_LamMoiBoLoc"), 0))
+                Cum(k, new Padding(0), (Tim<Control>(f, "kryptonButton1_LocTheoNgayThangNam"), 0))
             };
             int tab = 0;
             foreach (var c in cum)
                 if (c != null) { c.TabIndex = tab++; luong.Controls.Add(c); }
-            bang.Controls.Add(luong, 0, 0);
-            // Ảnh hướng dẫn (bấm để xem hướng dẫn): trước chiếm cả thẻ 128 px, nay là biểu tượng nhỏ cuối thanh lọc
-            var anh = Tim<PictureBox>(f, "pictureBox1");
-            if (anh != null)
+            var cumNut = Cum(k, new Padding(0),
+                (nutHuongDan, S(k, 10)), (Tim<Control>(f, "kryptonButton1_LamMoiBoLoc"), 0));
+            if (cumNut != null) luongNut.Controls.Add(cumNut);
+            theLoc.Controls.Add(luong);
+            theDieuKhien.Controls.Add(luongNut);
+            // [Bộ lọc ăn hết bề ngang còn lại | khe | Khối điều khiển rộng theo 2 nút]
+            var hang = new TableLayoutPanel
             {
-                anh.Parent?.Controls.Remove(anh);
-                anh.Dock = DockStyle.None;
-                anh.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-                anh.Size = new Size(S(k, 30), S(k, 30));
-                anh.Margin = new Padding(S(k, 8), S(k, 3), 0, 0);   // canh giữa hàng đầu (36 - 30) / 2
-                anh.SizeMode = PictureBoxSizeMode.Zoom;
-                anh.BackColor = Color.White;
-                anh.Cursor = Cursors.Hand;
-                var tip = new ToolTip();
-                tip.SetToolTip(anh, "Xem hướng dẫn sử dụng trang Nhật ký");
-                f.Disposed += (s, e) => tip.Dispose();
-                bang.Controls.Add(anh, 1, 0);
-            }
-            the.Controls.Add(bang);
+                Name = "hang_ThanhLoc",
+                Dock = DockStyle.Top,
+                ColumnCount = 3,
+                RowCount = 1,
+                Margin = new Padding(0),
+                Padding = new Padding(0),
+                BackColor = MauNen,
+                Height = S(k, CaoHangDieuKhien + CaoTieuDeThe + 7),
+                TabIndex = 0
+            };
+            hang.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+            hang.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, S(k, 8)));
+            hang.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, S(k, 2 * RongNutLoc + 40)));
+            hang.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            hang.Controls.Add(theLoc, 0, 0);
+            hang.Controls.Add(theDieuKhien, 2, 0);
             var vach = new Panel { Name = "khe_ThanhLoc", Dock = DockStyle.Top, Height = S(k, 8), BackColor = MauNen, Margin = new Padding(0) };
             var p2 = sc.Panel2;
             p2.SuspendLayout();
             try
             {
-                // Thứ tự Dock: control thêm sau được xếp trước => thẻ lọc trên cùng, khe 8 px, rồi thẻ lưới lấp phần còn lại
+                // Thứ tự Dock: control thêm sau được xếp trước => hàng thẻ trên cùng, khe 8 px, rồi thẻ lưới lấp phần còn lại
                 p2.Controls.Add(vach);
-                p2.Controls.Add(the);
+                p2.Controls.Add(hang);
                 foreach (Control c in p2.Controls)
                     if (c.Dock == DockStyle.Fill) c.BringToFront();
             }
             finally { p2.ResumeLayout(true); }
-            // Cụm 2 nút (cuối cùng) nằm giữa khoảng trống còn lại của hàng chứa nó: giữa ô "đến ngày" và biểu tượng hướng dẫn,
-            // hoặc giữa cả hàng khi phải xuống dòng. Tính theo cách FlowLayoutPanel xếp để không phụ thuộc lượt dàn trang cũ.
-            var cumNut = cum[^1];
-            void CanGiuaNut(int rong)
-            {
-                if (cumNut == null) return;
-                int x = 0;
-                bool hangDau = true;
-                foreach (var c in cum)
-                {
-                    if (c == null || c == cumNut) continue;
-                    int w = c.Width + c.Margin.Horizontal;
-                    if (x > 0 && x + w > rong) { x = 0; hangDau = false; }
-                    x += w;
-                }
-                if (x > 0 && x + cumNut.Width > rong) { x = 0; hangDau = false; }
-                int trong = rong - x - cumNut.Width;
-                // Cùng hàng với cụm khác: bù khoảng cách sẵn có bên trái (khe) và bên phải (lề biểu tượng) để 2 bên bằng nhau
-                int bu = x == 0 ? 0 : (hangDau && anh != null ? anh.Margin.Left : 0) - khe;
-                int trai = Math.Max(0, Math.Min(trong, (trong + bu) / 2));
-                if (cumNut.Margin.Left != trai) cumNut.Margin = new Padding(trai, 0, 0, 0);
-            }
-            // Chiều cao thẻ lọc = chiều cao cụm lọc đã tự xuống dòng theo bề ngang hiện tại (rộng: 1 hàng, hẹp: 2–3 hàng)
+            // Chiều cao hàng thẻ = chiều cao cụm lọc đã tự xuống dòng theo bề ngang hiện tại (rộng: 1 hàng, hẹp: 2–3 hàng);
+            // bề rộng khối điều khiển = bề rộng thật của cụm nút (sau khi hiệu chỉnh DPI)
             bool choCan = false;
             void Can()
             {
                 choCan = false;
-                if (the.IsDisposed || f.WindowState == FormWindowState.Minimized) return;
-                int rongAnh = anh == null ? 0 : anh.Width + anh.Margin.Horizontal;
-                int rong = the.ClientSize.Width - the.Padding.Horizontal - rongAnh;
+                if (hang.IsDisposed || f.WindowState == FormWindowState.Minimized) return;
+                if (cumNut != null)
+                {
+                    int rongNut = cumNut.PreferredSize.Width + theDieuKhien.Padding.Horizontal;
+                    if ((int)hang.ColumnStyles[2].Width != rongNut) hang.ColumnStyles[2].Width = rongNut;
+                }
+                int rong = hang.ClientSize.Width - (int)hang.ColumnStyles[1].Width - (int)hang.ColumnStyles[2].Width - theLoc.Padding.Horizontal;
                 if (rong < 80) return;
-                CanGiuaNut(rong);
                 int cao = Math.Max(luong.GetPreferredSize(new Size(rong, 0)).Height, S(k, CaoHangDieuKhien));
-                cao += the.Padding.Vertical;
-                if (the.Height != cao) the.Height = cao;
+                cao += theLoc.Padding.Vertical;
+                if (hang.Height != cao) hang.Height = cao;
             }
             void YeuCauCan()
             {
-                if (choCan || the.IsDisposed) return;
-                if (!the.IsHandleCreated) { Can(); return; }
+                if (choCan || hang.IsDisposed) return;
+                if (!hang.IsHandleCreated) { Can(); return; }
                 choCan = true;   // gộp nhiều lần đổi cỡ trong 1 lượt dàn trang thành 1 lần canh, chạy sau khi dàn trang xong
-                try { the.BeginInvoke(new Action(Can)); } catch (InvalidOperationException) { choCan = false; }
+                try { hang.BeginInvoke(new Action(Can)); } catch (InvalidOperationException) { choCan = false; }
             }
-            the.SizeChanged += (s, e) => YeuCauCan();
+            hang.SizeChanged += (s, e) => YeuCauCan();
             luong.Layout += (s, e) => YeuCauCan();   // nút đổi chữ ("..."), DPI đổi => bề rộng cụm đổi
+            if (cumNut != null) cumNut.SizeChanged += (s, e) => YeuCauCan();
             f.Load += (s, e) => YeuCauCan();
         }
         /// <summary>

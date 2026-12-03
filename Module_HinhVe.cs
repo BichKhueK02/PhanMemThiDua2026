@@ -85,5 +85,36 @@ namespace PhanMemThiDua2026
             p.CloseFigure();
             return p;
         }
+
+        // Gắn vào sự kiện Paint của PictureBox (nhớ Invalidate khi Resize). Hình CSDL (3 tầng đĩa) màu xanh lá, vẽ vector nên nét ở mọi tỉ lệ màn hình
+        public static void VeHinhCSDLXanhLa(object? sender, PaintEventArgs e)
+        {
+            if (sender is not Control c) return;
+            float cao = Math.Min(c.ClientSize.Height - 2f, (c.ClientSize.Width - 2f) / 0.82f);
+            if (cao < 16) return;
+            float rong = cao * 0.82f, x = (c.ClientSize.Width - rong) / 2f, y = (c.ClientSize.Height - cao) / 2f;
+            float matDia = rong * 0.34f;             // chiều cao hình elip mặt đĩa
+            float tang = (cao - matDia) / 3f;        // chiều cao mỗi tầng
+            var g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            using var than = new LinearGradientBrush(new RectangleF(x - 1, y, rong + 2, cao),
+                Color.FromArgb(34, 197, 94), Color.FromArgb(21, 128, 61), LinearGradientMode.Horizontal);
+            using var mat = new SolidBrush(Color.FromArgb(134, 239, 172));
+            using var vien = new Pen(Color.White, Math.Max(1.5f, cao / 32f));
+            using var den = new SolidBrush(Color.White);
+            for (int i = 2; i >= 0; i--)             // vẽ từ tầng dưới lên
+            {
+                float tren = y + i * tang;
+                using var dia = new GraphicsPath();
+                dia.AddArc(x, tren, rong, matDia, 180, 180);
+                dia.AddArc(x, tren + tang, rong, matDia, 0, 180);
+                dia.CloseFigure();
+                g.FillPath(than, dia);
+                g.DrawArc(vien, x, tren + tang, rong, matDia, 0, 180);
+                float cham = Math.Max(2.5f, tang * 0.24f);
+                g.FillEllipse(den, x + rong * 0.16f, tren + matDia * 0.78f + tang * 0.28f, cham, cham);
+            }
+            g.FillEllipse(mat, x, y, rong, matDia);
+        }
     }
 }

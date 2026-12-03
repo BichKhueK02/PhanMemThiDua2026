@@ -801,27 +801,12 @@ namespace PhanMemThiDua2026
         }
         // ==================== HIỂN THỊ LÊN RICHTEXTBOX ====================
         // Lưu ý: tạm ngừng VẼ bằng WM_SETREDRAW (SuspendLayout không chặn việc vẽ lại sau mỗi lần AppendText).
-        private static class NativeMethods
-        {
-            public const int WM_SETREDRAW = 0x000B;
-            [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
-        }
-        private static void TamDungVe(Control c)
-        {
-            if (c.IsHandleCreated) NativeMethods.SendMessage(c.Handle, NativeMethods.WM_SETREDRAW, IntPtr.Zero, IntPtr.Zero);
-        }
-        private static void TiepTucVe(Control c)
-        {
-            if (!c.IsHandleCreated) return;
-            NativeMethods.SendMessage(c.Handle, NativeMethods.WM_SETREDRAW, new IntPtr(1), IntPtr.Zero);
-            c.Invalidate();
-        }
         private const string DUONG_KE = "--------------------------------------------------------------------------------\n";
         public static void InThongTinDatabaseLenRichTextBox(RichTextBox rtb, string duongDanFile, string thongBaoLoi)
         {
             if (rtb == null || rtb.IsDisposed || rtb.Disposing) return;
             Font? fontBold = null;
-            TamDungVe(rtb);
+            Module_HeThong.TamDungVe(rtb);
             try
             {
                 rtb.Clear();
@@ -853,7 +838,7 @@ namespace PhanMemThiDua2026
             finally
             {
                 fontBold?.Dispose();
-                if (!rtb.IsDisposed && !rtb.Disposing) TiepTucVe(rtb);
+                if (!rtb.IsDisposed && !rtb.Disposing) Module_HeThong.TiepTucVe(rtb);
             }
         }
         /// <summary>
@@ -866,7 +851,7 @@ namespace PhanMemThiDua2026
             if (rtb == null || rtb.IsDisposed || rtb.Disposing) return;
             danhSachBang ??= new List<string>();
             Font? fontBold = null;
-            TamDungVe(rtb);
+            Module_HeThong.TamDungVe(rtb);
             try
             {
                 rtb.Clear();
@@ -950,7 +935,7 @@ namespace PhanMemThiDua2026
             finally
             {
                 fontBold?.Dispose();
-                if (!rtb.IsDisposed && !rtb.Disposing) TiepTucVe(rtb);
+                if (!rtb.IsDisposed && !rtb.Disposing) Module_HeThong.TiepTucVe(rtb);
             }
         }
         // ==================== HEARTBEAT & TỰ HỦY PHÂN VÙNG BỎ HOANG ====================

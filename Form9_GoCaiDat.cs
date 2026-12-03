@@ -236,29 +236,25 @@ namespace PhanMemThiDua2026
         }
         private void kryptonButton_HuongDanToi_Click(object sender, EventArgs e)
         {
-            string noiDungHuongDan =
-                "📌 HƯỚNG DẪN SỬ DỤNG CHỨC NĂNG GỠ CÀI ĐẶT\n\n" +
-                "1️. Tài khoản Admin:\n" +
-                "    - Ô này hiển thị tên tài khoản Admin hiện tại (tự động tải từ cơ sở dữ liệu).\n\n" +
-                "2️. Mật khẩu:\n" +
-                "    - Nhập đúng mật khẩu Admin để xác thực quyền gỡ cài đặt.\n" +
-                "    - Tick vào ô \"Hiện mật khẩu\" nếu muốn xem lại mật khẩu vừa nhập.\n\n" +
-                "3️. Nút \"Gỡ cài đặt\":\n" +
-                "    - Sau khi xác thực mật khẩu thành công, phần mềm KHÔNG hỏi thêm: khởi chạy trình gỡ cài đặt " +
+            const string noiDungHuongDan =
+                "1. Tài khoản Admin\n" +
+                "• Ô này hiển thị tên tài khoản Admin hiện tại (tự động tải từ cơ sở dữ liệu).\n\n" +
+                "2. Mật khẩu\n" +
+                "• Nhập đúng mật khẩu Admin để xác thực quyền gỡ cài đặt.\n" +
+                "• Tích vào ô \"Hiện mật khẩu\" nếu muốn xem lại mật khẩu vừa nhập.\n\n" +
+                "3. Nút \"Gỡ cài đặt\"\n" +
+                "• Xác thực mật khẩu thành công, phần mềm KHÔNG hỏi thêm: khởi chạy trình gỡ cài đặt " +
                 "(Uninstall_PhanMemThiDua2026.exe) và tự động thoát ứng dụng chính.\n" +
-                "    - Trình gỡ cài đặt ép đóng ngay mọi ứng dụng đang dùng tệp của phần mềm (kể cả ServiceBackup / ServiceRestore, Excel...), " +
+                "• Trình gỡ cài đặt ép đóng ngay mọi ứng dụng đang dùng tệp của phần mềm (kể cả ServiceBackup / ServiceRestore, Excel...), " +
                 "xóa TOÀN BỘ chương trình và dữ liệu (cơ sở dữ liệu, bản sao lưu, tệp khóa), xóa thư mục cài đặt rồi đưa về màn hình Desktop.\n" +
-                "    - ⚠️ Dữ liệu bị xóa vĩnh viễn, KHÔNG thể khôi phục: hãy chép thư mục Database ra nơi khác trước nếu cần giữ.\n\n" +
-                "4️. Nút \"Thoát\":\n" +
-                "    - Đóng cửa sổ này và quay lại phần mềm mà không gỡ cài đặt.\n\n" +
-                "⚠️ Lưu ý bảo mật:\n" +
-                "    - Nếu nhập sai mật khẩu 3 lần liên tiếp, ứng dụng sẽ tự động đóng để bảo vệ an toàn.\n" +
-                "    - Chỉ những người có quyền Admin mới nên thực hiện thao tác gỡ cài đặt.";
-            MessageBox.Show(
-                noiDungHuongDan,
-                "Hướng dẫn sử dụng",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Information);
+                "• CẢNH BÁO: dữ liệu bị xóa vĩnh viễn, KHÔNG thể khôi phục. Hãy chép thư mục Database ra nơi khác trước nếu cần giữ.\n\n" +
+                "4. Nút \"Thoát\"\n" +
+                "• Đóng cửa sổ này và quay lại phần mềm mà không gỡ cài đặt.\n\n" +
+                "Lưu ý bảo mật\n" +
+                "• Nhập sai mật khẩu 3 lần liên tiếp, ứng dụng sẽ tự động đóng để bảo vệ an toàn.\n" +
+                "• Chỉ người có quyền Admin mới nên thực hiện thao tác gỡ cài đặt.";
+            Module_HopThoaiXanhLa.Hien(this, "Hướng dẫn sử dụng", "Hướng dẫn gỡ cài đặt",
+                "Đọc kỹ trước khi thực hiện", noiDungHuongDan);
         }
     }
 }

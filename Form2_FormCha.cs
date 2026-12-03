@@ -34,19 +34,6 @@ namespace PhanMemThiDua2026
             return true;
         }
         // Tạm dừng/bật lại việc vẽ của 1 control: gom cả đợt layout + vẽ thành 1 lần, hết cảnh "vẽ dần từng mảng"
-        [DllImport("user32.dll")]
-        private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
-        private const int WM_SETREDRAW = 0x000B;
-        private static void TamDungVe(Control c)
-        {
-            if (c.IsHandleCreated) SendMessage(c.Handle, WM_SETREDRAW, IntPtr.Zero, IntPtr.Zero);
-        }
-        private static void ChoPhepVe(Control c)
-        {
-            if (!c.IsHandleCreated) return;
-            SendMessage(c.Handle, WM_SETREDRAW, (IntPtr)1, IntPtr.Zero);
-            c.Invalidate(true);
-        }
         // ===== HIỆN FORM2 "MỘT PHÁT LÀ XONG" (cloak đến khi dựng + vẽ xong) =====
         // Trước đây Form2.Show() hiện ngay rồi mới dựng/vẽ dần (Form2_Load, trang chủ Form4, bố cục khi phóng to)
         // -> người dùng thấy giao diện "vẽ từng mảng" + khựng. Giờ: cửa sổ vẫn Show bình thường (nên vẫn dựng và vẽ
@@ -337,6 +324,7 @@ namespace PhanMemThiDua2026
         {
             try { Module_TaiKhoan.NapTaiKhoanTuCSDL(); }
             catch (Exception ex) { Debug.WriteLine("[Form2_Load] NapTaiKhoan: " + ex.Message); }
+            Module_HeThong.TuDongChuyenNamMoi();   // sang năm mới: đổi "Năm hiện tại" trước khi trang chính đọc năm
             int nam = Module_HeThong.LayNamHeThong();
             string phienBan = "";
             try { phienBan = Module_TaiKhoan.LayPhienBanPhanMem() ?? ""; }
@@ -556,6 +544,15 @@ namespace PhanMemThiDua2026
         {
             ResetTuDongAnMenu();
         }
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            try
+            {
+                if (Module_PhimTat.ChuyenVaoTrangDangXem(ref msg, keyData, PanelContainer)) return true;
+            }
+            catch (Exception ex) { Debug.WriteLine("[Form2] Chuyển phím tắt: " + ex.Message); }
+            return base.ProcessCmdKey(ref msg, keyData);
+        }
         private void PanelContainer_MouseMove(object? sender, MouseEventArgs e)
         {
             ResetTuDongAnMenu();
@@ -748,7 +745,7 @@ namespace PhanMemThiDua2026
                     if (anh != null) lop = LopChuyenTrang.BatDau(this, anh, vung, thoiGianMoMs: 80);
                 }
                 PanelContainer.SuspendLayout();
-                TamDungVe(PanelContainer);
+                Module_HeThong.TamDungVe(PanelContainer);
                 try
                 {
                     PanelContainer.Controls.Add(trang);
@@ -801,7 +798,7 @@ namespace PhanMemThiDua2026
                     _forms[type] = form = new T();
                 var formCu = _currentChild;
                 PanelContainer.SuspendLayout();
-                TamDungVe(PanelContainer);   // chặn vẽ dần: layout form con xong mới vẽ 1 lần duy nhất
+                Module_HeThong.TamDungVe(PanelContainer);   // chặn vẽ dần: layout form con xong mới vẽ 1 lần duy nhất
                 try
                 {
                     if (form.TopLevel) form.TopLevel = false;
@@ -1487,7 +1484,7 @@ namespace PhanMemThiDua2026
                         if (existingPdf != null && !existingPdf.IsDisposed)
                         {
                             var formTruoc = _currentChild;
-                            TamDungVe(PanelContainer);
+                            Module_HeThong.TamDungVe(PanelContainer);
                             try
                             {
                                 existingPdf.Show();
@@ -1495,7 +1492,7 @@ namespace PhanMemThiDua2026
                                 if (formTruoc != null && !ReferenceEquals(formTruoc, existingPdf)) formTruoc.Hide();
                                 _currentChild = existingPdf;
                             }
-                            finally { ChoPhepVe(PanelContainer); }
+                            finally { Module_HeThong.TiepTucVe(PanelContainer); }
                             HighlightNavButton(kryptonButton1_HuongDan);
                             await existingPdf.LoadPdfAsync(pdfPath);   // tệp nạp ở luồng nền; nếu đã nạp đúng tệp này thì tức thì
                             GhiNhatKyNen("Chuyển tab Hướng dẫn (PDF)", "Người dùng tái sử dụng form pdf đã mở.");
@@ -1522,7 +1519,7 @@ namespace PhanMemThiDua2026
                             }
                         };
                         var formTruoc2 = _currentChild;
-                        TamDungVe(PanelContainer);
+                        Module_HeThong.TamDungVe(PanelContainer);
                         try
                         {
                             PanelContainer.Controls.Add(pdf);
@@ -1531,7 +1528,7 @@ namespace PhanMemThiDua2026
                             formTruoc2?.Hide();
                             _currentChild = pdf;
                         }
-                        finally { ChoPhepVe(PanelContainer); }
+                        finally { Module_HeThong.TiepTucVe(PanelContainer); }
                         HighlightNavButton(kryptonButton1_HuongDan);
                         await pdf.LoadPdfAsync(pdfPath);   // PdfDocument.Load chạy ở luồng nền -> UI không đứng
                         if (!pdf.IsDisposed)
@@ -1960,6 +1957,7 @@ namespace PhanMemThiDua2026
         public void ApDungPhienDangNhap()
         {
             if (IsDisposed) return;
+            _ = Module_HeThong.BaoNamVuaTuChuyenAsync(this);
             Module_ManifestCSDL.HienThongBaoSauDangNhap(this);   // chờ trang chính hiện xong rồi mới báo
             if (!_loadExecuted) return;
             int rongMenuTruoc = sidebarWidth;
@@ -1998,14 +1996,14 @@ namespace PhanMemThiDua2026
         {
             if (PanelLeft.Width == rongMoi) return;
             SuspendLayout();
-            TamDungVe(PanelContainer);   // đổi bề rộng menu làm form con layout lại toàn bộ: chỉ vẽ 1 lần sau khi xong
+            Module_HeThong.TamDungVe(PanelContainer);   // đổi bề rộng menu làm form con layout lại toàn bộ: chỉ vẽ 1 lần sau khi xong
             try
             {
                 // Hẹp hơn bề rộng đầy đủ => sidebar thành thanh icon (ẩn chữ, logo, ô tự động thu gọn)
                 Module_SidebarHienDai.DatThuGon(PanelLeft, sidebarWidth > 0 && rongMoi < sidebarWidth);
                 PanelLeft.Width = rongMoi;
             }
-            finally { ResumeLayout(true); ChoPhepVe(PanelContainer); }
+            finally { ResumeLayout(true); Module_HeThong.TiepTucVe(PanelContainer); }
         }
     }
 }

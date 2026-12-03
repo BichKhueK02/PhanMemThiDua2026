@@ -82,6 +82,9 @@ namespace PhanMemThiDua2026
         private static readonly ConditionalWeakTable<ToolStripDropDown, TrangThai> _trangThai = new();
         private static readonly ConditionalWeakTable<ToolStripDropDown, TrangThai>.CreateValueCallback _taoTrangThai = _ => new TrangThai();
         private static TrangThai LayTrangThai(ToolStripDropDown dd) => _trangThai.GetValue(dd, _taoTrangThai);
+        /// <summary>Chữ mục menu kèm họ tên người đang chọn; "&" được nhân đôi để không thành phím tắt.</summary>
+        public static string NoiHoTen(string chu, string? hoTen) =>
+            string.IsNullOrWhiteSpace(hoTen) ? chu : $"{chu} {hoTen.Trim().Replace("&", "&&")}";
         public static void TichHopGiaoDien(ContextMenuStrip menu)
         {
             if (menu == null) return;

@@ -111,6 +111,15 @@ namespace PhanMemThiDua2026
                 sc.FixedPanel = FixedPanel.Panel1;      // đổi cỡ cửa sổ chỉ co giãn thẻ bảng
                 try { sc.SplitterWidth = 10; } catch (ArgumentException) { }
                 try { sc.SplitterDistance = CaoHangThe; } catch (ArgumentException) { }
+                // Chiều cao khối 2 thẻ phải nhân theo DPI (mặc định 202px chỉ đủ ở 100%: ở 125% / 150% ô nhập bị cắt, lưới đè lên thẻ)
+                void CanChieuCaoThe()
+                {
+                    if (sc.IsDisposed) return;
+                    int can = Module_BoCucThichUng.Px(f, CaoHangThe);
+                    try { if (sc.SplitterDistance != can) sc.SplitterDistance = can; } catch (ArgumentException) { }
+                }
+                f.Load += (_, _) => CanChieuCaoThe();
+                f.DpiChangedAfterParent += (_, _) => CanChieuCaoThe();
             }
             // Hai thẻ xếp dọc: chia đôi chiều cao, khe 10px ở giữa
             var t4 = Tim<TableLayoutPanel>(f, "tableLayoutPanel4");
@@ -119,7 +128,14 @@ namespace PhanMemThiDua2026
                 t4.BackColor = MauNen;
                 t4.Margin = new Padding(0);
                 t4.ColumnStyles.Clear();
-                t4.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+                if (Tim<GroupBox>(f, "groupBox_ChonNam") != null)
+                {
+                    // Form64: hình CSDL + thẻ chọn CSDL năm cũ (rộng cố định theo DPI) + thẻ tìm kiếm; thẻ quản lý trải 3 cột
+                    t4.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Module_BoCucThichUng.Px(f, 88)));
+                    t4.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Module_BoCucThichUng.Px(f, 250)));
+                    t4.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+                }
+                else t4.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
                 t4.RowStyles.Clear();
                 t4.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));
                 t4.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));
@@ -132,6 +148,9 @@ namespace PhanMemThiDua2026
             if (gb1 != null) ThayGroupBoxBangThe(gb1, new Padding(0, 0, 0, 5));
             var gb2 = Tim<GroupBox>(f, "groupBox1");
             if (gb2 != null) ThayGroupBoxBangThe(gb2, new Padding(0, 5, 0, 0));
+            var gbNam = Tim<GroupBox>(f, "groupBox_ChonNam");
+            if (gbNam != null)
+                ThayGroupBoxBangThe(gbNam, new Padding(0, 0, 10, 5));
         }
         /// <summary>
         /// Thay GroupBox (tiêu đề đỏ nghiêng) bằng TheBoGocF4 cùng vị trí. Chuyển nguyên các control con (kèm mọi sự kiện/logic)
@@ -157,8 +176,10 @@ namespace PhanMemThiDua2026
                 if (cha is TableLayoutPanel tlp)
                 {
                     var vt = tlp.GetPositionFromControl(gb);
+                    int span = tlp.GetColumnSpan(gb);
                     tlp.Controls.Remove(gb);
                     tlp.Controls.Add(the, vt.Column, vt.Row);
+                    if (span > 1) tlp.SetColumnSpan(the, span);   // thẻ trải nhiều cột giữ nguyên bề rộng
                 }
                 else
                 {
@@ -200,7 +221,7 @@ namespace PhanMemThiDua2026
                 o.StateCommon.Back.Color1 = Color.White;
                 KieuVienO(o.StateCommon.Border, o.StateActive.Border);
             }
-            foreach (var ten in new[] { "comboBox_TimKiemDonVi", "comboBox_TinhTrangCongTac", "comboBox1_DonViKhenThuong", "comboBox_LocKhenThuong", "comboBox_LocGhiChu" })
+            foreach (var ten in new[] { "comboBox_TimKiemDonVi", "comboBox_TinhTrangCongTac", "comboBox1_DonViKhenThuong", "comboBox_LocKhenThuong", "comboBox_LocGhiChu", "comboBox_ChonCSDLNam" })
             {
                 var cb = Tim<ComboBox>(f, ten);
                 if (cb == null) continue;
@@ -215,11 +236,21 @@ namespace PhanMemThiDua2026
                 KieuNut(lamMoi, NutTim);
                 lamMoi.Anchor = AnchorStyles.None;
                 lamMoi.Margin = new Padding(0);
-                lamMoi.Size = new Size(40, 32);
+                lamMoi.Size = new Size(40, CaoOHang(f));
             }
+            // Ô tìm theo tên cao đúng bằng combo cùng hàng, để nút và các ô thẳng hàng
+            if (Tim<Krypton.Toolkit.KryptonTextBox>(f, "textBox_TimKiemTheoTen") is { } oTen) { int h = CaoOHang(f); oTen.MinimumSize = new Size(0, h); oTen.MaximumSize = new Size(0, h); }
             if (t5 != null)
             {
                 // Form34 tự thêm bộ lọc "Khen thưởng" (cột 8-9) và "Ghi chú" (cột 10-11): số ô = số cặp nhãn/ô đang có
+                if (Tim<ComboBox>(f, "comboBox_ChonCSDLNam") != null)
+                {
+                    // Form64: nhãn CÙNG HÀNG với ô (Họ và tên | Đơn vị | Tình trạng | Khen thưởng | nút xóa lọc sát phải)
+                    var xoa = Tim<Krypton.Toolkit.KryptonButton>(f, "kryptonButton_LamMoiCacOTimKiem");
+                    if (xoa != null) xoa.Height = CaoOHang(f);
+                    Module_BoCucThichUng.MotHangNhanVaO(t5, new[] { 24f, 14f, 18f, 18f }, new[] { 300f, 170f, 190f, 190f }, 60F);
+                    return;
+                }
                 int soO = Math.Max(1, (t5.ColumnCount - 1) / 2);
                 var cot = new (SizeType, float)[soO];
                 for (int i = 0; i < soO; i++) cot[i] = (SizeType.Percent, i == 0 ? 22F : i == 3 ? 18F : 15F);
@@ -248,8 +279,15 @@ namespace PhanMemThiDua2026
                 ktb.Margin = new Padding(0);
                 KieuVienO(ktb.StateCommon.Border, ktb.StateActive.Border);
             }
-            NutTrongO(f, "kryptonButton_GoiFromChiTietKhenThuong", NutTimDam, new Padding(0));   // Cập nhật
-            if (t8 != null)
+            NutTrongO(f, "kryptonButton_GoiFromChiTietKhenThuong", NutTimDam, new Padding(0), CaoOHang(f));   // Cập nhật
+            if (t8 != null && Tim<ComboBox>(f, "comboBox_ChonCSDLNam") != null)
+            {
+                // Form64: nhãn CÙNG HÀNG với ô, nút Cập nhật sát mép phải, ô không giãn thưa ở màn hình rộng
+                var nutCapNhat = Tim<Krypton.Toolkit.KryptonButton>(f, "kryptonButton_GoiFromChiTietKhenThuong");
+                if (nutCapNhat != null) nutCapNhat.Height = CaoOHang(f);
+                Module_BoCucThichUng.MotHangNhanVaO(t8, new[] { 6f, 26f, 13f, 22f, 14f, 8f }, new[] { 70f, 330f, 150f, 240f, 170f, 110f }, 112F);
+            }
+            else if (t8 != null)
                 Module_BoCucThichUng.NhanTrenO(t8, new (SizeType, float)[]
                 {
                     (SizeType.Absolute, 70F), (SizeType.Percent, 30F), (SizeType.Percent, 17F), (SizeType.Percent, 17F),
@@ -277,7 +315,7 @@ namespace PhanMemThiDua2026
             {
                 Name = "the_kryptonDataGridView1_DanhSachCBCS",
                 Dock = DockStyle.Fill,
-                TieuDe = HienTieuDeBang ? $"3. Danh sách thống kê khen thưởng {Module_CheDoDoiTuong.TenDoiTuongHienTai}" : "",
+                TieuDe = HienTieuDeBang ? $"{(f.Controls.Find("comboBox_ChonCSDLNam", true).Length > 0 ? 4 : 3)}. Danh sách thống kê khen thưởng {Module_CheDoDoiTuong.TenDoiTuongHienTai}" : "",
                 DemKhung = DemKhungBang,
                 Padding = HienTieuDeBang
                     ? new Padding(12 + DemKhungBang, 36 + DemKhungBang, 12 + DemKhungBang, 10 + DemKhungBang)
@@ -462,14 +500,22 @@ namespace PhanMemThiDua2026
         // Viền ô nhập Krypton: xám bo góc 8, khi đang gõ chuyển tím (cùng màu viền combo đang chọn)
         private static void KieuVienO(Krypton.Toolkit.PaletteBorder vien, Krypton.Toolkit.PaletteBorder vienActive)
             => Module_GiaoDienChung.KieuVienOBoTron(vien, vienActive, MauVienO, MauVienChon);
-        private static void NutTrongO(Form f, string ten, BoMauNut m, Padding margin)
+        /// <summary>Chiều cao 1 ô nhập / combo của hàng bộ lọc (theo chữ 10pt): nút Xóa tìm kiếm + Cập nhật cao đúng bằng số này.</summary>
+        private static int CaoOHang(Form f)
+        {
+            int cao = 0;
+            foreach (var ten in new[] { "comboBox_TimKiemDonVi", "comboBox_TinhTrangCongTac" })
+                if (Tim<ComboBox>(f, ten) is { } cb) cao = Math.Max(cao, cb.PreferredHeight);
+            return Math.Max(cao, Module_BoCucThichUng.Px(f, 29));   // combo đo lúc này có thể thấp hơn lúc hiện hẳn (27 so với 29)
+        }
+        private static void NutTrongO(Form f, string ten, BoMauNut m, Padding margin, int cao = 32)
         {
             var b = Tim<Krypton.Toolkit.KryptonButton>(f, ten);
             if (b == null) return;
             KieuNut(b, m);
             b.Anchor = AnchorStyles.Left | AnchorStyles.Right;   // nút lấp đầy chiều ngang ô, cao đều 32
             b.Margin = margin;
-            b.Height = 32;
+            b.Height = cao;
         }
         private static void KieuNut(Krypton.Toolkit.KryptonButton b, BoMauNut m)
         {

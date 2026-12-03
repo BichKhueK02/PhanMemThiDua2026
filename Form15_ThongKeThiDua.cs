@@ -2462,10 +2462,23 @@ namespace PhanMemThiDua2026
         //TrungKien
         private void CapNhatMenuSuaThongTin()
         {
-            try { suaThongTin_ToolStripMenuItem.Visible = kryptonDataGridView1.RowCount > 0; }
-            catch { suaThongTin_ToolStripMenuItem.Visible = false; }
+            try
+            {
+                suaThongTin_ToolStripMenuItem.Visible = kryptonDataGridView1.RowCount > 0;
+                // Nối họ tên của dòng hiện hành (đúng dòng mà mục này sẽ mở)
+                int dong = kryptonDataGridView1.CurrentCell?.RowIndex ?? -1;
+                string? ten = _filteredIndexes != null && dong >= 0 && dong < _filteredIndexes.Count
+                    ? TaoBoLayCot("HoVaTen", HienThiTanBinh)(_filteredIndexes[dong])
+                    : null;
+                suaThongTin_ToolStripMenuItem.Text = Module_MenuChuotPhai.NoiHoTen("Sửa thông tin", ten);
+            }
+            catch
+            {
+                suaThongTin_ToolStripMenuItem.Text = "Sửa thông tin";
+                suaThongTin_ToolStripMenuItem.Visible = false;
+            }
         }
-        // Hiện số dòng đang chọn trên mục "Xóa dữ liệu CBCS"
+        // Mục "Xóa dữ liệu CBCS": chọn 1 dòng thì nối họ tên, nhiều dòng thì hiện số dòng
         private void CapNhatMenuXoaDuLieu()
         {
             try
@@ -2473,7 +2486,7 @@ namespace PhanMemThiDua2026
                 int soChon = kryptonDataGridView1.Rows.GetRowCount(DataGridViewElementStates.Selected);
                 xoaDuLieu_ToolStripMenuItem.Text = soChon > 1
                     ? $"Xóa dữ liệu CBCS ({soChon:N0} dòng đã chọn)"
-                    : "Xóa dữ liệu CBCS";
+                    : Module_MenuChuotPhai.NoiHoTen("Xóa dữ liệu CBCS", soChon == 1 ? LayCacDongDangChon().FirstOrDefault().hoTen : null);
             }
             catch { xoaDuLieu_ToolStripMenuItem.Text = "Xóa dữ liệu CBCS"; }
         }
@@ -2985,10 +2998,10 @@ namespace PhanMemThiDua2026
                         .Any(c => c.Name.Equals("STT", StringComparison.OrdinalIgnoreCase));
                     using var sfd = new SaveFileDialog
                     {
+                        ClientGuid = Module_HeThong.NhoThuMuc_ThiDuaCaNhan,
                         Title = "Chọn nơi lưu file Excel thống kê",
                         Filter = Module_HeThong.BoLoc_Excel,
                         FileName = $"ThongKe_ThiDua_{DateTime.Now:yyyyMMdd_HHmmss}.xlsx",
-                        InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.Desktop)
                     };
                     if (sfd.ShowDialog() != DialogResult.OK) return;
                     string filePath = sfd.FileName;
@@ -3715,7 +3728,8 @@ namespace PhanMemThiDua2026
                 DongFormLoadingAnToan();
                 if (coDuLieuKhongHopLeTanBinh)
                 {
-                    MessageBox.Show($"Phát hiện dữ liệu không hợp lệ tại các cột Đánh giá của {Module_TaiKhoan.TenTB_Hoa} (chỉ chấp nhận 1, 2, 3, 4 hoặc rỗng).\n\nHệ thống đã tự động dọn dẹp và chuyển các ô nhập sai thành rỗng!", "Cảnh báo dữ liệu", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    Module_HopThoaiXanhLa.Hien(this, "Cảnh báo dữ liệu", "Cảnh báo dữ liệu", "Dữ liệu nạp từ Excel không hợp lệ",
+                        $"Phát hiện dữ liệu không hợp lệ tại các cột Đánh giá của {Module_TaiKhoan.TenTB_Hoa} (chỉ chấp nhận 1, 2, 3, 4 hoặc rỗng).\n\nHệ thống đã tự động dọn dẹp và chuyển các ô nhập sai thành rỗng!");
                 }
                 string thongBao = chiNapCotTrenUI
                     ? $"Nạp thành công {importedRows} dòng!\n(Chế độ tương thích: Đã lọc bỏ các cột không sử dụng)"

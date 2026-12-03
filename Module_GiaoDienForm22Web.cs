@@ -46,8 +46,6 @@ namespace PhanMemThiDua2026
 
         private const string CO_DA_AP = "__Form22Web";
 
-        private static readonly PropertyInfo? _doubleBuffered =
-            typeof(Control).GetProperty("DoubleBuffered", BindingFlags.Instance | BindingFlags.NonPublic);
 
         // ================= ĐIỂM VÀO =================
         public static void ApDung(Form form)
@@ -59,7 +57,7 @@ namespace PhanMemThiDua2026
             try
             {
                 form.BackColor = Nen;
-                BatDoubleBuffer(form);
+                Module_HeThong.BatDoubleBuffer(form);
 
                 BoCucNgang(form);
 
@@ -68,7 +66,7 @@ namespace PhanMemThiDua2026
                 {
                     tlpChinh.BackColor = Nen;
                     tlpChinh.Padding = new Padding(Dp(form, 12), Dp(form, 8), Dp(form, 12), Dp(form, 6));
-                    BatDoubleBuffer(tlpChinh);
+                    Module_HeThong.BatDoubleBuffer(tlpChinh);
                 }
 
                 DinhDangHeader(form);
@@ -80,7 +78,7 @@ namespace PhanMemThiDua2026
                     var p = Tim_<TableLayoutPanel>(form, n);
                     if (p == null) continue;
                     p.BackColor = The;
-                    BatDoubleBuffer(p);
+                    Module_HeThong.BatDoubleBuffer(p);
                 }
 
                 DuyetControl(form);                 // nhãn + combobox
@@ -264,7 +262,7 @@ namespace PhanMemThiDua2026
             tlp.BackColor = Nen;
             tlp.Margin = new Padding(0, 0, 0, Dp(tlp, 6));
             tlp.Padding = new Padding(Dp(tlp, 12), Dp(tlp, 4), Dp(tlp, 16), Dp(tlp, 4));
-            BatDoubleBuffer(tlp);
+            Module_HeThong.BatDoubleBuffer(tlp);
             tlp.Paint += VeHeader;
             tlp.Resize += (_, _) => tlp.Invalidate();
 
@@ -360,7 +358,7 @@ namespace PhanMemThiDua2026
             gb.Font = FTieuDeThe;
             gb.Margin = new Padding(0, Dp(gb, 3), 0, Dp(gb, 3));
             gb.Padding = new Padding(Dp(gb, 10), Dp(gb, 14), Dp(gb, 10), Dp(gb, 6));
-            BatDoubleBuffer(gb);
+            Module_HeThong.BatDoubleBuffer(gb);
             gb.Paint += VeThe;
             gb.Resize += (_, _) => gb.Invalidate();
         }
@@ -830,10 +828,6 @@ namespace PhanMemThiDua2026
             return kq.Length > 0 ? kq[0] as T : null;
         }
 
-        private static void BatDoubleBuffer(Control c)
-        {
-            try { _doubleBuffered?.SetValue(c, true); } catch { /* bỏ qua */ }
-        }
 
         private static int Dp(Control c, int v) => (int)Math.Round(v * c.DeviceDpi / 96.0);
 

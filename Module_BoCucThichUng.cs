@@ -127,6 +127,150 @@
         }
 
         /// <summary>
+        /// Hàng "nhãn | ô | nhãn | ô | ... | nút" giữ NHÃN CÙNG HÀNG VỚI Ô (không đưa nhãn lên trên), nút Cập nhật SÁT MÉP PHẢI.
+        /// Cột nhãn tự co theo chữ, cột ô chia theo trọng số nhưng không rộng quá toiDaPx[i] (màn hình rộng: phần dư dồn vào 1 cột đệm
+        /// đặt trước nút, nút vẫn nằm sát phải). Màn hình nhỏ: các ô tự co theo tỷ lệ. Cột hiện tại: 2i = nhãn, 2i+1 = ô, cột cuối = nút.
+        /// </summary>
+        public static void MotHangNhanVaO(TableLayoutPanel t, float[] trongSo, float[] toiDaPx, float rongNutPx)
+        {
+            int cap = (t.ColumnCount - 1) / 2;
+            if (cap < 1 || trongSo.Length < cap || toiDaPx.Length < cap) return;
+            int cotNut = 2 * cap;
+            t.SuspendLayout();
+            try
+            {
+                var nut = t.Controls.Cast<Control>().Where(c => t.GetColumn(c) == cotNut).ToList();
+                t.ColumnCount = cotNut + 2;
+                foreach (var c in nut)
+                {
+                    t.SetColumn(c, cotNut + 1);
+                    c.Anchor = AnchorStyles.Right;
+                    c.Margin = new Padding(0);
+                    c.Width = Px(t, rongNutPx);
+                }
+                t.ColumnStyles.Clear();
+                for (int i = 0; i < cap; i++)
+                {
+                    t.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+                    t.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 60F));
+                }
+                t.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));   // cột đệm: nhận phần dư, đẩy nút sát phải
+                t.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Px(t, rongNutPx)));
+                t.RowCount = 1;
+                t.RowStyles.Clear();
+                t.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            }
+            finally { t.ResumeLayout(true); }
+            void Can()
+            {
+                if (t.IsDisposed || t.ClientSize.Width <= 0) return;
+                float nhan = 0f;
+                for (int i = 0; i < cap; i++)
+                    if (t.GetControlFromPosition(2 * i, 0) is Label lb) nhan += lb.PreferredSize.Width + lb.Margin.Horizontal;
+                float con = t.ClientSize.Width - Px(t, rongNutPx) - nhan - Px(t, 8);
+                float tong = trongSo.Take(cap).Sum();
+                t.SuspendLayout();
+                try
+                {
+                    float toiThieu = Px(t, 30);
+                    var rong = new float[cap];
+                    for (int i = 0; i < cap; i++) rong[i] = Math.Max(toiThieu, Math.Min(con * trongSo[i] / tong, Px(t, toiDaPx[i])));
+                    float du = rong.Sum() - con;   // ô tối thiểu làm tổng vượt chỗ có: bớt đều phần trên mức tối thiểu của các ô còn lại
+                    if (du > 0)
+                    {
+                        float coThe = rong.Sum(r => r - toiThieu);
+                        if (coThe > 0) for (int i = 0; i < cap; i++) rong[i] -= du * (rong[i] - toiThieu) / coThe;
+                    }
+                    for (int i = 0; i < cap; i++)
+                    {
+                        var kieu = t.ColumnStyles[2 * i + 1];
+                        if (kieu.SizeType != SizeType.Absolute || Math.Abs(kieu.Width - rong[i]) > 0.5f) { kieu.SizeType = SizeType.Absolute; kieu.Width = rong[i]; }
+                    }
+                    var kn = t.ColumnStyles[cotNut + 1];
+                    float wn = Px(t, rongNutPx);
+                    if (kn.SizeType != SizeType.Absolute || Math.Abs(kn.Width - wn) > 0.5f) { kn.SizeType = SizeType.Absolute; kn.Width = wn; }
+                }
+                finally { t.ResumeLayout(true); }
+            }
+            t.SizeChanged += (_, _) => Can();
+            t.DpiChangedAfterParent += (_, _) => Can();
+            t.HandleCreated += (_, _) => Can();
+            if (t.IsHandleCreated) Can();
+        }
+
+        /// <summary>
+        /// Màn hình RỘNG: không để các ô nhập giãn theo % đến mức thưa, nhãn cách xa ô (diện tích dành cho lưới). Mỗi cột ô rộng
+        /// tối đa toiDaPx[i] (px thiết kế, nhân DPI) nhưng không hẹp hơn chữ nhãn của nó; phần dư dồn vào 1 cột đệm trống đặt sau
+        /// cột nút cuối (nút nằm sát ô cuối). Màn hình nhỏ: cột giữ đúng tỷ lệ % cũ nên không đổi gì. Gọi SAU NhanTrenO (mỗi ô 1 cột + cột nút cuối).
+        /// </summary>
+        public static void GioiHanRongCot(TableLayoutPanel t, float[] toiDaPx, float rongNutPx = 0)
+        {
+            int n = t.ColumnCount - 1;
+            if (n < 1 || toiDaPx.Length < n) return;
+            var pct = new float[n];
+            var codinh = new float[n];   // cột gốc rộng tuyệt đối (vd. STT): giữ nguyên, không chia theo %
+            for (int i = 0; i < n; i++)
+            {
+                var kg = t.ColumnStyles[i];
+                if (kg.SizeType == SizeType.Absolute) codinh[i] = kg.Width;
+                else pct[i] = kg.SizeType == SizeType.Percent ? Math.Max(1f, kg.Width) : 1f;
+            }
+            float tong = Math.Max(1f, pct.Sum());
+            var kieuNut = new ColumnStyle(t.ColumnStyles[n].SizeType, t.ColumnStyles[n].Width);
+            t.SuspendLayout();
+            try
+            {
+                t.ColumnCount = n + 2;
+                t.ColumnStyles.Clear();
+                for (int i = 0; i < n; i++) t.ColumnStyles.Add(codinh[i] > 0 ? new ColumnStyle(SizeType.Absolute, codinh[i]) : new ColumnStyle(SizeType.Percent, pct[i]));
+                t.ColumnStyles.Add(kieuNut);                                     // nút cuối giữ sát các ô
+                t.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));   // cột đệm: nhận phần dư
+            }
+            finally { t.ResumeLayout(true); }
+            void Can()
+            {
+                if (t.IsDisposed || t.ClientSize.Width <= 0) return;
+                // Cột nút: đủ rộng cho chính nút (kể cả lề) - kiểu cột gốc có thể hẹp hơn nút (nút bị cắt ở màn hình hẹp)
+                float rongNut = kieuNut.SizeType == SizeType.Absolute ? kieuNut.Width : 0f;
+                foreach (Control c in t.Controls)
+                    if (t.GetColumn(c) == n) rongNut = Math.Max(rongNut, c.Width + c.Margin.Horizontal);
+                if (rongNutPx > 0)
+                {
+                    // Nút được yêu cầu rộng cố định: cột nút đúng cỡ đó, nút lấp đầy cột
+                    rongNut = Px(t, rongNutPx);
+                    foreach (Control c in t.Controls)
+                        if (t.GetColumn(c) == n && c.Anchor != (AnchorStyles.Left | AnchorStyles.Right)) c.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+                }
+                var kn = t.ColumnStyles[n];
+                if (kn.SizeType != SizeType.Absolute || Math.Abs(kn.Width - rongNut) > 0.5f) { kn.SizeType = SizeType.Absolute; kn.Width = rongNut; }
+                float con = t.ClientSize.Width - rongNut;
+                t.SuspendLayout();
+                try
+                {
+                    float conChia = con - codinh.Sum();
+                    for (int i = 0; i < n; i++)
+                    {
+                        if (codinh[i] > 0) continue;   // cột cố định: giữ nguyên
+                        float chia = conChia * pct[i] / tong;
+                        float chuNhan = t.GetControlFromPosition(i, 0) is Label lb ? RongChuNhan(lb) * 1.1f + Px(t, 6) : 0f;   // dư chút: đo chữ lệch vài px ở DPI cao
+                        float w = Math.Max(chuNhan, Math.Min(chia, Px(t, toiDaPx[i])));
+                        var kieu = t.ColumnStyles[i];
+                        if (kieu.SizeType != SizeType.Absolute || Math.Abs(kieu.Width - w) > 0.5f)
+                        {
+                            kieu.SizeType = SizeType.Absolute;
+                            kieu.Width = w;
+                        }
+                    }
+                }
+                finally { t.ResumeLayout(true); }
+            }
+            t.SizeChanged += (_, _) => Can();
+            t.DpiChangedAfterParent += (_, _) => Can();
+            t.HandleCreated += (_, _) => Can();
+            if (t.IsHandleCreated) Can();
+        }
+
+        /// <summary>
         /// Đổi 1 hàng "nhãn | ô | nhãn | ô | ... | [nút]" thành 2 hàng "NHÃN NẰM TRÊN Ô": mỗi ô được rộng cả cột (gần gấp đôi)
         /// nên không còn combo chỉ hiện "T..." trên màn hình nhỏ. Control, tên, sự kiện giữ nguyên - chỉ đổi vị trí ô lưới.
         /// Cột hiện tại 2i = nhãn thứ i, cột 2i+1 = ô thứ i, cột cuối (nếu có) = nút.

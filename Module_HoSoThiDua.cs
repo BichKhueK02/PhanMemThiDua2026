@@ -68,10 +68,10 @@ namespace PhanMemThiDua2026
 
         /// <summary>Mở Form22 (CBCS). <paramref name="hopThoai"/> = khóa cửa sổ cha tới khi đóng (thay ShowDialog).</summary>
         public static void MoForm22(Control chu, bool hopThoai, int id, string soHieu, string hoTen, string donVi,
-            string tinhTrang, bool chiXem, Action? khiLuu = null)
+            string tinhTrang, bool chiXem, Action? khiLuu = null, string? tepNamCu = null, int namTep = 0)
         {
             var f = Lay22();
-            f.NapHoSo(id, soHieu, hoTen, donVi, tinhTrang, chiXem);
+            f.NapHoSo(id, soHieu, hoTen, donVi, tinhTrang, chiXem, tepNamCu, namTep);
             Hien(f, chu, hopThoai, khiLuu);
         }
         /// <summary>Mở Form62 (Tân binh / Học viên - nhóm xét theo tuần, dựng theo Module_LichXet của chế độ hiện tại).</summary>

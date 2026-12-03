@@ -794,10 +794,10 @@ namespace PhanMemThiDua2026
             string fileName = $"ThongKe_KhenThuong{Module_CheDoDoiTuong.MaTep(Module_CheDoDoiTuong.Hien)}_Nam{nam}_{DateTime.Now:yyyyMMdd_HHmmss}.xlsx";
             using var sfd = new SaveFileDialog
             {
+                ClientGuid = Module_HeThong.NhoThuMuc_KhenThuongCaNhan,
                 Title = "Chọn nơi lưu file Excel thống kê",
                 Filter = Module_HeThong.BoLoc_Excel,
                 FileName = fileName,
-                InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.Desktop)
             };
             if (sfd.ShowDialog() != DialogResult.OK) return;
             string filePath = sfd.FileName;

@@ -1148,11 +1148,10 @@ namespace PhanMemThiDua2026
                 MessageBox.Show("Không có dữ liệu nhật ký để xuất.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
-            string desktopPath = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
             using var sfd = new SaveFileDialog
             {
+                ClientGuid = Module_HeThong.NhoThuMuc_NhatKy,
                 Title = "Chọn nơi lưu file Excel",
-                InitialDirectory = desktopPath,
                 // Filter = "Excel Workbook (*.xlsx)|*.xlsx",
                 Filter = "Excel Files (*.xlsx, *.xlsm)|*.xlsx;*.xlsm",
                 FileName = $"NhatKyHoatDong_PhanMemThiDua2026_{DateTime.Now:yyyyMMdd_HHmmss}.xlsx",
@@ -1686,7 +1685,7 @@ namespace PhanMemThiDua2026
         private async void pictureBox1_Click(object? sender, EventArgs e)
         {
             // Gọi hàm giới thiệu từ Module_NhatKy
-            Module_NhatKy.HienThiHuongDanFormNhatKy();
+            Module_NhatKy.HienThiHuongDanFormNhatKy(this);
         }
         private int _filterVersion = 0;
         private void CapNhatTrangThaiNutPhanTrang()

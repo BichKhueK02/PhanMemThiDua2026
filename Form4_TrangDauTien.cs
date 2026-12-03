@@ -70,8 +70,8 @@ namespace PhanMemThiDua2026
             Module_HeThong.BocBoTronGiaoDien(listBox1);
             Module_GiaoDienForm4Web.ApDung(this);
             CoDinhThanhTienTrinh();   // gọi SAU ApDung (ApDung đổi padding/font statusStrip)
-            BatDoubleBuffer(kryptonDataGridView1);
-            BatDoubleBuffer(kryptonDataGridView2);
+            Module_HeThong.BatDoubleBuffer(kryptonDataGridView1);
+            Module_HeThong.BatDoubleBuffer(kryptonDataGridView2);
             BatDoubleBufferDeQuy(this);   // TableLayoutPanel/GroupBox/SplitContainer/Panel: giảm chớp khi layout + resize
             try
             {
@@ -3370,7 +3370,7 @@ WHERE ID = 1", conn);
             foreach (Control c in goc.Controls)
             {
                 if (c is TableLayoutPanel || c is GroupBox || c is Panel || c is SplitContainer || c is TabPage)
-                    BatDoubleBuffer(c);   // SplitContainer.Controls gồm cả 2 SplitterPanel (là Panel) nên đệ quy phủ hết
+                    Module_HeThong.BatDoubleBuffer(c);   // SplitContainer.Controls gồm cả 2 SplitterPanel (là Panel) nên đệ quy phủ hết
                 BatDoubleBufferDeQuy(c);
             }
         }
@@ -3383,12 +3383,6 @@ WHERE ID = 1", conn);
             if (IsDisposed) return;
             try { KhoiTaoPieChart(); }   // đã có guard "if (piePanel != null) return;"
             catch (Exception ex) { Debug.WriteLine("[Form4.NapTruoc] " + ex.Message); }
-        }
-        private static void BatDoubleBuffer(Control c)
-        {
-            typeof(Control).GetProperty("DoubleBuffered",
-                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
-                ?.SetValue(c, true);
         }
         private volatile bool _canReloadLai = false;
         public async Task ReloadDuLieuAsync()

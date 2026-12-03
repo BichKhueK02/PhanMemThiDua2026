@@ -95,3 +95,15 @@ public class NamHeThongTests
         cmd.ExecuteNonQuery();
     }
 }
+
+public class TuDongChuyenNamTests
+{
+    [Xunit.Theory]
+    [Xunit.InlineData(2026, 2026, 2027, 2027)]   // sang năm mới
+    [Xunit.InlineData(2026, 2027, 2027, null)]   // đã xét rồi, người dùng chọn lại năm cũ => không đè
+    [Xunit.InlineData(2026, 2026, 2026, null)]   // chưa sang năm
+    [Xunit.InlineData(2028, 2026, 2027, null)]   // người dùng cài trước năm mới
+    [Xunit.InlineData(2026, 2026, 2040, null)]   // đồng hồ máy sai
+    public void LuatChuyenNam(int dangCai, int daXet, int namMay, int? mongDoi) =>
+        Xunit.Assert.Equal(mongDoi, PhanMemThiDua2026.Module_HeThong.TinhNamTuChuyen(dangCai, daXet, namMay));
+}

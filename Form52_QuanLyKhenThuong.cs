@@ -38,7 +38,7 @@ namespace PhanMemThiDua2026
             _ui = System.Threading.SynchronizationContext.Current;
             DangKy<Form34_ThongKeKhenThuong>();
             DangKy<Form49_QuanLyKhenThuongTapThe>();
-            DangKy<Form50_QuanLyKhenThuongNamCu>();
+            DangKy<Form64_ThongKeKhenThuongNamCu>();
             DangKy<Form51_QuanLyKhenThuongTapTheNamCu>();
             Module_TaiKhoan.OnPhienBanThayDoi += KhiPhienBanThayDoi_HuyFormDuPhong;
             Disposed += (s, e) =>
@@ -66,6 +66,8 @@ namespace PhanMemThiDua2026
             BatDoubleBufferDeQuy(f);
             if (f is Form34_ThongKeKhenThuong frm34)
                 frm34.YeuCauLongFormVaoPanel += NhanFormConTuBenNgoai;   // chỉ đăng ký 1 lần lúc tạo
+            if (f is Form64_ThongKeKhenThuongNamCu frm64)
+                frm64.YeuCauLongFormVaoPanel += NhanFormConTuBenNgoai;   // Form35 (giấy khen năm cũ) cũng lồng vào panel
             return f;
         }
         // ================= KHỞI TẠO =================
@@ -232,7 +234,7 @@ namespace PhanMemThiDua2026
             // Dàn sẵn đúng cỡ khi còn chưa hiện, tạm ngừng vẽ trong lúc gắn trang, rồi vẽ cả trang 1 lượt (không vẽ dần từng mảng)
             if (frmDuocNemLen.Size != panelContent.ClientSize) frmDuocNemLen.Size = panelContent.ClientSize;
             panelContent.SuspendLayout();
-            TamDungVe(panelContent);
+            Module_HeThong.TamDungVe(panelContent);
             try
             {
                 panelContent.Controls.Add(frmDuocNemLen);
@@ -247,13 +249,6 @@ namespace PhanMemThiDua2026
                 finally { Module_KhoGiaoDien.VeLaiNgay(panelContent); }   // LUÔN bật lại vẽ, kể cả khi lỗi
             }
             CapNhatTieuDeFormChinh(tieuDeMoi);
-        }
-        [System.Runtime.InteropServices.DllImport("user32.dll")]
-        private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
-        private const int WM_SETREDRAW = 0x000B;
-        private static void TamDungVe(Control c)
-        {
-            if (c.IsHandleCreated) SendMessage(c.Handle, WM_SETREDRAW, IntPtr.Zero, IntPtr.Zero);
         }
         // Quản lý vòng đời chặt chẽ khi đóng Form chi tiết
         /// <summary>
@@ -514,7 +509,7 @@ namespace PhanMemThiDua2026
                 foreach (Type t in new[]
                 {
                     typeof(Form49_QuanLyKhenThuongTapThe),
-                    typeof(Form50_QuanLyKhenThuongNamCu),
+                    typeof(Form64_ThongKeKhenThuongNamCu),
                     typeof(Form51_QuanLyKhenThuongTapTheNamCu),
                     typeof(Form34_ThongKeKhenThuong)
                 })
@@ -572,7 +567,7 @@ namespace PhanMemThiDua2026
         private async void toolStripMenuItem_KhenThuongTapTheNamHienTai_Click(object? sender, EventArgs e)
             => await MoTabAsync(typeof(Form49_QuanLyKhenThuongTapThe), $"Quản lý khen thưởng tập thể năm {_namHeThong}");
         private async void toolStripMenuItem_QuanLyKhenThuongCBCSNamCu_Click(object? sender, EventArgs e)
-            => await MoTabAsync(typeof(Form50_QuanLyKhenThuongNamCu), $"Quản lý khen thưởng {Module_CheDoDoiTuong.TenDoiTuongHienTai} năm cũ");
+            => await MoTabAsync(typeof(Form64_ThongKeKhenThuongNamCu), $"Quản lý khen thưởng {Module_CheDoDoiTuong.TenDoiTuongHienTai} năm cũ");
         private async void toolStripMenuItem_QuanLyKhenThuongTapTheNamCu_Click(object? sender, EventArgs e)
             => await MoTabAsync(typeof(Form51_QuanLyKhenThuongTapTheNamCu), "Quản lý khen thưởng tập thể năm cũ");
     }

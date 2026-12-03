@@ -749,19 +749,21 @@ namespace PhanMemThiDua2026
             contextMenuStrip1.Font = new Font("Segoe UI", 9F);
             contextMenuStrip1.Items.AddRange(new ToolStripItem[] { xoaTimKiem_ToolStripMenuItem, lamMoiTrang_ToolStripMenuItem, toolStripMenuItem1, diChuyenLen_ToolStripMenuItem, diChuyenXuong_ToolStripMenuItem, toolStripMenuItem2, nhapDuLieuTuTepExcel_ToolStripMenuItem, xuatTepMau_ToolStripMenuItem, toolStripMenuItem3, dongFrom_ToolStripMenuItem });
             contextMenuStrip1.Name = "contextMenuStrip1";
-            contextMenuStrip1.Size = new Size(207, 176);
+            contextMenuStrip1.Size = new Size(267, 176);
             // 
             // xoaTimKiem_ToolStripMenuItem
             // 
             xoaTimKiem_ToolStripMenuItem.Name = "xoaTimKiem_ToolStripMenuItem";
-            xoaTimKiem_ToolStripMenuItem.Size = new Size(206, 22);
+            xoaTimKiem_ToolStripMenuItem.ShortcutKeyDisplayString = "Ctrl+D";
+            xoaTimKiem_ToolStripMenuItem.Size = new Size(266, 22);
             xoaTimKiem_ToolStripMenuItem.Text = "Xóa tìm kiếm";
             xoaTimKiem_ToolStripMenuItem.Click += xoaTimKiem_ToolStripMenuItem_Click;
             // 
             // lamMoiTrang_ToolStripMenuItem
             // 
             lamMoiTrang_ToolStripMenuItem.Name = "lamMoiTrang_ToolStripMenuItem";
-            lamMoiTrang_ToolStripMenuItem.Size = new Size(206, 22);
+            lamMoiTrang_ToolStripMenuItem.ShortcutKeyDisplayString = "F5";
+            lamMoiTrang_ToolStripMenuItem.Size = new Size(266, 22);
             lamMoiTrang_ToolStripMenuItem.Text = "Làm mới trang";
             lamMoiTrang_ToolStripMenuItem.Click += lamMoiTrang_ToolStripMenuItem_Click;
             // 
@@ -773,14 +775,16 @@ namespace PhanMemThiDua2026
             // diChuyenLen_ToolStripMenuItem
             // 
             diChuyenLen_ToolStripMenuItem.Name = "diChuyenLen_ToolStripMenuItem";
-            diChuyenLen_ToolStripMenuItem.Size = new Size(206, 22);
+            diChuyenLen_ToolStripMenuItem.ShortcutKeyDisplayString = "Ctrl+↑";
+            diChuyenLen_ToolStripMenuItem.Size = new Size(266, 22);
             diChuyenLen_ToolStripMenuItem.Text = "Di chuyển lên";
             diChuyenLen_ToolStripMenuItem.Click += diChuyenLen_ToolStripMenuItem_Click;
             // 
             // diChuyenXuong_ToolStripMenuItem
             // 
             diChuyenXuong_ToolStripMenuItem.Name = "diChuyenXuong_ToolStripMenuItem";
-            diChuyenXuong_ToolStripMenuItem.Size = new Size(206, 22);
+            diChuyenXuong_ToolStripMenuItem.ShortcutKeyDisplayString = "Ctrl+↓";
+            diChuyenXuong_ToolStripMenuItem.Size = new Size(266, 22);
             diChuyenXuong_ToolStripMenuItem.Text = "Di chuyển xuống";
             diChuyenXuong_ToolStripMenuItem.Click += diChuyenXuong_ToolStripMenuItem_Click;
             // 
@@ -792,14 +796,16 @@ namespace PhanMemThiDua2026
             // nhapDuLieuTuTepExcel_ToolStripMenuItem
             // 
             nhapDuLieuTuTepExcel_ToolStripMenuItem.Name = "nhapDuLieuTuTepExcel_ToolStripMenuItem";
-            nhapDuLieuTuTepExcel_ToolStripMenuItem.Size = new Size(206, 22);
+            nhapDuLieuTuTepExcel_ToolStripMenuItem.ShortcutKeyDisplayString = "Ctrl+O";
+            nhapDuLieuTuTepExcel_ToolStripMenuItem.Size = new Size(266, 22);
             nhapDuLieuTuTepExcel_ToolStripMenuItem.Text = "Nhập dữ liệu từ tệp excel";
             nhapDuLieuTuTepExcel_ToolStripMenuItem.Click += nhapDuLieuTuTepExcel_ToolStripMenuItem_Click;
             // 
             // xuatTepMau_ToolStripMenuItem
             // 
             xuatTepMau_ToolStripMenuItem.Name = "xuatTepMau_ToolStripMenuItem";
-            xuatTepMau_ToolStripMenuItem.Size = new Size(206, 22);
+            xuatTepMau_ToolStripMenuItem.ShortcutKeyDisplayString = "Ctrl+E";
+            xuatTepMau_ToolStripMenuItem.Size = new Size(266, 22);
             xuatTepMau_ToolStripMenuItem.Text = "Xuất file mẫu ra tệp excel";
             xuatTepMau_ToolStripMenuItem.Click += xuatTepMau_ToolStripMenuItem_Click;
             // 
@@ -811,7 +817,8 @@ namespace PhanMemThiDua2026
             // dongFrom_ToolStripMenuItem
             // 
             dongFrom_ToolStripMenuItem.Name = "dongFrom_ToolStripMenuItem";
-            dongFrom_ToolStripMenuItem.Size = new Size(206, 22);
+            dongFrom_ToolStripMenuItem.ShortcutKeyDisplayString = "Esc";
+            dongFrom_ToolStripMenuItem.Size = new Size(266, 22);
             dongFrom_ToolStripMenuItem.Text = "Đóng form";
             dongFrom_ToolStripMenuItem.Click += dongFrom_ToolStripMenuItem_Click;
             // 

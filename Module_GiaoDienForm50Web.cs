@@ -100,7 +100,7 @@ namespace PhanMemThiDua2026
                 goc.RowStyles.Add(new RowStyle(SizeType.Absolute, Px(goc, CaoHangDieuKhien + KheHang + CaoHangTimKiem + KheHang)));   // 2 hàng thẻ
                 goc.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));    // thẻ bảng
                 goc.RowStyles.Add(new RowStyle(SizeType.Absolute, Px(goc, 34)));   // thanh trạng thái
-                BatDoubleBuffer(goc);
+                Module_HeThong.BatDoubleBuffer(goc);
             }
             // tableLayoutPanel2: [hàng điều khiển | hàng tìm kiếm]
             var t2 = Tim<TableLayoutPanel>(f, "tableLayoutPanel2");
@@ -110,7 +110,7 @@ namespace PhanMemThiDua2026
                 t2.RowStyles.Clear();
                 t2.RowStyles.Add(new RowStyle(SizeType.Absolute, Px(t2, CaoHangDieuKhien + KheHang)));
                 t2.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-                BatDoubleBuffer(t2);
+                Module_HeThong.BatDoubleBuffer(t2);
             }
             // tableLayoutPanel4: logo | thẻ Chọn CSDL | thẻ Khối điều khiển (2 thẻ chia đều phần còn lại)
             var t4 = Tim<TableLayoutPanel>(f, "tableLayoutPanel4");
@@ -121,18 +121,8 @@ namespace PhanMemThiDua2026
                 t4.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Px(t4, RongLogo)));
                 t4.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
                 t4.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
-                BatDoubleBuffer(t4);
+                Module_HeThong.BatDoubleBuffer(t4);
             }
-        }
-        private static void BatDoubleBuffer(Control? c)
-        {
-            if (c == null) return;
-            try
-            {
-                typeof(Control).GetProperty("DoubleBuffered", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
-                    ?.SetValue(c, true, null);
-            }
-            catch { }
         }
         private static void BocCacThe(Form f)
         {
@@ -224,7 +214,7 @@ namespace PhanMemThiDua2026
                 t5.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));          // Hình thức
                 t5.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 31F));      // combo hình thức
                 t5.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Px(t5, 56)));   // nút làm mới
-                BatDoubleBuffer(t5);
+                Module_HeThong.BatDoubleBuffer(t5);
             }
             DinhNhan(Tim<Label>(f, "label3"), dauHang: true);   // Họ và tên
             DinhNhan(Tim<Label>(f, "label4"));                  // Đơn vị
@@ -266,7 +256,7 @@ namespace PhanMemThiDua2026
                 t6.ColumnStyles.Clear();
                 t6.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
                 t6.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-                BatDoubleBuffer(t6);
+                Module_HeThong.BatDoubleBuffer(t6);
             }
             DinhNhan(Tim<Label>(f, "label5"), dauHang: true);
             var cs = Tim<ComboBox>(f, "comboBox_ChonCSDLNam");
@@ -292,7 +282,7 @@ namespace PhanMemThiDua2026
                 var lamMoi = Tim<Control>(t3, "kryptonButton_CapNhat");
                 if (xuat != null) t3.SetColumn(xuat, 2);        // dời nút bên phải trước để 2 nút không tranh 1 ô
                 if (lamMoi != null) t3.SetColumn(lamMoi, 1);
-                BatDoubleBuffer(t3);
+                Module_HeThong.BatDoubleBuffer(t3);
             }
             NutTrongO(f, "kryptonButton_CapNhat", NutTimDam, new Padding(0, 0, Px(f, KheNut / 2), 0));
             NutTrongO(f, "kryptonButton_XuatData", NutTim, new Padding(Px(f, KheNut / 2), 0, 0, 0));

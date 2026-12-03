@@ -283,7 +283,7 @@ namespace PhanMemThiDua2026
                 // MoKetNoiDoc: Pooling=false => đóng là nhả hẳn tệp .db (không kẹt sao lưu/khôi phục)
                 using var cn2 = Module_DanduongGPS.MoKetNoiDoc(_csdl2Path);
                 using var cn4 = Module_DanduongGPS.MoKetNoiDoc(_csdl4Path);
-                if (!CoCot(cn4, tenBang, tenCot))
+                if (!Module_HeThong.CoCot(cn4, tenBang, tenCot))
                     return $"Lỗi CSDL: bảng {tenBang} không có cột {tenCot} ({thangHienThi}).";
                 GhiThiDuaThang(cn2, cn4, tenBang, tenCot);
                 // Cập nhật thống kê tập thể bằng chính 2 kết nối đang mở (trước đây mở thêm 2 kết nối pooling ở luồng UI)
@@ -346,13 +346,6 @@ VALUES(@hvt,@sh,@dv,@tt,'0','0','0','0',@gt)", cn4, tran);
             tran.Commit();
         }
         // Bảng đích có cột cần ghi (tránh ghi sai lược đồ, vd lịch xét đổi nhưng bảng chưa nâng cấp)
-        private static bool CoCot(SqliteConnection cn, string tenBang, string tenCot)
-        {
-            using var cmd = cn.CreateCommand();
-            cmd.CommandText = $"SELECT COUNT(*) FROM pragma_table_info('{tenBang}') WHERE name = @c COLLATE NOCASE";
-            cmd.Parameters.AddWithValue("@c", tenCot);
-            return Convert.ToInt64(cmd.ExecuteScalar()) > 0;
-        }
         private static string DocChuoi(SqliteDataReader rd, int i)
             => rd.IsDBNull(i) ? "" : (rd.GetString(i) ?? "");
         private static List<RecordCBCS> LayDanhSachCBCS(SqliteConnection cn)

@@ -51,11 +51,6 @@ namespace PhanMemThiDua2026
         private Font? _fontGrid, _fontGridDam, _fontRichTuTao;
         private static readonly System.Reflection.PropertyInfo? _pDoubleBuffered =
             typeof(Control).GetProperty("DoubleBuffered", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
-        [System.Runtime.InteropServices.DllImport("user32.dll")]
-        private static extern int SendMessage(IntPtr h, int msg, int w, int l);
-        private const int WM_SETREDRAW = 0x000B;
-        private static void TatVe(Control c) { if (c.IsHandleCreated) SendMessage(c.Handle, WM_SETREDRAW, 0, 0); }
-        private static void BatVe(Control c) { if (c.IsHandleCreated) { SendMessage(c.Handle, WM_SETREDRAW, 1, 0); c.Invalidate(true); } }
         // ===================== KHỞI TẠO =====================
         public Form42_QuanLyThiDuaBaNhat()
         {
@@ -593,7 +588,7 @@ namespace PhanMemThiDua2026
                 _bang = bang;
                 _soDeNghi = soDeNghi;
                 // Tắt vẽ trong lúc bind để lưới không nhấp nháy từng bước
-                TatVe(g);
+                Module_HeThong.TamDungVe(g);
                 try
                 {
                     g.DataSource = dtBaNhat;     // cột đã dựng sẵn, chỉ đổi nguồn dữ liệu
@@ -601,7 +596,7 @@ namespace PhanMemThiDua2026
                 }
                 finally
                 {
-                    BatVe(g);
+                    Module_HeThong.TiepTucVe(g);
                 }
                 _phienBanDaNap = phienBanNguon;
                 DaLoadDuLieu = true;             // lưới đã có dữ liệu thật (Form55 dựa vào đây để biết còn phải nạp lần đầu hay không)
@@ -647,9 +642,9 @@ namespace PhanMemThiDua2026
                         (doi ??= new()).Add((r, tt));
                 }
                 if (doi == null) return;
-                TatVe(g);
+                Module_HeThong.TamDungVe(g);
                 try { foreach (var (r, tt) in doi) r["TinhTrang"] = tt; }
-                finally { BatVe(g); }
+                finally { Module_HeThong.TiepTucVe(g); }
             }
             catch (Exception ex) { Debug.WriteLine("[LamMoiTinhTrang] " + ex.Message); }
         }
@@ -1721,6 +1716,7 @@ VALUES (@stt, @p0, @sh, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @tb, @sott,
             // Yêu cầu chọn nơi lưu TRƯỚC KHI hiện màn hình chờ
             using var sfd = new SaveFileDialog
             {
+                ClientGuid = Module_HeThong.NhoThuMuc_BaNhat,
                 Filter = "Excel Files|*.xlsx",
                 FileName = $"DanhSach_CSDL_BaNhat_{DateTime.Now:yyyyMMdd_HHmmss}.xlsx",
                 Title = "Chọn nơi lưu file Danh sách gốc"
@@ -1861,14 +1857,11 @@ VALUES (@stt, @p0, @sh, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @tb, @sott,
                 MessageBox.Show("Không tìm thấy file mẫu Excel tại: " + templatePath, "Lỗi hệ thống", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
-            // UX: luôn mở mặc định là màn hình Desktop
-            string thuMucMacDinh = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
             using var fbd = new FolderBrowserDialog
             {
+                ClientGuid = Module_HeThong.NhoThuMuc_BaNhat,
                 Description = "Chọn thư mục để lưu Tờ trình Ba Nhất",
                 ShowNewFolderButton = true,
-                InitialDirectory = thuMucMacDinh,
-                SelectedPath = thuMucMacDinh
             };
             if (fbd.ShowDialog() != DialogResult.OK) return;
             string directoryPath = fbd.SelectedPath;

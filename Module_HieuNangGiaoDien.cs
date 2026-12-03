@@ -623,6 +623,9 @@ namespace PhanMemThiDua2026
         {
             if (g == null || g.IsDisposed || g.ColumnCount == 0) return;
             if (soDong < 0) soDong = 0;
+            // RowCount = 0 bị WinForms từ chối khi lưới còn cho thêm dòng (mặc định Designer = true; có thể chưa kịp tắt
+            // nếu làm mới dữ liệu chạy trước lúc định dạng lưới, vd. vừa chuyển chế độ sang CSDL trống). Lưới ảo ở đây chỉ để xem.
+            if (g.AllowUserToAddRows) g.AllowUserToAddRows = false;
             if (boChon)
             {
                 try { g.CurrentCell = null; g.ClearSelection(); } catch { /* lưới đang ở trạng thái không cho đổi ô */ }

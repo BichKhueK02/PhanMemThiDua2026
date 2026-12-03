@@ -18,13 +18,13 @@ namespace PhanMemThiDua2026
     internal sealed class Module_GiaoDienForm60Web
     {
         private readonly Form _f;
-        private readonly ComboBox comboBox_ChucVu, comboBox_PhanLoai, comboBox_TimKiemDonVi, comboBox_DonVi, textBox_CapBac;
+        private readonly ComboBox comboBox_ChucVu, comboBox_PhanLoai, comboBox_TimKiemDonVi, comboBox_DonVi, textBox_CapBac, comboBox_LocGhiChu;
         private readonly ContextMenuStrip contextMenuStrip1;
         private readonly GroupBox groupBox1, groupBox1_TimKiemThongTinCBCS, groupBox2_KhoiLenhDieuKhien, groupBox3_ThongTinCBCS;
         private readonly Krypton.Toolkit.KryptonButton btnThemMoi, kryptonButton1_DiChuyenDataCBCSLen, kryptonButton1_DiChuyenDataCBCSXuong,
                                                        kryptonButton1_DongForm, kryptonButton_LamMoiCacOTimKiem, kryptonButton_RefershCSDL;
         private readonly DataGridView kryptonDataGridView1;   // thực tế là LuoiDuLieuNhe : DataGridView (không phải Krypton)
-        private readonly Label label3, label4, label7, label8, label9, label10, label11, label12, label13, label14, label15, label16;
+        private readonly Label label_LocGhiChu, label3, label4, label7, label8, label9, label10, label11, label12, label13, label14, label15, label16;
         private readonly PictureBox pictureBox1;
         private readonly StatusStrip statusStrip1;
         private readonly TableLayoutPanel tableLayoutPanel1, tableLayoutPanel2, tableLayoutPanel3, tableLayoutPanel4, tableLayoutPanel5,
@@ -50,6 +50,8 @@ namespace PhanMemThiDua2026
             comboBox_TimKiemDonVi = Lay<ComboBox>("comboBox_TimKiemDonVi");
             comboBox_DonVi = Lay<ComboBox>("comboBox_DonVi");
             textBox_CapBac = Lay<ComboBox>("textBox_CapBac");
+            comboBox_LocGhiChu = Lay<ComboBox>("comboBox_LocGhiChu");
+            label_LocGhiChu = Lay<Label>("label_LocGhiChu");
             contextMenuStrip1 = Lay<ContextMenuStrip>("contextMenuStrip1");
             groupBox1 = Lay<GroupBox>("groupBox1");
             groupBox1_TimKiemThongTinCBCS = Lay<GroupBox>("groupBox1_TimKiemThongTinCBCS");
@@ -150,8 +152,9 @@ namespace PhanMemThiDua2026
             tableLayoutPanel2.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 66F));
             tableLayoutPanel2.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 34F));
             pictureBox1.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-            pictureBox1.SizeMode = PictureBoxSizeMode.Zoom;
             pictureBox1.Margin = new Padding(0, 8, 14, 8);
+            pictureBox1.Paint += VeHinhCSDLXanhLa;
+            pictureBox1.Resize += (s, e) => pictureBox1.Invalidate();
         }
         // ---------- Thẻ trắng bo góc thay GroupBox (GroupBox giữ lại dạng ẩn để code gốc vẫn gán .Text) ----------
         private static void BocTheTieuDe(GroupBox gb, Control noiDung, Padding margin, Padding? padding = null)
@@ -209,12 +212,14 @@ namespace PhanMemThiDua2026
             tableLayoutPanel5.Margin = new Padding(0);
             tableLayoutPanel5.ColumnStyles.Clear();
             tableLayoutPanel5.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-            tableLayoutPanel5.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 55F));
+            tableLayoutPanel5.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 40F));
             tableLayoutPanel5.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-            tableLayoutPanel5.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 45F));
+            tableLayoutPanel5.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 30F));
+            tableLayoutPanel5.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            tableLayoutPanel5.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 30F));
             tableLayoutPanel5.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 50F));
-            DinhNhan(label3, true); DinhNhan(label4);
-            DinhODauVao(textBox_TimKiemTheoTen); DinhODauVao(comboBox_TimKiemDonVi);
+            DinhNhan(label3, true); DinhNhan(label4); DinhNhan(label_LocGhiChu);
+            DinhODauVao(textBox_TimKiemTheoTen); DinhODauVao(comboBox_TimKiemDonVi); DinhODauVao(comboBox_LocGhiChu);
             KieuNut(kryptonButton_LamMoiCacOTimKiem, NutVien);
             CanNutTheoO(kryptonButton_LamMoiCacOTimKiem, new Padding(8, 0, 0, 0));
         }
@@ -227,8 +232,13 @@ namespace PhanMemThiDua2026
             tableLayoutPanel6.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
             KieuNut(kryptonButton_RefershCSDL, NutXanhNhat);
             KieuNut(kryptonButton1_DongForm, NutNguyHiem);
-            CanNutTheoO(kryptonButton_RefershCSDL, new Padding(0, 0, 8, 0));
-            CanNutTheoO(kryptonButton1_DongForm, new Padding(0));
+            // Rộng cố định, canh giữa mỗi nửa thẻ (không kéo dãn)
+            foreach (var b in new[] { kryptonButton_RefershCSDL, kryptonButton1_DongForm })
+            {
+                b.Anchor = AnchorStyles.None;
+                b.Margin = new Padding(4, 0, 4, 0);
+                b.Size = new Size(_f.LogicalToDeviceUnits(120), _f.LogicalToDeviceUnits(32));
+            }
         }
         // ---------- Thẻ 3: Form nhập (3 hàng ô + 1 hàng nút) ----------
         private void DinhKhoiNhap()
@@ -279,7 +289,7 @@ namespace PhanMemThiDua2026
         }
         private void DinhComboBoTron()
         {
-            foreach (var cb in new[] { comboBox_TimKiemDonVi, textBox_CapBac, comboBox_ChucVu, comboBox_DonVi, comboBox_PhanLoai })
+            foreach (var cb in new[] { comboBox_TimKiemDonVi, comboBox_LocGhiChu, textBox_CapBac, comboBox_ChucVu, comboBox_DonVi, comboBox_PhanLoai })
                 if (cb != null && cb.Parent != null) OComboWebF4.Gan(cb);
         }
         // ---------- Lưới nằm trong thẻ (đã bọc ở Chay) — DataGridView thường nên chỉnh bằng CellStyle ----------

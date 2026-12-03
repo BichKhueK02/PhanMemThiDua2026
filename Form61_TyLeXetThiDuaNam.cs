@@ -186,9 +186,8 @@ namespace PhanMemThiDua2026
                 kryptonTextBox1_TyLeXetHTNV.Text = htnv;
                 if (coDuLieuLoi)
                 {
-                    MessageBox.Show(
-                        "Một số tỷ lệ đã lưu không hợp lệ và đã được để trống. Vui lòng kiểm tra lại trước khi lưu.",
-                        "Cảnh báo dữ liệu", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    Module_HopThoaiXanhLa.Hien(this, "Cảnh báo dữ liệu", "Cảnh báo dữ liệu", "Tỷ lệ đã lưu không hợp lệ",
+                        "Một số tỷ lệ đã lưu không hợp lệ và đã được để trống. Vui lòng kiểm tra lại trước khi lưu.");
                 }
             }
             catch (Exception ex)

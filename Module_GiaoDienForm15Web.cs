@@ -27,8 +27,8 @@ namespace PhanMemThiDua2026
         private const bool HienTieuDeBang = false;
         // true = dòng dưới con trỏ chuột được tô nhẹ (kiểu bảng trên web)
         private const bool HieuUngRoDong = true;
-        private const int CaoHangThe = 100;         // chiều cao hàng thẻ phía trên (Tìm kiếm | Khối điều khiển)
-        private const int RongTheDieuKhien = 316;   // chiều rộng cố định của thẻ "Khối điều khiển"
+        private const int CaoHangThe = 78;          // chiều cao hàng thẻ phía trên (Tìm kiếm | Khối điều khiển)
+        private const int RongTheDieuKhien = 304;   // chiều rộng cố định của thẻ "Khối điều khiển"
         private const int RongToiThieu = 880, CaoToiThieu = 400;   // trang nhỏ hơn => hiện thanh cuộn thay vì cắt ô/nút
         private const int CaoDongBang = 36;         // chiều cao dòng dữ liệu (bản gốc 32; 36 như lưới Form42/44)
         private const int DemKhungBang = 5;         // khoảng đệm giữa khung bo tròn và bảng (px thiết kế)
@@ -186,8 +186,7 @@ namespace PhanMemThiDua2026
         // ===================== THẺ 1: TÌM KIẾM THÔNG TIN CBCS =====================
         private static void DinhBoLoc(Form f)
         {
-            // Nhãn nằm trên ô: Họ và tên | Đơn vị | Tình trạng | Ghi chú | nút làm mới
-            // (trước đây nhãn đứng cạnh ô => màn hình nhỏ / 125-150% combo hẹp tới mức không đọc được)
+            // Nhãn bên trái ô, cùng 1 hàng: Họ và tên | Đơn vị | Tình trạng | Ghi chú | nút làm mới (thẻ thấp, nhường chỗ cho bảng)
             var t5 = Tim<TableLayoutPanel>(f, "tableLayoutPanel5");
             if (t5 != null) t5.Margin = new Padding(0);
             DinhNhan(Tim<Label>(f, "label3"), dauHang: true);   // Họ và tên
@@ -221,10 +220,7 @@ namespace PhanMemThiDua2026
                 lamMoi.Size = new Size(40, 32);
             }
             if (t5 != null)
-                Module_BoCucThichUng.NhanTrenO(t5, new (SizeType, float)[]
-                {
-                    (SizeType.Percent, 34F), (SizeType.Percent, 22F), (SizeType.Percent, 20F), (SizeType.Percent, 24F)
-                }, rongCotNut: 52F, caoNhan: 18F);
+                Module_BoCucThichUng.MotHangNhanVaO(t5, new[] { 34F, 22F, 20F, 24F }, new[] { 320F, 260F, 200F, 240F }, rongNutPx: 40F);
         }
         // ===================== THẺ 2: KHỐI ĐIỀU KHIỂN =====================
         private static void DinhKhoiDieuKhien(Form f)
@@ -239,16 +235,6 @@ namespace PhanMemThiDua2026
             }
             NutTrongO(f, "kryptonButton_CapNhat", NutTimDam, new Padding(0, 0, 6, 0));   // Đồng bộ
             NutTrongO(f, "kryptonButton_XuatData", NutTim, new Padding(6, 0, 0, 0));      // Xuất dữ liệu
-            if (t3 != null)
-            {
-                // Chừa 1 hàng trống bằng hàng nhãn của thẻ Tìm kiếm => 2 nút thẳng hàng với các ô lọc
-                var nut = t3.Controls.Cast<Control>().Select(c => (C: c, Cot: t3.GetColumn(c))).ToList();
-                t3.RowCount = 2;
-                foreach (var (c, cot) in nut) t3.SetCellPosition(c, new TableLayoutPanelCellPosition(cot, 1));
-                t3.RowStyles.Clear();
-                t3.RowStyles.Add(new RowStyle(SizeType.Absolute, 18F));
-                t3.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-            }
         }
         // ===================== COMBO BO TRÒN (dùng OComboWebF4 của Form4) =====================
         private static void BoTronCacCombo(Form f)
@@ -477,7 +463,7 @@ namespace PhanMemThiDua2026
             lb.TextAlign = ContentAlignment.MiddleLeft;
             lb.UseMnemonic = false;
             lb.Anchor = AnchorStyles.Left;
-            lb.Margin = new Padding(dauHang ? 0 : 16, 0, 8, 0);
+            lb.Margin = new Padding(dauHang ? 0 : 10, 0, 6, 0);
         }
         // Viền ô nhập Krypton: xám bo góc 8, khi đang gõ chuyển tím (cùng màu viền combo đang chọn)
         private static void KieuVienO(Krypton.Toolkit.PaletteBorder vien, Krypton.Toolkit.PaletteBorder vienActive)

@@ -149,7 +149,7 @@ namespace PhanMemThiDua2026
         private static void BoGocGroupBox(GroupBox gb)
         {
             if (gb.FlatStyle == FlatStyle.System) gb.FlatStyle = FlatStyle.Standard;
-            BatDoubleBuffer(gb);
+            Module_HeThong.BatDoubleBuffer(gb);
             gb.Region = null;
             gb.SizeChanged += (s, e) => gb.Invalidate();
             gb.TextChanged += (s, e) => gb.Invalidate();
@@ -230,7 +230,7 @@ namespace PhanMemThiDua2026
         {
             bool coVien = p.BorderStyle != BorderStyle.None;
             p.BorderStyle = BorderStyle.None; // viền hệ thống vuông -> tự vẽ viền bo tròn
-            BatDoubleBuffer(p);
+            Module_HeThong.BatDoubleBuffer(p);
             p.Paint += (s, e) =>
             {
                 if (!coVien || p.Width < 6 || p.Height < 6) return;
@@ -349,7 +349,7 @@ namespace PhanMemThiDua2026
         // ------------------------------------------------------------------
         private static void BoGocRegion(Control c, Func<int> banKinh)
         {
-            BatDoubleBuffer(c);
+            Module_HeThong.BatDoubleBuffer(c);
             Size daDat = Size.Empty;
             void Cap()
             {
@@ -384,15 +384,6 @@ namespace PhanMemThiDua2026
             for (Control? p = c.Parent; p != null; p = p.Parent)
                 if (p.BackColor.A == 255) return p.BackColor;
             return SystemColors.Control;
-        }
-        private static void BatDoubleBuffer(Control c)
-        {
-            try
-            {
-                typeof(Control).GetProperty("DoubleBuffered",
-                    BindingFlags.Instance | BindingFlags.NonPublic)?.SetValue(c, true);
-            }
-            catch { }
         }
     }
 }
