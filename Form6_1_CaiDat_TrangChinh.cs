@@ -67,6 +67,7 @@ namespace PhanMemThiDua2026
             public string ThoiGianThayDoiAnh { get; set; } = "";
             public string MauSacMenu { get; set; } = "";
             public string KieuGiaoDien { get; set; } = Module_KieuGiaoDien.MacDinh;   // Form1_5_HeThong_KhungChinh: "Hiện đại" / "Cổ điển"
+            public string KieuIcon { get; set; } = Module_KieuIcon.MacDinh;
         }
         private sealed class DuLieuKhoiTao
         {
@@ -82,6 +83,7 @@ namespace PhanMemThiDua2026
             public string CheDoXem = "Chế độ web";
             public string MauMenu = "Mặc định";
             public string KieuGiaoDien = Module_KieuGiaoDien.MacDinh;
+            public string KieuIcon = Module_KieuIcon.MacDinh;
             public string? SuKienThoat;          // null = DB không có -> chọn dòng đầu
             public string KyHieuTrungDoan = "";
             public string KyHieuTieuDoan = "";
@@ -114,7 +116,8 @@ namespace PhanMemThiDua2026
                 CheDoXemHuongDan = comboBox1_XemHuongDanSuDung.Text?.Trim() ?? "Chế độ web",
                 ThoiGianThayDoiAnh = comboBox1_ThoiGianThayDoiAnh?.Text?.Trim() ?? "Mặc định",
                 MauSacMenu = comboBox_MauSacMenu?.Text?.Trim() ?? "Mặc định",
-                KieuGiaoDien = Module_KieuGiaoDien.ChuanHoa(comboBox_KieuGiaoDien?.Text)
+                KieuGiaoDien = Module_KieuGiaoDien.ChuanHoa(comboBox_KieuGiaoDien?.Text),
+                KieuIcon = Module_KieuIcon.ChuanHoa(comboBox_KieuIcon?.Text)
             };
         }
         public Form6_1_CaiDat_TrangChinh()
@@ -408,6 +411,7 @@ namespace PhanMemThiDua2026
             // Kiểu giao diện Form1_5_HeThong_KhungChinh (bảng KieuGiaoDien_HeThong - tự tạo nếu chưa có); đọc riêng để lỗi ở đây không ảnh hưởng cấu hình khác
             try { d.KieuGiaoDien = Module_KieuGiaoDien.Doc(cn); }
             catch (Exception ex) { Debug.WriteLine($"[DocCauHinhChung] Kiểu giao diện: {ex.Message}"); }
+            d.KieuIcon = Module_KieuIcon.HienTai;
         }
         private static void DocThongTin(SqliteConnection cn, DuLieuKhoiTao d)
         {
@@ -1042,6 +1046,7 @@ PRAGMA busy_timeout=15000;
                 }
                 // Kiểu giao diện Form1_5_HeThong_KhungChinh - cùng giao dịch (bảng KieuGiaoDien_HeThong tự tạo nếu chưa có)
                 Module_KieuGiaoDien.Ghi(cn, tran, uiData.KieuGiaoDien);
+                Module_KieuIcon.Ghi(cn, tran, uiData.KieuIcon);
                 // Năm hệ thống - cùng giao dịch (giá trị đã được KiemTraNamTruocKhiLuu chặn từ trước)
                 bool coNam = Module_HeThong.ThuDocNam(uiData.NamHeThong, out int namLuu);
                 if (coNam) Module_HeThong.GhiNamHeThong(cn, tran, namLuu);
@@ -1146,7 +1151,10 @@ PRAGMA busy_timeout=15000;
                 kryptonButton_LuuThongTin.Enabled = true;
             }
             if (hoiApDungGiaoDien && !IsDisposed)
+            {
+                Module_KieuIcon.ApDungNgay(comboBox_KieuIcon.Text);
                 HoiDongPhanMemDeApDungGiaoDien();
+            }
         }
         /// <summary>
         /// Gọi sau MỖI lần lưu thành công ("Lưu thông tin" và "Lưu cấu hình" đều ghi cả tab 1 + tab 2): báo cho những nơi đang
@@ -1259,7 +1267,10 @@ PRAGMA busy_timeout=15000;
             // Cuối cùng (sau mọi bước khác của lần lưu): đổi kiểu giao diện => hỏi đóng phần mềm để áp dụng.
             // Đặt SAU finally để nút đã trở lại bình thường (trước đây kẹt chữ "Đang lưu..." suốt lúc hộp hỏi đang mở).
             if (hoiApDungGiaoDien && !IsDisposed)
+            {
+                Module_KieuIcon.ApDungNgay(comboBox_KieuIcon.Text);
                 HoiDongPhanMemDeApDungGiaoDien();
+            }
         }
         // 🌟 HÀM MỚI: ĐẾM NGƯỢC VÀ ẨN THÔNG BÁO CỰC KỲ AN TOÀN
         private async void AnThongBaoSauDelay(int delayMs)
@@ -1753,6 +1764,8 @@ PRAGMA busy_timeout=15000;
             foreach (string kieu in Module_KieuGiaoDien.DanhSach)
                 if (!comboBox_KieuGiaoDien.Items.Contains(kieu)) comboBox_KieuGiaoDien.Items.Add(kieu);
             comboBox_KieuGiaoDien.SelectedItem = Module_KieuGiaoDien.ChuanHoa(d.KieuGiaoDien);
+            if (comboBox_KieuIcon.Items.Count == 0) comboBox_KieuIcon.Items.AddRange(Module_KieuIcon.DanhSach);
+            comboBox_KieuIcon.SelectedItem = Module_KieuIcon.ChuanHoa(d.KieuIcon);
             // Đọc cấu hình lỗi vẫn phải chọn đúng năm đang dùng, nếu không bấm Lưu sẽ đè bằng năm của đồng hồ máy
             _namDangApDung = d.Nam ?? Module_HeThong.LayNamHeThong();
             NapDanhSachNam(_namDangApDung);

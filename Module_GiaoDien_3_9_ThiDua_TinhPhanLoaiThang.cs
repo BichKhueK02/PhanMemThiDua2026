@@ -200,7 +200,7 @@ namespace PhanMemThiDua2026
         // ===================== THẺ 2: CHỌN TUẦN/THÁNG + TÍNH PHÂN LOẠI =====================
         private static void DinhTheTinhToan(Form f, float k)
         {
-            // (Giá trị n | combo) x 4 | Tính phân loại
+            // (Giá trị n | combo) x 4 | Tính phân loại | Làm mới
             var t = Tim<TableLayoutPanel>(f, "tableLayoutPanel7");
             if (t != null)
             {
@@ -211,8 +211,8 @@ namespace PhanMemThiDua2026
                     t.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
                     t.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
                 }
-                // bằng đúng 2 cột nút của thẻ trên => mép phải hai thẻ thẳng hàng
-                t.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Px(RongCotNutLamMoi + RongCotNutDong, k)));
+                t.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Px(RongCotNutLamMoi + RongCotNutDong, k)));   // Tính phân loại
+                t.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Px(RongCotNutDong, k)));   // Làm mới: thẳng hàng nút Đóng
             }
             DinhNhan(Tim<Label>(f, "label17"), k, dauHang: true);
             DinhNhan(Tim<Label>(f, "label16"), k);
@@ -223,6 +223,7 @@ namespace PhanMemThiDua2026
             for (int i = 1; i <= 4; i++)
                 DinhCombo(Tim<ComboBox>(f, "combobox_GiaTriTuanThang_" + i));
             DinhNut(f, "kryptonButton1_TinhToan", NutTimDam, new Size(Px(160, k), Px(32, k)), AnchorStyles.Right);
+            DinhNut(f, "kryptonButton_LamMoiDuLieu", NutTim, new Size(Px(104, k), Px(32, k)), AnchorStyles.Right);
         }
         // ===================== COMBO BO TRÒN (dùng OComboWebF4 của Form1_6_HeThong_TrangChu) =====================
         private static void DinhCombo(ComboBox? cb)

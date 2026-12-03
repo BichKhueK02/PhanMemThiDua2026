@@ -1,8 +1,4 @@
-﻿using System;
-using System.ComponentModel;
-using System.Drawing;
-using System.Windows.Forms;
-namespace PhanMemThiDua2026
+﻿namespace PhanMemThiDua2026
 {
     partial class Form3_10_ThiDua_XuatExcelTinhToan
     {
@@ -29,290 +25,227 @@ namespace PhanMemThiDua2026
         /// </summary>
         private void InitializeComponent()
         {
-            components = new Container();
-            ComponentResourceManager resources = new ComponentResourceManager(typeof(Form3_10_ThiDua_XuatExcelTinhToan));
-            tableLayoutPanel1 = new TableLayoutPanel();
-            tableLayoutPanel2 = new TableLayoutPanel();
-            tableLayoutPanel4 = new TableLayoutPanel();
+            components = new System.ComponentModel.Container();
+            System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(Form3_10_ThiDua_XuatExcelTinhToan));
+            tableLayoutPanel_Khung = new TableLayoutPanel();
+            tableLayoutPanel_DauTrang = new TableLayoutPanel();
+            label_TieuDe = new Label();
+            label_DongPhu = new Label();
+            tableLayoutPanel_Tep = new TableLayoutPanel();
+            label2_ChonTep = new Label();
             label_DuongDan = new Label();
             kryptonButton1_ChonDuongDan = new Krypton.Toolkit.KryptonButton();
-            label2_ChonTep = new Label();
-            tableLayoutPanel5 = new TableLayoutPanel();
-            kryptonButton_TaoTepExcel = new Krypton.Toolkit.KryptonButton();
-            groupBox1 = new GroupBox();
-            tableLayoutPanel3 = new TableLayoutPanel();
-            pictureBox3 = new PictureBox();
-            radioButton1_XuatTheoPhanLoaiTangDan = new RadioButton();
-            pictureBox2 = new PictureBox();
+            tableLayoutPanel_YeuCau = new TableLayoutPanel();
+            label_YeuCau = new Label();
             radioButton1_XuatTheoThuTuTrongBienChe = new RadioButton();
-            pictureBox1 = new PictureBox();
+            radioButton1_XuatTheoPhanLoaiTangDan = new RadioButton();
+            kryptonButton_TaoTepExcel = new Krypton.Toolkit.KryptonButton();
             toolTip1 = new ToolTip(components);
-            tableLayoutPanel1.SuspendLayout();
-            tableLayoutPanel2.SuspendLayout();
-            tableLayoutPanel4.SuspendLayout();
-            tableLayoutPanel5.SuspendLayout();
-            groupBox1.SuspendLayout();
-            tableLayoutPanel3.SuspendLayout();
-            ((ISupportInitialize)pictureBox3).BeginInit();
-            ((ISupportInitialize)pictureBox2).BeginInit();
-            ((ISupportInitialize)pictureBox1).BeginInit();
+            tableLayoutPanel_Khung.SuspendLayout();
+            tableLayoutPanel_DauTrang.SuspendLayout();
+            tableLayoutPanel_Tep.SuspendLayout();
+            tableLayoutPanel_YeuCau.SuspendLayout();
             SuspendLayout();
             // 
-            // tableLayoutPanel1
+            // tableLayoutPanel_Khung
             // 
-            tableLayoutPanel1.BackColor = Color.White;
-            tableLayoutPanel1.ColumnCount = 2;
-            tableLayoutPanel1.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 16.0041847F));
-            tableLayoutPanel1.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 83.99582F));
-            tableLayoutPanel1.Controls.Add(tableLayoutPanel2, 1, 0);
-            tableLayoutPanel1.Controls.Add(pictureBox1, 0, 0);
-            tableLayoutPanel1.Dock = DockStyle.Fill;
-            tableLayoutPanel1.Location = new Point(0, 0);
-            tableLayoutPanel1.Margin = new Padding(3, 2, 3, 2);
-            tableLayoutPanel1.Name = "tableLayoutPanel1";
-            tableLayoutPanel1.RowCount = 1;
-            tableLayoutPanel1.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-            tableLayoutPanel1.Size = new Size(879, 252);
-            tableLayoutPanel1.TabIndex = 1;
+            tableLayoutPanel_Khung.ColumnCount = 1;
+            tableLayoutPanel_Khung.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+            tableLayoutPanel_Khung.Controls.Add(tableLayoutPanel_DauTrang, 0, 0);
+            tableLayoutPanel_Khung.Controls.Add(tableLayoutPanel_Tep, 0, 1);
+            tableLayoutPanel_Khung.Controls.Add(tableLayoutPanel_YeuCau, 0, 2);
+            tableLayoutPanel_Khung.Controls.Add(kryptonButton_TaoTepExcel, 0, 3);
+            tableLayoutPanel_Khung.RowCount = 4;
+            tableLayoutPanel_Khung.RowStyles.Add(new RowStyle(SizeType.Absolute, 76F));
+            tableLayoutPanel_Khung.RowStyles.Add(new RowStyle(SizeType.Absolute, 92F));
+            tableLayoutPanel_Khung.RowStyles.Add(new RowStyle(SizeType.Absolute, 112F));
+            tableLayoutPanel_Khung.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            tableLayoutPanel_Khung.Name = "tableLayoutPanel_Khung";
+            tableLayoutPanel_Khung.Dock = DockStyle.Fill;
+            tableLayoutPanel_Khung.BackColor = Color.FromArgb(241, 248, 243);
+            tableLayoutPanel_Khung.TabIndex = 0;
             // 
-            // tableLayoutPanel2
+            // tableLayoutPanel_DauTrang
             // 
-            tableLayoutPanel2.ColumnCount = 1;
-            tableLayoutPanel2.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-            tableLayoutPanel2.Controls.Add(tableLayoutPanel4, 0, 0);
-            tableLayoutPanel2.Controls.Add(tableLayoutPanel5, 0, 2);
-            tableLayoutPanel2.Controls.Add(groupBox1, 0, 1);
-            tableLayoutPanel2.Dock = DockStyle.Fill;
-            tableLayoutPanel2.Location = new Point(143, 2);
-            tableLayoutPanel2.Margin = new Padding(3, 2, 3, 2);
-            tableLayoutPanel2.Name = "tableLayoutPanel2";
-            tableLayoutPanel2.RowCount = 3;
-            tableLayoutPanel2.RowStyles.Add(new RowStyle(SizeType.Percent, 27.82258F));
-            tableLayoutPanel2.RowStyles.Add(new RowStyle(SizeType.Percent, 47.98387F));
-            tableLayoutPanel2.RowStyles.Add(new RowStyle(SizeType.Percent, 24.015749F));
-            tableLayoutPanel2.RowStyles.Add(new RowStyle(SizeType.Absolute, 15F));
-            tableLayoutPanel2.Size = new Size(733, 248);
-            tableLayoutPanel2.TabIndex = 0;
+            tableLayoutPanel_DauTrang.ColumnCount = 1;
+            tableLayoutPanel_DauTrang.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+            tableLayoutPanel_DauTrang.Controls.Add(label_TieuDe, 0, 0);
+            tableLayoutPanel_DauTrang.Controls.Add(label_DongPhu, 0, 1);
+            tableLayoutPanel_DauTrang.RowCount = 2;
+            tableLayoutPanel_DauTrang.RowStyles.Add(new RowStyle(SizeType.Absolute, 42F));
+            tableLayoutPanel_DauTrang.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            tableLayoutPanel_DauTrang.Name = "tableLayoutPanel_DauTrang";
+            tableLayoutPanel_DauTrang.Dock = DockStyle.Fill;
+            tableLayoutPanel_DauTrang.BackColor = Color.FromArgb(20, 83, 45);
+            tableLayoutPanel_DauTrang.Margin = new Padding(0);
+            tableLayoutPanel_DauTrang.Padding = new Padding(16, 0, 16, 6);
+            tableLayoutPanel_DauTrang.TabIndex = 0;
             // 
-            // tableLayoutPanel4
+            // label_TieuDe
             // 
-            tableLayoutPanel4.ColumnCount = 3;
-            tableLayoutPanel4.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 19.2161827F));
-            tableLayoutPanel4.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 7.162534F));
-            tableLayoutPanel4.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 73.69146F));
-            tableLayoutPanel4.Controls.Add(label_DuongDan, 2, 0);
-            tableLayoutPanel4.Controls.Add(kryptonButton1_ChonDuongDan, 1, 0);
-            tableLayoutPanel4.Controls.Add(label2_ChonTep, 0, 0);
-            tableLayoutPanel4.Dock = DockStyle.Fill;
-            tableLayoutPanel4.Location = new Point(3, 2);
-            tableLayoutPanel4.Margin = new Padding(3, 2, 3, 2);
-            tableLayoutPanel4.Name = "tableLayoutPanel4";
-            tableLayoutPanel4.RowCount = 1;
-            tableLayoutPanel4.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-            tableLayoutPanel4.Size = new Size(727, 65);
-            tableLayoutPanel4.TabIndex = 10;
+            label_TieuDe.Dock = DockStyle.Fill;
+            label_TieuDe.Font = new Font("Segoe UI", 15F, FontStyle.Bold);
+            label_TieuDe.ForeColor = Color.White;
+            label_TieuDe.Name = "label_TieuDe";
+            label_TieuDe.Text = "Xuất tệp Excel";
+            label_TieuDe.TextAlign = ContentAlignment.BottomLeft;
             // 
-            // label_DuongDan
+            // label_DongPhu
             // 
-            label_DuongDan.Anchor = AnchorStyles.Left;
-            label_DuongDan.AutoSize = true;
-            label_DuongDan.Font = new Font("Segoe UI", 9.792F, FontStyle.Italic, GraphicsUnit.Point, 0);
-            label_DuongDan.ForeColor = Color.Blue;
-            label_DuongDan.Location = new Point(194, 23);
-            label_DuongDan.Name = "label_DuongDan";
-            label_DuongDan.Size = new Size(100, 19);
-            label_DuongDan.TabIndex = 11;
-            label_DuongDan.Text = "Chưa chọn tệp";
+            label_DongPhu.Dock = DockStyle.Fill;
+            label_DongPhu.Font = new Font("Segoe UI", 9F);
+            label_DongPhu.ForeColor = Color.FromArgb(220, 252, 231);
+            label_DongPhu.Name = "label_DongPhu";
+            label_DongPhu.Text = "Thống kê kết quả tính phân loại thi đua";
             // 
-            // kryptonButton1_ChonDuongDan
+            // tableLayoutPanel_Tep
             // 
-            kryptonButton1_ChonDuongDan.Anchor = AnchorStyles.Left | AnchorStyles.Right;
-            kryptonButton1_ChonDuongDan.Location = new Point(142, 20);
-            kryptonButton1_ChonDuongDan.Margin = new Padding(3, 2, 3, 2);
-            kryptonButton1_ChonDuongDan.Name = "kryptonButton1_ChonDuongDan";
-            kryptonButton1_ChonDuongDan.Size = new Size(46, 25);
-            kryptonButton1_ChonDuongDan.TabIndex = 0;
-            kryptonButton1_ChonDuongDan.Values.DropDownArrowColor = Color.Empty;
-            kryptonButton1_ChonDuongDan.Values.Text = "...";
-            kryptonButton1_ChonDuongDan.Click += kryptonButton1_ChonDuongDan_Click;
+            tableLayoutPanel_Tep.ColumnCount = 2;
+            tableLayoutPanel_Tep.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+            tableLayoutPanel_Tep.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 52F));
+            tableLayoutPanel_Tep.Controls.Add(label2_ChonTep, 0, 0);
+            tableLayoutPanel_Tep.Controls.Add(label_DuongDan, 0, 1);
+            tableLayoutPanel_Tep.Controls.Add(kryptonButton1_ChonDuongDan, 1, 1);
+            tableLayoutPanel_Tep.RowCount = 2;
+            tableLayoutPanel_Tep.RowStyles.Add(new RowStyle(SizeType.Absolute, 26F));
+            tableLayoutPanel_Tep.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            tableLayoutPanel_Tep.Name = "tableLayoutPanel_Tep";
+            tableLayoutPanel_Tep.Dock = DockStyle.Fill;
+            tableLayoutPanel_Tep.BackColor = Color.White;
+            tableLayoutPanel_Tep.Margin = new Padding(14, 12, 14, 0);
+            tableLayoutPanel_Tep.Padding = new Padding(12, 6, 12, 6);
+            tableLayoutPanel_Tep.TabIndex = 1;
             // 
             // label2_ChonTep
             // 
             label2_ChonTep.Anchor = AnchorStyles.Left;
             label2_ChonTep.AutoSize = true;
-            label2_ChonTep.Font = new Font("Segoe UI", 10.0173912F, FontStyle.Italic, GraphicsUnit.Point, 0);
-            label2_ChonTep.ForeColor = Color.FromArgb(0, 0, 192);
-            label2_ChonTep.Location = new Point(3, 23);
+            label2_ChonTep.Font = new Font("Segoe UI", 10.5F, FontStyle.Bold);
+            label2_ChonTep.ForeColor = Color.FromArgb(21, 128, 61);
             label2_ChonTep.Name = "label2_ChonTep";
-            label2_ChonTep.Size = new Size(114, 19);
-            label2_ChonTep.TabIndex = 2;
-            label2_ChonTep.Text = "Chọn đường dẫn";
+            label2_ChonTep.Text = "Nơi lưu tệp";
             // 
-            // tableLayoutPanel5
+            // label_DuongDan
             // 
-            tableLayoutPanel5.ColumnCount = 1;
-            tableLayoutPanel5.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-            tableLayoutPanel5.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 18F));
-            tableLayoutPanel5.Controls.Add(kryptonButton_TaoTepExcel, 0, 0);
-            tableLayoutPanel5.Dock = DockStyle.Fill;
-            tableLayoutPanel5.Location = new Point(3, 190);
-            tableLayoutPanel5.Margin = new Padding(3, 2, 3, 2);
-            tableLayoutPanel5.Name = "tableLayoutPanel5";
-            tableLayoutPanel5.RowCount = 1;
-            tableLayoutPanel5.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-            tableLayoutPanel5.Size = new Size(727, 56);
-            tableLayoutPanel5.TabIndex = 11;
+            label_DuongDan.AutoEllipsis = true;
+            label_DuongDan.Dock = DockStyle.Fill;
+            label_DuongDan.Font = new Font("Segoe UI", 9.5F);
+            label_DuongDan.ForeColor = Color.FromArgb(55, 65, 81);
+            label_DuongDan.Name = "label_DuongDan";
+            label_DuongDan.Text = "Chưa chọn tệp";
+            label_DuongDan.TextAlign = ContentAlignment.MiddleLeft;
+            label_DuongDan.UseMnemonic = false;
             // 
-            // kryptonButton_TaoTepExcel
+            // kryptonButton1_ChonDuongDan
             // 
-            kryptonButton_TaoTepExcel.Anchor = AnchorStyles.None;
-            kryptonButton_TaoTepExcel.Location = new Point(284, 13);
-            kryptonButton_TaoTepExcel.Margin = new Padding(3, 2, 3, 2);
-            kryptonButton_TaoTepExcel.Name = "kryptonButton_TaoTepExcel";
-            kryptonButton_TaoTepExcel.Size = new Size(158, 30);
-            kryptonButton_TaoTepExcel.StateCommon.Border.Rounding = 4F;
-            kryptonButton_TaoTepExcel.TabIndex = 0;
-            kryptonButton_TaoTepExcel.Values.DropDownArrowColor = Color.Empty;
-            kryptonButton_TaoTepExcel.Values.Text = "Tạo tệp";
-            kryptonButton_TaoTepExcel.Click += kryptonButton_TaoTepExcel_Click;
+            kryptonButton1_ChonDuongDan.Anchor = AnchorStyles.Right;
+            kryptonButton1_ChonDuongDan.Name = "kryptonButton1_ChonDuongDan";
+            kryptonButton1_ChonDuongDan.Size = new Size(44, 28);
+            kryptonButton1_ChonDuongDan.TabIndex = 0;
+            kryptonButton1_ChonDuongDan.Values.DropDownArrowColor = Color.Empty;
+            kryptonButton1_ChonDuongDan.Values.Text = "...";
+            kryptonButton1_ChonDuongDan.Click += kryptonButton1_ChonDuongDan_Click;
             // 
-            // groupBox1
+            // tableLayoutPanel_YeuCau
             // 
-            groupBox1.Controls.Add(tableLayoutPanel3);
-            groupBox1.Dock = DockStyle.Fill;
-            groupBox1.Font = new Font("Segoe UI", 8.765218F, FontStyle.Italic, GraphicsUnit.Point, 0);
-            groupBox1.ForeColor = Color.FromArgb(0, 0, 192);
-            groupBox1.Location = new Point(3, 71);
-            groupBox1.Margin = new Padding(3, 2, 3, 2);
-            groupBox1.Name = "groupBox1";
-            groupBox1.Padding = new Padding(3, 2, 3, 2);
-            groupBox1.Size = new Size(727, 115);
-            groupBox1.TabIndex = 12;
-            groupBox1.TabStop = false;
-            groupBox1.Text = "Chọn yêu cầu xuất tệp excel";
+            tableLayoutPanel_YeuCau.ColumnCount = 1;
+            tableLayoutPanel_YeuCau.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+            tableLayoutPanel_YeuCau.Controls.Add(label_YeuCau, 0, 0);
+            tableLayoutPanel_YeuCau.Controls.Add(radioButton1_XuatTheoThuTuTrongBienChe, 0, 1);
+            tableLayoutPanel_YeuCau.Controls.Add(radioButton1_XuatTheoPhanLoaiTangDan, 0, 2);
+            tableLayoutPanel_YeuCau.RowCount = 3;
+            tableLayoutPanel_YeuCau.RowStyles.Add(new RowStyle(SizeType.Absolute, 26F));
+            tableLayoutPanel_YeuCau.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));
+            tableLayoutPanel_YeuCau.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));
+            tableLayoutPanel_YeuCau.Name = "tableLayoutPanel_YeuCau";
+            tableLayoutPanel_YeuCau.Dock = DockStyle.Fill;
+            tableLayoutPanel_YeuCau.BackColor = Color.White;
+            tableLayoutPanel_YeuCau.Margin = new Padding(14, 12, 14, 0);
+            tableLayoutPanel_YeuCau.Padding = new Padding(12, 6, 12, 6);
+            tableLayoutPanel_YeuCau.TabIndex = 2;
             // 
-            // tableLayoutPanel3
+            // label_YeuCau
             // 
-            tableLayoutPanel3.ColumnCount = 2;
-            tableLayoutPanel3.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 9.566326F));
-            tableLayoutPanel3.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 90.43367F));
-            tableLayoutPanel3.Controls.Add(pictureBox3, 0, 1);
-            tableLayoutPanel3.Controls.Add(radioButton1_XuatTheoPhanLoaiTangDan, 1, 1);
-            tableLayoutPanel3.Controls.Add(pictureBox2, 0, 0);
-            tableLayoutPanel3.Controls.Add(radioButton1_XuatTheoThuTuTrongBienChe, 1, 0);
-            tableLayoutPanel3.Dock = DockStyle.Fill;
-            tableLayoutPanel3.Location = new Point(3, 18);
-            tableLayoutPanel3.Margin = new Padding(3, 2, 3, 2);
-            tableLayoutPanel3.Name = "tableLayoutPanel3";
-            tableLayoutPanel3.RowCount = 2;
-            tableLayoutPanel3.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));
-            tableLayoutPanel3.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));
-            tableLayoutPanel3.Size = new Size(721, 95);
-            tableLayoutPanel3.TabIndex = 0;
-            // 
-            // pictureBox3
-            // 
-            pictureBox3.Anchor = AnchorStyles.None;
-            pictureBox3.Image = (Image)resources.GetObject("pictureBox3.Image");
-            pictureBox3.Location = new Point(11, 54);
-            pictureBox3.Margin = new Padding(3, 2, 3, 2);
-            pictureBox3.Name = "pictureBox3";
-            pictureBox3.Size = new Size(46, 33);
-            pictureBox3.SizeMode = PictureBoxSizeMode.StretchImage;
-            pictureBox3.TabIndex = 6;
-            pictureBox3.TabStop = false;
-            // 
-            // radioButton1_XuatTheoPhanLoaiTangDan
-            // 
-            radioButton1_XuatTheoPhanLoaiTangDan.Anchor = AnchorStyles.Left;
-            radioButton1_XuatTheoPhanLoaiTangDan.AutoSize = true;
-            radioButton1_XuatTheoPhanLoaiTangDan.Location = new Point(71, 61);
-            radioButton1_XuatTheoPhanLoaiTangDan.Margin = new Padding(3, 2, 3, 2);
-            radioButton1_XuatTheoPhanLoaiTangDan.Name = "radioButton1_XuatTheoPhanLoaiTangDan";
-            radioButton1_XuatTheoPhanLoaiTangDan.Size = new Size(264, 19);
-            radioButton1_XuatTheoPhanLoaiTangDan.TabIndex = 5;
-            radioButton1_XuatTheoPhanLoaiTangDan.TabStop = true;
-            radioButton1_XuatTheoPhanLoaiTangDan.Text = "Xuất tệp Excel theo thứ tự phân loại tăng dần";
-            radioButton1_XuatTheoPhanLoaiTangDan.UseVisualStyleBackColor = true;
-            // 
-            // pictureBox2
-            // 
-            pictureBox2.Anchor = AnchorStyles.None;
-            pictureBox2.Image = (Image)resources.GetObject("pictureBox2.Image");
-            pictureBox2.Location = new Point(11, 8);
-            pictureBox2.Margin = new Padding(3, 2, 3, 2);
-            pictureBox2.Name = "pictureBox2";
-            pictureBox2.Size = new Size(46, 31);
-            pictureBox2.SizeMode = PictureBoxSizeMode.StretchImage;
-            pictureBox2.TabIndex = 2;
-            pictureBox2.TabStop = false;
+            label_YeuCau.Anchor = AnchorStyles.Left;
+            label_YeuCau.AutoSize = true;
+            label_YeuCau.Font = new Font("Segoe UI", 10.5F, FontStyle.Bold);
+            label_YeuCau.ForeColor = Color.FromArgb(21, 128, 61);
+            label_YeuCau.Name = "label_YeuCau";
+            label_YeuCau.Text = "Thứ tự xuất";
             // 
             // radioButton1_XuatTheoThuTuTrongBienChe
             // 
             radioButton1_XuatTheoThuTuTrongBienChe.Anchor = AnchorStyles.Left;
             radioButton1_XuatTheoThuTuTrongBienChe.AutoSize = true;
-            radioButton1_XuatTheoThuTuTrongBienChe.Location = new Point(71, 14);
-            radioButton1_XuatTheoThuTuTrongBienChe.Margin = new Padding(3, 2, 3, 2);
+            radioButton1_XuatTheoThuTuTrongBienChe.Checked = true;
+            radioButton1_XuatTheoThuTuTrongBienChe.Cursor = Cursors.Hand;
+            radioButton1_XuatTheoThuTuTrongBienChe.Font = new Font("Segoe UI", 9.5F);
             radioButton1_XuatTheoThuTuTrongBienChe.Name = "radioButton1_XuatTheoThuTuTrongBienChe";
-            radioButton1_XuatTheoThuTuTrongBienChe.Size = new Size(206, 19);
-            radioButton1_XuatTheoThuTuTrongBienChe.TabIndex = 4;
+            radioButton1_XuatTheoThuTuTrongBienChe.TabIndex = 0;
             radioButton1_XuatTheoThuTuTrongBienChe.TabStop = true;
-            radioButton1_XuatTheoThuTuTrongBienChe.Text = "Xuất tệp Excel theo thứ tự biên chế";
+            radioButton1_XuatTheoThuTuTrongBienChe.Text = "Theo thứ tự trong biên chế";
             radioButton1_XuatTheoThuTuTrongBienChe.UseVisualStyleBackColor = true;
+            radioButton1_XuatTheoThuTuTrongBienChe.CheckedChanged += RadioThuTu_CheckedChanged;
             // 
-            // pictureBox1
+            // radioButton1_XuatTheoPhanLoaiTangDan
             // 
-            pictureBox1.Anchor = AnchorStyles.None;
-            pictureBox1.Location = new Point(5, 62);
-            pictureBox1.Margin = new Padding(3, 2, 3, 2);
-            pictureBox1.Name = "pictureBox1";
-            pictureBox1.Size = new Size(129, 127);
-            pictureBox1.SizeMode = PictureBoxSizeMode.StretchImage;
-            pictureBox1.TabIndex = 1;
-            pictureBox1.TabStop = false;
+            radioButton1_XuatTheoPhanLoaiTangDan.Anchor = AnchorStyles.Left;
+            radioButton1_XuatTheoPhanLoaiTangDan.AutoSize = true;
+            radioButton1_XuatTheoPhanLoaiTangDan.Cursor = Cursors.Hand;
+            radioButton1_XuatTheoPhanLoaiTangDan.Font = new Font("Segoe UI", 9.5F);
+            radioButton1_XuatTheoPhanLoaiTangDan.Name = "radioButton1_XuatTheoPhanLoaiTangDan";
+            radioButton1_XuatTheoPhanLoaiTangDan.TabIndex = 1;
+            radioButton1_XuatTheoPhanLoaiTangDan.Text = "Theo phân loại tăng dần (Loại 1 trước)";
+            radioButton1_XuatTheoPhanLoaiTangDan.UseVisualStyleBackColor = true;
+            radioButton1_XuatTheoPhanLoaiTangDan.CheckedChanged += RadioThuTu_CheckedChanged;
+            // 
+            // kryptonButton_TaoTepExcel
+            // 
+            kryptonButton_TaoTepExcel.Anchor = AnchorStyles.None;
+            kryptonButton_TaoTepExcel.Name = "kryptonButton_TaoTepExcel";
+            kryptonButton_TaoTepExcel.Size = new Size(170, 36);
+            kryptonButton_TaoTepExcel.TabIndex = 3;
+            kryptonButton_TaoTepExcel.Values.DropDownArrowColor = Color.Empty;
+            kryptonButton_TaoTepExcel.Values.Text = "Tạo tệp";
+            kryptonButton_TaoTepExcel.Click += kryptonButton_TaoTepExcel_Click;
             // 
             // Form3_10_ThiDua_XuatExcelTinhToan
             // 
+            AcceptButton = kryptonButton_TaoTepExcel;
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(879, 252);
-            Controls.Add(tableLayoutPanel1);
+            ClientSize = new Size(600, 350);
+            Controls.Add(tableLayoutPanel_Khung);
+            FormBorderStyle = FormBorderStyle.FixedSingle;
             Icon = (Icon)resources.GetObject("$this.Icon");
-            Margin = new Padding(3, 2, 3, 2);
             MaximizeBox = false;
+            MinimizeBox = false;
             Name = "Form3_10_ThiDua_XuatExcelTinhToan";
             StartPosition = FormStartPosition.CenterScreen;
             Text = "Xuất tệp Excel tính toán";
             Load += Form3_10_ThiDua_XuatExcelTinhToan_Load;
-            tableLayoutPanel1.ResumeLayout(false);
-            tableLayoutPanel2.ResumeLayout(false);
-            tableLayoutPanel4.ResumeLayout(false);
-            tableLayoutPanel4.PerformLayout();
-            tableLayoutPanel5.ResumeLayout(false);
-            groupBox1.ResumeLayout(false);
-            tableLayoutPanel3.ResumeLayout(false);
-            tableLayoutPanel3.PerformLayout();
-            ((ISupportInitialize)pictureBox3).EndInit();
-            ((ISupportInitialize)pictureBox2).EndInit();
-            ((ISupportInitialize)pictureBox1).EndInit();
+            tableLayoutPanel_Khung.ResumeLayout(false);
+            tableLayoutPanel_DauTrang.ResumeLayout(false);
+            tableLayoutPanel_Tep.ResumeLayout(false);
+            tableLayoutPanel_Tep.PerformLayout();
+            tableLayoutPanel_YeuCau.ResumeLayout(false);
+            tableLayoutPanel_YeuCau.PerformLayout();
             ResumeLayout(false);
         }
         #endregion
-        private TableLayoutPanel tableLayoutPanel1;
-        private TableLayoutPanel tableLayoutPanel2;
-        private TableLayoutPanel tableLayoutPanel4;
+        private TableLayoutPanel tableLayoutPanel_Khung;
+        private TableLayoutPanel tableLayoutPanel_DauTrang;
+        private Label label_TieuDe;
+        private Label label_DongPhu;
+        private TableLayoutPanel tableLayoutPanel_Tep;
+        private Label label2_ChonTep;
         private Label label_DuongDan;
         private Krypton.Toolkit.KryptonButton kryptonButton1_ChonDuongDan;
-        private Label label2_ChonTep;
-        private TableLayoutPanel tableLayoutPanel5;
-        private Krypton.Toolkit.KryptonButton kryptonButton_TaoTepExcel;
-        private GroupBox groupBox1;
-        private PictureBox pictureBox1;
-        private ToolTip toolTip1;
-        private TableLayoutPanel tableLayoutPanel3;
-        private RadioButton radioButton1_XuatTheoPhanLoaiTangDan;
-        private PictureBox pictureBox2;
+        private TableLayoutPanel tableLayoutPanel_YeuCau;
+        private Label label_YeuCau;
         private RadioButton radioButton1_XuatTheoThuTuTrongBienChe;
-        private PictureBox pictureBox3;
+        private RadioButton radioButton1_XuatTheoPhanLoaiTangDan;
+        private Krypton.Toolkit.KryptonButton kryptonButton_TaoTepExcel;
+        private ToolTip toolTip1;
     }
 }

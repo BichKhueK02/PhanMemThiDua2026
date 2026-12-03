@@ -79,6 +79,8 @@
             label1 = new Label();
             comboBox_KieuGiaoDien = new ComboBox();
             label_KieuGiaoDien = new Label();
+            comboBox_KieuIcon = new ComboBox();
+            label_KieuIcon = new Label();
             label16 = new Label();
             comboBox_SoLuongDongChoPhepHienThi = new ComboBox();
             label4 = new Label();
@@ -824,7 +826,9 @@
             tableLayoutPanel8.Controls.Add(comboBox1_ChonSuKienThoat, 1, 3);
             tableLayoutPanel8.Controls.Add(comboBox_KieuGiaoDien, 1, 9);
             tableLayoutPanel8.Controls.Add(label_KieuGiaoDien, 0, 9);
-            tableLayoutPanel8.Controls.Add(kryptonButton_LuuCauHinh, 1, 10);
+            tableLayoutPanel8.Controls.Add(kryptonButton_LuuCauHinh, 1, 11);
+            tableLayoutPanel8.Controls.Add(comboBox_KieuIcon, 1, 10);
+            tableLayoutPanel8.Controls.Add(label_KieuIcon, 0, 10);
             tableLayoutPanel8.Controls.Add(label22, 0, 4);
             tableLayoutPanel8.Controls.Add(comboBox1_TuDongXoaNhatKy, 1, 4);
             tableLayoutPanel8.Controls.Add(checkBox1_ChoPhepDupChuotVaoAnhGoiYssaP, 1, 1);
@@ -840,18 +844,19 @@
             tableLayoutPanel8.Location = new Point(2, 22);
             tableLayoutPanel8.Margin = new Padding(2, 4, 2, 4);
             tableLayoutPanel8.Name = "tableLayoutPanel8";
-            tableLayoutPanel8.RowCount = 11;
-            tableLayoutPanel8.RowStyles.Add(new RowStyle(SizeType.Percent, 9.090909F));
-            tableLayoutPanel8.RowStyles.Add(new RowStyle(SizeType.Percent, 9.090909F));
-            tableLayoutPanel8.RowStyles.Add(new RowStyle(SizeType.Percent, 9.090909F));
-            tableLayoutPanel8.RowStyles.Add(new RowStyle(SizeType.Percent, 9.090909F));
-            tableLayoutPanel8.RowStyles.Add(new RowStyle(SizeType.Percent, 9.090909F));
-            tableLayoutPanel8.RowStyles.Add(new RowStyle(SizeType.Percent, 9.090909F));
-            tableLayoutPanel8.RowStyles.Add(new RowStyle(SizeType.Percent, 9.090909F));
-            tableLayoutPanel8.RowStyles.Add(new RowStyle(SizeType.Percent, 9.090909F));
-            tableLayoutPanel8.RowStyles.Add(new RowStyle(SizeType.Percent, 9.090909F));
-            tableLayoutPanel8.RowStyles.Add(new RowStyle(SizeType.Percent, 9.090909F));
-            tableLayoutPanel8.RowStyles.Add(new RowStyle(SizeType.Percent, 9.090909F));
+            tableLayoutPanel8.RowCount = 12;
+            tableLayoutPanel8.RowStyles.Add(new RowStyle(SizeType.Percent, 8.333333F));
+            tableLayoutPanel8.RowStyles.Add(new RowStyle(SizeType.Percent, 8.333333F));
+            tableLayoutPanel8.RowStyles.Add(new RowStyle(SizeType.Percent, 8.333333F));
+            tableLayoutPanel8.RowStyles.Add(new RowStyle(SizeType.Percent, 8.333333F));
+            tableLayoutPanel8.RowStyles.Add(new RowStyle(SizeType.Percent, 8.333333F));
+            tableLayoutPanel8.RowStyles.Add(new RowStyle(SizeType.Percent, 8.333333F));
+            tableLayoutPanel8.RowStyles.Add(new RowStyle(SizeType.Percent, 8.333333F));
+            tableLayoutPanel8.RowStyles.Add(new RowStyle(SizeType.Percent, 8.333333F));
+            tableLayoutPanel8.RowStyles.Add(new RowStyle(SizeType.Percent, 8.333333F));
+            tableLayoutPanel8.RowStyles.Add(new RowStyle(SizeType.Percent, 8.333333F));
+            tableLayoutPanel8.RowStyles.Add(new RowStyle(SizeType.Percent, 8.333333F));
+            tableLayoutPanel8.RowStyles.Add(new RowStyle(SizeType.Percent, 8.333333F));
             tableLayoutPanel8.Size = new Size(667, 413);
             tableLayoutPanel8.TabIndex = 0;
             // 
@@ -908,6 +913,30 @@
             label_KieuGiaoDien.Size = new Size(171, 20);
             label_KieuGiaoDien.TabIndex = 37;
             label_KieuGiaoDien.Text = "10. Chọn kiểu giao diện";
+            // 
+            // comboBox_KieuIcon
+            // 
+            comboBox_KieuIcon.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+            comboBox_KieuIcon.DropDownStyle = ComboBoxStyle.DropDownList;
+            comboBox_KieuIcon.Font = new Font("Segoe UI", 10.2F);
+            comboBox_KieuIcon.ForeColor = Color.FromArgb(0, 0, 192);
+            comboBox_KieuIcon.FormattingEnabled = true;
+            comboBox_KieuIcon.Items.AddRange(new object[] { "Mặc định", "Icon cổ điển", "Icon hiện đại" });
+            comboBox_KieuIcon.Margin = new Padding(2, 4, 2, 4);
+            comboBox_KieuIcon.Name = "comboBox_KieuIcon";
+            comboBox_KieuIcon.Size = new Size(246, 27);
+            comboBox_KieuIcon.TabIndex = 40;
+            // 
+            // label_KieuIcon
+            // 
+            label_KieuIcon.Anchor = AnchorStyles.Right;
+            label_KieuIcon.AutoSize = true;
+            label_KieuIcon.Font = new Font("Segoe UI", 10.8F, FontStyle.Italic);
+            label_KieuIcon.ForeColor = Color.Green;
+            label_KieuIcon.Margin = new Padding(2, 0, 2, 0);
+            label_KieuIcon.Name = "label_KieuIcon";
+            label_KieuIcon.TabIndex = 39;
+            label_KieuIcon.Text = "11. Chọn kiểu icon";
             // 
             // label16
             // 
@@ -1537,6 +1566,8 @@
         private Label label1;
         private ComboBox comboBox_KieuGiaoDien;
         private Label label_KieuGiaoDien;
+        private ComboBox comboBox_KieuIcon;
+        private Label label_KieuIcon;
         internal Krypton.Toolkit.KryptonButton kryptonButton1_CapNhatTinhThanhPho;
         private TableLayoutPanel tableLayoutPanel2;
         private Krypton.Toolkit.KryptonTextBox kryptonTextBox1_DonViBanHanhToTrinh;

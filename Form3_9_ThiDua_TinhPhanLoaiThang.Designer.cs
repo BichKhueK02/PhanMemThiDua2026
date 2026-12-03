@@ -49,6 +49,7 @@
             combobox_GiaTriTuanThang_4 = new ComboBox();
             label14 = new Label();
             kryptonButton1_TinhToan = new Krypton.Toolkit.KryptonButton();
+            kryptonButton_LamMoiDuLieu = new Krypton.Toolkit.KryptonButton();
             label15 = new Label();
             label16 = new Label();
             combobox_GiaTriTuanThang_3 = new ComboBox();
@@ -219,7 +220,7 @@
             // 
             // tableLayoutPanel7
             // 
-            tableLayoutPanel7.ColumnCount = 9;
+            tableLayoutPanel7.ColumnCount = 10;
             tableLayoutPanel7.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 10.9756107F));
             tableLayoutPanel7.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 9.92F));
             tableLayoutPanel7.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 12F));
@@ -229,9 +230,11 @@
             tableLayoutPanel7.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 11.6F));
             tableLayoutPanel7.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 9.6F));
             tableLayoutPanel7.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 13.68F));
+            tableLayoutPanel7.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 10F));
             tableLayoutPanel7.Controls.Add(combobox_GiaTriTuanThang_4, 7, 0);
             tableLayoutPanel7.Controls.Add(label14, 6, 0);
             tableLayoutPanel7.Controls.Add(kryptonButton1_TinhToan, 8, 0);
+            tableLayoutPanel7.Controls.Add(kryptonButton_LamMoiDuLieu, 9, 0);
             tableLayoutPanel7.Controls.Add(label15, 4, 0);
             tableLayoutPanel7.Controls.Add(label16, 2, 0);
             tableLayoutPanel7.Controls.Add(combobox_GiaTriTuanThang_3, 5, 0);
@@ -284,6 +287,19 @@
             kryptonButton1_TinhToan.Values.DropDownArrowColor = Color.Empty;
             kryptonButton1_TinhToan.Values.Text = "Tính phân loại";
             kryptonButton1_TinhToan.Click += kryptonButton1_TinhToan_Click;
+            // 
+            // kryptonButton_LamMoiDuLieu
+            // 
+            kryptonButton_LamMoiDuLieu.Anchor = AnchorStyles.None;
+            kryptonButton_LamMoiDuLieu.Margin = new Padding(2, 3, 2, 3);
+            kryptonButton_LamMoiDuLieu.Name = "kryptonButton_LamMoiDuLieu";
+            kryptonButton_LamMoiDuLieu.Size = new Size(104, 30);
+            kryptonButton_LamMoiDuLieu.StateCommon.Border.Rounding = 4F;
+            kryptonButton_LamMoiDuLieu.StateCommon.Content.ShortText.Font = new Font("Segoe UI", 9.216F);
+            kryptonButton_LamMoiDuLieu.TabIndex = 39;
+            kryptonButton_LamMoiDuLieu.Values.DropDownArrowColor = Color.Empty;
+            kryptonButton_LamMoiDuLieu.Values.Text = "Làm mới";
+            kryptonButton_LamMoiDuLieu.Click += kryptonButton_LamMoiDuLieu_Click;
             // 
             // label15
             // 
@@ -585,6 +601,7 @@
         private ComboBox combobox_GiaTriTuanThang_1;
         private Label label17;
         internal Krypton.Toolkit.KryptonButton kryptonButton1_TinhToan;
+        private Krypton.Toolkit.KryptonButton kryptonButton_LamMoiDuLieu;
         private TableLayoutPanel tableLayoutPanel5;
         private ComboBox comboBox_XepLoaiThiDua;
         private Label label3;

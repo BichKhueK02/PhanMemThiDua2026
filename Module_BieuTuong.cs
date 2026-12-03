@@ -45,6 +45,7 @@ namespace PhanMemThiDua2026
         {
             try
             {
+                Module_KieuIcon.GhiNhoForm(f);
                 string lop = f.GetType().Name;
                 // Chụp kích thước NGAY sau InitializeComponent (đã được Windows co giãn theo DPI) - trước khi module giao diện đặt lại
                 var chupDpi = FormCanHieuChinhDpi.Contains(lop) ? Module_TyLeDpi.Chup(f) : null;
@@ -401,7 +402,6 @@ namespace PhanMemThiDua2026
             ["Form7_1_CongCu_SucKhoeCSDL.pictureBox3"] = "DongBo",
             ["Form3_9_ThiDua_TinhPhanLoaiThang.pictureBox3"] = "NguoiDung",
             ["Form3_12_ThiDua_XoaThongKeNangCao.pictureBox2"] = "ThungRac",
-            ["Form3_10_ThiDua_XuatExcelTinhToan.pictureBox1"] = "MayChu",
             ["Form1_7_HeThong_ThongTinNguoiDung.pictureBox2_AnhDaiDienAdmin"] = "NguoiDung",
             ["Form1_6_HeThong_TrangChu.pictureBox2"] = "ThuMuc",
             ["Form5_4_BaNhat_TomTatThanhTich.pictureBox1"] = "DiaCau",
@@ -456,7 +456,7 @@ namespace PhanMemThiDua2026
                 g.Restore(st);
             }
             int coHinh = (int)Math.Round(coPx * 0.6f);
-            using (var hinh = VeBieuTuong(loai, coHinh, Color.White))
+            using (var hinh = VeHinh(loai, coHinh, Color.White, 1.9f))
                 g.DrawImage(hinh, (coPx - coHinh) / 2f, (coPx - coHinh) / 2f, coHinh, coHinh);
             return bmp;
         }
@@ -486,6 +486,12 @@ namespace PhanMemThiDua2026
         }
         // ---------------- Vẽ (khung thiết kế 24x24, nét 1.8) ----------------
         internal static Bitmap VeBieuTuong(string loai, int coPx, Color mau)
+            => Module_KieuIcon.Ve(coPx, mau, 1.9f, (co, m, net) => VeHinh(loai, co, m, net));
+
+        /// <summary>Đổi kiểu biểu tượng: biểu tượng thanh tiêu đề tạo sau này theo kiểu mới.</summary>
+        internal static void XoaBoDemBieuTuongForm() { lock (_iconForm) _iconForm.Clear(); }
+
+        private static Bitmap VeHinh(string loai, int coPx, Color mau, float net)
         {
             coPx = Math.Max(12, coPx);
             var bmp = new Bitmap(coPx, coPx, PixelFormat.Format32bppPArgb);
@@ -494,8 +500,8 @@ namespace PhanMemThiDua2026
             g.PixelOffsetMode = PixelOffsetMode.HighQuality;
             g.Clear(Color.Transparent);
             g.ScaleTransform(coPx / 24f, coPx / 24f);
-            using var but = new Pen(mau, 1.9f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
-            bool trang = mau.ToArgb() == Color.White.ToArgb();
+            using var but = new Pen(mau, net) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
+            bool trang = mau.R == 255 && mau.G == 255 && mau.B == 255;
             switch (loai)
             {
                 case "Luu":
@@ -518,9 +524,11 @@ namespace PhanMemThiDua2026
                     g.DrawLines(but, new PointF[] { new(3.6f, 5.6f), new(4.6f, 10.2f), new(9.2f, 9.2f) });
                     g.DrawLines(but, new PointF[] { new(12f, 8.2f), new(12f, 12.2f), new(14.8f, 13.8f) });
                     break;
-                case "LamMoi":
-                    g.DrawArc(but, 4f, 4f, 16f, 16f, -60f, 280f);
-                    g.DrawLines(but, new PointF[] { new(20.2f, 3.6f), new(20f, 8.6f), new(15f, 8.2f) });
+                case "LamMoi":     // vòng tròn hở + đầu mũi tên đặc gắn liền đầu cung (hướng theo chiều kim đồng hồ)
+                    g.DrawArc(but, 4.5f, 4.5f, 15f, 15f, 0f, 300f);   // cung kết thúc tại (15.75; 5.5)
+                    var dauMui = new PointF[] { new(17.6f, 2.3f), new(19.4f, 7.6f), new(13.9f, 8.7f) };
+                    using (var to = new SolidBrush(mau)) g.FillPolygon(to, dauMui);
+                    g.DrawPolygon(but, dauMui);   // viền nét tròn => đầu mũi tên bo mềm
                     break;
                 case "DongBo":
                     g.DrawArc(but, 4f, 4f, 16f, 16f, 200f, 140f);
@@ -905,7 +913,6 @@ namespace PhanMemThiDua2026
             "Form3_12_ThiDua_XoaThongKeNangCao__btn_XoaDuLieuThongKe",
             "Form3_12_ThiDua_XoaThongKeNangCao__pictureBox2",
             "Form3_10_ThiDua_XuatExcelTinhToan__kryptonButton_TaoTepExcel",
-            "Form3_10_ThiDua_XuatExcelTinhToan__pictureBox1",
             "Form1_7_HeThong_ThongTinNguoiDung__kryptonButton1_DongFrom",
             "Form1_7_HeThong_ThongTinNguoiDung__pictureBox2_AnhDaiDienAdmin",
             "Form1_2_HeThong_DangKyTaiKhoan__PictureBox1",
@@ -1178,6 +1185,17 @@ namespace PhanMemThiDua2026
         }
         /// <summary>Vẽ 1 biểu tượng (khung thiết kế 24x24, nét 1.8) ra ảnh vuông coPx.</summary>
         internal static Bitmap Ve(string loai, int coPx, Color mau)
+            => Module_KieuIcon.Ve(coPx, mau, 1.8f, (co, m, net) => VeHinh(loai, co, m, net));
+
+        /// <summary>Đổi kiểu biểu tượng: thay luôn cặp ảnh thường / đang chọn mà <see cref="DatDangChon"/> dùng.</summary>
+        public static void DoiCapAnh(KryptonButton b, Func<Image?, Image?> doi)
+        {
+            if (!_anhVe.TryGetValue(b, out var cap)) return;
+            cap.Thuong = (Bitmap)doi(cap.Thuong)!;
+            cap.Sang = (Bitmap)doi(cap.Sang)!;
+        }
+
+        private static Bitmap VeHinh(string loai, int coPx, Color mau, float net)
         {
             coPx = Math.Max(12, coPx);
             var bmp = new Bitmap(coPx, coPx, PixelFormat.Format32bppPArgb);
@@ -1186,7 +1204,7 @@ namespace PhanMemThiDua2026
             g.PixelOffsetMode = PixelOffsetMode.HighQuality;
             g.Clear(Color.Transparent);
             g.ScaleTransform(coPx / 24f, coPx / 24f);
-            using var but = new Pen(mau, 1.8f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
+            using var but = new Pen(mau, net) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
             switch (loai)
             {
                 case "TrangChu":   // ngôi nhà

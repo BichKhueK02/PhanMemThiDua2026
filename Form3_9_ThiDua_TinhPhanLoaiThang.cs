@@ -597,8 +597,14 @@ namespace PhanMemThiDua2026
         private static string TinhLogicPhanLoaiMDK_Fast(string? t1, string? t2, string? t3, string? t4)
             => Module_QuyTacPhanLoai.PhanLoaiThangTu4Tuan(t1, t2, t3, t4);
         // UI & FILTER
-        private async void lamMoi_ToolStripMenuItem_Click(object? sender, EventArgs e)
+        private async void lamMoi_ToolStripMenuItem_Click(object? sender, EventArgs e) => await LamMoiDuLieuAsync();
+        private async void kryptonButton_LamMoiDuLieu_Click(object? sender, EventArgs e) => await LamMoiDuLieuAsync();
+        /// <summary>Chép lại dữ liệu gốc (bỏ kết quả đã tính), đưa 4 ô tuần/tháng về trống và các ô lọc về mặc định.</summary>
+        private async Task LamMoiDuLieuAsync()
         {
+            // Chưa dựng xong lưới, hoặc đang tính (luồng nền còn đọc _dtXuLy) thì không thay bảng
+            if (!_daDungLuoi || _isCalculating) return;
+            _ctsFilter?.Cancel();
             _isUpdatingCombos = true;
             _ctsLoadNgam?.Cancel();
             kryptonDataGridView1.DataSource = null;
@@ -1263,7 +1269,7 @@ namespace PhanMemThiDua2026
                 if (string.IsNullOrEmpty(h3)) h3 = "Kết quả Tuần 3";
                 if (string.IsNullOrEmpty(h4)) h4 = "Kết quả Tuần 4";
             }
-            var f = new Form3_10_ThiDua_XuatExcelTinhToan(_dvHienThi, _mapCotThoiGian, h1, h2, h3, h4);
+            using var f = new Form3_10_ThiDua_XuatExcelTinhToan(_dvHienThi, _mapCotThoiGian, h1, h2, h3, h4);
             f.ShowDialog();
         }
     }
