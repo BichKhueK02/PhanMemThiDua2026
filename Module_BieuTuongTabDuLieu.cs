@@ -2,7 +2,7 @@
 namespace PhanMemThiDua2026
 {
     //TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026
-    // Biểu tượng tự vẽ (GDI+, không dùng ảnh nhúng) cho 2 tab của Form56:
+    // Biểu tượng tự vẽ (GDI+, không dùng ảnh nhúng) cho 2 tab của Form_Vo_PhanLoai:
     //   Tab 1 "Xét thi đua tháng/năm": lá cờ đỏ phấp phới trên cột, có sao vàng nhỏ giữa cờ.
     //   Tab 2 "Xét thi đua Ba nhất"  : ngôi sao vàng lớn có viền.
     internal static class Module_BieuTuongTabDuLieu

@@ -44,23 +44,23 @@ namespace PhanMemThiDua2026
         public static string BaNhat(CheDoDoiTuong c) => Chon(c, "DanhSachBaNhat_CBCS", "DanhSachBaNhat_TanBinh", "DanhSachBaNhat_HocVien");
         public static string SoVangBaNhat(CheDoDoiTuong c) => Chon(c, "DanhSach_SoVangBaNhat_CBCS", "DanhSach_SoVangBaNhat_TanBinh", "DanhSach_SoVangBaNhat_HocVien");
         public static string TomTatBaNhat(CheDoDoiTuong c) => Chon(c, "TomTatThanhTichBaNhat_CBCS", "TomTatThanhTichBaNhat_TanBinh", "TomTatThanhTichBaNhat_HocVien");
-        /// <summary>Đơn vị được bỏ qua cảnh báo tỷ lệ ở Bảng 1 Trang chủ (Form40) - cả 3 chế độ, mỗi chế độ danh sách riêng.</summary>
+        /// <summary>Đơn vị được bỏ qua cảnh báo tỷ lệ ở Bảng 1 Trang chủ (Form_CaiDat_BoQuaCanhBaoTyLe) - cả 3 chế độ, mỗi chế độ danh sách riêng.</summary>
         public static string BoQuaCanhBao(CheDoDoiTuong c) => Chon(c, "ChonDonVi_DeBoQuaCanhBao_CBCS", "ChonDonVi_DeBoQuaCanhBao_TanBinh", "ChonDonVi_DeBoQuaCanhBao_HocVien");
-        /// <summary>Quân số Bảng 1 Trang chủ (Form4 ghi lại mỗi lần tính) - cả 3 chế độ, mỗi chế độ bảng riêng.</summary>
+        /// <summary>Quân số Bảng 1 Trang chủ (Form_HeThong_TrangChu ghi lại mỗi lần tính) - cả 3 chế độ, mỗi chế độ bảng riêng.</summary>
         public static string QuanSo(CheDoDoiTuong c) => Chon(c, "QuanSoThiDuaD2_CBCS", "QuanSoThiDuaD2_TanBinh", "QuanSoThiDuaD2_HocVien");
         /// <summary>Loại báo cáo Tháng/Tuần - CHỈ Tân binh, Học viên (CBCS luôn báo cáo theo tháng => null, không có bảng).</summary>
         public static string? ChonLoaiBaoCao(CheDoDoiTuong c) => c == CheDoDoiTuong.CBCS ? null : Chon(c, "", "ChonLoaiBaoCao_TanBinh", "ChonLoaiBaoCao_HocVien");
 
         // Bảng CHỈ chế độ CBCS dùng (Tân binh/Học viên không có BCH, không xét năm, không thống kê tập thể) - vẫn mang hậu tố _CBCS.
-        /// <summary>csdl2: tỷ lệ quy định Ban chỉ huy (Form41).</summary>
+        /// <summary>csdl2: tỷ lệ quy định Ban chỉ huy (Form_CaiDat_TyLeBanChiHuy).</summary>
         public const string CBCS_QuyDinhTyLeBCH = "QuyDinhTyLe_BCH_CBCS";
-        /// <summary>csdl2: đơn vị Ban chỉ huy + cách tính chỉ tiêu (Form20 + Form41, Module_ChiHuy).</summary>
+        /// <summary>csdl2: đơn vị Ban chỉ huy + cách tính chỉ tiêu (Form_CaiDat_DanhSachDonVi + Form_CaiDat_TyLeBanChiHuy, Module_ChiHuy).</summary>
         public const string CBCS_CauHinhChiHuy = "CauHinh_BCH_CBCS";
-        /// <summary>csdl2: tỷ lệ xét thi đua năm (Form61).</summary>
+        /// <summary>csdl2: tỷ lệ xét thi đua năm (Form_CaiDat_TyLeXetThiDuaNam).</summary>
         public const string CBCS_QuyDinhTyLeXetNam = "QuyDinhTyLe_XetThiDuaNam_CBCS";
         /// <summary>csdl2: chế độ xét thi đua "Tháng"/"Năm".</summary>
         public const string CBCS_CheDoXetNam = "CheDo_XetThiDuaNam_CBCS";
-        /// <summary>csdl4 + tệp ThiDua_CBCS_Nam*.db: phân loại thi đua tập thể (Form23/54/59).</summary>
+        /// <summary>csdl4 + tệp ThiDua_CBCS_Nam*.db: phân loại thi đua tập thể (Form_ThiDua_TapThe/54/59).</summary>
         public const string CBCS_PhanLoaiTapThe = "ThongKe_PhanLoaiTapThe_CBCS";
         // CSDL4 (và tệp lưu trữ năm cũ)
         /// <summary>Cấu hình lịch xét nhóm tuần (csdl2) - chỉ Tân binh / Học viên; CBCS trả "".</summary>
@@ -157,7 +157,7 @@ namespace PhanMemThiDua2026
             ("QuyDinhTyLeBCH", CBCS_QuyDinhTyLeBCH),
             ("QuyDinhTyLe_XetThiDuaNam", CBCS_QuyDinhTyLeXetNam),
             ("CheDo_XetThiDuaNam", CBCS_CheDoXetNam),
-            ("QuanSoThiDuaD2", QuanSo(CheDoDoiTuong.CBCS)),             // bộ đệm, Form4 tính lại mỗi lần
+            ("QuanSoThiDuaD2", QuanSo(CheDoDoiTuong.CBCS)),             // bộ đệm, Form_HeThong_TrangChu tính lại mỗi lần
             ("ChonLoaiBaoCao", ChonLoaiBaoCao(CheDoDoiTuong.TanBinh)!), // chỉ Tân binh/Học viên dùng; Học viên tạo mới
         };
         /// <summary>CSDL4 + tệp năm cũ (ThiDua_*_Nam*.db, KhenThuong_*_Nam*.db): (tên cũ, tên mới).</summary>
@@ -245,7 +245,7 @@ INSERT OR IGNORE INTO ""{ten}"" (ID, TenLoaiTapThe, Loai_1, Loai_2, Loai_3, Loai
     ""NamSinh"" TEXT NOT NULL, ""QueQuan"" TEXT, ""NgayVaoCAND"" TEXT, ""CapBac"" TEXT, ""ChucVu"" TEXT,
     ""DonVi"" TEXT, ""PhanLoai"" TEXT, ""GhiChu"" TEXT, ""ThanhTich"" TEXT, ""ThongBaoTrungDoan"" TEXT,
     ""SoTTTrongSo"" TEXT, ""ThangCongNhan"" TEXT, PRIMARY KEY(""ID"" AUTOINCREMENT));";
-        /// <summary>Bảng đơn vị bỏ qua cảnh báo tỷ lệ (cùng lược đồ bảng CBCS Form40 xưa nay vẫn tạo).</summary>
+        /// <summary>Bảng đơn vị bỏ qua cảnh báo tỷ lệ (cùng lược đồ bảng CBCS Form_CaiDat_BoQuaCanhBaoTyLe xưa nay vẫn tạo).</summary>
         public static string DdlBoQuaCanhBao(string ten) => $@"CREATE TABLE IF NOT EXISTS ""{ten}"" (
     ""ID"" INTEGER NOT NULL, ""Ten_DonViBoQuaCanhBaoTyLe"" TEXT, PRIMARY KEY(""ID"" AUTOINCREMENT));";
         private static string DdlQuanSo(string ten) => $@"CREATE TABLE IF NOT EXISTS ""{ten}"" (

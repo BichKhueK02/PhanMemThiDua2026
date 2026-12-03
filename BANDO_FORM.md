@@ -1,0 +1,70 @@
+# Bản đồ tên form (đổi tên ngày 2026-12-03)
+
+Tên mới: `Form_<Khu>_<Chức năng>`. `Vo` = form vỏ chỉ chứa các tab.
+
+| Số cũ | Tên cũ | Tên mới |
+|---|---|---|
+| 1 | `Form1_DangNhap` | `Form_HeThong_DangNhap` |
+| 2 | `Form2_FormCha` | `Form_HeThong_KhungChinh` |
+| 3 | `Form3_DangKyTaiKhoan` | `Form_HeThong_DangKyTaiKhoan` |
+| 4 | `Form4_TrangDauTien` | `Form_HeThong_TrangChu` |
+| 5 | `Form5_QuenPass` | `Form_HeThong_QuenMatKhau` |
+| 6 | `Form6_XuLyData` | `Form_PhanLoai_DanhSach` |
+| 7 | `Form7_ThongTinAdmin` | `Form_CaiDat_PhienBanVaLienHe` |
+| 8 | `Form8_CauHinhCSDL` | `Form_CongCu_CauHinhCSDL` |
+| 9 | `Form9_GoCaiDat` | `Form_CaiDat_GoCaiDat` |
+| 10 | `Form10_NhatKy` | `Form_HeThong_NhatKy` |
+| 11 | `Form11_KiemTraTyLe` | `Form_PhanLoai_KiemTraTyLe` |
+| 12 | `Form12_CaiDat` | `Form_CaiDat_TrangChinh` |
+| 13 | `Form13_DSChiHuy` | `Form_CaiDat_ChiHuyKyDuyet` |
+| 14 | `Form14_MayTinh` | `Form_CongCu_MayTinh` |
+| 15 | `Form15_ThongKeThiDua` | `Form_ThiDua_CaNhan` |
+| 16 | `Form16_LamMoi` | `Form_PhanLoai_LamMoiKetQua` |
+| 17 | `Form17_XuatDataSangTK` | `Form_PhanLoai_XuatSangThongKe` |
+| 18 | `Form18_XoaDataThang` | `Form_ThiDua_XoaDuLieuThang` |
+| 19 | `Form19_NapKQPLTuDonVi` | `Form_PhanLoai_NapKetQuaTuDonVi` |
+| 20 | `Form20_DonVi` | `Form_CaiDat_DanhSachDonVi` |
+| 21 | `Form21_ChucVu` | `Form_CaiDat_DanhSachChucVu` |
+| 22 | `Form22_ChinhSuaDataCBCS` | `Form_ThiDua_HoSoCBCS` |
+| 23 | `Form23_ThongKeThiDuaTapThe` | `Form_ThiDua_TapThe` |
+| 24 | `Form24_XacMinhAdmin` | `Form_HeThong_XacMinhAdmin` |
+| 25 | `Form25_ThongKeTaiKhoanDaSuDung` | `Form_HeThong_TaiKhoanDaDangKy` |
+| 26 | `Form26_PhanTichQuanSo` | `Form_PhanLoai_PhanTichQuanSo` |
+| 27 | `Form27_TyLeQuyDinhE29` | `Form_CaiDat_TyLeQuyDinhE29` |
+| 28 | `Form28_DataTrungTen` | `Form_PhanLoai_TrungTen` |
+| 29 | `Form29_CBCSTrongDienQuanLy` | `Form_PhanLoai_CBCSTrongDienQuanLy` |
+| 30 | `Form30_ThongTinThiDuaKhenThuongGanDay` | `Form_PhanLoai_TraCuuThiDuaGanDay` |
+| 31 | `Form31_ChuyenGiaoDuLieu` | `Form_CongCu_ChuyenGiaoDuLieu` |
+| 32 | `Form32_HuongDanPDF` | `Form_CongCu_HuongDanPDF` |
+| 33 | `Form33_KiemTraSucKhoeCSDL` | `Form_CongCu_SucKhoeCSDL` |
+| 34 | `Form34_ThongKeKhenThuong` | `Form_KhenThuong_CaNhan` |
+| 35 | `Form35_ChiTietKhenThuong` | `Form_KhenThuong_ChiTiet` |
+| 36 | `Form36_TinhPhanLoaiThang` | `Form_ThiDua_TinhPhanLoaiThang` |
+| 37 | `Form37_XoaThongKeNangCao` | `Form_ThiDua_XoaThongKeNangCao` |
+| 38 | `Form38_XuatExcelTinhToan` | `Form_ThiDua_XuatExcelTinhToan` |
+| 39 | `Form39_ThongTinNguoiDung` | `Form_HeThong_ThongTinNguoiDung` |
+| 40 | `Form40_BoQuaDonViCanhBaoTyLe` | `Form_CaiDat_BoQuaCanhBaoTyLe` |
+| 41 | `Form41_TyLeBCHD` | `Form_CaiDat_TyLeBanChiHuy` |
+| 42 | `Form42_QuanLyThiDuaBaNhat` | `Form_BaNhat_QuanLy` |
+| 43 | `Form43_TomTatThanhTichBaNhat` | `Form_BaNhat_TomTatThanhTich` |
+| 44 | `Form44_SoVangBaNhat` | `Form_BaNhat_SoVang` |
+| 45 | `Form45_TyLeBaNhat` | `Form_CaiDat_TyLeBaNhat` |
+| 46 | `Form46_ThongKeThiDuaNamCu` | `Form_ThiDua_CaNhanNamCu` |
+| 47 | `Form47_DonViTrucThuoc` | `Form_CaiDat_DonViTrucThuoc` |
+| 48 | `Form48_XuatTepPdf` | `Form_CongCu_XuatTepPdf` |
+| 49 | `Form49_QuanLyKhenThuongTapThe` | `Form_KhenThuong_TapThe` |
+| 50 | `Form50_QuanLyKhenThuongNamCu` | `Form_KhenThuong_CaNhanNamCu_KhongDung` |
+| 51 | `Form51_QuanLyKhenThuongTapTheNamCu` | `Form_KhenThuong_TapTheNamCu` |
+| 52 | `Form52_QuanLyKhenThuong` | `Form_Vo_KhenThuong` |
+| 53 | `Form53_QuanLyKetQuaThiDua` | `Form_Vo_ThiDua` |
+| 54 | `Form54_ThongKeThiDuaTapTheNamCu` | `Form_ThiDua_XemTapTheNamCu` |
+| 55 | `Form55_QuanLyHeThongThiDuaBaNhat` | `Form_Vo_BaNhat` |
+| 56 | `Form56_QuanLyDuLieuThiDua` | `Form_Vo_PhanLoai` |
+| 57 | `Form57_CapNhatTinhThanhPho` | `Form_CaiDat_TinhThanhPho` |
+| 58 | `Form58_DongBoKetQuaThiDuaNamTruocVeNamHienTai` | `Form_ThiDua_DongBoNamTruoc` |
+| 59 | `Form59_QuanLyThiDuaTapTheNamCu` | `Form_ThiDua_TapTheNamCu` |
+| 60 | `Form60_NhapLieuCBCS` | `Form_PhanLoai_NhapCBCS` |
+| 61 | `Form61_TyLeXetThiDuaNam` | `Form_CaiDat_TyLeXetThiDuaNam` |
+| 62 | `Form62_ChinhSuaDataNhomTuan` | `Form_ThiDua_KetQuaTuan` |
+| 63 | `Form63_CaiDatLichXet` | `Form_CaiDat_LichXet` |
+| 64 | `Form64_ThongKeKhenThuongNamCu` | `Form_KhenThuong_CaNhanNamCu` |

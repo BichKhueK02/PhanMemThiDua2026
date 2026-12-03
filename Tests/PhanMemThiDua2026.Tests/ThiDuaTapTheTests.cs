@@ -167,7 +167,7 @@ namespace PhanMemThiDua2026.Tests
         }
 
         [Fact]
-        public void GhepDanhSach_Form23KhongHienDonViKhongKhaiBao()
+        public void GhepDanhSach_ThiDuaTapTheKhongHienDonViKhongKhaiBao()
         {
             var daLuu = new[] { new T.DongTapThe("", new string[T.CacKy.Count]), new T.DongTapThe("ĐẠI ĐỘI 1", new string[T.CacKy.Count]) };
             var kq = T.GhepDanhSach(daLuu, new[] { "C1,D2" }, "TIỂU ĐOÀN 2", kemDonViKhongKhaiBao: false);
@@ -175,12 +175,12 @@ namespace PhanMemThiDua2026.Tests
         }
 
         [Fact]
-        public void DocTuExcel_DocDungTepForm6Xuat()
+        public void DocTuExcel_DocDungTepPhanLoaiXuat()
         {
             string tep = Path.Combine(Path.GetTempPath(), $"pmtd_baocao_{Guid.NewGuid():N}.xlsx");
             try
             {
-                // Đúng như Form6 xuất: bản mã CSDL được bọc thêm lớp gia cố
+                // Đúng như Form_PhanLoai_DanhSach xuất: bản mã CSDL được bọc thêm lớp gia cố
                 var module = typeof(T).Assembly.GetType("PhanMemThiDua2026.Module_XuatNhapDuLieuThiDua")!;
                 var them = module.GetMethod("ThemSheetBaoCaoTongHop", BindingFlags.NonPublic | BindingFlags.Static)!;
                 using (var wb = new ClosedXML.Excel.XLWorkbook())

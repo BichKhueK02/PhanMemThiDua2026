@@ -2,18 +2,18 @@
 using Microsoft.Data.Sqlite;
 using System.Text;
 using System.Globalization;
-// Giữ thông tin CBCS ĐỒNG NHẤT giữa Form6 (bảng danh sách gốc, CSDL2) và các bảng ĐANG DÙNG.
+// Giữ thông tin CBCS ĐỒNG NHẤT giữa Form_PhanLoai_DanhSach (bảng danh sách gốc, CSDL2) và các bảng ĐANG DÙNG.
 // Khóa nối: Số hiệu. Chỉ ghi ô thật sự khác; chạy bao nhiêu lần cũng cho cùng kết quả.
 //
-//   Bảng được cập nhật theo Form6                 Cột
+//   Bảng được cập nhật theo Form_PhanLoai_DanhSach                 Cột
 //   - Ba nhất (CSDL2)                             Họ tên, Năm sinh, Quê quán, Ngày vào CAND, Cấp bậc, Chức vụ, Đơn vị, Ghi chú
 //   - Thống kê thi đua năm hiện tại (CSDL4)       Họ tên, Đơn vị
 //   - Danh sách được khen thưởng (CSDL4)          Họ tên, Đơn vị
 //
 // CỐ Ý KHÔNG đụng tới dữ liệu lưu trữ lịch sử (giữ đúng thông tin tại thời điểm ghi): Sổ vàng Ba nhất, giấy khen đã cấp,
-// khen thưởng / thi đua tập thể, mọi tệp năm cũ. Phân loại ở Ba nhất do Form42 quyết định (thêm/bỏ người Loại 1).
+// khen thưởng / thi đua tập thể, mọi tệp năm cũ. Phân loại ở Ba nhất do Form_BaNhat_QuanLy quyết định (thêm/bỏ người Loại 1).
 //
-// Số hiệu trống, hoặc nhiều người trong Form6 trùng một Số hiệu => bỏ qua người đó (không đoán).
+// Số hiệu trống, hoặc nhiều người trong Form_PhanLoai_DanhSach trùng một Số hiệu => bỏ qua người đó (không đoán).
 namespace PhanMemThiDua2026
 {
     internal static class Module_DongBoThongTinCBCS
@@ -28,17 +28,17 @@ namespace PhanMemThiDua2026
         private static readonly string[] CotBaNhat =
             { "HoVaTen", "NamSinh", "QueQuan", "NgayVaoCAND", "CapBac", "ChucVu", "DonVi", "GhiChu" };
         private static readonly string[] CotTomTat = { "HoVaTen", "DonVi" };
-        // Họ tên / Đơn vị trống ở Form6 thì giữ giá trị đang có (cùng luật với Module_DongBoKhenThuong)
+        // Họ tên / Đơn vị trống ở Form_PhanLoai_DanhSach thì giữ giá trị đang có (cùng luật với Module_DongBoKhenThuong)
         private static bool KhongGhiDeBangRong(string cot) => cot is "HoVaTen" or "DonVi";
 
         private static int _phienBanBaNhat;
         /// <summary>
-        /// Tăng mỗi lần bảng Ba nhất / Sổ vàng được ghi từ NGOÀI trang Ba nhất (đồng bộ từ Form6, nhập Excel):
-        /// Form42 / Form44 dựa vào đó để nạp lại lưới đang giữ trong RAM.
+        /// Tăng mỗi lần bảng Ba nhất / Sổ vàng được ghi từ NGOÀI trang Ba nhất (đồng bộ từ Form_PhanLoai_DanhSach, nhập Excel):
+        /// Form_BaNhat_QuanLy / Form_BaNhat_SoVang dựa vào đó để nạp lại lưới đang giữ trong RAM.
         /// </summary>
         public static int PhienBanBaNhat => Volatile.Read(ref _phienBanBaNhat);
         public static void BaoBaNhatDaDoi() => Interlocked.Increment(ref _phienBanBaNhat);
-        // Mỗi lúc chỉ 1 lượt: lượt sau luôn đọc Form6 SAU khi lượt trước ghi xong
+        // Mỗi lúc chỉ 1 lượt: lượt sau luôn đọc Form_PhanLoai_DanhSach SAU khi lượt trước ghi xong
         private static readonly object _khoa = new();
 
         /// <summary>Chạy ở luồng nền cho chế độ đang dùng. <paramref name="soHieu"/> = null: đối chiếu mọi người.</summary>
@@ -66,8 +66,8 @@ namespace PhanMemThiDua2026
                     : new HashSet<string>(soHieu.Select(Module_DongBoThiDua.ChuanHoa).Where(s => s.Length > 0), StringComparer.Ordinal);
                 if (chiLay is { Count: 0 } || !File.Exists(csdl2)) return kq;
                 Dictionary<string, string[]> goc;
-                try { goc = DocForm6(csdl2, Module_CheDoDoiTuong.DanhSach(cheDo), chiLay); }
-                catch (Exception ex) { kq.Loi.Add("Đọc Form6: " + ex.Message); return kq; }
+                try { goc = DocPhanLoai(csdl2, Module_CheDoDoiTuong.DanhSach(cheDo), chiLay); }
+                catch (Exception ex) { kq.Loi.Add("Đọc Form_PhanLoai_DanhSach: " + ex.Message); return kq; }
                 if (goc.Count == 0) return kq;
 
                 // Một bảng lỗi (CSDL đang khóa...) không chặn các bảng còn lại
@@ -85,7 +85,7 @@ namespace PhanMemThiDua2026
         }
 
         /// <summary>Số hiệu (đã chuẩn hóa) -> bản mã các cột theo thứ tự <see cref="CotBaNhat"/>.</summary>
-        private static Dictionary<string, string[]> DocForm6(string csdl2, string bang, HashSet<string>? chiLay)
+        private static Dictionary<string, string[]> DocPhanLoai(string csdl2, string bang, HashSet<string>? chiLay)
         {
             var kq = new Dictionary<string, string[]>(StringComparer.Ordinal);
             var trung = new HashSet<string>(StringComparer.Ordinal);
@@ -135,7 +135,7 @@ namespace PhanMemThiDua2026
                         if (roMoi.Length == 0 && KhongGhiDeBangRong(cot[i])) continue;
                         // Khác bản mã nhưng cùng nội dung (chỉ khác IV) thì không ghi
                         if (string.Equals(Module_DongBoThiDua.GiaiMaAnToan(cu), roMoi, StringComparison.Ordinal)) continue;
-                        giaTri[i] = ma;   // chép nguyên bản mã của Form6
+                        giaTri[i] = ma;   // chép nguyên bản mã của Form_PhanLoai_DanhSach
                         khac = true;
                     }
                     if (khac) canGhi.Add((rd.GetInt64(0), giaTri));
@@ -166,8 +166,8 @@ namespace PhanMemThiDua2026
 // ════════════════════ Phần gộp từ Module_DongBoThiDua.cs (2026-11-30) ════════════════════
 ///Hổ trợ dịch vụ chuyển dữ liệu tù form6 sang form15 thông qua form17 (xuất dữ liệu sang thống kê) và ngược lại.
 ///
-// Quy tắc "cùng một người" dùng CHUNG cho Form15 (Đồng bộ CSDL2 -> CSDL4) và Form17 (Xuất dữ liệu sang thống kê).
-// Trước đây mỗi nơi tự ghép theo một khóa khác nhau (Form15: chỉ Số hiệu và GỘP người trùng; Form17: Họ tên + Số hiệu
+// Quy tắc "cùng một người" dùng CHUNG cho Form_ThiDua_CaNhan (Đồng bộ CSDL2 -> CSDL4) và Form_PhanLoai_XuatSangThongKe (Xuất dữ liệu sang thống kê).
+// Trước đây mỗi nơi tự ghép theo một khóa khác nhau (Form_ThiDua_CaNhan: chỉ Số hiệu và GỘP người trùng; Form_PhanLoai_XuatSangThongKe: Họ tên + Số hiệu
 // nhưng bảng tra chỉ dựng 1 lần) nên 2 chức năng "đạp chân nhau": thiếu người hoặc tạo thêm dòng trùng.
 namespace PhanMemThiDua2026
 {
@@ -191,7 +191,7 @@ namespace PhanMemThiDua2026
             }
             catch { return Module_BaoMatAES.LaChuoiMa(giaTri.TrimStart()) ? string.Empty : giaTri.Trim(); }
         }
-        /// <summary>Dòng không có cả Họ tên lẫn Số hiệu thì bỏ qua (giữ đúng luật cũ của Form15).</summary>
+        /// <summary>Dòng không có cả Họ tên lẫn Số hiệu thì bỏ qua (giữ đúng luật cũ của Form_ThiDua_CaNhan).</summary>
         public static bool BoQua(string ht, string sh) => string.IsNullOrWhiteSpace(ht) && string.IsNullOrWhiteSpace(sh);
         // Chuẩn hóa CHỈ để so sánh: Unicode NFC, bỏ khoảng trắng thừa/lạ (NBSP, zero-width...), không phân biệt hoa/thường.
         internal static string ChuanHoa(string? s)
@@ -275,8 +275,8 @@ namespace PhanMemThiDua2026
 {
     /// <summary>
     /// Danh sách người của phần KHEN THƯỞNG (bảng ThongKeCBCS_DuocKhenThuong, CSDL4), tách hẳn khỏi phần thi đua (ThiDuaThang).
-    /// Quy tắc (Form6 là gốc duy nhất, Số hiệu là khóa duy nhất):
-    ///  - Số hiệu có trong DanhSach (Form6)      => có 1 dòng, "Đang công tác", họ tên/đơn vị lấy theo Form6.
+    /// Quy tắc (Form_PhanLoai_DanhSach là gốc duy nhất, Số hiệu là khóa duy nhất):
+    ///  - Số hiệu có trong DanhSach (Form_PhanLoai_DanhSach)      => có 1 dòng, "Đang công tác", họ tên/đơn vị lấy theo Form_PhanLoai_DanhSach.
     ///  - Số hiệu không còn trong DanhSach        => giữ dòng (giữ giấy khen), chuyển "Chuyển công tác".
     ///  - Số hiệu chỉ còn ở giấy khen (vd. vừa khôi phục) => tạo dòng từ thông tin trên giấy khen, "Chuyển công tác".
     ///  - Mỗi Số hiệu chỉ 1 dòng (dòng trùng do dữ liệu cũ được gộp); SoLuong_Khen = số giấy khen thực tế.
@@ -284,9 +284,9 @@ namespace PhanMemThiDua2026
     /// </summary>
     internal static class Module_DongBoKhenThuong
     {
-        /// <summary>So Số hiệu: bỏ khoảng trắng 2 đầu, không phân biệt hoa/thường (đúng cách Form35 vẫn so).</summary>
+        /// <summary>So Số hiệu: bỏ khoảng trắng 2 đầu, không phân biệt hoa/thường (đúng cách Form_KhenThuong_ChiTiet vẫn so).</summary>
         public static readonly StringComparer SoSanhSoHieu = StringComparer.OrdinalIgnoreCase;
-        public sealed class NguoiForm6
+        public sealed class NguoiPhanLoai
         {
             public string HoTen = "", DonVi = "", GhiChu = "";
             public int Stt = int.MaxValue;
@@ -318,16 +318,16 @@ namespace PhanMemThiDua2026
         internal static string GiaiMa(string? s)
         {
             if (string.IsNullOrWhiteSpace(s)) return "";
-            string kq = Module_BaoMatAES.GiaiMa(s);   // có bộ đệm: Form34 nạp lại danh sách này nhiều lần
+            string kq = Module_BaoMatAES.GiaiMa(s);   // có bộ đệm: Form_KhenThuong_CaNhan nạp lại danh sách này nhiều lần
             if (!string.IsNullOrEmpty(kq)) return kq.Trim();
             return Module_BaoMatAES.LaChuoiMa(s) ? "" : s.Trim();   // bản mã hỏng: coi như rỗng, không lấy bản mã làm số hiệu
         }
         private static string Doc(SqliteDataReader rd, int i) => rd.IsDBNull(i) ? "" : (Convert.ToString(rd.GetValue(i), CultureInfo.InvariantCulture) ?? "");
         /// <summary>
-        /// Đối chiếu danh sách khen thưởng với Form6 và trả về danh sách cuối cùng.
+        /// Đối chiếu danh sách khen thưởng với Form_PhanLoai_DanhSach và trả về danh sách cuối cùng.
         /// <paramref name="choPhepGhi"/> = false (hoặc ghi lỗi do CSDL đang khóa): chỉ tính trên RAM, không ghi gì.
         /// </summary>
-        public static KetQua DongBo(SqliteConnection cn4, IReadOnlyDictionary<string, NguoiForm6> form6,
+        public static KetQua DongBo(SqliteConnection cn4, IReadOnlyDictionary<string, NguoiPhanLoai> form6,
             IReadOnlyDictionary<string, GiayKhenTom> giayKhen, bool choPhepGhi, CancellationToken ct = default)
         {
             if (choPhepGhi)
@@ -340,7 +340,7 @@ namespace PhanMemThiDua2026
             }
             return ChayMotLan(cn4, form6, giayKhen, ghi: false, ct);
         }
-        private static KetQua ChayMotLan(SqliteConnection cn4, IReadOnlyDictionary<string, NguoiForm6> form6,
+        private static KetQua ChayMotLan(SqliteConnection cn4, IReadOnlyDictionary<string, NguoiPhanLoai> form6,
             IReadOnlyDictionary<string, GiayKhenTom> giayKhen, bool ghi, CancellationToken ct)
         {
             string ttDang = Module_HeThong.TT_DANG_CONG_TAC, ttChuyen = Module_HeThong.TT_CHUYEN_CONG_TAC;
@@ -403,14 +403,14 @@ namespace PhanMemThiDua2026
                     }
                     int SoGiayKhen(string sh) => giayKhen.TryGetValue(sh, out var g) ? g.SoLuong : 0;
                     var gopGhiChu = new HashSet<DongCu>(ghiChuCanGop);
-                    // 2. Dòng đã có: cập nhật tình trạng / họ tên / đơn vị theo Form6, số lượng theo giấy khen thực tế
+                    // 2. Dòng đã có: cập nhật tình trạng / họ tên / đơn vị theo Form_PhanLoai_DanhSach, số lượng theo giấy khen thực tế
                     foreach (var d in thuTu)
                     {
                         ct.ThrowIfCancellationRequested();
-                        bool trongForm6 = form6.TryGetValue(d.Sh, out var nguoi);
-                        string ht = trongForm6 && nguoi!.HoTen.Length > 0 ? nguoi.HoTen : d.Ht;
-                        string dv = trongForm6 && nguoi!.DonVi.Length > 0 ? nguoi.DonVi : d.Dv;
-                        string tt = trongForm6 ? ttDang : ttChuyen;
+                        bool trongPhanLoai = form6.TryGetValue(d.Sh, out var nguoi);
+                        string ht = trongPhanLoai && nguoi!.HoTen.Length > 0 ? nguoi.HoTen : d.Ht;
+                        string dv = trongPhanLoai && nguoi!.DonVi.Length > 0 ? nguoi.DonVi : d.Dv;
+                        string tt = trongPhanLoai ? ttDang : ttChuyen;
                         int sl = SoGiayKhen(d.Sh);
                         bool doiTen = !string.Equals(ht, d.Ht, StringComparison.Ordinal);
                         bool doiDv = !string.Equals(dv, d.Dv, StringComparison.Ordinal);
@@ -432,7 +432,7 @@ namespace PhanMemThiDua2026
                         kq.DanhSach.Add(new NguoiKhenThuong { Id = d.RowId, SoHieu = d.Sh, HoTen = ht, DonVi = dv, GhiChu = d.GhiChu });
                     }
                     long idTam = long.MaxValue;   // dòng chỉ có trên RAM (không ghi được): ID tạm, xếp sau cùng
-                    // 3. Người có trong Form6 mà chưa có dòng => thêm "Đang công tác"
+                    // 3. Người có trong Form_PhanLoai_DanhSach mà chưa có dòng => thêm "Đang công tác"
                     foreach (var kv in form6)
                     {
                         ct.ThrowIfCancellationRequested();
@@ -451,7 +451,7 @@ namespace PhanMemThiDua2026
                         theoSoHieu[kv.Key] = new DongCu { RowId = id, Sh = kv.Key };
                         kq.DanhSach.Add(new NguoiKhenThuong { Id = id, SoHieu = kv.Key, HoTen = kv.Value.HoTen, DonVi = kv.Value.DonVi });
                     }
-                    // 4. Số hiệu chỉ còn ở giấy khen (không có trong Form6, chưa có dòng) => thêm "Chuyển công tác"
+                    // 4. Số hiệu chỉ còn ở giấy khen (không có trong Form_PhanLoai_DanhSach, chưa có dòng) => thêm "Chuyển công tác"
                     foreach (var kv in giayKhen)
                     {
                         ct.ThrowIfCancellationRequested();

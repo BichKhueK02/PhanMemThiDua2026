@@ -364,7 +364,7 @@ namespace PhanMemThiDua2026
 namespace PhanMemThiDua2026
 {
     /// <summary>
-    /// Cách vẽ danh sách "Thông tin nhanh" (Form4) ở kiểu giao diện "Hiện đại". Chỉ trình bày: dữ liệu, thứ tự, dòng ghim,
+    /// Cách vẽ danh sách "Thông tin nhanh" (Form_HeThong_TrangChu) ở kiểu giao diện "Hiện đại". Chỉ trình bày: dữ liệu, thứ tự, dòng ghim,
     /// giới hạn số dòng... vẫn do Module_ThongBao quản lý như cũ (kiểu "Cổ điển" giữ nguyên cách vẽ cũ).
     ///  - Dòng ghim "  Nhãn: giá trị"  => chấm màu + nhãn xám + giá trị chữ đậm.
     ///  - Dòng "-----"                 => đường kẻ mảnh.

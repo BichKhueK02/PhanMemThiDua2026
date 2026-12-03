@@ -1,4 +1,4 @@
-﻿// Luật nhập danh sách từ Excel ở Form6 (xem QuyTatSoHieu.txt). Số hiệu là khóa nối Form6 với thi đua, khen thưởng, Ba nhất:
+﻿// Luật nhập danh sách từ Excel ở Form_PhanLoai_DanhSach (xem QuyTatSoHieu.txt). Số hiệu là khóa nối Form_PhanLoai_DanhSach với thi đua, khen thưởng, Ba nhất:
 //  - Số hiệu trong ô thế nào nạp đúng thế ấy, chỉ bỏ dấu nháy đơn ở đầu và khoảng trắng hai đầu.
 //  - Sai quy định hoặc trùng trong tệp: từ chối ĐÚNG các dòng đó (không chọn dòng đầu), dòng khác vẫn nạp.
 //  - Để trống: CBCS từ chối; Tân binh / Học viên giữ số đang có, chưa có mới cấp mã chưa từng dùng.
@@ -6,7 +6,7 @@
 // Thuần xử lý trên bản rõ trong RAM (không đụng CSDL) để kiểm thử được.
 namespace PhanMemThiDua2026
 {
-    /// <summary>Ba phương thức nhập Form6 hỏi người dùng.</summary>
+    /// <summary>Ba phương thức nhập Form_PhanLoai_DanhSach hỏi người dùng.</summary>
     public enum CachNapExcel { ChiCapNhat, NapThem, XoaHetRoiNap }
 
     internal static class Module_SoHieuKhiNhap

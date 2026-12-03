@@ -11,12 +11,12 @@ namespace PhanMemThiDua2026
     internal static class Module_CoChuVanBan
     {
         public const string TenBang = "CoChuVanBan_HeThong";
-        public const string Form42_QuanLyBaNhat = "Form42";
-        public const string Form43_TomTatBaNhat = "Form43";
-        public const string Form44_SoVangBaNhat = "Form44";
-        public const string Form56_TomTatTapThe = "Form56";
-        public const string Form49_KhenThuongTapThe = "Form49";
-        public const string Form51_KhenThuongTapTheNamCu = "Form51";
+        public const string KhoaQuanLyBaNhat = "Form42";
+        public const string KhoaTomTatBaNhat = "Form43";
+        public const string KhoaSoVangBaNhat = "Form44";
+        public const string KhoaTomTatTapThe = "Form56";
+        public const string KhoaKhenThuongTapThe = "Form49";
+        public const string KhoaKhenThuongTapTheNamCu = "Form51";
         private const string SqlTaoBang = @"
             CREATE TABLE IF NOT EXISTS CoChuVanBan_HeThong(TenForm TEXT PRIMARY KEY, CoChu REAL NOT NULL);";
 

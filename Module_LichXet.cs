@@ -28,7 +28,7 @@ namespace PhanMemThiDua2026
     /// LỊCH XÉT NHÓM TUẦN (Tân binh / Học viên): NGUỒN DUY NHẤT về cột tuần / cột kết quả tháng và nhãn hiển thị.
     /// Mọi form (sửa hồ sơ, thống kê, xuất/xóa dữ liệu, tính phân loại, năm cũ) đọc ở đây, không viết cứng tên cột.
     ///
-    /// Cả Tân binh và Học viên đều do người dùng cài (Form63): tháng bắt đầu, số tháng (1..6, được kéo sang năm sau),
+    /// Cả Tân binh và Học viên đều do người dùng cài (Form_CaiDat_LichXet): tháng bắt đầu, số tháng (1..6, được kéo sang năm sau),
     /// kết quả ghi cho cùng tháng hay tháng kế tiếp. Mỗi tháng 4 tuần -> 1 kết quả tháng.
     /// Bảng thi đua luôn có đủ 6 đợt: Tuan_{w}_D{d}, Thang_D{d} (cột đặt theo SỐ ĐỢT, không theo tháng lịch => đổi lịch
     /// không phải đổi lược đồ). Lược đồ cũ của Tân binh (Tuan_x_T2..T5 -> Thang_3..6) được tự nâng cấp (NangCapBang).
@@ -184,7 +184,7 @@ namespace PhanMemThiDua2026
             }
             BaoThayDoi();
         }
-        /// <summary>Lịch hoặc năm hệ thống vừa đổi: quên bộ đệm rồi báo LichThayDoi (Form15, Form62 dựng lại theo lịch mới).</summary>
+        /// <summary>Lịch hoặc năm hệ thống vừa đổi: quên bộ đệm rồi báo LichThayDoi (Form_ThiDua_CaNhan, Form_ThiDua_KetQuaTuan dựng lại theo lịch mới).</summary>
         public static void BaoThayDoi()
         {
             XoaBoDem();
@@ -224,7 +224,7 @@ namespace PhanMemThiDua2026
             return nam;
         }
 
-        /// <summary>Dựng lịch từ 1 cấu hình (dùng chung cho LichXet và phần xem trước của Form63).</summary>
+        /// <summary>Dựng lịch từ 1 cấu hình (dùng chung cho LichXet và phần xem trước của Form_CaiDat_LichXet).</summary>
         public static IReadOnlyList<DotXet> TaoLich(CauHinhLich ch, int nam)
         {
             var ds = new List<DotXet>(ch.SoThang);

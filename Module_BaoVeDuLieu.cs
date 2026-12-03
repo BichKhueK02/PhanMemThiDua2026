@@ -307,7 +307,7 @@ namespace PhanMemThiDua2026
         }
         // ===================== TÁC VỤ ĐỘC QUYỀN TỪ GIAO DIỆN =====================
         /// <summary>
-        /// Chạy 1 tác vụ cần độc quyền CSDL (vd: thu gọn ở Form33) dưới CÙNG khóa với bảo trì nền => không bao giờ chạy song song
+        /// Chạy 1 tác vụ cần độc quyền CSDL (vd: thu gọn ở Form_CongCu_SucKhoeCSDL) dưới CÙNG khóa với bảo trì nền => không bao giờ chạy song song
         /// với VACUUM / sao lưu / phục hồi. Chạy trên luồng riêng (LongRunning). Hủy khi tiến trình thoát.
         /// Ném TimeoutException nếu bảo trì nền đang bận quá <paramref name="thoiGianCho"/>.
         /// </summary>
@@ -355,7 +355,7 @@ namespace PhanMemThiDua2026
             catch (Exception ex) { Debug.WriteLine("[Lịch thu gọn] Không đọc được: " + ex.Message); }
             return kq;
         }
-        /// <summary>Ghi mốc "vừa thu gọn" cho 1 CSDL (gọi cả khi người dùng bấm Vacuum ở Form33). Ghi ra .tmp rồi đổi tên: không bao giờ để tệp lịch dở dang.</summary>
+        /// <summary>Ghi mốc "vừa thu gọn" cho 1 CSDL (gọi cả khi người dùng bấm Vacuum ở Form_CongCu_SucKhoeCSDL). Ghi ra .tmp rồi đổi tên: không bao giờ để tệp lịch dở dang.</summary>
         public static void GhiMocThuGon(string dbPath, DateTime? luc = null)
         {
             try
@@ -397,8 +397,8 @@ namespace PhanMemThiDua2026
             return now - moc >= ChuKyThuGon;
         }
         /// <summary>
-        /// Gọi 1 lần khi phần mềm đã mở xong (Form2). Sau vài phút, CSDL nào đã quá 6 tháng chưa thu gọn thì dồn lại ở luồng nền
-        /// (cùng cơ chế với nút Vacuum ở Form33, KHÔNG tự xóa dòng trùng, không đủ lợi thì không ghi gì). Đang bị dùng thì để lần mở sau.
+        /// Gọi 1 lần khi phần mềm đã mở xong (Form_HeThong_KhungChinh). Sau vài phút, CSDL nào đã quá 6 tháng chưa thu gọn thì dồn lại ở luồng nền
+        /// (cùng cơ chế với nút Vacuum ở Form_CongCu_SucKhoeCSDL, KHÔNG tự xóa dòng trùng, không đủ lợi thì không ghi gì). Đang bị dùng thì để lần mở sau.
         /// <paramref name="layDanhSachCsdl"/> được gọi lúc chạy (đường dẫn có thể đổi sau khi khôi phục / chuyển thư mục lưu trữ).
         /// </summary>
         public static void LenLichThuGonDinhKy(Func<IEnumerable<string?>> layDanhSachCsdl)
@@ -559,7 +559,7 @@ namespace PhanMemThiDua2026
             }, 3, ct);
         }
         /// <summary>
-        /// Dồn CSDL bằng CÙNG cơ chế với nút "Chạy Vacuum" ở Form33 (Module_ThuGonCSDL): VACUUM INTO ra tệp mới -> kiểm chứng -> File.Replace.
+        /// Dồn CSDL bằng CÙNG cơ chế với nút "Chạy Vacuum" ở Form_CongCu_SucKhoeCSDL (Module_ThuGonCSDL): VACUUM INTO ra tệp mới -> kiểm chứng -> File.Replace.
         /// So với VACUUM tại chỗ (bản cũ): ghi đĩa ~1 lần phần dữ liệu thật thay vì ~2 lần cả tệp (WAL + checkpoint), KHÔNG ghi bản tạm vào %TEMP%,
         /// và tệp gốc không bị đụng tới cho tới khi tệp mới đã được kiểm chứng.
         /// Chạy nền tự động nên: KHÔNG tự xóa dòng trùng (chỉ làm khi người dùng bấm), không thử lại khi tệp đang bị mở (để lượt sau).

@@ -252,16 +252,16 @@ namespace PhanMemThiDua2026
             }
         }
 
-        // Nút Thoát của các trang Ba Nhất: ẩn Form55 (giữ trong RAM) và trở về trang phân loại thi đua
+        // Nút Thoát của các trang Ba Nhất: ẩn Form_Vo_BaNhat (giữ trong RAM) và trở về trang phân loại thi đua
         public static void QuayVeTrangPhanLoai()
         {
-            // 1. Tìm Form cha (Form2_FormCha)
-            var formCha = Application.OpenForms.OfType<Form2_FormCha>().FirstOrDefault();
+            // 1. Tìm Form cha (Form_HeThong_KhungChinh)
+            var formCha = Application.OpenForms.OfType<Form_HeThong_KhungChinh>().FirstOrDefault();
             if (formCha == null || formCha.IsDisposed) return;
             // 2. Tìm PanelContainer trên Form cha
             if (formCha.Controls.Find("PanelContainer", true).FirstOrDefault() is not Panel panel || panel.IsDisposed) return;
-            // 3-4. Form55 (tab Ba nhất) nằm trong vỏ Form56: chuyển về tab 1 (Form6) - Form55 chỉ bị ẩn, GIỮ LẠI TRONG RAM
-            var form56 = panel.Controls.OfType<Form56_QuanLyDuLieuThiDua>().FirstOrDefault(f => !f.IsDisposed);
+            // 3-4. Form_Vo_BaNhat (tab Ba nhất) nằm trong vỏ Form_Vo_PhanLoai: chuyển về tab 1 (Form_PhanLoai_DanhSach) - Form_Vo_BaNhat chỉ bị ẩn, GIỮ LẠI TRONG RAM
+            var form56 = panel.Controls.OfType<Form_Vo_PhanLoai>().FirstOrDefault(f => !f.IsDisposed);
             if (form56 != null)
             {
                 form56.Dock = DockStyle.Fill;
