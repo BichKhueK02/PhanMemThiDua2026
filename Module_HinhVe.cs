@@ -87,7 +87,14 @@ namespace PhanMemThiDua2026
         }
 
         // Gắn vào sự kiện Paint của PictureBox (nhớ Invalidate khi Resize). Hình CSDL (3 tầng đĩa) màu xanh lá, vẽ vector nên nét ở mọi tỉ lệ màn hình
-        public static void VeHinhCSDLXanhLa(object? sender, PaintEventArgs e)
+        public static void VeHinhCSDLXanhLa(object? sender, PaintEventArgs e) => VeHinhCSDL(sender, e,
+            Color.FromArgb(34, 197, 94), Color.FromArgb(21, 128, 61), Color.FromArgb(134, 239, 172));
+
+        // Cùng hình, tông tím nhạt (các trang khen thưởng năm cũ)
+        public static void VeHinhCSDLTimNhat(object? sender, PaintEventArgs e) => VeHinhCSDL(sender, e,
+            Color.FromArgb(183, 160, 250), Color.FromArgb(139, 108, 232), Color.FromArgb(221, 214, 254));
+
+        private static void VeHinhCSDL(object? sender, PaintEventArgs e, Color mauTrai, Color mauPhai, Color mauMat)
         {
             if (sender is not Control c) return;
             float cao = Math.Min(c.ClientSize.Height - 2f, (c.ClientSize.Width - 2f) / 0.82f);
@@ -98,8 +105,8 @@ namespace PhanMemThiDua2026
             var g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
             using var than = new LinearGradientBrush(new RectangleF(x - 1, y, rong + 2, cao),
-                Color.FromArgb(34, 197, 94), Color.FromArgb(21, 128, 61), LinearGradientMode.Horizontal);
-            using var mat = new SolidBrush(Color.FromArgb(134, 239, 172));
+                mauTrai, mauPhai, LinearGradientMode.Horizontal);
+            using var mat = new SolidBrush(mauMat);
             using var vien = new Pen(Color.White, Math.Max(1.5f, cao / 32f));
             using var den = new SolidBrush(Color.White);
             for (int i = 2; i >= 0; i--)             // vẽ từ tầng dưới lên

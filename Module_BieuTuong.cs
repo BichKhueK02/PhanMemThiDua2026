@@ -406,14 +406,14 @@ namespace PhanMemThiDua2026
             ["Form1_6_HeThong_TrangChu.pictureBox2"] = "ThuMuc",
             ["Form5_4_BaNhat_TomTatThanhTich.pictureBox1"] = "DiaCau",
             ["Form5_4_BaNhat_TomTatThanhTichTapThe.pictureBox1"] = "DiaCau",
-            ["Form3_4_ThiDua_CaNhanNamCu.pictureBox1"] = "ManHinh",
+            ["Form3_4_ThiDua_CaNhanNamCu.pictureBox1"] = "HinhCsdlXanhLa",
             ["Form7_4_CongCu_XuatTepPdf.pictureBox2"] = "ThuMuc",
             ["Form4_3_KhenThuong_TapThe.pictureBox1"] = "ManHinh",
             ["Form1_3_HeThong_QuenMatKhau.PictureBox2"] = "NguoiDung",
             ["Form4_7_KhenThuong_CaNhanNamCu_KhongDung.pictureBox1"] = "CSDL",
-            ["Form4_5_KhenThuong_TapTheNamCu.pictureBox1"] = "CSDL",
+            ["Form4_5_KhenThuong_TapTheNamCu.pictureBox1"] = "HinhCsdlTimNhat",
             ["Form3_13_ThiDua_DongBoNamTruoc.pictureBox1"] = "CSDL",
-            ["Form3_5_ThiDua_TapTheNamCu.pictureBox1"] = "CSDL",
+            ["Form3_5_ThiDua_TapTheNamCu.pictureBox1"] = "HinhCsdlXanhLa",
             ["Form6_13_CaiDat_PhienBanVaLienHe.PictureBox1"] = "Goi",
             ["Form6_13_CaiDat_PhienBanVaLienHe.pictureBox2"] = "HuyChuong",
             ["Form6_13_CaiDat_PhienBanVaLienHe.pictureBox3"] = "HoiCham",
@@ -421,9 +421,21 @@ namespace PhanMemThiDua2026
             ["Form7_2_CongCu_CauHinhCSDL.picLogo"] = "DiaCau",
             ["Form6_14_CaiDat_GoCaiDat.PictureBox3"] = "Goi",
         };
+        private static void VeLaiKhiDoiCo(object? sender, EventArgs e) => (sender as Control)?.Invalidate();
         private static void GanHinhMinhHoa(PictureBox pb, string lop, string ten)
         {
             if (!BangHinh.TryGetValue(lop + "." + ten, out var loai) || loai.Length == 0) return;
+            if (loai.StartsWith("HinhCsdl", StringComparison.Ordinal))
+            {
+                // Vẽ vector theo cỡ ô lúc vẽ (không tạo ảnh), đổi cỡ thì vẽ lại
+                PaintEventHandler ve = loai == "HinhCsdlTimNhat" ? Module_HinhVe.VeHinhCSDLTimNhat : Module_HinhVe.VeHinhCSDLXanhLa;
+                pb.Image = null;
+                pb.Paint -= ve;
+                pb.Paint += ve;
+                pb.Resize -= VeLaiKhiDoiCo;
+                pb.Resize += VeLaiKhiDoiCo;
+                return;
+            }
             if (loai.StartsWith("Bang:", StringComparison.Ordinal))
             {
                 pb.SizeMode = PictureBoxSizeMode.StretchImage;

@@ -125,15 +125,11 @@ namespace PhanMemThiDua2026
         private static void BocCacThe(Form f)
         {
             var anh = Tim<PictureBox>(f, "pictureBox1");
-            if (anh != null)
+            if (anh != null)   // hình CSDL đứng ngoài thẻ, bên trái thẻ 1
             {
-                var the = ThayBangThe(anh, "", new Padding(8), new Padding(0, 0, 10, 0));
-                if (the != null)
-                {
-                    anh.Dock = DockStyle.Fill;
-                    anh.Margin = new Padding(0);
-                    anh.SizeMode = PictureBoxSizeMode.Zoom;   // trước đây StretchImage -> méo hình
-                }
+                anh.Dock = DockStyle.Fill;
+                anh.BackColor = Color.Transparent;
+                anh.Margin = new Padding(0, 8, 10, 8);
             }
             var gb1 = Tim<GroupBox>(f, "groupBox1_TimKiemThongTinCBCS");
             if (gb1 != null) ThayBangThe(gb1, gb1.Text, new Padding(12, 36, 12, 8), new Padding(0));
@@ -141,7 +137,7 @@ namespace PhanMemThiDua2026
             if (gb2 != null) ThayBangThe(gb2, gb2.Text, new Padding(12, 36, 12, 8), new Padding(0));
         }
         /// <summary>
-        /// Thay GroupBox / PictureBox nằm trong ô TableLayoutPanel bằng TheBoGocF4 (thẻ trắng bo góc của Form1_6_HeThong_TrangChu) đúng ô đó.
+        /// Thay GroupBox nằm trong ô TableLayoutPanel bằng TheBoGocF4 (thẻ trắng bo góc của Form1_6_HeThong_TrangChu) đúng ô đó.
         /// GroupBox: chuyển nguyên các control con (kèm mọi sự kiện/logic) sang thẻ rồi bỏ GroupBox rỗng
         /// (code gốc không dùng tới các field groupBox*). PictureBox: đưa chính nó vào thẻ.
         /// </summary>
