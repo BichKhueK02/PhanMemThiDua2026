@@ -6,7 +6,7 @@ using Xunit;
 namespace PhanMemThiDua2026.Tests
 {
     /// <summary>
-    /// Form_201_PhanLoai_DanhSach là gốc: sửa thông tin ở danh sách thì Ba nhất / thi đua / khen thưởng đổi theo; dữ liệu lịch sử giữ nguyên.
+    /// Form2_01_PhanLoai_DanhSach là gốc: sửa thông tin ở danh sách thì Ba nhất / thi đua / khen thưởng đổi theo; dữ liệu lịch sử giữ nguyên.
     /// Kèm bộ nạp danh sách nhanh và tìm theo Số hiệu trên cột còn mã hóa.
     /// </summary>
     public sealed class DongBoThongTinCBCSTests : IDisposable
@@ -87,7 +87,7 @@ namespace PhanMemThiDua2026.Tests
             Assert.Equal("U2", R(b[0]["CapBac"]));
             Assert.Equal("Tổ trưởng", R(b[0]["ChucVu"]));
             Assert.Equal("Đội 2", R(b[0]["DonVi"]));
-            Assert.Equal("", R(b[0]["GhiChu"]));                     // xóa ghi chú ở Form_201_PhanLoai_DanhSach cũng lan sang
+            Assert.Equal("", R(b[0]["GhiChu"]));                     // xóa ghi chú ở Form2_01_PhanLoai_DanhSach cũng lan sang
             Assert.Equal("thành tích riêng", R(b[0]["ThanhTich"]));  // cột riêng của Ba nhất giữ nguyên
             Assert.Equal("Trần Văn B", R(b[1]["HoVaTen"]));          // người không sửa
             Assert.Equal("Đội 2", R(Doc(_c4, ThiDua)[0]["DonVi"]));

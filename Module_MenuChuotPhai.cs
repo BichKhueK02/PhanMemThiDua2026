@@ -128,7 +128,7 @@ namespace PhanMemThiDua2026
             }
             catch { MauHienTai = "Mặc định"; }
         }
-        // PHẢI có đủ mọi tên trong Module_SidebarHienDai.DanhSachMau (ô "Chọn màu sắc menu hệ thống" ở Form_601_CaiDat_TrangChinh);
+        // PHẢI có đủ mọi tên trong Module_SidebarHienDai.DanhSachMau (ô "Chọn màu sắc menu hệ thống" ở Form6_01_CaiDat_TrangChinh);
         // thêm màu mới cho thanh menu trái thì thêm cả ở đây và ở TaoChuDe, nếu không menu chuột phải rơi về "Mặc định".
         private static int ChiSoChuDe(string? tenMau) => tenMau switch
         {

@@ -4,7 +4,7 @@ using PhanMemThiDua2026;
 using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.InteropServices;
-// Dùng cho Form_501_BaNhat_QuanLy - Xuất danh sách gốc (Không cần điều kiện)
+// Dùng cho Form5_01_BaNhat_QuanLy - Xuất danh sách gốc (Không cần điều kiện)
 public class DanhSachGocBaNhatDTO
 {
     public int ID { get; set; }
@@ -21,7 +21,7 @@ public class DanhSachGocBaNhatDTO
     public string DeNghi { get; set; } = string.Empty;
     public string ThanhTich { get; set; } = string.Empty;
 }
-// Dùng cho Form_501_BaNhat_QuanLy - Xuất danh sách đề nghị (Có dùng File Mẫu)
+// Dùng cho Form5_01_BaNhat_QuanLy - Xuất danh sách đề nghị (Có dùng File Mẫu)
 public class DeNghiBaNhatDTO
 {
     public int ID { get; set; }
@@ -35,7 +35,7 @@ public class DeNghiBaNhatDTO
     public string PhanLoai { get; set; } = string.Empty;
     public string ThanhTich { get; set; } = string.Empty;
 }
-// Dùng cho Form_502_BaNhat_SoVang - Xuất Sổ vàng (Chỉ có 5 Cột)
+// Dùng cho Form5_02_BaNhat_SoVang - Xuất Sổ vàng (Chỉ có 5 Cột)
 public class SoVangDTO
 {
     public int STT { get; set; }
@@ -415,7 +415,7 @@ public static class Module_BaNhat
             tt.LoaiBaoCao = GiaiCot(rd, 0);
             tt.Tuan = GiaiCot(rd, 1);
         });
-        // Số liệu Bảng 2: đúng kết quả Form_106_HeThong_TrangChu vừa tính cho CHẾ ĐỘ ĐANG CHẠY (CBCS / Tân binh / Học viên) - không còn bảng TyLe trong CSDL.
+        // Số liệu Bảng 2: đúng kết quả Form1_06_HeThong_TrangChu vừa tính cho CHẾ ĐỘ ĐANG CHẠY (CBCS / Tân binh / Học viên) - không còn bảng TyLe trong CSDL.
         // Nơi gọi đã chặn trường hợp chưa tính (Module_TyLeBang2.Hien == null).
         if (Module_TyLeBang2.Hien is KetQuaBang2 kq)
             foreach (var kv in kq.ToTyLe()) tt.TyLe[kv.Key] = kv.Value;

@@ -11,7 +11,7 @@ using System.Text.Unicode;
 namespace PhanMemThiDua2026
 {
     // =====================================================================================
-    //  CÁC KIỂU DỮ LIỆU DÙNG CHUNG VỚI Form_703_CongCu_ChuyenGiaoDuLieu
+    //  CÁC KIỂU DỮ LIỆU DÙNG CHUNG VỚI Form7_03_CongCu_ChuyenGiaoDuLieu
     // =====================================================================================
     /// <summary>Một thư mục lưu trữ được đóng gói kèm gói chuyển giao (tên thư mục giống nhau ở cả gói lẫn hệ thống).</summary>
     internal sealed class NhomThuMucLuuTru

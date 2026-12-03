@@ -135,7 +135,7 @@ namespace PhanMemThiDua2026
 {
     /// <summary>
     /// Bản rút gọn: chỉ giữ việc cảnh báo tỷ lệ màn hình (Program gọi).
-    /// Phần PreloadKhungChinh/GetKhungChinh cũ đã bỏ vì không còn dùng (việc nạp trước Form_105_HeThong_KhungChinh do Module_GiaoDien_105_HeThong_KhungChinh đảm nhiệm)
+    /// Phần PreloadKhungChinh/GetKhungChinh cũ đã bỏ vì không còn dùng (việc nạp trước Form1_05_HeThong_KhungChinh do Module_GiaoDien_1_05_HeThong_KhungChinh đảm nhiệm)
     /// và còn gọi BeginInvoke khi form chưa có handle nên sẽ lỗi nếu bị gọi.
     /// </summary>
     internal static class Module_KhoiDongTrangChu

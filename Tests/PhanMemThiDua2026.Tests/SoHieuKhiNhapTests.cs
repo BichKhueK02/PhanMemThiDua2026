@@ -5,7 +5,7 @@ using N = PhanMemThiDua2026.CachNapExcel;
 
 namespace PhanMemThiDua2026.Tests
 {
-    /// <summary>Luật nhập Excel ở Form_201_PhanLoai_DanhSach (QuyTatSoHieu.txt).</summary>
+    /// <summary>Luật nhập Excel ở Form2_01_PhanLoai_DanhSach (QuyTatSoHieu.txt).</summary>
     public class SoHieuKhiNhapTests
     {
         private const CheDoDoiTuong TB = CheDoDoiTuong.TanBinh, HV = CheDoDoiTuong.HocVien, CB = CheDoDoiTuong.CBCS;

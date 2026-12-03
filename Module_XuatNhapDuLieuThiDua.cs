@@ -335,8 +335,8 @@ namespace PhanMemThiDua2026
         // SHEET ẨN "BAO_CAO_TONG_HOP"
         /// <summary>
         /// Dòng ThongTin ID = 1, giữ nguyên bản mã (dữ liệu mật, không giải mã): chuỗi tóm tắt,
-        /// Cơ quan ban hành (Form_601_CaiDat_TrangChinh) và Phân loại đề nghị (com_DeNghi ở Form_106_HeThong_TrangChu)
-        /// và Tháng đề nghị (Form_106_HeThong_TrangChu). Chưa có dòng nào => null.
+        /// Cơ quan ban hành (Form6_01_CaiDat_TrangChinh) và Phân loại đề nghị (com_DeNghi ở Form1_06_HeThong_TrangChu)
+        /// và Tháng đề nghị (Form1_06_HeThong_TrangChu). Chưa có dòng nào => null.
         /// </summary>
         private static (string TomTat, string TenDonVi, string PhanLoaiDeNghi, string Thang)? DocThongTinBaoCao()
         {
@@ -349,8 +349,8 @@ namespace PhanMemThiDua2026
             static string Ro(string v) => Module_BaoMatAES.LaChuoiMa(v) ? Module_BaoMatAES.GiaiMa(v).Trim() : v.Trim();
             return (Doc(0), Ro(Doc(1)), Ro(Doc(2)), Ro(Doc(3)));
         }
-        /// <summary>B1 = tóm tắt (Form_201_PhanLoai_DanhSach đọc lại khi nạp), B2 = tên đơn vị, B3 = phân loại đề nghị, B4 = tháng đề nghị
-        /// (Form_201_PhanLoai_DanhSach/Form_203_PhanLoai_NapKetQuaTuDonVi đọc lại B2..B4 để ghi thi đua tập thể); B1 là chuỗi mã hóa, B2..B4 là chữ rõ.</summary>
+        /// <summary>B1 = tóm tắt (Form2_01_PhanLoai_DanhSach đọc lại khi nạp), B2 = tên đơn vị, B3 = phân loại đề nghị, B4 = tháng đề nghị
+        /// (Form2_01_PhanLoai_DanhSach/Form2_03_PhanLoai_NapKetQuaTuDonVi đọc lại B2..B4 để ghi thi đua tập thể); B1 là chuỗi mã hóa, B2..B4 là chữ rõ.</summary>
         private static void ThemSheetBaoCaoTongHop(XLWorkbook wb, (string TomTat, string TenDonVi, string PhanLoaiDeNghi, string Thang)? thongTin)
         {
             var ws = wb.Worksheets.Add("BAO_CAO_TONG_HOP");
@@ -365,7 +365,7 @@ namespace PhanMemThiDua2026
             if (thongTin is { } tt)
             {
                 ws.Cell("B1").Value = Module_BaoMatAES.MaHoaGiaCo(tt.TomTat);
-                // Chữ rõ: Cơ quan ban hành (Form_601_CaiDat_TrangChinh), phân loại đề nghị, tháng đề nghị
+                // Chữ rõ: Cơ quan ban hành (Form6_01_CaiDat_TrangChinh), phân loại đề nghị, tháng đề nghị
                 ws.Cell("B2").Value = tt.TenDonVi;
                 ws.Cell("B3").Value = tt.PhanLoaiDeNghi;
                 ws.Cell("B4").Value = tt.Thang;

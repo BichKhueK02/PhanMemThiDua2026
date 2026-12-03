@@ -58,10 +58,10 @@ namespace PhanMemThiDua2026
             if (ten.StartsWith("KhenThuong_", StringComparison.OrdinalIgnoreCase) && ten.Contains("_Nam", StringComparison.OrdinalIgnoreCase))
             {
                 var c = Module_CheDoDoiTuong.TuTenTep(ten);   // KhenThuong_CBCS_ / _TanBinh_ / _HocVien_ : bảng theo chế độ của chính tệp
-                return new[] { Module_CheDoDoiTuong.GiayKhen(c), Module_CheDoDoiTuong.KhenThuongTapThe(c) };   // Form_406_KhenThuong_CaNhanNamCu_KhongDung cá nhân + Form_404_KhenThuong_TapTheNamCu tập thể
+                return new[] { Module_CheDoDoiTuong.GiayKhen(c), Module_CheDoDoiTuong.KhenThuongTapThe(c) };   // Form4_06_KhenThuong_CaNhanNamCu_KhongDung cá nhân + Form4_04_KhenThuong_TapTheNamCu tập thể
             }
             if (ten.StartsWith("ThiDua_CBCS_Nam", StringComparison.OrdinalIgnoreCase))
-                return new[] { Module_CheDoDoiTuong.ThiDuaThang(CheDoDoiTuong.CBCS), Module_CheDoDoiTuong.CBCS_PhanLoaiTapThe };   // Form_303_ThiDua_CaNhanNamCu cá nhân + Form_304_ThiDua_TapTheNamCu tập thể
+                return new[] { Module_CheDoDoiTuong.ThiDuaThang(CheDoDoiTuong.CBCS), Module_CheDoDoiTuong.CBCS_PhanLoaiTapThe };   // Form3_03_ThiDua_CaNhanNamCu cá nhân + Form3_04_ThiDua_TapTheNamCu tập thể
             if (ten.StartsWith("ThiDua_TanBinh_Nam", StringComparison.OrdinalIgnoreCase))
                 return new[] { Module_CheDoDoiTuong.ThiDuaThang(CheDoDoiTuong.TanBinh) };
             if (ten.StartsWith("ThiDua_HocVien_Nam", StringComparison.OrdinalIgnoreCase))
@@ -417,10 +417,10 @@ namespace PhanMemThiDua2026
             }
         }
         /// <summary>
-        /// Bảng thi đua của csdl4 KHÔNG có cột Ghi chú: Form_301_ThiDua_CaNhan hiển thị Ghi chú bằng cách ghép Số hiệu với danh sách gốc (csdl2).
+        /// Bảng thi đua của csdl4 KHÔNG có cột Ghi chú: Form3_01_ThiDua_CaNhan hiển thị Ghi chú bằng cách ghép Số hiệu với danh sách gốc (csdl2).
         /// Vì vậy khi lưu năm phải tự thêm cột GhiChu vào tệp năm cũ và chép Ghi chú của từng người (theo Số hiệu) tại thời điểm lưu,
         /// để sau này danh sách gốc có đổi thì tệp năm cũ vẫn giữ đúng ghi chú của năm đó. Giá trị chép NGUYÊN BẢN (đang mã hóa
-        /// như trong csdl2), lúc đọc mới giải mã. Số hiệu trùng trong danh sách gốc => lấy dòng đầu (giống Form_301_ThiDua_CaNhan).
+        /// như trong csdl2), lúc đọc mới giải mã. Số hiệu trùng trong danh sách gốc => lấy dòng đầu (giống Form3_01_ThiDua_CaNhan).
         /// Ô đã có Ghi chú (bảng nguồn sau này có cột GhiChu riêng) thì giữ nguyên, chỉ điền ô trống.
         /// </summary>
         public static void GhiCotGhiChuTuDanhSachGoc(string pathCsdl2, string pathCsdlNamCu, string tenBang)

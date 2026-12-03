@@ -1,7 +1,7 @@
 ﻿using Microsoft.Data.Sqlite;
 using System.Collections.Concurrent;
 using System.Diagnostics;
-using static PhanMemThiDua2026.Form_109_HeThong_NhatKy;
+using static PhanMemThiDua2026.Form1_09_HeThong_NhatKy;
 namespace PhanMemThiDua2026
 {
     internal static class Module_NhatKy
@@ -186,13 +186,13 @@ namespace PhanMemThiDua2026
                 GhiChu = ghiChu
             });
             // Sự kiện OnNhatKyDaThayDoi được báo SAU KHI dòng đã ghi xuống CSDL (xem FlushQueueToDatabase / ThongBaoDaGhi).
-            // Bản cũ báo ngay lúc xếp hàng đợi: Form_109_HeThong_NhatKy nạp lại toàn bộ khi dòng mới còn CHƯA có trong CSDL.
+            // Bản cũ báo ngay lúc xếp hàng đợi: Form1_09_HeThong_NhatKy nạp lại toàn bộ khi dòng mới còn CHƯA có trong CSDL.
         }
         private static void ThongBaoDaGhi()
         {
             try
             {
-                UIHelper.SafeInvoke(Application.OpenForms["Form_109_HeThong_NhatKy"], () =>
+                UIHelper.SafeInvoke(Application.OpenForms["Form1_09_HeThong_NhatKy"], () =>
                 {
                     OnNhatKyDaThayDoi?.Invoke();
                 });
@@ -209,7 +209,7 @@ namespace PhanMemThiDua2026
             {
                 try
                 {
-                    await Task.Delay(750, token); // Nhịp xả log (ngắn hơn để dòng mới hiện trên Form_109_HeThong_NhatKy nhanh; mỗi lần vẫn gom thành 1 giao dịch)
+                    await Task.Delay(750, token); // Nhịp xả log (ngắn hơn để dòng mới hiện trên Form1_09_HeThong_NhatKy nhanh; mỗi lần vẫn gom thành 1 giao dịch)
                     if (!_logQueue.IsEmpty)
                     {
                         FlushQueueToDatabase();
@@ -444,7 +444,7 @@ WHERE ID <
         }
         /// <summary>
         /// Đọc THÔ các dòng nhật ký có ID lớn hơn <paramref name="idLonHon"/>, xếp MỚI NHẤT TRƯỚC. KHÔNG giải mã gì
-        /// (LoadTatCaNhatKy giải mã 5 cột x mọi dòng: việc nặng nhất khi mở Form_109_HeThong_NhatKy). Cột nào cần hiển thị sẽ được giải mã sau, theo trang.
+        /// (LoadTatCaNhatKy giải mã 5 cột x mọi dòng: việc nặng nhất khi mở Form1_09_HeThong_NhatKy). Cột nào cần hiển thị sẽ được giải mã sau, theo trang.
         /// Gọi với idLonHon = 0 để đọc toàn bộ; gọi với ID lớn nhất đang có để chỉ lấy các dòng mới.
         /// </summary>
         public static List<NhatKyModel> DocNhatKyTho(long idLonHon = 0)
@@ -494,7 +494,7 @@ WHERE ID <
         }
         /// <summary>
         /// Tạo bảng TuDong_XoaNhatKy (cột: "Chon_GiaiTri", không dấu) nếu chưa có. CSDL cũ có cột "Chọn_GiaiTri" (có dấu)
-        /// hoặc "Chon_GiaTri" (tên sai do bản cũ của Form_109_HeThong_NhatKy tạo) => đổi tên về "Chon_GiaiTri", giữ nguyên dữ liệu.
+        /// hoặc "Chon_GiaTri" (tên sai do bản cũ của Form1_09_HeThong_NhatKy tạo) => đổi tên về "Chon_GiaiTri", giữ nguyên dữ liệu.
         /// </summary>
         public static void DamBaoBangTuDongXoa(SqliteConnection cn)
         {
@@ -537,16 +537,16 @@ WHERE ID <
                     string textHienThi = soDongTuCsdl > 0
                         ? $"Tài khoản: {Module_TaiKhoan.TenTaiKhoan_RAM} | Tự động xóa khi đạt {soDongTuCsdl} dòng"
                         : $"Tài khoản: {Module_TaiKhoan.TenTaiKhoan_RAM}";
-                    // Tự động dò tìm Form_109_HeThong_NhatKy trong danh sách các Form đang mở của ứng dụng
+                    // Tự động dò tìm Form1_09_HeThong_NhatKy trong danh sách các Form đang mở của ứng dụng
                     // BeginInvoke (KHÔNG chờ): luồng nền chỉ gửi việc cập nhật nhãn sang luồng UI rồi kết thúc. Invoke đồng bộ
                     // trước đây giữ 1 luồng ThreadPool đứng chờ UI rảnh và có nguy cơ khóa chéo nếu UI đang chờ chính tác vụ này.
-                    var f10 = System.Windows.Forms.Application.OpenForms["Form_109_HeThong_NhatKy"] as Form_109_HeThong_NhatKy;
+                    var f10 = System.Windows.Forms.Application.OpenForms["Form1_09_HeThong_NhatKy"] as Form1_09_HeThong_NhatKy;
                     if (f10 != null && f10.IsHandleCreated && !f10.IsDisposed)
                     {
                         f10.BeginInvoke(new Action(() =>
                         {
                             if (f10.IsDisposed) return;
-                            // Truy cập vào toolStripStatusLabel1 của Form_109_HeThong_NhatKy thông qua thuộc tính hoặc hàm (Xem hướng dẫn bước 2)
+                            // Truy cập vào toolStripStatusLabel1 của Form1_09_HeThong_NhatKy thông qua thuộc tính hoặc hàm (Xem hướng dẫn bước 2)
                             f10.CapNhatVanBanStatusLabel(textHienThi);
                         }));
                     }

@@ -6,7 +6,7 @@ namespace PhanMemThiDua2026
     /// Tên bảng / tên cột trong CSDL chỉ dùng chữ KHÔNG DẤU.
     ///
     /// Bản cũ có 2 cột tên có dấu: "SuKien_DuọcChon" (csdl2, bảng SuKien_ThoatPhanMem) và "Chọn_GiaiTri"
-    /// (csdl3, bảng TuDong_XoaNhatKy; bản cũ hơn nữa của Form_109_HeThong_NhatKy còn tạo tên sai "Chon_GiaTri").
+    /// (csdl3, bảng TuDong_XoaNhatKy; bản cũ hơn nữa của Form1_09_HeThong_NhatKy còn tạo tên sai "Chon_GiaTri").
     /// CSDL cũ vẫn có thể quay lại qua: bản dự phòng gốc (Database Backup), bản sao lưu (Bansaoluu),
     /// dịch vụ khôi phục, chuyển giao dữ liệu => mỗi lần nạp đường dẫn CSDL và mỗi lần đảm bảo bảng đều đổi tên về
     /// tên mới. Đổi tên bằng ALTER TABLE ... RENAME COLUMN nên giữ nguyên dữ liệu.

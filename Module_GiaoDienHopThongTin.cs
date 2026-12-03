@@ -8,8 +8,8 @@ namespace PhanMemThiDua2026
 {
     // =====================================================================================
     //  HỘP THÔNG TIN "thông số - giá trị" tông xanh lá (mẫu chung: Module_GiaoDienXanhLa.cs)
-    //  - Hộp "Phiên bản" (menu ở Form_601_CaiDat_TrangChinh): chuỗi của Module_DanduongGPS.LayThongTinPhienBanVaToken.
-    //  - Hộp "Trạng thái Cơ sở dữ liệu" (Form_701_CongCu_SucKhoeCSDL): chuỗi của Form_701_CongCu_SucKhoeCSDL.LayTrangThaiKetNoi hoặc thông báo lỗi.
+    //  - Hộp "Phiên bản" (menu ở Form6_01_CaiDat_TrangChinh): chuỗi của Module_DanduongGPS.LayThongTinPhienBanVaToken.
+    //  - Hộp "Trạng thái Cơ sở dữ liệu" (Form7_01_CongCu_SucKhoeCSDL): chuỗi của Form7_01_CongCu_SucKhoeCSDL.LayTrangThaiKetNoi hoặc thông báo lỗi.
     //  Mỗi dòng chuỗi là: "Thông số: giá trị"  |  "Tên mục:" (không có giá trị)  |  dòng chữ thường (ý trong mục).
     // =====================================================================================
     internal static class Module_GiaoDienHopThongTin

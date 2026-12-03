@@ -33,7 +33,7 @@
   </PropertyGroup>
   <!-- HIỆU NĂNG KHỞI ĐỘNG
        - ReadyToRun: khi PUBLISH, biên dịch sẵn phần mềm + mọi thư viện NuGet (Krypton, Sqlite, ClosedXML...) ra mã máy x64.
-         Form_101_HeThong_DangNhap/Form_105_HeThong_KhungChinh/các trang không còn phải JIT những InitializeComponent khổng lồ lúc dựng => bớt các khối "đứng hình"
+         Form1_01_HeThong_DangNhap/Form1_05_HeThong_KhungChinh/các trang không còn phải JIT những InitializeComponent khổng lồ lúc dựng => bớt các khối "đứng hình"
          trên luồng giao diện (gõ phím ở màn hình đăng nhập không khựng, nạp trước xong sớm hơn). Mã vẫn được tiered JIT
          tối ưu lại khi chạy nóng nên tốc độ lúc chạy lâu không giảm. Đánh đổi: tệp phát hành lớn hơn.
          Chỉ áp dụng khi có RuntimeIdentifier (publish win-x64); bản build F5 (Debug/Release thường) không đổi.
@@ -63,10 +63,10 @@
   <ItemGroup>
     <Content Include="Resources\ic_PhanMem.ico" />
   </ItemGroup>
-  <!-- Biểu tượng nút/menu ở CẢ 2 kiểu giao diện đều tự vẽ bằng GDI+ (Module_BieuTuongNut/Menu/Form_601_CaiDat_TrangChinh) => không nhúng ảnh gốc nữa.
-       Chỉ còn ảnh đại diện mặc định của Form_102_HeThong_DangKyTaiKhoan: được lưu NGUYÊN ẢNH vào CSDL nên phải giữ đúng ảnh gốc. -->
+  <!-- Biểu tượng nút/menu ở CẢ 2 kiểu giao diện đều tự vẽ bằng GDI+ (Module_BieuTuongNut/Menu/Form6_01_CaiDat_TrangChinh) => không nhúng ảnh gốc nữa.
+       Chỉ còn ảnh đại diện mặc định của Form1_02_HeThong_DangKyTaiKhoan: được lưu NGUYÊN ẢNH vào CSDL nên phải giữ đúng ảnh gốc. -->
   <ItemGroup>
-    <EmbeddedResource Include="Icon\CoDien\Form_102_HeThong_DangKyTaiKhoan__pictureBox2_AnhDaiDienAdmin.png" LogicalName="CoDien.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Icon\CoDien\Form1_02_HeThong_DangKyTaiKhoan__pictureBox2_AnhDaiDienAdmin.png" LogicalName="CoDien.%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="BCrypt.Net-Next" Version="4.2.0" />

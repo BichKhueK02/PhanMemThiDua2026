@@ -6,7 +6,7 @@ using System.Runtime.InteropServices;
 namespace PhanMemThiDua2026
 {
     // =====================================================================================
-    //  ĐỘNG CƠ XUẤT PDF TỪ EXCEL — TÁCH KHỎI GIAO DIỆN (Form_704_CongCu_XuatTepPdf chỉ gọi, không chứa logic xuất)
+    //  ĐỘNG CƠ XUẤT PDF TỪ EXCEL — TÁCH KHỎI GIAO DIỆN (Form7_04_CongCu_XuatTepPdf chỉ gọi, không chứa logic xuất)
     //
     //  Thứ tự động cơ:  Microsoft Excel  →  WPS Spreadsheets  →  LibreOffice (tự mang theo hoặc cài sẵn)
     //  - Mỗi động cơ chỉ xuất những sheet CHƯA xong; sheet đã xong ở động cơ trước không làm lại.
