@@ -252,16 +252,16 @@ namespace PhanMemThiDua2026
             }
         }
 
-        // Nút Thoát của các trang Ba Nhất: ẩn Form5_00_BaNhat_Vo (giữ trong RAM) và trở về trang phân loại thi đua
+        // Nút Thoát của các trang Ba Nhất: ẩn Form5_1_BaNhat_Vo (giữ trong RAM) và trở về trang phân loại thi đua
         public static void QuayVeTrangPhanLoai()
         {
-            // 1. Tìm Form cha (Form1_05_HeThong_KhungChinh)
-            var formCha = Application.OpenForms.OfType<Form1_05_HeThong_KhungChinh>().FirstOrDefault();
+            // 1. Tìm Form cha (Form1_5_HeThong_KhungChinh)
+            var formCha = Application.OpenForms.OfType<Form1_5_HeThong_KhungChinh>().FirstOrDefault();
             if (formCha == null || formCha.IsDisposed) return;
             // 2. Tìm PanelContainer trên Form cha
             if (formCha.Controls.Find("PanelContainer", true).FirstOrDefault() is not Panel panel || panel.IsDisposed) return;
-            // 3-4. Form5_00_BaNhat_Vo (tab Ba nhất) nằm trong vỏ Form2_00_PhanLoai_Vo: chuyển về tab 1 (Form2_01_PhanLoai_DanhSach) - Form5_00_BaNhat_Vo chỉ bị ẩn, GIỮ LẠI TRONG RAM
-            var form56 = panel.Controls.OfType<Form2_00_PhanLoai_Vo>().FirstOrDefault(f => !f.IsDisposed);
+            // 3-4. Form5_1_BaNhat_Vo (tab Ba nhất) nằm trong vỏ Form2_1_PhanLoai_Vo: chuyển về tab 1 (Form2_2_PhanLoai_DanhSach) - Form5_1_BaNhat_Vo chỉ bị ẩn, GIỮ LẠI TRONG RAM
+            var form56 = panel.Controls.OfType<Form2_1_PhanLoai_Vo>().FirstOrDefault(f => !f.IsDisposed);
             if (form56 != null)
             {
                 form56.Dock = DockStyle.Fill;

@@ -124,7 +124,7 @@ namespace PhanMemThiDua2026
 
         // ===================== 2. SAU ĐĂNG NHẬP =====================
         /// <summary>Chờ trang chính hiện xong rồi báo. Gọi trên luồng giao diện; không có gì để báo thì thoát ngay.</summary>
-        public static async void HienThongBaoSauDangNhap(Form1_05_HeThong_KhungChinh form)
+        public static async void HienThongBaoSauDangNhap(Form1_5_HeThong_KhungChinh form)
         {
             lock (_khoa) { if (_phien == null || _phien.ChoBao.Count == 0) return; }
             if (Interlocked.Exchange(ref _dangHien, 1) != 0) return;

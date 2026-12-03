@@ -5,7 +5,7 @@ using M = PhanMemThiDua2026.Module_BoLocKhenThuong;
 
 namespace PhanMemThiDua2026.Tests
 {
-    /// <summary>Lõi BỘ LỌC KÉP dùng chung (Module_BoLocKhenThuong) + bộ lọc danh sách Form2_01_PhanLoai_DanhSach (BoLocDanhSach).</summary>
+    /// <summary>Lõi BỘ LỌC KÉP dùng chung (Module_BoLocKhenThuong) + bộ lọc danh sách Form2_2_PhanLoai_DanhSach (BoLocDanhSach).</summary>
     public class BoLocKepTests
     {
         private sealed record Dong(string Ten, string DonVi, string HinhThuc);

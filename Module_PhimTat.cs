@@ -97,7 +97,7 @@
             if (phim is Keys.ControlKey or Keys.ShiftKey) return false;
             return boTro != Keys.Control || phim is not (Keys.A or Keys.C or Keys.V or Keys.X or Keys.Z or Keys.Insert);
         }
-        // Trang đang nhìn thấy: form con trên cùng của vùng chứa, đi tiếp vào form con lồng bên trong (Form2_00_PhanLoai_Vo -> Form2_01_PhanLoai_DanhSach...)
+        // Trang đang nhìn thấy: form con trên cùng của vùng chứa, đi tiếp vào form con lồng bên trong (Form2_1_PhanLoai_Vo -> Form2_2_PhanLoai_DanhSach...)
         private static Form? TimTrangTrenCung(Control vung)
         {
             foreach (Control c in vung.Controls)   // thứ tự Controls = từ trên xuống dưới

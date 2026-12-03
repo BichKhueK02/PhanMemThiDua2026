@@ -16,7 +16,7 @@ namespace PhanMemThiDua2026
     /// </summary>
     internal static class Module_GiaoDien_6_12_CaiDat_BoQuaCanhBaoTyLe
     {
-        // ===== BẢNG MÀU (đồng bộ theme tím nhạt của Form1_06_HeThong_TrangChu/Form1_09_HeThong_NhatKy) =====
+        // ===== BẢNG MÀU (đồng bộ theme tím nhạt của Form1_6_HeThong_TrangChu/Form1_9_HeThong_NhatKy) =====
         internal static readonly Color MauNenTrang = Color.FromArgb(246, 244, 251);
         internal static readonly Color MauVienThe = Color.FromArgb(228, 222, 244);
         internal static readonly Color MauTim = Color.FromArgb(124, 58, 237);

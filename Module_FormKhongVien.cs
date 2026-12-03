@@ -4,7 +4,7 @@ using System.Runtime.InteropServices;
 namespace PhanMemThiDua2026
 {
     /// <summary>
-    /// Form không viền, bo góc, kéo thả bằng chuột. Dùng chung cho Form7_02_CongCu_CauHinhCSDL và Form6_14_CaiDat_GoCaiDat.
+    /// Form không viền, bo góc, kéo thả bằng chuột. Dùng chung cho Form7_2_CongCu_CauHinhCSDL và Form6_14_CaiDat_GoCaiDat.
     /// Gọi 1 lần trong hàm khởi tạo, ngay sau InitializeComponent():
     ///     Module_FormKhongVien.ApDung(this, this, cardPanel, pnlHeader, picLogo, lblTitle, lblSubtitle);
     /// - Windows 11: nhờ DWM bo góc gốc của hệ điều hành (mép mịn, có viền mảnh), KHÔNG dùng Region.

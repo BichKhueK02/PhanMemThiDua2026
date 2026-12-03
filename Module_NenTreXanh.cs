@@ -3,7 +3,7 @@ using System.Drawing.Imaging;
 namespace PhanMemThiDua2026
 {
     /// <summary>
-    /// Nền "tre xanh" TỰ VẼ bằng GDI+ cho thanh menu trái Form1_05_HeThong_KhungChinh (Form6_01_CaiDat_TrangChinh > Tab 2 > mục 9, kiểu Hiện đại):
+    /// Nền "tre xanh" TỰ VẼ bằng GDI+ cho thanh menu trái Form1_5_HeThong_KhungChinh (Form6_1_CaiDat_TrangChinh > Tab 2 > mục 9, kiểu Hiện đại):
     /// phía trên xanh chuyển dần xuống trắng ở chân, bên trái có 4 cây tre có lá. Không dùng tệp ảnh.
     /// Vẽ 1 lần ra Bitmap theo đúng cỡ panel (Module_SidebarHienDai gán làm BackgroundImage), chỉ vẽ lại khi đổi cỡ.
     /// Hình cố định (không dùng số ngẫu nhiên) nên mỗi lần mở đều giống nhau.

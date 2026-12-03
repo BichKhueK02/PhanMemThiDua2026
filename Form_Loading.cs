@@ -37,7 +37,7 @@ namespace PhanMemThiDua2026
         private const float MarginX = 28f;        // lề trái/phải chứa bóng
         private const float MarginTop = 22f;      // lề trên
         private const float MarginBottom = 38f;   // lề dưới (bóng đổ xuống nhiều hơn)
-        // Kiểu giao diện (Form6_01_CaiDat_TrangChinh > Tab 2 > mục 10): "Hiện đại" = thẻ ngang phẳng kiểu web; "Cổ điển" = thẻ 3D như cũ
+        // Kiểu giao diện (Form6_1_CaiDat_TrangChinh > Tab 2 > mục 10): "Hiện đại" = thẻ ngang phẳng kiểu web; "Cổ điển" = thẻ 3D như cũ
         private readonly bool _hienDai;
         private float CardH => _hienDai ? 116f : 210f;          // chiều cao thẻ
         private float CardRadius => _hienDai ? 14f : 20f;

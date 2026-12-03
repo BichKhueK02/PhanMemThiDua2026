@@ -4,9 +4,9 @@ using Microsoft.Data.Sqlite;
 namespace PhanMemThiDua2026
 {
     /// <summary>
-    /// Kiểu giao diện của khung chính Form1_05_HeThong_KhungChinh: "Hiện đại" (Module_SidebarHienDai) hoặc "Cổ điển" (Module_SidebarCoDien).
-    /// Người dùng chọn ở Form6_01_CaiDat_TrangChinh > Tab 2 "Thiết lập thông số phần mềm" > mục 10; giá trị lưu ở csdl2.db, bảng KieuGiaoDien_HeThong (ID = 1).
-    /// Form1_05_HeThong_KhungChinh đọc 1 lần lúc dựng (constructor) => đổi kiểu sẽ có hiệu lực khi mở lại phần mềm.
+    /// Kiểu giao diện của khung chính Form1_5_HeThong_KhungChinh: "Hiện đại" (Module_SidebarHienDai) hoặc "Cổ điển" (Module_SidebarCoDien).
+    /// Người dùng chọn ở Form6_1_CaiDat_TrangChinh > Tab 2 "Thiết lập thông số phần mềm" > mục 10; giá trị lưu ở csdl2.db, bảng KieuGiaoDien_HeThong (ID = 1).
+    /// Form1_5_HeThong_KhungChinh đọc 1 lần lúc dựng (constructor) => đổi kiểu sẽ có hiệu lực khi mở lại phần mềm.
     /// Mọi lỗi đọc/ghi đều không ném ra ngoài: đọc lỗi => dùng mặc định "Hiện đại".
     /// </summary>
     internal static class Module_KieuGiaoDien
@@ -18,7 +18,7 @@ namespace PhanMemThiDua2026
         private const string SqlTaoBang = @"
             CREATE TABLE IF NOT EXISTS KieuGiaoDien_HeThong(ID INTEGER PRIMARY KEY, KieuGiaoDien TEXT);
             INSERT OR IGNORE INTO KieuGiaoDien_HeThong (ID, KieuGiaoDien) VALUES (1, 'Hiện đại');";
-        /// <summary>Kiểu mà Form1_05_HeThong_KhungChinh đang dùng (đặt lúc Form1_05_HeThong_KhungChinh dựng). null = Form1_05_HeThong_KhungChinh chưa dựng.</summary>
+        /// <summary>Kiểu mà Form1_5_HeThong_KhungChinh đang dùng (đặt lúc Form1_5_HeThong_KhungChinh dựng). null = Form1_5_HeThong_KhungChinh chưa dựng.</summary>
         public static string? DangApDung { get; set; }
         /// <summary>Chuẩn hóa giá trị đọc từ CSDL / giao diện về 1 trong 2 kiểu hợp lệ.</summary>
         public static string ChuanHoa(string? giaTri)
@@ -80,7 +80,7 @@ namespace PhanMemThiDua2026
                 return MacDinh;
             }
         }
-        /// <summary>Ghi giá trị (upsert) trong giao dịch có sẵn của Form6_01_CaiDat_TrangChinh.</summary>
+        /// <summary>Ghi giá trị (upsert) trong giao dịch có sẵn của Form6_1_CaiDat_TrangChinh.</summary>
         public static void Ghi(SqliteConnection cn, SqliteTransaction? tran, string? kieu)
         {
             TaoBang(cn, tran);

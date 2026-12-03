@@ -7,7 +7,7 @@ using System.Text.RegularExpressions;
 namespace PhanMemThiDua2026
 {
     // =====================================================================================
-    //  TRA CỨU THI ĐUA - KHEN THƯỞNG GẦN ĐÂY CỦA 1 CBCS (theo Số hiệu) — dùng cho Form2_10_PhanLoai_TraCuuThiDuaGanDay
+    //  TRA CỨU THI ĐUA - KHEN THƯỞNG GẦN ĐÂY CỦA 1 CBCS (theo Số hiệu) — dùng cho Form2_11_PhanLoai_TraCuuThiDuaGanDay
     //  Nguồn: Database\LuuTruThiDua_LichSu\ThiDua_CBCS_Nam<năm>.db và KhenThuong_CBCS_Nam<năm>.db. CHỈ ĐỌC.
     //
     //  QUY TẮC NĂM

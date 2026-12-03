@@ -1,7 +1,7 @@
 //TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026
 // Xuất DANH SÁCH CẤP PHÁT khen thưởng (người nhận ký bàn giao) (cả 3 chế độ) từ 2 sheet mẫu trong csdlex.xlsx:
-//  - Cá nhân (Form4_01_KhenThuong_CaNhan): DSCN_KHENTHUONG - mỗi giấy khen của người được chọn là 1 dòng.
-//  - Tập thể (Form4_02_KhenThuong_TapThe): DSTT_KHENTHUONG - mỗi dòng khen thưởng được chọn trên lưới là 1 dòng.
+//  - Cá nhân (Form4_2_KhenThuong_CaNhan): DSCN_KHENTHUONG - mỗi giấy khen của người được chọn là 1 dòng.
+//  - Tập thể (Form4_3_KhenThuong_TapThe): DSTT_KHENTHUONG - mỗi dòng khen thưởng được chọn trên lưới là 1 dòng.
 // Mọi giấy khen CÙNG nội dung => tiêu đề ghi nội dung đó, bảng không có cột "Nội dung".
 // KHÁC nội dung             => tiêu đề chỉ ghi hình thức khen, bảng có cột "Nội dung".
 // Đầu trang, địa danh, ngày tháng, chức vụ người ký lấy giống các tệp xuất khác (ThongTin + bảng chỉ huy).
@@ -252,7 +252,7 @@ namespace PhanMemThiDua2026
 
         /// <summary>
         /// Giấy khen của những người được chọn, theo thứ tự <paramref name="soHieu"/> rồi theo thứ tự nhập. Thông tin cá nhân lấy
-        /// theo danh sách gốc (Form2_01_PhanLoai_DanhSach); người đã chuyển đi giữ họ tên / đơn vị ghi trên giấy khen, các cột khác để trống.
+        /// theo danh sách gốc (Form2_2_PhanLoai_DanhSach); người đã chuyển đi giữ họ tên / đơn vị ghi trên giấy khen, các cột khác để trống.
         /// </summary>
         internal static (List<BienBanCaNhanDTO> Dong, int SoKhongCoGiayKhen, List<string> NgoaiDanhSach) DocGiayKhen(string csdl2, string csdl4,
             string bangDanhSach, IReadOnlyList<string> soHieu)
@@ -299,7 +299,7 @@ namespace PhanMemThiDua2026
                         g?.QueQuan ?? "", g?.CapBac ?? "", g?.ChucVu ?? "",
                         g is { DonVi.Length: > 0 } ? g.DonVi : k.DonVi,
                         k.HinhThuc, k.NoiDung, DocTien(k.TienThuong), k.CanBoCapPhat,
-                        g == null ? Module_HeThong.TT_CHUYEN_CONG_TAC : ""));   // cùng quy tắc tình trạng của Form4_01_KhenThuong_CaNhan
+                        g == null ? Module_HeThong.TT_CHUYEN_CONG_TAC : ""));   // cùng quy tắc tình trạng của Form4_2_KhenThuong_CaNhan
             }
             return (kq, soKhong, ngoaiDanhSach);
         }
@@ -783,7 +783,7 @@ namespace PhanMemThiDua2026
         #endregion
     }
 
-    /// <summary>Phần giao diện dùng chung của nút "Xuất danh sách cấp phát" ở Form4_01_KhenThuong_CaNhan và Form4_02_KhenThuong_TapThe.</summary>
+    /// <summary>Phần giao diện dùng chung của nút "Xuất danh sách cấp phát" ở Form4_2_KhenThuong_CaNhan và Form4_3_KhenThuong_TapThe.</summary>
     internal static class Module_XuatBienBanGiaoDien
     {
         /// <summary>Hộp thoại lưu: gợi ý sẵn tên tệp, mở ở thư mục xuất đã chọn ở Trang chủ. null = người dùng bỏ qua.</summary>

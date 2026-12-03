@@ -6,7 +6,7 @@ using Xunit;
 namespace PhanMemThiDua2026.Tests
 {
     /// <summary>
-    /// Form4_03_KhenThuong_CaNhanNamCu (bản sao Form4_01_KhenThuong_CaNhan) + Form4_05_KhenThuong_ChiTiet ở chế độ tệp năm cũ: nạp được danh sách người + giấy khen từ tệp năm cũ,
+    /// Form4_4_KhenThuong_CaNhanNamCu (bản sao Form4_2_KhenThuong_CaNhan) + Form4_6_KhenThuong_ChiTiet ở chế độ tệp năm cũ: nạp được danh sách người + giấy khen từ tệp năm cũ,
     /// 1 người nhiều giấy khen hiện đủ, người chỉ có giấy khen (bảng người thiếu dòng) vẫn hiện.
     /// Dựng form thật trên luồng STA riêng, khóa giả của bộ kiểm thử.
     /// </summary>
@@ -59,28 +59,28 @@ namespace PhanMemThiDua2026.Tests
             while (!t.IsCompleted && DateTime.UtcNow < dong) { System.Windows.Forms.Application.DoEvents(); Thread.Sleep(5); }
             t.GetAwaiter().GetResult();
         }
-        /// <summary>Form4_03_KhenThuong_CaNhanNamCu tự chọn tệp từ combo năm cũ; bài test trỏ thẳng vào tệp tạm.</summary>
-        private Form4_03_KhenThuong_CaNhanNamCu TaoKhenThuongCaNhanNamCu()
+        /// <summary>Form4_4_KhenThuong_CaNhanNamCu tự chọn tệp từ combo năm cũ; bài test trỏ thẳng vào tệp tạm.</summary>
+        private Form4_4_KhenThuong_CaNhanNamCu TaoKhenThuongCaNhanNamCu()
         {
-            var f = new Form4_03_KhenThuong_CaNhanNamCu();
+            var f = new Form4_4_KhenThuong_CaNhanNamCu();
             var bf = BindingFlags.Instance | BindingFlags.NonPublic;
-            typeof(Form4_03_KhenThuong_CaNhanNamCu).GetField("_duongDanNamCu", bf)!.SetValue(f, _tep);
-            typeof(Form4_03_KhenThuong_CaNhanNamCu).GetField("_tenNam", bf)!.SetValue(f, "2025");
-            typeof(Form4_03_KhenThuong_CaNhanNamCu).GetMethod("CapNhatChiBaoKetNoi", bf)!.Invoke(f, null);   // có tệp -> lưới hiện
+            typeof(Form4_4_KhenThuong_CaNhanNamCu).GetField("_duongDanNamCu", bf)!.SetValue(f, _tep);
+            typeof(Form4_4_KhenThuong_CaNhanNamCu).GetField("_tenNam", bf)!.SetValue(f, "2025");
+            typeof(Form4_4_KhenThuong_CaNhanNamCu).GetMethod("CapNhatChiBaoKetNoi", bf)!.Invoke(f, null);   // có tệp -> lưới hiện
             return f;
         }
         private static object? Lay(object o, string ten) =>
             o.GetType().GetField(ten, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)?.GetValue(o);
 
         [Fact]
-        public void Form4_03_KhenThuong_CaNhanNamCu_NapNguoiTuTepNamCu_DuMotNguoiNhieuGiayKhen()
+        public void Form4_4_KhenThuong_CaNhanNamCu_NapNguoiTuTepNamCu_DuMotNguoiNhieuGiayKhen()
         {
             var ds = ChaySta(() =>
             {
                 using var f = TaoKhenThuongCaNhanNamCu();
                 var nap = f.NapTruocDuLieuAsync();
                 Cho(nap);
-                var goc = (List<Form4_03_KhenThuong_CaNhanNamCu.ThongTinKhenThuongCBCS>)Lay(f, "_danhSachGoc")!;
+                var goc = (List<Form4_4_KhenThuong_CaNhanNamCu.ThongTinKhenThuongCBCS>)Lay(f, "_danhSachGoc")!;
                 return goc.Select(x => (x.SoHieu, x.SoLuong_Khen, x.IdGiayKhen.Length)).OrderBy(x => x.SoHieu).ToList();
             });
             Assert.Equal(new[] { ("100001", 2, 2), ("100002", 0, 0), ("100003", 1, 1) }, ds.ToArray());   // người chỉ có giấy khen vẫn hiện
@@ -88,12 +88,12 @@ namespace PhanMemThiDua2026.Tests
 
         /// <summary>Số lượng ghi về bảng tổng cùng giao dịch: người có dòng -> cập nhật; người chưa có dòng -> chèn; về 0 -> dòng giữ lại (SL=0).</summary>
         [Fact]
-        public void Form4_05_KhenThuong_ChiTiet_GhiSoLuongVeBangTong_CapNhatVaChen()
+        public void Form4_6_KhenThuong_ChiTiet_GhiSoLuongVeBangTong_CapNhatVaChen()
         {
             var kq = ChaySta(() =>
             {
-                using var f65 = new Form4_05_KhenThuong_ChiTiet(_tep, "2025");
-                var m = typeof(Form4_05_KhenThuong_ChiTiet).GetMethod("GhiSoLuongVeBangTong", BindingFlags.Instance | BindingFlags.NonPublic)!;
+                using var f65 = new Form4_6_KhenThuong_ChiTiet(_tep, "2025");
+                var m = typeof(Form4_6_KhenThuong_ChiTiet).GetMethod("GhiSoLuongVeBangTong", BindingFlags.Instance | BindingFlags.NonPublic)!;
                 using (var cn = new SqliteConnection($"Data Source={_tep};Pooling=False"))
                 {
                     cn.Open();
@@ -116,13 +116,13 @@ namespace PhanMemThiDua2026.Tests
         }
 
         [Fact]
-        public void Form4_05_KhenThuong_ChiTiet_NapDungGiayKhenCuaTungNguoi()
+        public void Form4_6_KhenThuong_ChiTiet_NapDungGiayKhenCuaTungNguoi()
         {
             int soDong = ChaySta(() =>
             {
                 using var f64 = TaoKhenThuongCaNhanNamCu();
                 Cho(f64.NapTruocDuLieuAsync());
-                using var f65 = new Form4_05_KhenThuong_ChiTiet(_tep, "2025");
+                using var f65 = new Form4_6_KhenThuong_ChiTiet(_tep, "2025");
                 Cho(f65.NhanDuLieuTuKhenThuongCaNhan("Nguyễn Văn A", "100001", "Đội 1", "Đang công tác", f64, 0, null));   // null = quét cả bảng
                 var luoi = (System.Windows.Forms.DataGridView)Lay(f65, "kryptonDataGridView1_DanhSachCBCS")!;
                 return luoi.Rows.Count;
@@ -131,7 +131,7 @@ namespace PhanMemThiDua2026.Tests
         }
 
         /// <summary>
-        /// Bố cục Form4_03_KhenThuong_CaNhanNamCu lồng trong 1 panel ở 3 cỡ (nhỏ / vừa / rất rộng, px thiết kế): mọi ô nhập nằm trọn trong thẻ (không bị cắt),
+        /// Bố cục Form4_4_KhenThuong_CaNhanNamCu lồng trong 1 panel ở 3 cỡ (nhỏ / vừa / rất rộng, px thiết kế): mọi ô nhập nằm trọn trong thẻ (không bị cắt),
         /// thẻ không đè lên nhau hoặc lên lưới, màn hình rộng thì lưới chiếm gần hết chiều ngang và ô nhập không giãn thưa quá mức.
         /// (Tiến trình test chạy ở 100% DPI; 125% đã kiểm bằng ảnh chụp khi đặt tiến trình PerMonitorV2.)
         /// </summary>
@@ -139,7 +139,7 @@ namespace PhanMemThiDua2026.Tests
         [InlineData(1000, 560)]
         [InlineData(1366, 700)]
         [InlineData(2300, 1100)]
-        public void Form4_03_KhenThuong_CaNhanNamCu_BoCucKhongCatKhongThua(int rong, int cao)
+        public void Form4_4_KhenThuong_CaNhanNamCu_BoCucKhongCatKhongThua(int rong, int cao)
         {
             var loi = ChaySta(() =>
             {
@@ -188,14 +188,14 @@ namespace PhanMemThiDua2026.Tests
             Assert.True(loi.Count == 0, string.Join(" | ", loi));
         }
         [Fact]
-        public void Form4_03_KhenThuong_CaNhanNamCu_TieuDeTheGhepNamDangChon()
+        public void Form4_4_KhenThuong_CaNhanNamCu_TieuDeTheGhepNamDangChon()
         {
             var tieuDe = ChaySta(() =>
             {
                 var f = TaoKhenThuongCaNhanNamCu();
                 var bf = BindingFlags.Instance | BindingFlags.NonPublic;
-                typeof(Form4_03_KhenThuong_CaNhanNamCu).GetField("_tenNam", bf)!.SetValue(f, "2023");
-                typeof(Form4_03_KhenThuong_CaNhanNamCu).GetMethod("CapNhatTieuDeTheoNam", bf)!.Invoke(f, null);
+                typeof(Form4_4_KhenThuong_CaNhanNamCu).GetField("_tenNam", bf)!.SetValue(f, "2023");
+                typeof(Form4_4_KhenThuong_CaNhanNamCu).GetMethod("CapNhatTieuDeTheoNam", bf)!.Invoke(f, null);
                 return All(f).OfType<TheBoGocF4>().Select(t => t.TieuDe).Where(t => t.Contains("năm 2023")).ToList();
             });
             Assert.Equal(3, tieuDe.Count);   // thẻ 2, 3, 4

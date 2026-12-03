@@ -4,7 +4,7 @@ namespace PhanMemThiDua2026
 {
     /// <summary>
     /// NƠI DUY NHẤT quyết định (chỉ chế độ CBCS): đơn vị nào là Ban chỉ huy và đơn vị đó được xét bao nhiêu đồng chí
-    /// mỗi loại. Chọn đơn vị ở Form6_02_CaiDat_DanhSachDonVi, cách tính ở Form6_09_CaiDat_TyLeBanChiHuy; tờ trình (Module_XuatPhanLoai) và Trang chủ (Form1_06_HeThong_TrangChu) cùng gọi vào đây để ra một số.
+    /// mỗi loại. Chọn đơn vị ở Form6_2_CaiDat_DanhSachDonVi, cách tính ở Form6_9_CaiDat_TyLeBanChiHuy; tờ trình (Module_XuatPhanLoai) và Trang chủ (Form1_6_HeThong_TrangChu) cùng gọi vào đây để ra một số.
     /// Hai cách tính, chỉ dùng MỘT:
     ///   TyLe    : theo tỷ lệ % quy định (bảng QuyDinhTyLe_BCH_CBCS: dòng = cá nhân Loại 1..Không PL, cột = tập thể được đề nghị).
     ///   SoLuong : tùy chỉnh, dùng đúng số đồng chí Loại 1 / Loại 2 / Loại 3 đã nhập, không phụ thuộc đề nghị tập thể.
@@ -27,7 +27,7 @@ namespace PhanMemThiDua2026
 
         public sealed class CauHinh
         {
-            /// <summary>Tên đơn vị đã chọn ở Form6_02_CaiDat_DanhSachDonVi (nguyên văn). Rỗng = chưa chọn, dùng "BCH" như trước.</summary>
+            /// <summary>Tên đơn vị đã chọn ở Form6_2_CaiDat_DanhSachDonVi (nguyên văn). Rỗng = chưa chọn, dùng "BCH" như trước.</summary>
             public string DonVi { get; init; } = "";
             public CachTinh Cach { get; init; } = CachTinh.TyLe;
             public int SoLoai1 { get; init; }
@@ -142,7 +142,7 @@ namespace PhanMemThiDua2026
             cmd.ExecuteNonQuery();
         }
 
-        /// <summary>Chỉ đổi đơn vị chỉ huy (Form6_02_CaiDat_DanhSachDonVi), giữ nguyên cách tính và số lượng đã cài ở Form6_09_CaiDat_TyLeBanChiHuy.</summary>
+        /// <summary>Chỉ đổi đơn vị chỉ huy (Form6_2_CaiDat_DanhSachDonVi), giữ nguyên cách tính và số lượng đã cài ở Form6_9_CaiDat_TyLeBanChiHuy.</summary>
         public static void GhiDonVi(SqliteConnection conn, SqliteTransaction tran, string donVi)
         {
             string donViMa = MaHoaDonVi(donVi);

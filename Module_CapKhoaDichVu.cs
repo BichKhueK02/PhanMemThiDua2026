@@ -4,10 +4,10 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
-namespace PhanMemThiDua2026   // <-- đổi theo namespace thật của phần mềm mẹ (nếu Form6_01_CaiDat_TrangChinh nằm trong namespace khác)
+namespace PhanMemThiDua2026   // <-- đổi theo namespace thật của phần mềm mẹ (nếu Form6_1_CaiDat_TrangChinh nằm trong namespace khác)
 {
     /// <summary>
-    /// PHẦN MỀM MẸ: cấp khóa cho ServiceBackup / ServiceRestore ngay khi bấm nút ở Form6_01_CaiDat_TrangChinh.
+    /// PHẦN MỀM MẸ: cấp khóa cho ServiceBackup / ServiceRestore ngay khi bấm nút ở Form6_1_CaiDat_TrangChinh.
     /// - Khóa suy ra tất định từ khóa hệ thống (Module_BaoMatAES.LayKhoaHeThongDungChung) => bản sao lưu ở máy A giải mã được ở máy B.
     /// - Chỉ trao cho ĐÚNG tệp ServiceBackup.exe / ServiceRestore.exe nằm cạnh phần mềm mẹ (không trao cho tệp lạ).
     /// - Đẩy qua stdin của tiến trình con; gói khóa dựng bằng byte (không tạo string chứa khóa) và bị ghi đè 0 ngay sau đó.

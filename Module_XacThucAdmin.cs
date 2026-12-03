@@ -6,7 +6,7 @@ using System.Text;
 namespace PhanMemThiDua2026
 {
     /// <summary>
-    /// Đọc và xác thực tài khoản Admin (csdl1.db, bảng Admin, ID = 1) cho Form7_02_CongCu_CauHinhCSDL và Form6_14_CaiDat_GoCaiDat.
+    /// Đọc và xác thực tài khoản Admin (csdl1.db, bảng Admin, ID = 1) cho Form7_2_CongCu_CauHinhCSDL và Form6_14_CaiDat_GoCaiDat.
     /// Trước đây mỗi form tự viết 1 bản (và 2 bản lệch nhau); gom về 1 nơi để quy tắc bảo mật chỉ có một chỗ sửa.
     ///
     /// QUY ƯỚC: mọi hàm ở đây chạy ĐỒNG BỘ và nặng I/O (SQLite + AES) nên PHẢI gọi từ luồng nền:

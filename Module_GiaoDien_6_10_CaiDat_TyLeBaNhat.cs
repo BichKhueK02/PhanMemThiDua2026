@@ -5,12 +5,12 @@ namespace PhanMemThiDua2026
 {
     // =====================================================================================
     //  GIAO DIỆN "KIỂU TRANG WEB" CHO Form6_10_CaiDat_TyLeBaNhat (Cài đặt tỷ lệ % biểu dương thi đua Ba nhất) — CHỈ TRÌNH BÀY, KHÔNG CÓ LOGIC NGHIỆP VỤ
-    //  Cùng ngôn ngữ thiết kế với Form1_06_HeThong_TrangChu / Form1_09_HeThong_NhatKy: nền trang xám nhạt, thẻ trắng bo góc có tiêu đề,
+    //  Cùng ngôn ngữ thiết kế với Form1_6_HeThong_TrangChu / Form1_9_HeThong_NhatKy: nền trang xám nhạt, thẻ trắng bo góc có tiêu đề,
     //  ô nhập bo góc viền tím khi đang gõ, nút theme tím.
     //
     //  - Lớp static độc lập, không tạo .resx, KHÔNG cần sửa .csproj, KHÔNG sửa Designer.
-    //  - Dùng lại TheBoGocF4 (thẻ bo góc) của Module_GiaoDien_1_06_HeThong_TrangChu.cs, chỉ dùng các thuộc tính
-    //    Name / Dock / Margin / TieuDe / Padding giống hệt Module_GiaoDien_1_09_HeThong_NhatKy.
+    //  - Dùng lại TheBoGocF4 (thẻ bo góc) của Module_GiaoDien_1_6_HeThong_TrangChu.cs, chỉ dùng các thuộc tính
+    //    Name / Dock / Margin / TieuDe / Padding giống hệt Module_GiaoDien_1_9_HeThong_NhatKy.
     //  - Tìm control theo Name (không phụ thuộc private) => không đổi tên/kiểu/sự kiện của control nào.
     //  - Mọi bước bọc try/catch: lỗi trình bày không bao giờ làm form không mở được.
     //
@@ -19,7 +19,7 @@ namespace PhanMemThiDua2026
     // =====================================================================================
     internal static class Module_GiaoDien_6_10_CaiDat_TyLeBaNhat
     {
-        // ---------- Bảng màu / font: lấy đúng giá trị của Form1_06_HeThong_TrangChu / Form1_09_HeThong_NhatKy ----------
+        // ---------- Bảng màu / font: lấy đúng giá trị của Form1_6_HeThong_TrangChu / Form1_9_HeThong_NhatKy ----------
         private static readonly Color MauNen = Color.FromArgb(244, 246, 250);
         private static readonly Color MauChuNhan = Color.FromArgb(71, 85, 105);
         private static readonly Color MauChuDam = Color.FromArgb(30, 41, 59);
@@ -28,7 +28,7 @@ namespace PhanMemThiDua2026
         private static readonly Font FontNhan = new Font(Module_HeThong.TenFontHeThong, 9.5F, FontStyle.Regular, GraphicsUnit.Point);
         private static readonly Font FontO = new Font(Module_HeThong.TenFontHeThongDam, 10F, FontStyle.Regular, GraphicsUnit.Point);
         private static readonly Font FontNut = new Font(Module_HeThong.TenFontHeThongDam, 9F, FontStyle.Regular, GraphicsUnit.Point);
-        // (Nền, Hover, Nhấn, Viền, Chữ) — theme tím của Form1_06_HeThong_TrangChu: nút chính (tím đậm một nấc)
+        // (Nền, Hover, Nhấn, Viền, Chữ) — theme tím của Form1_6_HeThong_TrangChu: nút chính (tím đậm một nấc)
         private static readonly (Color Nen, Color Hover, Color Down, Color Vien, Color Chu) NutTimDam =
             (Color.FromArgb(221, 214, 254), Color.FromArgb(196, 181, 253), Color.FromArgb(167, 139, 250), Color.FromArgb(167, 139, 250), Color.FromArgb(91, 33, 182));
         // ===================== ĐIỂM VÀO =====================
@@ -113,7 +113,7 @@ namespace PhanMemThiDua2026
             }
         }
         /// <summary>
-        /// Thay 1 control nằm trong ô TableLayoutPanel bằng TheBoGocF4 (thẻ trắng bo góc của Form1_06_HeThong_TrangChu) đúng ô đó,
+        /// Thay 1 control nằm trong ô TableLayoutPanel bằng TheBoGocF4 (thẻ trắng bo góc của Form1_6_HeThong_TrangChu) đúng ô đó,
         /// rồi đặt chính control đó vào thẻ (không đổi tên, không đổi sự kiện).
         /// </summary>
         private static TheBoGocF4? ThayBangThe(Control nguon, string tieuDe, Padding padding)

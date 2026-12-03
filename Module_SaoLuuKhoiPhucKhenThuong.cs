@@ -309,7 +309,7 @@ namespace PhanMemThiDua2026
         ///       - Giấy khen: 1 người có thể có nhiều giấy khen; giấy khen trùng nội dung với giấy khen đã có thì KHÔNG thêm
         ///         (chỉ bổ sung các ô đang trống: tiền thưởng, ngày cấp phát, cán bộ cấp phát, ghi chú); còn lại thêm mới với ID mới.
         ///       - Tập thể: trùng nội dung thì bỏ qua, còn lại thêm mới (STT nối tiếp).
-        /// Tình trạng công tác / số lượng khen KHÔNG tin theo tệp: Form4_01_KhenThuong_CaNhan đối chiếu lại với Form2_01_PhanLoai_DanhSach ngay sau khi khôi phục.
+        /// Tình trạng công tác / số lượng khen KHÔNG tin theo tệp: Form4_2_KhenThuong_CaNhan đối chiếu lại với Form2_2_PhanLoai_DanhSach ngay sau khi khôi phục.
         /// </summary>
         internal KetQuaKhoiPhuc LuuVaoDatabase(List<CBCSDuocKhenThuongDTO> listCBCS, List<GiayKhenDTO> listGiayKhen, List<KhenThuongTapTheDTO> listTapThe, bool isClearData)
         {

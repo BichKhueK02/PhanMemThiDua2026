@@ -66,7 +66,7 @@ namespace PhanMemThiDua2026
         public static readonly Guid NhoThuMuc_TraCuu = new("3c05b236-da27-4543-a0c3-4da213339297");
         public static readonly Guid NhoThuMuc_TinhThanhPho = new("3569dbd3-83c9-415c-b1dd-de1b0098d037");
         /// <summary>Tiêu đề cột hiển thị trên lưới / xuất Excel.
-        /// ⚠ Tệp Excel xuất ra được nạp lại bằng cách dò đúng chữ tiêu đề (Form2_03_PhanLoai_NapKetQuaTuDonVi, Module_BaNhat) => KHÔNG ĐỔI GIÁ TRỊ.</summary>
+        /// ⚠ Tệp Excel xuất ra được nạp lại bằng cách dò đúng chữ tiêu đề (Form2_4_PhanLoai_NapKetQuaTuDonVi, Module_BaNhat) => KHÔNG ĐỔI GIÁ TRỊ.</summary>
         public static class TieuDeCot
         {
             public const string HoVaTen = "Họ và tên";
@@ -82,7 +82,7 @@ namespace PhanMemThiDua2026
         }
         private const int ID_NAM_HE_THONG = 1;
         private static string DbPath => Module_DanduongGPS.DuongDanCSDL2;
-        // Mảng có thêm "Tất cả" (Dành cho Form3_03_ThiDua_CaNhanNamCu - Bộ lọc tìm kiếm)
+        // Mảng có thêm "Tất cả" (Dành cho Form3_4_ThiDua_CaNhanNamCu - Bộ lọc tìm kiếm)
         public static readonly object[] DanhSach_PhanLoai_TatCa = {
             "Tất cả", PL_CSTD, PL_CSTT, PL_HTNV, PL_KHTNV, PL_KHONG_PL
         };
@@ -487,7 +487,7 @@ namespace PhanMemThiDua2026
         }
 
         /// <summary>Báo 1 lần (trên luồng giao diện) nếu lúc khởi động vừa tự chuyển năm.</summary>
-        public static async Task BaoNamVuaTuChuyenAsync(Form1_05_HeThong_KhungChinh form)
+        public static async Task BaoNamVuaTuChuyenAsync(Form1_5_HeThong_KhungChinh form)
         {
             if (Interlocked.Exchange(ref _namVuaTuChuyen, null) is not { } doi) return;
             for (int i = 0; i < 100; i++)
@@ -616,7 +616,7 @@ namespace PhanMemThiDua2026
             return LayCheDoXetThiDuaNam(lamMoiTuCSDL).Equals("Năm", StringComparison.OrdinalIgnoreCase);
         }
         /// <summary>
-        /// HÀM 3: Dành cho Form1_06_HeThong_TrangChu (hoặc Form Cấu hình) gọi khi người dùng bấm LƯU.
+        /// HÀM 3: Dành cho Form1_6_HeThong_TrangChu (hoặc Form Cấu hình) gọi khi người dùng bấm LƯU.
         /// Ghi trực tiếp text thuần "Năm" hoặc "Tháng" vào ID = 1, cập nhật Cache và phát Event toàn hệ thống.
         /// </summary>
         /// <param name="giaTri">Truyền vào "Năm" hoặc "Tháng"</param>
@@ -717,7 +717,7 @@ namespace PhanMemThiDua2026
         {
             // 1. Xóa Cache dữ liệu cũ nếu ứng dụng có dùng Module_DataCache
             // Module_DataCache.Clear(); // Bỏ comment nếu project bạn có Module_DataCache.Clear() hoặc Module_DataCache.IsLoaded = false;
-            // 2. Bắn sự kiện cho các Form đang mở (Form2_01_PhanLoai_DanhSach, FormMain,...) reload
+            // 2. Bắn sự kiện cho các Form đang mở (Form2_2_PhanLoai_DanhSach, FormMain,...) reload
             SuKienThayDoiThoiGianHeThong?.Invoke();
         }
         public static class UIHelper
@@ -806,7 +806,7 @@ namespace PhanMemThiDua2026
         /// 
         public static partial class ThongBaoHelper   // đổi tên theo class hiện tại của bạn
         {
-            private static void HienThiThongBaoGocDuoiPhai(Form1_05_HeThong_KhungChinh formCha, string duongDanThuMuc)
+            private static void HienThiThongBaoGocDuoiPhai(Form1_5_HeThong_KhungChinh formCha, string duongDanThuMuc)
             {
                 var popup = new ThongBaoPopup(
                     "Phát hiện dữ liệu chuyển giao",
@@ -817,8 +817,8 @@ namespace PhanMemThiDua2026
                 popup.NapNgay += (s, e) =>
                 {
                     popup.Close();
-                    formCha.OpenChildForm<Form6_01_CaiDat_TrangChinh>("Trang Cài đặt");
-                    formCha.OpenChildForm<Form7_03_CongCu_ChuyenGiaoDuLieu>("Trang Chuyển giao dữ liệu");
+                    formCha.OpenChildForm<Form6_1_CaiDat_TrangChinh>("Trang Cài đặt");
+                    formCha.OpenChildForm<Form7_3_CongCu_ChuyenGiaoDuLieu>("Trang Chuyển giao dữ liệu");
                 };
                 popup.Show(formCha);
             }
@@ -1206,7 +1206,7 @@ namespace PhanMemThiDua2026
             /// <summary>
             /// Kiểm tra thư mục Database-PhanMemThiDua2026 trên Desktop và đối chiếu phiên bản thông minh qua CSDL3
             /// </summary>
-            public static void KiemTraThuMucChuyenGiaoDesktop(Form1_05_HeThong_KhungChinh formCha)
+            public static void KiemTraThuMucChuyenGiaoDesktop(Form1_5_HeThong_KhungChinh formCha)
             {
                 try
                 {

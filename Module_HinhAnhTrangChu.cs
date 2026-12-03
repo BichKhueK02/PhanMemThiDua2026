@@ -25,7 +25,7 @@ namespace PhanMemThiDua2026
                 object? resourceObj = Properties.Resources.ResourceManager.GetObject(name);
                 if (resourceObj is Image img)
                 {
-                    // CLONE cực kỳ quan trọng để chống lỗi RAM khi Dispose ở Form1_05_HeThong_KhungChinh
+                    // CLONE cực kỳ quan trọng để chống lỗi RAM khi Dispose ở Form1_5_HeThong_KhungChinh
                     return (Image)img.Clone();
                 }
             }

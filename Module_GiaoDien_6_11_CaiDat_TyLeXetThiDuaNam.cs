@@ -8,7 +8,7 @@ namespace PhanMemThiDua2026
     // =====================================================================================
     //  GIAO DIỆN "KIỂU TRANG WEB" + BIỂU ĐỒ TRÒN 3D CHO Form6_11_CaiDat_TyLeXetThiDuaNam (Khai báo tỷ lệ xét thi đua năm)
     //  CHỈ TRÌNH BÀY, KHÔNG CÓ LOGIC NGHIỆP VỤ.
-    //  Cùng ngôn ngữ thiết kế với Form1_06_HeThong_TrangChu (Module_GiaoDien_1_06_HeThong_TrangChu): nền trang xám nhạt, thẻ trắng bo góc có tiêu đề,
+    //  Cùng ngôn ngữ thiết kế với Form1_6_HeThong_TrangChu (Module_GiaoDien_1_6_HeThong_TrangChu): nền trang xám nhạt, thẻ trắng bo góc có tiêu đề,
     //  ô nhập bo góc viền tím khi đang gõ, nút theme tím nhạt.
     //
     //  Quy ước 3 ô nhập (đúng thứ tự trên form):  Loại 1 = CSTĐ,  Loại 2 = CSTT,  Loại 3 = HTNV.
@@ -17,8 +17,8 @@ namespace PhanMemThiDua2026
     //
     //  - Lớp static độc lập, không tạo .resx, KHÔNG cần sửa .csproj, KHÔNG cần thư viện biểu đồ ngoài:
     //    biểu đồ 3D tự vẽ bằng GDI+ (lớp BieuDoTron3D lồng trong module này).
-    //  - Dùng lại TheBoGocF4 (thẻ bo góc) của Module_GiaoDien_1_06_HeThong_TrangChu.cs, chỉ dùng các thuộc tính
-    //    Name / Dock / Margin / TieuDe / Padding giống hệt Module_GiaoDien_1_09_HeThong_NhatKy.
+    //  - Dùng lại TheBoGocF4 (thẻ bo góc) của Module_GiaoDien_1_6_HeThong_TrangChu.cs, chỉ dùng các thuộc tính
+    //    Name / Dock / Margin / TieuDe / Padding giống hệt Module_GiaoDien_1_9_HeThong_NhatKy.
     //  - Tìm control theo Name (không phụ thuộc private) => không đổi tên/kiểu/sự kiện của control nào.
     //    Biểu đồ tự cập nhật bằng cách lắng nghe TextChanged của 3 ô nhập (kể cả lúc form nạp dữ liệu từ CSDL).
     //  - Chỉ CẢNH BÁO trên giao diện khi Loại 2 + Loại 3 khác 100% hoặc Loại 1 > Loại 2; KHÔNG chặn lưu (logic lưu của form giữ nguyên).
@@ -33,7 +33,7 @@ namespace PhanMemThiDua2026
     {
         // ---------- Màu dùng chung với Form6_11_CaiDat_TyLeXetThiDuaNam (form tự đổi màu nhãn / viền khi vào - rời ô nên lấy chung từ đây) ----------
         public static readonly Color MauNhanThuong = Color.FromArgb(71, 85, 105);     // nhãn bình thường
-        // ---------- Bảng màu / font: lấy đúng giá trị của Form1_06_HeThong_TrangChu / Form1_09_HeThong_NhatKy ----------
+        // ---------- Bảng màu / font: lấy đúng giá trị của Form1_6_HeThong_TrangChu / Form1_9_HeThong_NhatKy ----------
         private static readonly Color MauNen = Color.FromArgb(244, 246, 250);
         private static readonly Color MauChuNhan = Color.FromArgb(71, 85, 105);
         private static readonly Color MauChuDam = Color.FromArgb(30, 41, 59);
@@ -57,7 +57,7 @@ namespace PhanMemThiDua2026
         private const int CaoChanTrang = 52;        // hàng nút
         private const int RongTheNhap = 510;        // thẻ nhập bên trái; thẻ biểu đồ ăn hết phần còn lại
         private const int CaoHangNhap = 46;         // mỗi hàng nhập
-        // (Nền, Hover, Nhấn, Viền, Chữ) — theme tím nhạt của Form1_06_HeThong_TrangChu: nút chính (tím đậm một nấc)
+        // (Nền, Hover, Nhấn, Viền, Chữ) — theme tím nhạt của Form1_6_HeThong_TrangChu: nút chính (tím đậm một nấc)
         private static readonly (Color Nen, Color Hover, Color Down, Color Vien, Color Chu) NutTimDam =
             (Color.FromArgb(221, 214, 254), Color.FromArgb(196, 181, 253), Color.FromArgb(167, 139, 250), Color.FromArgb(167, 139, 250), Color.FromArgb(91, 33, 182));
         // ===================== ĐIỂM VÀO =====================

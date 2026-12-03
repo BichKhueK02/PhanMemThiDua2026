@@ -1,5 +1,5 @@
 ﻿//TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026
-//v4: Bảng 2 lấy từ Module_TyLeBang2.Hien (Form1_06_HeThong_TrangChu tính trên RAM) thay vì đọc bảng TyLe trong CSDL; quét khen thưởng không làm bẩn bộ đệm giải mã.
+//v4: Bảng 2 lấy từ Module_TyLeBang2.Hien (Form1_6_HeThong_TrangChu tính trên RAM) thay vì đọc bảng TyLe trong CSDL; quét khen thưởng không làm bẩn bộ đệm giải mã.
 using ClosedXML.Excel;
 using Microsoft.Data.Sqlite;
 using System.Diagnostics;
@@ -302,7 +302,7 @@ namespace PhanMemThiDua2026
             return kyHieuBaoCao;
         }
         /// <summary>
-        /// (v4) Số liệu Bảng 2: lấy ĐÚNG đối tượng mà Form1_06_HeThong_TrangChu đã tính trên RAM (Module_TyLeBang2.Hien) — cùng một hàm tính với Bảng 2 trên màn hình,
+        /// (v4) Số liệu Bảng 2: lấy ĐÚNG đối tượng mà Form1_6_HeThong_TrangChu đã tính trên RAM (Module_TyLeBang2.Hien) — cùng một hàm tính với Bảng 2 trên màn hình,
         /// nên Excel luôn khớp. KHÔNG còn đọc bảng TyLe trong CSDL (bảng đó không còn được cập nhật nên có thể chứa số cũ/trống).
         /// Chưa có số liệu => ném ngoại lệ có hướng dẫn (hủy xuất, không ghi tệp sai).
         /// </summary>
@@ -585,7 +585,7 @@ namespace PhanMemThiDua2026
                     kyHieuBaoCao = DocKyHieuBaoCao(cn);
                     ky = DocThongTinKy(cn);
                 }
-                // Số liệu Bảng 2 lấy từ RAM (đối tượng Form1_06_HeThong_TrangChu vừa tính), không phụ thuộc bảng TyLe trong CSDL
+                // Số liệu Bảng 2 lấy từ RAM (đối tượng Form1_6_HeThong_TrangChu vừa tính), không phụ thuộc bảng TyLe trong CSDL
                 tyLe = LayTyLeTuBang2();
                 // ---- GHI SHEET ----
                 GhiDauTrang(ws, laNam, chuoiKyHieuGhep, tn);

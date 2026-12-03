@@ -40,7 +40,7 @@ namespace PhanMemThiDua2026
                 return Module_HeThong.TenFontHeThong;
             }
         }
-        // Thanh trạng thái đã từng ghi (Form1_06_HeThong_TrangChu dựng sẵn TRƯỚC khi đăng nhập => nhãn chưa có giờ truy cập).
+        // Thanh trạng thái đã từng ghi (Form1_6_HeThong_TrangChu dựng sẵn TRƯỚC khi đăng nhập => nhãn chưa có giờ truy cập).
         // Đăng nhập xong (SessionInfo.ThoiGianDangNhap đổi) thì LamMoiTatCa() ghi lại các nhãn này.
         private static readonly List<(WeakReference<StatusStrip> Status, WeakReference<ToolStripStatusLabel> Label)> _daGhi = new();
         public static void LamMoiTatCa()
