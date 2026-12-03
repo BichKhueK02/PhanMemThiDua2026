@@ -14,6 +14,7 @@ namespace PhanMemThiDua2026
         public Form3_5_ThiDua_TapTheNamCu()
         {
             InitializeComponent();
+            Module_HinhVe.GanHinhCSDL(pictureBox1, tim: false);
             DinhMenuChuotPhai();                // trước ApDung: mục "Làm mới" mới thêm cũng được gắn biểu tượng
             Module_BieuTuongNut.ApDung(this);   // biểu tượng nút: Hiện đại = tự vẽ, Cổ điển = ảnh gốc nhúng trong exe
             Module_GiaoDien_3_5_ThiDua_TapTheNamCu.ApDung(this);   // giao diện kiểu web như Form1_6_HeThong_TrangChu - chỉ đổi trình bày (đây là dòng DUY NHẤT thêm vào code gốc)

@@ -41,6 +41,7 @@ namespace PhanMemThiDua2026
         public Form4_5_KhenThuong_TapTheNamCu()
         {
             InitializeComponent();
+            Module_HinhVe.GanHinhCSDL(pictureBox1, tim: true);
             comboBox_GhiChu = Module_GhiChuKhenThuong.ThayONhap(kryptonTextBox_GhiChu);   // trước module giao diện (font + bo góc)
             Module_CheDoDoiTuong.ApNhanTheoCheDo(this);   // nhãn "CBCS" -> "Tân binh"/"Học viên" theo chế độ (trước khi dựng giao diện hiện đại)
             Module_BieuTuongNut.ApDung(this);   // biểu tượng nút: Hiện đại = tự vẽ, Cổ điển = ảnh gốc nhúng trong exe

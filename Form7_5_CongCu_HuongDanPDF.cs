@@ -43,7 +43,7 @@ namespace PhanMemThiDua2026
             {
                 Dock = DockStyle.Fill,
                 ShowToolbar = true,
-                ZoomMode = PdfViewerZoomMode.FitWidth   // mở ra là vừa chiều rộng, đọc ngay không phải phóng to
+                ZoomMode = PdfViewerZoomMode.FitBest    // mở ra là "Vừa trang": thấy trọn một trang
             };
             Controls.Add(pdfViewer);
             // Nhãn "Đang tải..." phủ lên viewer trong lúc PDF nạp ở luồng nền -> form hiện ra NGAY, không khựng
@@ -534,7 +534,7 @@ namespace PhanMemThiDua2026
             finally { _cayMucLuc?.EndUpdate(); }
             try { cu?.Dispose(); } catch { }
             _daChinhMucLuc = false;
-            BeginInvoke(new Action(DatDoRongMucLuc));   // chờ viewer dựng xong mục lục rồi mới chỉnh
+            BeginInvoke(new Action(ChinhHienThiBanDau));   // chờ viewer dựng xong mục lục rồi mới chỉnh
             // Nạp lại sau khi giải phóng RAM -> trả về đúng trang đang xem (chỉ khi cùng tệp)
             if (_trangKhoiPhuc > 0 && string.Equals(_pathNho, full, StringComparison.OrdinalIgnoreCase))
             {
@@ -568,9 +568,9 @@ namespace PhanMemThiDua2026
             if (Visible)
             {
                 _timerGiaiPhong?.Stop();
-                // Form vừa hiện mà mục lục chưa được chỉnh độ rộng -> chỉnh ngay
-                if (!_daChinhMucLuc && pdfViewer.Document != null)
-                    BeginInvoke(new Action(DatDoRongMucLuc));
+                // Mỗi lần hiện lại đều về "Vừa trang" (và chỉnh độ rộng mục lục nếu chưa chỉnh)
+                if (pdfViewer.Document != null)
+                    BeginInvoke(new Action(ChinhHienThiBanDau));
                 // Hiện lại sau khi đã giải phóng RAM mà chưa ai gọi nạp -> tự nạp lại tệp cũ
                 if (pdfViewer.Document == null && _taskDangNap == null
                     && _pathNho != null && File.Exists(_pathNho))
@@ -612,6 +612,13 @@ namespace PhanMemThiDua2026
                 if (con != null) return con;
             }
             return null;
+        }
+        /// <summary>Chỉnh mục lục trước (đổi bề rộng khung trang) rồi mới đưa trang về "Vừa trang".</summary>
+        private void ChinhHienThiBanDau()
+        {
+            if (IsDisposed) return;
+            if (!_daChinhMucLuc) DatDoRongMucLuc();
+            DatCheDoVua(PdfViewerZoomMode.FitBest);
         }
         private void DatDoRongMucLuc()
         {

@@ -1243,7 +1243,7 @@ namespace PhanMemThiDua2026
         /// PHẢI chạy trước Module_GiaoDien_4_2_KhenThuong_CaNhan.ApDung để combo được bo tròn như các combo khác.</summary>
         private void ThemBoChonNam()
         {
-            // Hàng trên: [hình CSDL xanh lá, không viền thẻ] [thẻ 1: chọn năm] [thẻ 2: tìm kiếm]; thẻ "Quản lý" trải cả 3 cột
+            // Hàng trên: [hình CSDL 3D tím, không viền thẻ] [thẻ 1: chọn năm] [thẻ 2: tìm kiếm]; thẻ "Quản lý" trải cả 3 cột
             var t4 = tableLayoutPanel4;
             comboBox_ChonCSDLNam = new ComboBox
             {
@@ -1256,8 +1256,7 @@ namespace PhanMemThiDua2026
                 Name = "pictureBox_IconCsdl", Dock = DockStyle.Fill, TabStop = false, BackColor = Color.Transparent,
                 Margin = new Padding(0, Module_BoCucThichUng.Px(this, 8), Module_BoCucThichUng.Px(this, 14), Module_BoCucThichUng.Px(this, 13))
             };
-            hinh.Paint += Module_HinhVe.VeHinhCSDLXanhLa;
-            hinh.Resize += (_, _) => hinh.Invalidate();
+            Module_HinhVe.GanHinhCSDL(hinh, tim: true);
             var trong = new TableLayoutPanel { Name = "tableLayoutPanel_ChonNam", Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 1, Margin = new Padding(0) };
             trong.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
             trong.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));

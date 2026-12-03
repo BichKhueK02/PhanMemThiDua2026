@@ -116,5 +116,77 @@ namespace PhanMemThiDua2026
             }
             g.FillEllipse(mat, x, y, rong, matDia);
         }
+
+        /// <summary>
+        /// Thay ảnh của PictureBox bằng hình CSDL 3D vẽ vector (nét ở mọi tỉ lệ màn hình): thi đua = xanh lá, khen thưởng = tím.
+        /// </summary>
+        public static void GanHinhCSDL(PictureBox pb, bool tim)
+        {
+            pb.Image = null;
+            pb.BackColor = Color.Transparent;
+            pb.Paint += (_, e) => VeHinhCSDL3D(e.Graphics, pb.ClientSize, tim);
+            pb.Resize += (_, _) => pb.Invalidate();
+        }
+
+        // 3 tầng đĩa tách rời: thân đổ bóng trụ (tối - sáng - tối), mặt trên chuyển sắc, viền sáng mép trước, đèn LED, bóng đổ dưới đáy
+        private static void VeHinhCSDL3D(Graphics g, Size khung, bool tim)
+        {
+            float cao = Math.Min(khung.Height - 4f, (khung.Width - 4f) / 0.86f);
+            cao = Math.Min(cao, 96f * g.DpiY / 96f);   // ô cao quá thì hình không phình theo
+            if (cao < 16) return;
+            float rong = cao * 0.84f, x = (khung.Width - rong) / 2f, y = (khung.Height - cao) / 2f;
+            float matDia = rong * 0.34f, khe = cao * 0.035f;
+            float than = (cao * 0.95f - matDia - 2 * khe) / 3f;   // chiều dày mỗi đĩa
+
+            Color dam = tim ? Color.FromArgb(76, 29, 149) : Color.FromArgb(20, 83, 45);
+            Color vua = tim ? Color.FromArgb(124, 58, 237) : Color.FromArgb(22, 163, 74);
+            Color sang = tim ? Color.FromArgb(196, 181, 253) : Color.FromArgb(134, 239, 172);
+            Color rat = tim ? Color.FromArgb(237, 233, 254) : Color.FromArgb(220, 252, 231);
+
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+
+            // Bóng đổ
+            var vungBong = new RectangleF(x - rong * 0.04f, y + cao - matDia * 0.75f, rong * 1.08f, matDia * 0.8f);
+            using (var p = new GraphicsPath())
+            {
+                p.AddEllipse(vungBong);
+                using var bong = new PathGradientBrush(p) { CenterColor = Color.FromArgb(90, dam), SurroundColors = new[] { Color.FromArgb(0, dam) } };
+                g.FillPath(bong, p);
+            }
+
+            using var chuyenThan = new LinearGradientBrush(new RectangleF(x - 1, y, rong + 2, cao), dam, dam, LinearGradientMode.Horizontal)
+            {
+                InterpolationColors = new ColorBlend
+                {
+                    Colors = new[] { dam, vua, sang, vua, dam },
+                    Positions = new[] { 0f, 0.18f, 0.36f, 0.66f, 1f }
+                }
+            };
+            using var mepSang = new Pen(Color.FromArgb(170, Color.White), Math.Max(1f, cao / 70f));
+
+            for (int i = 2; i >= 0; i--)             // vẽ từ tầng dưới lên
+            {
+                float tren = y + i * (than + khe);
+                using (var dia = new GraphicsPath())
+                {
+                    dia.AddArc(x, tren, rong, matDia, 180, -180);          // mép trước của mặt trên
+                    dia.AddArc(x, tren + than, rong, matDia, 0, 180);      // mép trước của đáy
+                    dia.CloseFigure();
+                    g.FillPath(chuyenThan, dia);
+                }
+                using (var mat = new LinearGradientBrush(new RectangleF(x - 1, tren - 1, rong + 2, matDia + 2), rat, vua, 60f))
+                    g.FillEllipse(mat, x, tren, rong, matDia);
+                g.DrawArc(mepSang, x, tren, rong, matDia, 8, 164);
+
+                float cham = Math.Max(2.5f, than * 0.22f), yCham = tren + matDia * 0.86f + (than - cham) / 2f;
+                using var den = new SolidBrush(Color.White);
+                g.FillEllipse(den, x + rong * 0.17f, yCham, cham, cham);
+                g.FillEllipse(den, x + rong * 0.17f + cham * 1.7f, yCham + cham * 0.4f, cham, cham);
+            }
+
+            // Vệt sáng trên mặt đĩa trên cùng
+            using var loa = new SolidBrush(Color.FromArgb(150, Color.White));
+            g.FillEllipse(loa, x + rong * 0.18f, y + matDia * 0.14f, rong * 0.38f, matDia * 0.26f);
+        }
     }
 }

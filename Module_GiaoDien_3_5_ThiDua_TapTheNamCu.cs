@@ -100,7 +100,7 @@ namespace PhanMemThiDua2026
                 t2.BackColor = MauNen;
                 t2.Margin = new Padding(0, 0, 0, 10);   // khe 10px phía dưới
                 t2.ColumnStyles.Clear();                // bản gốc còn dư 1 kiểu cột Absolute 18 không có cột thật
-                t2.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 130F));
+                t2.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, (int)Math.Round(88 * f.DeviceDpi / 96.0)));
                 t2.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
             }
             var t3 = Tim<TableLayoutPanel>(f, "tableLayoutPanel3");
@@ -127,13 +127,9 @@ namespace PhanMemThiDua2026
             var anh = Tim<PictureBox>(f, "pictureBox1");
             if (anh != null)
             {
-                var the = ThayBangThe(anh, "", new Padding(8), new Padding(0, 0, 10, 0));
-                if (the != null)
-                {
-                    anh.Dock = DockStyle.Fill;
-                    anh.Margin = new Padding(0);
-                    anh.SizeMode = PictureBoxSizeMode.Zoom;   // trước đây StretchImage -> méo hình
-                }
+                // Hình CSDL đứng ngoài thẻ, bên trái thẻ số 1
+                anh.Dock = DockStyle.Fill;
+                anh.Margin = new Padding(0, 0, 10, 0);
             }
             var gb1 = Tim<GroupBox>(f, "groupBox1_TimKiemThongTinCBCS");
             if (gb1 != null) ThayBangThe(gb1, gb1.Text, new Padding(12, 36, 12, 8), new Padding(0));

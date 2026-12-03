@@ -146,7 +146,7 @@ namespace PhanMemThiDua2026
             kryptonButton1_ThongKe.StateTracking.Back.Color2 = Color.FromArgb(220, 255, 220);
             kryptonButton1_ThongKe.TabIndex = 4;
             kryptonButton1_ThongKe.Values.DropDownArrowColor = Color.Empty;
-            kryptonButton1_ThongKe.Values.Text = "Thống kê";
+            kryptonButton1_ThongKe.Values.Text = "Thi đua";
             kryptonButton1_ThongKe.Click += kryptonButton_ThongKe_Click;
             // 
             // kryptonButton1_NhatKyPhanMem

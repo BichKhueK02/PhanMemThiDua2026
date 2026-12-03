@@ -10,6 +10,11 @@ namespace PhanMemThiDua2026
         private static readonly CancellationTokenSource _cts = new();
         private static int _isFlushing = 0;
         private const int MAX_BATCH_SIZE = 500;
+        // CSDL bị khóa lâu / hỏng: hàng đợi không được phình mãi, đầy thì bỏ dòng cũ nhất
+        private const int MAX_HANG_DOI = 20_000;
+        // Lô đã lấy khỏi hàng đợi nhưng CHƯA commit được => lượt xả sau ghi lại. Chỉ gán khi đang giữ _isFlushing.
+        private static volatile List<LogItem>? _loChuaGhi;
+        private static bool CoDongChoGhi => _loChuaGhi != null || !_logQueue.IsEmpty;
         private static long _flushCounter = 0;
         // 3) MACHINE ID (LƯU VÀO SQLITE, KHÔNG DÙNG FILE)
         private static readonly object _lockMachineId = new object();
@@ -182,9 +187,10 @@ namespace PhanMemThiDua2026
             {
                 ThoiGian = DateTime.Now.ToString(Module_HeThong.DinhDang_NgayGio_CSDL),
                 TaiKhoan = taiKhoan,
-                HanhDong = hanhDong,
-                GhiChu = ghiChu
+                HanhDong = hanhDong ?? "",   // null làm lệnh INSERT lỗi mãi => kẹt cả lô ghi lại
+                GhiChu = ghiChu ?? ""
             });
+            while (_logQueue.Count > MAX_HANG_DOI && _logQueue.TryDequeue(out _)) { }
             // Sự kiện OnNhatKyDaThayDoi được báo SAU KHI dòng đã ghi xuống CSDL (xem FlushQueueToDatabase / ThongBaoDaGhi).
             // Bản cũ báo ngay lúc xếp hàng đợi: Form1_9_HeThong_NhatKy nạp lại toàn bộ khi dòng mới còn CHƯA có trong CSDL.
         }
@@ -210,7 +216,7 @@ namespace PhanMemThiDua2026
                 try
                 {
                     await Task.Delay(750, token); // Nhịp xả log (ngắn hơn để dòng mới hiện trên Form1_9_HeThong_NhatKy nhanh; mỗi lần vẫn gom thành 1 giao dịch)
-                    if (!_logQueue.IsEmpty)
+                    if (CoDongChoGhi)
                     {
                         FlushQueueToDatabase();
                     }
@@ -226,16 +232,21 @@ namespace PhanMemThiDua2026
             bool daGhi = false;
             try
             {
-                while (!_logQueue.IsEmpty)
+                while (CoDongChoGhi)
                 {
-                    var logsToInsert = new List<LogItem>(MAX_BATCH_SIZE);
-                    while (logsToInsert.Count < MAX_BATCH_SIZE &&
-                           _logQueue.TryDequeue(out var item))
+                    var logsToInsert = _loChuaGhi;
+                    if (logsToInsert == null)
                     {
-                        logsToInsert.Add(item);
+                        logsToInsert = new List<LogItem>(MAX_BATCH_SIZE);
+                        while (logsToInsert.Count < MAX_BATCH_SIZE &&
+                               _logQueue.TryDequeue(out var item))
+                        {
+                            logsToInsert.Add(item);
+                        }
+                        if (logsToInsert.Count == 0)
+                            break;
+                        _loChuaGhi = logsToInsert;   // giữ lại tới khi commit xong
                     }
-                    if (logsToInsert.Count == 0)
-                        break;
                     string currentMachine =
                         MaHoaAnToan(Environment.MachineName);
                     string currentCpu =
@@ -304,6 +315,7 @@ VALUES
                             cmd.ExecuteNonQuery();
                         }
                         transaction.Commit();
+                        _loChuaGhi = null;
                         daGhi = true;
                     }
                     catch
@@ -346,7 +358,7 @@ VALUES
             var sw = Stopwatch.StartNew();
             while (Volatile.Read(ref _isFlushing) != 0 && sw.ElapsedMilliseconds < choToiDaMs)
                 Thread.Sleep(10);
-            if (!_logQueue.IsEmpty)
+            if (CoDongChoGhi)
                 FlushQueueToDatabase();
         }
         /// <summary>

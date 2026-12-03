@@ -43,10 +43,10 @@ namespace PhanMemThiDua2026
             label3 = new Label();
             label4 = new Label();
             label2 = new Label();
-            combobox_HinhThucKhen = new Krypton.Toolkit.KryptonComboBox();
+            combobox_HinhThucKhen = new ComboBox();
             kryptonTextBox_QuyetDinh = new Krypton.Toolkit.KryptonTextBox();
             kryptonTextBox_NgayQuyDinh = new Krypton.Toolkit.KryptonTextBox();
-            comboBox_DonViKhenThuong = new Krypton.Toolkit.KryptonComboBox();
+            comboBox_DonViKhenThuong = new ComboBox();
             label5 = new Label();
             label6 = new Label();
             label7 = new Label();
@@ -56,7 +56,7 @@ namespace PhanMemThiDua2026
             label8 = new Label();
             kryptonTextBox_CanBoCapPhat = new Krypton.Toolkit.KryptonTextBox();
             label9 = new Label();
-            richTextBox1_GhiChu = new Krypton.Toolkit.KryptonTextBox();
+            comboBox_GhiChu = new ComboBox();
             the_ThaoTac = new TheBoGocF4();
             tableLayoutPanel_ThaoTac = new TableLayoutPanel();
             kryptonButton_Them = new Krypton.Toolkit.KryptonButton();
@@ -76,8 +76,6 @@ namespace PhanMemThiDua2026
             cardThongTin.SuspendLayout();
             cardThongTinNen.SuspendLayout();
             tableLayoutPanel3.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)combobox_HinhThucKhen).BeginInit();
-            ((System.ComponentModel.ISupportInitialize)comboBox_DonViKhenThuong).BeginInit();
             the_ThaoTac.SuspendLayout();
             tableLayoutPanel_ThaoTac.SuspendLayout();
             cardDanhSach.SuspendLayout();
@@ -231,7 +229,7 @@ namespace PhanMemThiDua2026
             // 
             label1_SoHieu.AutoSize = true;
             label1_SoHieu.Font = new Font("Segoe UI", 10F);
-            label1_SoHieu.ForeColor = Color.FromArgb(71, 85, 105);
+            label1_SoHieu.ForeColor = Color.Green;
             label1_SoHieu.Location = new Point(0, 0);
             label1_SoHieu.Margin = new Padding(0, 0, 24, 0);
             label1_SoHieu.Name = "label1_SoHieu";
@@ -244,7 +242,7 @@ namespace PhanMemThiDua2026
             // 
             label1_DonVi.AutoSize = true;
             label1_DonVi.Font = new Font("Segoe UI", 10F);
-            label1_DonVi.ForeColor = Color.FromArgb(71, 85, 105);
+            label1_DonVi.ForeColor = Color.Green;
             label1_DonVi.Location = new Point(78, 0);
             label1_DonVi.Margin = new Padding(0);
             label1_DonVi.Name = "label1_DonVi";
@@ -326,7 +324,7 @@ namespace PhanMemThiDua2026
             tableLayoutPanel3.Controls.Add(label5, 0, 4);
             tableLayoutPanel3.Controls.Add(label9, 2, 4);
             tableLayoutPanel3.Controls.Add(richTextBox1_VeViec, 0, 5);
-            tableLayoutPanel3.Controls.Add(richTextBox1_GhiChu, 2, 5);
+            tableLayoutPanel3.Controls.Add(comboBox_GhiChu, 2, 5);
             tableLayoutPanel3.Dock = DockStyle.Fill;
             tableLayoutPanel3.Location = new Point(6, 6);
             tableLayoutPanel3.Margin = new Padding(0);
@@ -397,18 +395,11 @@ namespace PhanMemThiDua2026
             // 
             combobox_HinhThucKhen.Anchor = AnchorStyles.Left | AnchorStyles.Right;
             combobox_HinhThucKhen.Items.AddRange(new object[] { "", "Giấy khen", "Bằng khen", "Huy chương", "Huân chương", "Kỷ niệm chương" });
+            combobox_HinhThucKhen.Font = new Font("Segoe UI", 10F);
             combobox_HinhThucKhen.Location = new Point(8, 20);
             combobox_HinhThucKhen.Margin = new Padding(8, 0, 8, 0);
             combobox_HinhThucKhen.Name = "combobox_HinhThucKhen";
             combobox_HinhThucKhen.Size = new Size(291, 26);
-            combobox_HinhThucKhen.StateCommon.ComboBox.Back.Color1 = Color.White;
-            combobox_HinhThucKhen.StateCommon.ComboBox.Border.Color1 = Color.FromArgb(203, 213, 225);
-            combobox_HinhThucKhen.StateCommon.ComboBox.Border.Color2 = Color.FromArgb(203, 213, 225);
-            combobox_HinhThucKhen.StateCommon.ComboBox.Border.Rounding = 6F;
-            combobox_HinhThucKhen.StateCommon.ComboBox.Border.Width = 1;
-            combobox_HinhThucKhen.StateCommon.ComboBox.Content.Color1 = Color.FromArgb(31, 41, 55);
-            combobox_HinhThucKhen.StateCommon.ComboBox.Content.Font = new Font("Segoe UI", 10F);
-            combobox_HinhThucKhen.StateCommon.ComboBox.Content.Padding = new Padding(3, 2, 3, 2);
             combobox_HinhThucKhen.TabIndex = 0;
             // 
             // kryptonTextBox_QuyetDinh
@@ -447,18 +438,11 @@ namespace PhanMemThiDua2026
             // 
             comboBox_DonViKhenThuong.Anchor = AnchorStyles.Left | AnchorStyles.Right;
             comboBox_DonViKhenThuong.Items.AddRange(new object[] { "Bộ Công an", "Bộ Tư lênh CSCĐ", "Công an tỉnh ", "UBND Tỉnh ", "UBND Tp. ", "UBND Xã ", "Đoàn Thanh niên BCA", "Đoàn Thanh niên K02", "Đoàn Thanh niên " });
+            comboBox_DonViKhenThuong.Font = new Font("Segoe UI", 10F);
             comboBox_DonViKhenThuong.Location = new Point(930, 20);
             comboBox_DonViKhenThuong.Margin = new Padding(8, 0, 8, 0);
             comboBox_DonViKhenThuong.Name = "comboBox_DonViKhenThuong";
             comboBox_DonViKhenThuong.Size = new Size(291, 26);
-            comboBox_DonViKhenThuong.StateCommon.ComboBox.Back.Color1 = Color.White;
-            comboBox_DonViKhenThuong.StateCommon.ComboBox.Border.Color1 = Color.FromArgb(203, 213, 225);
-            comboBox_DonViKhenThuong.StateCommon.ComboBox.Border.Color2 = Color.FromArgb(203, 213, 225);
-            comboBox_DonViKhenThuong.StateCommon.ComboBox.Border.Rounding = 6F;
-            comboBox_DonViKhenThuong.StateCommon.ComboBox.Border.Width = 1;
-            comboBox_DonViKhenThuong.StateCommon.ComboBox.Content.Color1 = Color.FromArgb(31, 41, 55);
-            comboBox_DonViKhenThuong.StateCommon.ComboBox.Content.Font = new Font("Segoe UI", 10F);
-            comboBox_DonViKhenThuong.StateCommon.ComboBox.Content.Padding = new Padding(3, 2, 3, 2);
             comboBox_DonViKhenThuong.TabIndex = 3;
             // 
             // label5
@@ -598,24 +582,16 @@ namespace PhanMemThiDua2026
             label9.TabIndex = 8;
             label9.Text = "Ghi chú";
             // 
-            // richTextBox1_GhiChu
+            // comboBox_GhiChu
             // 
-            tableLayoutPanel3.SetColumnSpan(richTextBox1_GhiChu, 2);
-            richTextBox1_GhiChu.Location = new Point(623, 134);
-            richTextBox1_GhiChu.Margin = new Padding(8, 0, 8, 0);
-            richTextBox1_GhiChu.Multiline = true;
-            richTextBox1_GhiChu.Name = "richTextBox1_GhiChu";
-            richTextBox1_GhiChu.ScrollBars = ScrollBars.Vertical;
-            richTextBox1_GhiChu.Size = new Size(599, 72);
-            richTextBox1_GhiChu.StateCommon.Back.Color1 = Color.White;
-            richTextBox1_GhiChu.StateCommon.Border.Color1 = Color.FromArgb(203, 213, 225);
-            richTextBox1_GhiChu.StateCommon.Border.Color2 = Color.FromArgb(203, 213, 225);
-            richTextBox1_GhiChu.StateCommon.Border.Rounding = 6F;
-            richTextBox1_GhiChu.StateCommon.Border.Width = 1;
-            richTextBox1_GhiChu.StateCommon.Content.Color1 = Color.FromArgb(31, 41, 55);
-            richTextBox1_GhiChu.StateCommon.Content.Font = new Font("Segoe UI", 10.5F);
-            richTextBox1_GhiChu.TabIndex = 8;
-            richTextBox1_GhiChu.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            tableLayoutPanel3.SetColumnSpan(comboBox_GhiChu, 2);
+            comboBox_GhiChu.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            comboBox_GhiChu.Font = new Font("Segoe UI", 10F);
+            comboBox_GhiChu.Location = new Point(623, 134);
+            comboBox_GhiChu.Margin = new Padding(8, 0, 8, 0);
+            comboBox_GhiChu.Name = "comboBox_GhiChu";
+            comboBox_GhiChu.Size = new Size(599, 26);
+            comboBox_GhiChu.TabIndex = 8;
             // 
             // the_ThaoTac
             // 
@@ -822,8 +798,6 @@ namespace PhanMemThiDua2026
             cardThongTinNen.ResumeLayout(false);
             tableLayoutPanel3.ResumeLayout(false);
             tableLayoutPanel3.PerformLayout();
-            ((System.ComponentModel.ISupportInitialize)combobox_HinhThucKhen).EndInit();
-            ((System.ComponentModel.ISupportInitialize)comboBox_DonViKhenThuong).EndInit();
             the_ThaoTac.ResumeLayout(false);
             tableLayoutPanel_ThaoTac.ResumeLayout(false);
             cardDanhSach.ResumeLayout(false);
@@ -855,8 +829,8 @@ namespace PhanMemThiDua2026
         private Label label8;
         private Label label9;
         // ComboBox chuẩn Krypton
-        private Krypton.Toolkit.KryptonComboBox combobox_HinhThucKhen;
-        private Krypton.Toolkit.KryptonComboBox comboBox_DonViKhenThuong;
+        private ComboBox combobox_HinhThucKhen;
+        private ComboBox comboBox_DonViKhenThuong;
         private Krypton.Toolkit.KryptonTextBox kryptonTextBox_QuyetDinh;
         private Krypton.Toolkit.KryptonTextBox kryptonTextBox_NgayQuyDinh;
         private Krypton.Toolkit.KryptonTextBox kryptonTextBox_TienThuong;
@@ -864,7 +838,7 @@ namespace PhanMemThiDua2026
         private Krypton.Toolkit.KryptonTextBox kryptonTextBox_CanBoCapPhat;
         // Đã chuyển sang KryptonTextBox (Multiline) để giữ nguyên tên biến nhưng bo tròn góc hoàn hảo
         private Krypton.Toolkit.KryptonTextBox richTextBox1_VeViec;
-        private Krypton.Toolkit.KryptonTextBox richTextBox1_GhiChu;
+        private ComboBox comboBox_GhiChu;
         private Krypton.Toolkit.KryptonButton kryptonButton_Xoa;
         private Krypton.Toolkit.KryptonButton kryptonButton_Sua;
         private Krypton.Toolkit.KryptonButton kryptonButton_Them;

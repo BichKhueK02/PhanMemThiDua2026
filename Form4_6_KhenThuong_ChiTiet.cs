@@ -84,7 +84,6 @@ namespace PhanMemThiDua2026
                 nhan.TextChanged += (_, _) => CanBoCuc();   // đổi người: độ dài chữ đổi
             VisibleChanged += (_, _) => CanLaiONhieuDong();
             richTextBox1_VeViec.SizeChanged += (_, _) => CanLaiONhieuDong();
-            richTextBox1_GhiChu.SizeChanged += (_, _) => CanLaiONhieuDong();
             kryptonDataGridView1_DanhSachCBCS.CellClick += KryptonDataGridView1_DanhSachCBCS_CellClick;
             kryptonDataGridView1_DanhSachCBCS.RowPostPaint += KryptonDataGridView1_DanhSachCBCS_RowPostPaint;
             // GẮN SỰ KIỆN ĐỊNH DẠNG TIỀN THƯỞNG
@@ -92,6 +91,17 @@ namespace PhanMemThiDua2026
             {
                 kryptonTextBox_TienThuong.TextChanged += kryptonTextBox_TienThuong_TextChanged;
             }
+            Module_ComboWebF12.ApDung(this);   // ô chọn cùng kiểu trang Cài đặt
+            NapGoiYGhiChu();
+        }
+        // ===================== GHI CHÚ: GÕ TỰ DO HOẶC CHỌN GỢI Ý =====================
+        private static readonly string[] _goiYGhiChu = { "Đã dùng để xét tổng kết năm", "Đã dùng để xét thi đua tổng kết năm" };
+        /// <summary>Gọi lại mỗi lần mở: form dùng chung. Tệp năm cũ thì nối thêm năm đang chọn ở Form4_4_KhenThuong_CaNhanNamCu.</summary>
+        private void NapGoiYGhiChu()
+        {
+            string nam = _namCu && _tenNam.Length > 0 ? " " + _tenNam : "";
+            comboBox_GhiChu.Items.Clear();
+            foreach (string goiY in _goiYGhiChu) comboBox_GhiChu.Items.Add(goiY + nam);
         }
         private void Form4_6_KhenThuong_ChiTiet_Load(object? sender, EventArgs e)
         {
@@ -105,7 +115,6 @@ namespace PhanMemThiDua2026
         {
             CanBoCuc();
             richTextBox1_VeViec.PerformLayout();
-            richTextBox1_GhiChu.PerformLayout();
         }
         private bool _dangChoCanLaiO;
         /// <summary>
@@ -121,7 +130,6 @@ namespace PhanMemThiDua2026
                 _dangChoCanLaiO = false;
                 if (IsDisposed) return;
                 richTextBox1_VeViec.PerformLayout();
-                richTextBox1_GhiChu.PerformLayout();
             });
         }
         /// <summary>
@@ -135,11 +143,18 @@ namespace PhanMemThiDua2026
             // Cùng lề với nhãn: WinForms nhân lề của KryptonTextBox nhiều lần hơn control khác khi DPI > 100% => ô thụt/lệch
             var leO = new Padding(label1.Margin.Left, 0, label1.Margin.Right, 0);
             foreach (var o in new Control[] { combobox_HinhThucKhen, kryptonTextBox_QuyetDinh, kryptonTextBox_NgayQuyDinh, comboBox_DonViKhenThuong,
-                         kryptonTextBox_TienThuong, kryptonTextBox_NgayCapPhat, kryptonTextBox_CanBoCapPhat, richTextBox1_VeViec, richTextBox1_GhiChu })
+                         kryptonTextBox_TienThuong, kryptonTextBox_NgayCapPhat, kryptonTextBox_CanBoCapPhat, richTextBox1_VeViec, comboBox_GhiChu })
                 if (o.Margin != leO) o.Margin = leO;
             static int Cao(Control c) => c.Height + c.Margin.Vertical;
             bool hep = XepTheThongTin();
             int caoO = kryptonTextBox_QuyetDinh.Height;
+            // ComboBox chỉ đổi được chiều cao qua ItemHeight: cho 3 ô chọn cao bằng ô nhập bên cạnh (đúng mọi DPI)
+            foreach (var cb in new[] { combobox_HinhThucKhen, comboBox_DonViKhenThuong, comboBox_GhiChu })
+            {
+                if (cb.Height == caoO) continue;
+                cb.DrawMode = DrawMode.OwnerDrawFixed;
+                cb.ItemHeight = Math.Max(1, cb.ItemHeight + caoO - cb.Height);
+            }
             int noiDung = hep ? Cao(label1_HoVaTen) + Cao(flowThongTin) : Math.Max(Cao(label1_HoVaTen), Cao(flowThongTin));
             int dauTrang = Math.Max(noiDung, Math.Max(Cao(pictureBox1), Cao(kryptonButton_Them)))
                            + the_ThongTin.Padding.Vertical + tableLayoutPanel_DauTrang.Margin.Vertical;
@@ -384,6 +399,7 @@ namespace PhanMemThiDua2026
                 VisibleChanged += Form4_6_KhenThuong_ChiTiet_VisibleChanged_DongBoLai;
             }
             // 6. Hoàn thiện quá trình load dữ liệu chi tiết
+            NapGoiYGhiChu();
             XoaTrangGiaoDien();
             _chuKyLucNap = Module_ChuKyCSDL.Lay();
             await ReloadDuLieuGiayKhen_CuaMotNguoiAsync();
@@ -738,13 +754,13 @@ namespace PhanMemThiDua2026
                 // 1. Xóa dấu vết ID đang thao tác
                 _currentEditingID = -1;
                 // 2. Xóa các ComboBox (Chỉ gán index = -1 là đủ)
-                if (combobox_HinhThucKhen != null) combobox_HinhThucKhen.SelectedIndex = -1;
-                if (comboBox_DonViKhenThuong != null) comboBox_DonViKhenThuong.SelectedIndex = -1;
+                if (combobox_HinhThucKhen != null) { combobox_HinhThucKhen.SelectedIndex = -1; combobox_HinhThucKhen.Text = ""; }
+                if (comboBox_DonViKhenThuong != null) { comboBox_DonViKhenThuong.SelectedIndex = -1; comboBox_DonViKhenThuong.Text = ""; }
                 // 3. Xóa TextBox bằng toán tử hiện đại (Null-conditional operator `?.`)
                 kryptonTextBox_QuyetDinh?.Clear();
                 kryptonTextBox_NgayQuyDinh?.Clear();
                 richTextBox1_VeViec?.Clear();
-                richTextBox1_GhiChu?.Clear();
+                if (comboBox_GhiChu != null) { comboBox_GhiChu.SelectedIndex = -1; comboBox_GhiChu.Text = ""; }
                 // XÓA 03 TRƯỜNG MỚI THÊM
                 if (kryptonTextBox_TienThuong != null)
                 {
@@ -840,7 +856,7 @@ namespace PhanMemThiDua2026
                 if (kryptonTextBox_NgayQuyDinh != null) kryptonTextBox_NgayQuyDinh.Text = row.Cells["NgayCapQD_Khen"].Value?.ToString() ?? "";
                 if (comboBox_DonViKhenThuong != null) comboBox_DonViKhenThuong.Text = row.Cells["DonVi_Khen"].Value?.ToString() ?? "";
                 if (richTextBox1_VeViec != null) richTextBox1_VeViec.Text = row.Cells["VeViec_Khen"].Value?.ToString() ?? "";
-                if (richTextBox1_GhiChu != null) richTextBox1_GhiChu.Text = row.Cells["GhiChu_Khen"].Value?.ToString() ?? "";
+                if (comboBox_GhiChu != null) comboBox_GhiChu.Text = (row.Cells["GhiChu_Khen"].Value?.ToString() ?? "").ReplaceLineEndings(" ");   // ô 1 dòng: ghi chú cũ nhiều dòng thì nối lại
                 // GÁN 03 TRƯỜNG MỚI (CHÚ Ý CỘT TIỀN THƯỞNG SẼ TỰ KÍCH HOẠT EVENT FORMAT)
                 if (kryptonTextBox_TienThuong != null) kryptonTextBox_TienThuong.Text = row.Cells["TienThuong"].Value?.ToString() ?? "0";
                 if (kryptonTextBox_NgayCapPhat != null) kryptonTextBox_NgayCapPhat.Text = row.Cells["NgayCapPhat"].Value?.ToString() ?? "";
@@ -879,7 +895,7 @@ namespace PhanMemThiDua2026
                 tienThuongStr,
                 kryptonTextBox_NgayCapPhat?.Text ?? "",
                 kryptonTextBox_CanBoCapPhat?.Text ?? "",
-                richTextBox1_GhiChu.Text);
+                comboBox_GhiChu.Text);
         }
         private async void kryptonButton_Them_Click(object? sender, EventArgs e)
         {

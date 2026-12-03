@@ -127,7 +127,7 @@ namespace PhanMemThiDua2026
                 logo.BackColor = Color.Transparent;
                 logo.SizeMode = PictureBoxSizeMode.Zoom;    // giữ đúng tỷ lệ ảnh (bản gốc kéo giãn)
                 logo.Anchor = AnchorStyles.None;
-                logo.Size = new Size(Px(f, 70), Px(f, 62));
+                logo.Size = new Size(Px(f, 76), Px(f, 80));
             }
             var t3 = Tim<TableLayoutPanel>(f, "tableLayoutPanel3");
             if (t3 != null)

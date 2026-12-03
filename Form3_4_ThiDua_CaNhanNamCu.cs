@@ -30,6 +30,7 @@ namespace PhanMemThiDua2026
         public Form3_4_ThiDua_CaNhanNamCu()
         {
             InitializeComponent();
+            Module_HinhVe.GanHinhCSDL(pictureBox1, tim: false);
             DinhPhimTatMenuChuotPhai();         // trước ApDung: mục "Làm mới" mới thêm cũng được gắn biểu tượng
             TaoNutXoaVaHuongDan();              // trước ApDung: 2 nút mới cũng được gắn biểu tượng + tô kiểu
             Module_BieuTuongNut.ApDung(this);   // biểu tượng nút: Hiện đại = tự vẽ, Cổ điển = ảnh gốc nhúng trong exe

@@ -962,7 +962,6 @@ namespace PhanMemThiDua2026
             "Form3_4_ThiDua_CaNhanNamCu__kryptonButton_LamMoiCacOTimKiem",
             "Form3_4_ThiDua_CaNhanNamCu__kryptonButton_XuatData",
             "Form3_4_ThiDua_CaNhanNamCu__lamMoiTrangToolStripMenuItem",
-            "Form3_4_ThiDua_CaNhanNamCu__pictureBox1",
             "Form3_4_ThiDua_CaNhanNamCu__toolStripMenuItem_XoaCSDL",
             "Form3_4_ThiDua_CaNhanNamCu__toolStripMenuItem_XoaTimKiem",
             "Form3_4_ThiDua_CaNhanNamCu__toolStripStatusLabel1",
@@ -1011,7 +1010,6 @@ namespace PhanMemThiDua2026
             "Form4_5_KhenThuong_TapTheNamCu__kryptonButton_SuaVaLuuKhenThuong",
             "Form4_5_KhenThuong_TapTheNamCu__kryptonButton_ThemKhenThuong",
             "Form4_5_KhenThuong_TapTheNamCu__kryptonButton_XoaKhenThuong",
-            "Form4_5_KhenThuong_TapTheNamCu__pictureBox1",
             "Form4_5_KhenThuong_TapTheNamCu__toolStripStatusLabel1",
             "Form4_5_KhenThuong_TapTheNamCu__xoaTimKiem_ToolStripMenuItem",
             "Form4_5_KhenThuong_TapTheNamCu__xoaToanBoDuLieu_ToolStripMenuItem",
@@ -1050,7 +1048,6 @@ namespace PhanMemThiDua2026
             "Form3_5_ThiDua_TapTheNamCu__kryptonButton1_LamMoi",
             "Form3_5_ThiDua_TapTheNamCu__kryptonButton_CapNhatThiDuaTapTheNamCu",
             "Form3_5_ThiDua_TapTheNamCu__kryptonButton_XoaThiDuaTapThe",
-            "Form3_5_ThiDua_TapTheNamCu__pictureBox1",
             "Form3_5_ThiDua_TapTheNamCu__toolStripStatusLabel1",
             "Form3_5_ThiDua_TapTheNamCu__xoaTimKiem_ToolStripMenuItem",
             "Form3_5_ThiDua_TapTheNamCu__xoaToanBoDuLieu_ToolStripMenuItem",
@@ -1155,15 +1152,22 @@ namespace PhanMemThiDua2026
                 string? loai = LoaiCuaNut(b);
                 if (loai == null) return;
                 var cap = new CapAnh { Thuong = Ve(loai, coPx, mauThuong), Sang = Ve(loai, coPx, mauSang) };
+                // Gọi lại mỗi lần thu gọn / mở menu và đổi DPI => hủy cặp ảnh cũ, chỉ đăng ký Disposed 1 lần
+                bool daCo = _anhVe.TryGetValue(b, out var cu);
                 _anhVe.AddOrUpdate(b, cap);
                 b.Values.Image = cap.Thuong;
                 b.Values.ImageStates.ImageTracking = cap.Sang;
                 b.Values.ImageStates.ImagePressed = cap.Sang;
                 b.Values.ImageStates.ImageCheckedTracking = cap.Sang;
                 b.Values.ImageStates.ImageCheckedPressed = cap.Sang;
-                b.Disposed += (s, e) => { cap.Thuong.Dispose(); cap.Sang.Dispose(); };
+                if (daCo) { cu!.Thuong.Dispose(); cu.Sang.Dispose(); }   // nút đã trỏ hết sang ảnh mới
+                else b.Disposed += HuyAnhVe;
             }
             catch (Exception ex) { Debug.WriteLine("[BieuTuongMenu] Vẽ " + b.Name + ": " + ex.Message); }
+        }
+        private static void HuyAnhVe(object? sender, EventArgs e)
+        {
+            if (sender is KryptonButton b && _anhVe.TryGetValue(b, out var cap)) { cap.Thuong.Dispose(); cap.Sang.Dispose(); }
         }
         /// <summary>Mục đang chọn (nền tím, chữ trắng) => biểu tượng trắng; bỏ chọn => về màu thường.</summary>
         public static void DatDangChon(KryptonButton b, bool dangChon)
