@@ -63,12 +63,12 @@
             Label4 = new Label();
             toolTip1 = new ToolTip(components);
             tableLayoutPanel5 = new TableLayoutPanel();
+            pictureBox2 = new PictureBox();
             tableLayoutPanel15 = new TableLayoutPanel();
             kryptonButton1_ThemAnhDaiDien = new Krypton.Toolkit.KryptonButton();
             tableLayoutPanel14 = new TableLayoutPanel();
             pictureBox2_AnhDaiDienAdmin = new PictureBox();
             tableLayoutPanel12 = new TableLayoutPanel();
-            pictureBox2 = new PictureBox();
             TableLayoutPanel7.SuspendLayout();
             TableLayoutPanel11.SuspendLayout();
             TableLayoutPanel13.SuspendLayout();
@@ -83,11 +83,11 @@
             TableLayoutPanel9.SuspendLayout();
             TableLayoutPanel8.SuspendLayout();
             tableLayoutPanel5.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)pictureBox2).BeginInit();
             tableLayoutPanel15.SuspendLayout();
             tableLayoutPanel14.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)pictureBox2_AnhDaiDienAdmin).BeginInit();
             tableLayoutPanel12.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)pictureBox2).BeginInit();
             SuspendLayout();
             // 
             // TableLayoutPanel7
@@ -122,7 +122,7 @@
             ComboBox2_CauHoi2.Anchor = AnchorStyles.Left | AnchorStyles.Right;
             ComboBox2_CauHoi2.Font = new Font("Segoe UI Semibold", 9.792F, FontStyle.Bold);
             ComboBox2_CauHoi2.FormattingEnabled = true;
-            ComboBox2_CauHoi2.Location = new Point(106, 9);
+            ComboBox2_CauHoi2.Location = new Point(106, 8);
             ComboBox2_CauHoi2.Name = "ComboBox2_CauHoi2";
             ComboBox2_CauHoi2.Size = new Size(378, 25);
             ComboBox2_CauHoi2.TabIndex = 0;
@@ -132,7 +132,7 @@
             ComboBox1_CauHoi1.Anchor = AnchorStyles.Left | AnchorStyles.Right;
             ComboBox1_CauHoi1.Font = new Font("Segoe UI Semibold", 9.792F, FontStyle.Bold);
             ComboBox1_CauHoi1.FormattingEnabled = true;
-            ComboBox1_CauHoi1.Location = new Point(106, 9);
+            ComboBox1_CauHoi1.Location = new Point(106, 8);
             ComboBox1_CauHoi1.Name = "ComboBox1_CauHoi1";
             ComboBox1_CauHoi1.Size = new Size(378, 25);
             ComboBox1_CauHoi1.TabIndex = 0;
@@ -555,6 +555,16 @@
             tableLayoutPanel5.Size = new Size(999, 102);
             tableLayoutPanel5.TabIndex = 21;
             // 
+            // pictureBox2
+            // 
+            pictureBox2.Anchor = AnchorStyles.None;
+            pictureBox2.Location = new Point(261, 18);
+            pictureBox2.Name = "pictureBox2";
+            pictureBox2.Size = new Size(723, 65);
+            pictureBox2.SizeMode = PictureBoxSizeMode.StretchImage;
+            pictureBox2.TabIndex = 34;
+            pictureBox2.TabStop = false;
+            // 
             // tableLayoutPanel15
             // 
             tableLayoutPanel15.ColumnCount = 1;
@@ -623,16 +633,6 @@
             tableLayoutPanel12.Size = new Size(1005, 408);
             tableLayoutPanel12.TabIndex = 22;
             // 
-            // pictureBox2
-            // 
-            pictureBox2.Anchor = AnchorStyles.None;
-            pictureBox2.Location = new Point(261, 18);
-            pictureBox2.Name = "pictureBox2";
-            pictureBox2.Size = new Size(723, 65);
-            pictureBox2.SizeMode = PictureBoxSizeMode.StretchImage;
-            pictureBox2.TabIndex = 34;
-            pictureBox2.TabStop = false;
-            // 
             // Form1_2_HeThong_DangKyTaiKhoan
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
@@ -667,11 +667,11 @@
             TableLayoutPanel8.ResumeLayout(false);
             TableLayoutPanel8.PerformLayout();
             tableLayoutPanel5.ResumeLayout(false);
+            ((System.ComponentModel.ISupportInitialize)pictureBox2).EndInit();
             tableLayoutPanel15.ResumeLayout(false);
             tableLayoutPanel14.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)pictureBox2_AnhDaiDienAdmin).EndInit();
             tableLayoutPanel12.ResumeLayout(false);
-            ((System.ComponentModel.ISupportInitialize)pictureBox2).EndInit();
             ResumeLayout(false);
         }
         #endregion
