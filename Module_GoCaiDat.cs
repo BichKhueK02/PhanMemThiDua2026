@@ -10,7 +10,7 @@ namespace PhanMemThiDua2026
     /// không dùng khóa/IV nhúng cứng, không đặt thuộc tính Hidden|System.
     ///
     /// Lưu ý trung thực: dòng yêu cầu chỉ chống gỡ NHẦM (bấm đúp vào exe gỡ cài đặt sẽ bị từ chối). Nó KHÔNG phải ranh giới bảo mật:
-    /// điều kiện thật sự là mật khẩu Admin ở Form_09_CaiDat_GoCaiDat. Vì vậy cố ý không dùng bí mật dùng chung trong exe (loại bí mật đó
+    /// điều kiện thật sự là mật khẩu Admin ở Form_614_CaiDat_GoCaiDat. Vì vậy cố ý không dùng bí mật dùng chung trong exe (loại bí mật đó
     /// ai có exe cũng lấy được, và chuỗi khóa nhúng cứng chính là thứ phần mềm diệt virus hay nghi ngờ).
     ///
     /// Định dạng (khớp Program.DocGoi của Uninstall_PhanMemThiDua2026 2.x):

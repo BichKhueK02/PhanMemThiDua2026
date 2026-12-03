@@ -6,7 +6,7 @@ using System.Text;
 namespace PhanMemThiDua2026
 {
     /// <summary>
-    /// ĐO HIỆU NĂNG theo "phiên" (mặc định: từ lúc phần mềm dựng Form_01_HeThong_DangNhap cho tới khi giao diện chính nạp xong các trang nền).
+    /// ĐO HIỆU NĂNG theo "phiên" (mặc định: từ lúc phần mềm dựng Form_101_HeThong_DangNhap cho tới khi giao diện chính nạp xong các trang nền).
     /// Ghi ra Database\NhatKyNhaPhatTrien\hieunang-yyyyMMdd.log một BẢN BÁO CÁO DUY NHẤT khi phiên kết thúc, gồm:
     ///   • Dòng thời gian các mốc / khoảng thời gian (luồng giao diện [UI] hay luồng nền [nền]), tính từ đầu phiên;
     ///   • Mọi lần LUỒNG GIAO DIỆN BỊ KẸT ≥ <see cref="NguongKetMs"/> ms (người dùng thấy đứng hình / gõ phím khựng),
@@ -20,8 +20,8 @@ namespace PhanMemThiDua2026
     ///   • Không ghi tài khoản / mật khẩu / dữ liệu người dùng: chỉ tên bước và thời gian.
     ///
     /// Cách dùng:
-    ///   using (Module_DoHieuNang.Doan("Form_04_HeThong_TrangChu.HienLuoi")) { ...việc ĐỒNG BỘ trên luồng UI... }   // gắn nhãn cho lần kẹt UI
-    ///   using (Module_DoHieuNang.Khoang("Form_04_HeThong_TrangChu.Reload")) { await ...; }                          // khoảng có await (chỉ đo)
+    ///   using (Module_DoHieuNang.Doan("Form_106_HeThong_TrangChu.HienLuoi")) { ...việc ĐỒNG BỘ trên luồng UI... }   // gắn nhãn cho lần kẹt UI
+    ///   using (Module_DoHieuNang.Khoang("Form_106_HeThong_TrangChu.Reload")) { await ...; }                          // khoảng có await (chỉ đo)
     ///   Module_DoHieuNang.Moc("Bấm Đăng nhập");
     /// </summary>
     internal static class Module_DoHieuNang
@@ -192,7 +192,7 @@ namespace PhanMemThiDua2026
         /// <summary>
         /// CHẨN ĐOÁN (chỉ bật bằng PMTD_DO_AWAIT=1): thay SynchronizationContext của luồng UI bằng bản con của
         /// WindowsFormsSynchronizationContext, gói mỗi lần "await quay về luồng UI" vào một Doan mang TÊN HÀM ASYNC
-        /// (vd. "await → Form_10_HeThong_NhatKy.NapDauAsync"). Nhờ vậy biết chính xác đoạn mã nào sau await làm UI đứng hình.
+        /// (vd. "await → Form_109_HeThong_NhatKy.NapDauAsync"). Nhờ vậy biết chính xác đoạn mã nào sau await làm UI đứng hình.
         /// Hành vi không đổi: mọi lời gọi vẫn chuyển cho lớp gốc (Post/Send của WinForms). Tắt mặc định vì đổi ngữ cảnh đồng bộ
         /// của cả luồng UI là việc chỉ nên làm khi chẩn đoán.
         /// </summary>

@@ -19,7 +19,7 @@ namespace PhanMemThiDua2026
         }
 
         /// <summary>
-        /// Thay 1 control nằm trong ô TableLayoutPanel bằng TheBoGocF4 (thẻ trắng bo góc của Form_04_HeThong_TrangChu) đúng ô đó,
+        /// Thay 1 control nằm trong ô TableLayoutPanel bằng TheBoGocF4 (thẻ trắng bo góc của Form_106_HeThong_TrangChu) đúng ô đó,
         /// rồi đặt chính control đó vào thẻ (không đổi tên, không đổi sự kiện).
         /// </summary>
         public static TheBoGocF4? ThayBangThe(Control nguon, string tieuDe, Padding padding, Padding margin)

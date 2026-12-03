@@ -6,7 +6,7 @@
 //               CBCS     Loại 1 -> PHEU_NAM_TD_CBCS, Loại 2 -> PHIEU_NAM_TT_CBCS, Loại 3 -> PHIEU_NAM_HT_CBCS
 //               => "N. PHIẾU BẦU NĂM xxxx - HHmmss_ddMMyyyy.xlsx"
 //    (N = số tệp Excel đang có trong thư mục lưu + 1)
-// Đơn vị chỉ huy lấy từ Module_ChiHuy (chọn ở Form_20_CaiDat_DanhSachDonVi); "Số tháng loại 1" lấy từ TS_Loai1 của bảng thi đua (CSDL4).
+// Đơn vị chỉ huy lấy từ Module_ChiHuy (chọn ở Form_602_CaiDat_DanhSachDonVi); "Số tháng loại 1" lấy từ TS_Loai1 của bảng thi đua (CSDL4).
 // Bố cục tệp (4 #region): điều phối + dựng phiếu, kiểu dữ liệu, đọc + giải mã, ghi tệp xlsx.
 using ClosedXML.Excel;
 using Microsoft.Data.Sqlite;
@@ -658,7 +658,7 @@ namespace PhanMemThiDua2026
         }
 
         /// <summary>
-        /// TS_Loai1 của những người trong <paramref name="canLay"/> (vị trí trong danh sách), ghép một-một như Form_15_ThiDua_CaNhan/Form_17_PhanLoai_XuatSangThongKe.
+        /// TS_Loai1 của những người trong <paramref name="canLay"/> (vị trí trong danh sách), ghép một-một như Form_301_ThiDua_CaNhan/Form_205_PhanLoai_XuatSangThongKe.
         /// Chỉ giải mã thêm Họ tên của các dòng cùng khóa với người cần lấy; ai không có trong bảng thi đua thì không có trong kết quả.
         /// </summary>
         private static Dictionary<int, int> DocSoThangLoai1(DongTho[] ds, string[] donVi, IReadOnlyList<int> canLay)

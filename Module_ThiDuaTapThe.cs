@@ -4,7 +4,7 @@ namespace PhanMemThiDua2026
 {
     /// <summary>
     /// Kết quả phân loại thi đua tập thể (csdl4 + tệp năm cũ, bảng ThongKe_PhanLoaiTapThe_CBCS).
-    /// Dòng ID = 1: đơn vị cấp trên (cột DonVi trống) — Form_17_PhanLoai_XuatSangThongKe, Form_54_ThiDua_XemTapTheNamCu, Form_59_ThiDua_TapTheNamCu đọc/ghi đúng dòng này.
+    /// Dòng ID = 1: đơn vị cấp trên (cột DonVi trống) — Form_205_PhanLoai_XuatSangThongKe, Form_305_ThiDua_XemTapTheNamCu, Form_304_ThiDua_TapTheNamCu đọc/ghi đúng dòng này.
     /// Mỗi đơn vị trực thuộc 1 dòng riêng (DonVi mã hóa), chỉ tạo khi có kết quả; xóa hết kết quả thì bỏ dòng.
     /// </summary>
     internal static class Module_ThiDuaTapThe
@@ -113,7 +113,7 @@ namespace PhanMemThiDua2026
             return ketQua;
         }
 
-        // ===================== KẾT QUẢ TỪ TỆP CỦA ĐƠN VỊ (sheet BAO_CAO_TONG_HOP do Form_06_PhanLoai_DanhSach xuất) =====================
+        // ===================== KẾT QUẢ TỪ TỆP CỦA ĐƠN VỊ (sheet BAO_CAO_TONG_HOP do Form_201_PhanLoai_DanhSach xuất) =====================
         /// <summary>B2 / B3 / B4 đã giải mã: tên đơn vị, phân loại đề nghị, tháng đề nghị. Ô trống hoặc không giải được = "".</summary>
         public sealed record KetQuaDonVi(string DonVi, string PhanLoai, string Thang);
 
@@ -137,7 +137,7 @@ namespace PhanMemThiDua2026
         }
         /// <summary>
         /// Cột kỳ nhận kết quả. Danh hiệu năm (ĐVQT, ĐVTT, HTNV, KHTNV; "Không PL" khi đang xét theo năm) => Tổng kết năm.
-        /// Phân loại tháng => cột của tháng; tháng 12 => "Tháng 12 (Năm cũ)" (cùng quy ước Form_17_PhanLoai_XuatSangThongKe). Không xác định được => null.
+        /// Phân loại tháng => cột của tháng; tháng 12 => "Tháng 12 (Năm cũ)" (cùng quy ước Form_205_PhanLoai_XuatSangThongKe). Không xác định được => null.
         /// </summary>
         public static string? XacDinhCotKy(string phanLoai, string thang, bool xetTheoNam)
         {
@@ -192,7 +192,7 @@ namespace PhanMemThiDua2026
             return (tenChinh, Module_DonVi.GetDanhSachDonVi(forceReload: true).ToList(), DocBangTenDonVi(cn2, tenChinh));
         }
 
-        // ===================== NẠP TỪ TỆP CỦA ĐƠN VỊ (dùng chung Form_06_PhanLoai_DanhSach + Form_19_PhanLoai_NapKetQuaTuDonVi) =====================
+        // ===================== NẠP TỪ TỆP CỦA ĐƠN VỊ (dùng chung Form_201_PhanLoai_DanhSach + Form_203_PhanLoai_NapKetQuaTuDonVi) =====================
         /// <summary>Kết quả đối chiếu B2..B4 của tệp: Loi != null = không nạp được; DonVi == null = tên không khớp đơn vị nào.</summary>
         public sealed record PhanTichTep(string? Loi, string Cot, string Ky, string TenChinh, string? DonVi, BangTenDonVi? BangTen);
 
@@ -230,7 +230,7 @@ namespace PhanMemThiDua2026
                 $"Đơn vị: {tenGhi} | {pt.Ky}: {phanLoai} | Tệp: {tenTep}");
         }
 
-        // ===================== TÊN ĐẦY ĐỦ THEO "DANH SÁCH CÁC ĐƠN VỊ TRỰC THUỘC" (Form_47_CaiDat_DonViTrucThuoc, csdl2) =====================
+        // ===================== TÊN ĐẦY ĐỦ THEO "DANH SÁCH CÁC ĐƠN VỊ TRỰC THUỘC" (Form_603_CaiDat_DonViTrucThuoc, csdl2) =====================
         /// <summary>
         /// Đổi ký hiệu đơn vị đã khai báo ("C1,D2") thành tên ghi rõ ("ĐẠI ĐỘI 1") theo danh mục Tên - Ký hiệu dùng chung.
         /// So nguyên văn; phần nào không tra được hoặc ký hiệu bị dùng cho nhiều tên thì giữ nguyên cả chuỗi (không đoán).
@@ -290,7 +290,7 @@ namespace PhanMemThiDua2026
                 using var rd = cmd.ExecuteReader();
                 while (rd.Read()) danhMuc.Add((Giai(rd, 0), Giai(rd, 1)));
             }
-            // Ký hiệu đơn vị cấp trên: theo danh mục, không có thì theo ô "Ký hiệu cơ quan ban hành" ở Form_12_CaiDat_TrangChinh
+            // Ký hiệu đơn vị cấp trên: theo danh mục, không có thì theo ô "Ký hiệu cơ quan ban hành" ở Form_601_CaiDat_TrangChinh
             kyHieuChinh = danhMuc.FirstOrDefault(x => Module_DonVi.CungDonVi(x.Item1, tenDonViChinh)).Item2 ?? "";
             if (kyHieuChinh.Length == 0 && CoBang("KyHieu_DonVi"))
             {
@@ -301,7 +301,7 @@ namespace PhanMemThiDua2026
             return new BangTenDonVi(danhMuc, tenDonViChinh, kyHieuChinh);
         }
 
-        // ===================== HIỂN THỊ (Form_23_ThiDua_TapThe năm hiện tại, Form_59_ThiDua_TapTheNamCu năm cũ) =====================
+        // ===================== HIỂN THỊ (Form_302_ThiDua_TapThe năm hiện tại, Form_304_ThiDua_TapTheNamCu năm cũ) =====================
         /// <summary>1 dòng trên lưới: Khoa = tên đơn vị lưu trong CSDL ("" = cấp trên), Ten = tên ghi rõ để hiển thị.</summary>
         public sealed record DongHienThi(string Khoa, string Ten, string[] GiaTri);
 

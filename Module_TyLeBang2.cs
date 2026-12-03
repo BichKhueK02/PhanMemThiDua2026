@@ -2,8 +2,8 @@
 namespace PhanMemThiDua2026
 {
     /// <summary>
-    /// KẾT QUẢ BẢNG 2 (Bảng tỷ lệ phần trăm trên Form_04_HeThong_TrangChu) — bất biến, tính bằng MỘT hàm duy nhất (<see cref="Module_TyLeBang2.Tinh"/>).
-    /// Form_04_HeThong_TrangChu dùng nó để dựng Bảng 2, Module_XuatTongHop dùng đúng đối tượng này để ghi sheet "BAO_CAO_TONG_HOP" => hai nơi KHÔNG THỂ lệch nhau.
+    /// KẾT QUẢ BẢNG 2 (Bảng tỷ lệ phần trăm trên Form_106_HeThong_TrangChu) — bất biến, tính bằng MỘT hàm duy nhất (<see cref="Module_TyLeBang2.Tinh"/>).
+    /// Form_106_HeThong_TrangChu dùng nó để dựng Bảng 2, Module_XuatTongHop dùng đúng đối tượng này để ghi sheet "BAO_CAO_TONG_HOP" => hai nơi KHÔNG THỂ lệch nhau.
     /// </summary>
     /// <param name="TongQS">Tổng quân số.</param>
     /// <param name="Loai1">KQ Hiện tại — Loại 1.</param>
@@ -49,8 +49,8 @@ namespace PhanMemThiDua2026
         private sealed record DaCongBo(CheDoDoiTuong CheDo, KetQuaBang2 KetQua);
         private static volatile DaCongBo? _hien;
         /// <summary>
-        /// Kết quả Bảng 2 mới nhất mà Form_04_HeThong_TrangChu đã tính CHO CHẾ ĐỘ ĐANG CHẠY (CBCS / Tân binh / Học viên).
-        /// null nếu Form_04_HeThong_TrangChu chưa tính lần nào trong phiên, hoặc lần tính cuối thuộc chế độ khác (vừa đổi chế độ).
+        /// Kết quả Bảng 2 mới nhất mà Form_106_HeThong_TrangChu đã tính CHO CHẾ ĐỘ ĐANG CHẠY (CBCS / Tân binh / Học viên).
+        /// null nếu Form_106_HeThong_TrangChu chưa tính lần nào trong phiên, hoặc lần tính cuối thuộc chế độ khác (vừa đổi chế độ).
         /// </summary>
         public static KetQuaBang2? Hien
         {
@@ -60,13 +60,13 @@ namespace PhanMemThiDua2026
                 return h != null && h.CheDo == Module_CheDoDoiTuong.Hien ? h.KetQua : null;
             }
         }
-        /// <summary>Form_04_HeThong_TrangChu gọi ngay sau khi tính xong Bảng 2 (cùng lúc đổ lên lưới); kết quả gắn với chế độ đang chạy.</summary>
+        /// <summary>Form_106_HeThong_TrangChu gọi ngay sau khi tính xong Bảng 2 (cùng lúc đổ lên lưới); kết quả gắn với chế độ đang chạy.</summary>
         public static void CongBo(KetQuaBang2 kq) => _hien = new DaCongBo(Module_CheDoDoiTuong.Hien, kq);
         /// <summary>Thông báo dùng chung khi xuất báo cáo mà Bảng 2 của chế độ đang chạy chưa được tính.</summary>
         public const string ThongBaoChuaTinh =
             "Chưa có số liệu Bảng 2 (tỷ lệ %) của chế độ đang chạy. Hãy mở Trang chủ để phần mềm tính Bảng 2 rồi xuất lại.";
         /// <summary>
-        /// Quy tắc Bảng 2 (GIỮ NGUYÊN công thức của Form_04_HeThong_TrangChu):
+        /// Quy tắc Bảng 2 (GIỮ NGUYÊN công thức của Form_106_HeThong_TrangChu):
         ///  đủ điều kiện = Tổng − Loại 4 − Không PL;  Loại 2 TỔNG cần đạt = ⌊đủ điều kiện × %Loại 2⌋ (đã gồm Loại 1);
         ///  Loại 3 cần đạt = đủ điều kiện − Loại 2 TỔNG;  Loại 1 cần đạt = ⌊Loại 2 TỔNG × %Loại 1⌋ (Loại 1 nằm trong Loại 2).
         /// </summary>
@@ -86,7 +86,7 @@ namespace PhanMemThiDua2026
         }
         /// <summary>
         /// Dựng ĐỦ 6 dòng Bảng 2 (ID 1..6, cột như bảng "TyLe" cũ: ID, Thong tin, KQ Hien tai, KQ Can dat, KQ Gui E29, Ket luan).
-        /// Form_04_HeThong_TrangChu lọc bớt dòng không phát sinh để hiển thị; Xuất trình ký dùng nguyên bảng cho khối "Ghi chú"
+        /// Form_106_HeThong_TrangChu lọc bớt dòng không phát sinh để hiển thị; Xuất trình ký dùng nguyên bảng cho khối "Ghi chú"
         /// => Excel luôn khớp Bảng 2 đang hiển thị (bảng TyLe trong CSDL đã ngừng cập nhật, đọc nó sẽ ra số cũ).
         /// "Thong tin" dòng 2..6 ghi nhãn chế độ Tháng (Loại 1..4); nơi dùng tự thay sang nhãn chế độ Năm nếu cần.
         /// </summary>

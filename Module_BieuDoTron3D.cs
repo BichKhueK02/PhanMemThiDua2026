@@ -4,11 +4,11 @@ using System.Drawing.Text;
 namespace PhanMemThiDua2026
 {
     /// <summary>
-    /// Biểu đồ tròn 3D kiểu web cho Form_04_HeThong_TrangChu (tab "Biểu đồ minh họa"): mặt nghiêng + thành dày, đổ bóng mềm, bóng bề mặt,
+    /// Biểu đồ tròn 3D kiểu web cho Form_106_HeThong_TrangChu (tab "Biểu đồ minh họa"): mặt nghiêng + thành dày, đổ bóng mềm, bóng bề mặt,
     /// màu gradient hiện đại, hiệu ứng "mở ra" khi có dữ liệu mới, rê chuột lên lát/dòng chú thích thì lát đó nổi lên.
     ///
     /// - Là một Panel tự vẽ (double buffer), KHÔNG đọc CSDL, KHÔNG biết logic nghiệp vụ: lấy số liệu qua <see cref="NguonDuLieu"/>
-    ///   (Form_04_HeThong_TrangChu trả về pieData). Form_04_HeThong_TrangChu vẫn gọi piePanel.Invalidate() như cũ khi số liệu đổi -> biểu đồ tự nhận ra và chạy hiệu ứng.
+    ///   (Form_106_HeThong_TrangChu trả về pieData). Form_106_HeThong_TrangChu vẫn gọi piePanel.Invalidate() như cũ khi số liệu đổi -> biểu đồ tự nhận ra và chạy hiệu ứng.
     /// - Bộ hẹn giờ chỉ chạy trong lúc đang có hiệu ứng (khoảng 1 giây) rồi tắt hẳn: không tốn CPU khi đứng yên.
     /// - Không tạo .resx.
     /// </summary>
@@ -79,7 +79,7 @@ namespace PhanMemThiDua2026
             var lat = NguonLat?.Invoke();
             var src = lat == null ? NguonDuLieu?.Invoke() : null;
             // OnPaint gọi hàm này ở MỌI khung hình (hiệu ứng 15ms, rê chuột): nguồn vẫn là đúng đối tượng cũ
-            // => bỏ qua, không dựng lại chuỗi chữ ký. Nguồn mới (Form_04_HeThong_TrangChu luôn tạo danh sách mới khi số liệu đổi) mới so chữ ký.
+            // => bỏ qua, không dựng lại chuỗi chữ ký. Nguồn mới (Form_106_HeThong_TrangChu luôn tạo danh sách mới khi số liệu đổi) mới so chữ ký.
             object? nguon = (object?)lat ?? src;
             if (nguon != null && ReferenceEquals(nguon, _nguonCu) && GhiChuChuThich == _ghiChuCu) return;
             _nguonCu = nguon; _ghiChuCu = GhiChuChuThich;

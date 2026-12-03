@@ -170,7 +170,7 @@ namespace PhanMemThiDua2026
         }
         private sealed class ThamSoBCH
         {
-            public Module_ChiHuy.CauHinh ChiHuy = new();   // đơn vị chỉ huy chọn ở Form_20_CaiDat_DanhSachDonVi, cách tính cài ở Form_41_CaiDat_TyLeBanChiHuy
+            public Module_ChiHuy.CauHinh ChiHuy = new();   // đơn vị chỉ huy chọn ở Form_602_CaiDat_DanhSachDonVi, cách tính cài ở Form_609_CaiDat_TyLeBanChiHuy
             public string KyHieuTieuDoan = "D2";
             public string LoaiDeNghi = "";
         }
@@ -301,7 +301,7 @@ namespace PhanMemThiDua2026
         }
         private static DataTable DocBangTyLe(SqliteConnection conn)
         {
-            // Dùng đúng kết quả Bảng 2 mà Form_04_HeThong_TrangChu vừa tính cho CHẾ ĐỘ ĐANG CHẠY (CBCS / Tân binh / Học viên).
+            // Dùng đúng kết quả Bảng 2 mà Form_106_HeThong_TrangChu vừa tính cho CHẾ ĐỘ ĐANG CHẠY (CBCS / Tân binh / Học viên).
             // Không còn bảng TyLe trong CSDL; chưa tính (hoặc vừa đổi chế độ) => dừng xuất, không ghi số sai.
             if (Module_TyLeBang2.Hien is KetQuaBang2 kq) return Module_TyLeBang2.TaoBangTyLe(kq);
             throw new InvalidOperationException(Module_TyLeBang2.ThongBaoChuaTinh);
@@ -728,7 +728,7 @@ namespace PhanMemThiDua2026
             stQS.Font.FontSize = 12;
             stQS.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
             stQS.Alignment.Vertical = XLAlignmentVerticalValues.Center;
-            // % lấy cùng nguồn với số "Cần đạt" (Bảng 2 Form_04_HeThong_TrangChu vừa tính); PTLoai trong CSDL chỉ có sau khi bấm Lưu nên có thể cũ.
+            // % lấy cùng nguồn với số "Cần đạt" (Bảng 2 Form_106_HeThong_TrangChu vừa tính); PTLoai trong CSDL chỉ có sau khi bấm Lưu nên có thể cũ.
             var kq = Module_TyLeBang2.Hien;
             string SoPT(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
             string pt1 = kq != null ? SoPT(kq.TyLeLoai1) : tt.PTLoai1;

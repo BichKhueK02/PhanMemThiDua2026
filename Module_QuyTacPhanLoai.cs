@@ -7,7 +7,7 @@ namespace PhanMemThiDua2026
     internal static class Module_QuyTacPhanLoai
     {
         /// <summary>
-        /// Phân loại THÁNG từ kết quả 4 tuần (chuyển nguyên văn từ Form_36_ThiDua_TinhPhanLoaiThang.TinhLogicPhanLoaiMDK_Fast).
+        /// Phân loại THÁNG từ kết quả 4 tuần (chuyển nguyên văn từ Form_308_ThiDua_TinhPhanLoaiThang.TinhLogicPhanLoaiMDK_Fast).
         /// Mỗi ô tuần lấy CHỮ SỐ ĐẦU TIÊN xuất hiện ("Loại 2" -> 2); ô rỗng / không có số 1-4 bị bỏ qua.
         /// <list type="bullet">
         /// <item>Không tuần nào hợp lệ                         => Loại 4</item>

@@ -5,7 +5,7 @@ using System.Drawing.Imaging;
 namespace PhanMemThiDua2026
 {
     /// <summary>
-    /// Thu gọn / mở rộng menu trái của Form_02_HeThong_KhungChinh MƯỢT kiểu web (menu trượt ra/vào, nội dung trôi theo).
+    /// Thu gọn / mở rộng menu trái của Form_105_HeThong_KhungChinh MƯỢT kiểu web (menu trượt ra/vào, nội dung trôi theo).
     /// Vì sao không chỉ đổi PanelLeft.Width dần dần: mỗi lần đổi bề rộng, cả trang con (lưới Krypton...) phải dàn lại + vẽ lại
     /// (đo 23/11: đổi rộng ~75 ms + vẽ ~80 ms) => chạy từng bước còn giật hơn đổi một phát. Cách làm (giống LopChuyenTrang):
     ///  1) chụp vùng menu + nội dung (ảnh TRƯỚC), phủ đúng chỗ bằng cửa sổ "layered" (DWM ghép hình, không nhận chuột/focus)
@@ -25,7 +25,7 @@ namespace PhanMemThiDua2026
         private const int ThoiGianHoaMs = 110;   // hòa từ ảnh ghép tạm sang ảnh SAU khi ảnh sau về tới
         private const int ThoiGianMoMs = 50;
         private const int ToiDaMs = 1500;   // chốt chặn: không bao giờ che giao diện lâu hơn
-        /// <summary>Đang có hiệu ứng chạy (Form_02_HeThong_KhungChinh bỏ qua bấm Thu gọn/Mở rộng liên tiếp trong lúc này).</summary>
+        /// <summary>Đang có hiệu ứng chạy (Form_105_HeThong_KhungChinh bỏ qua bấm Thu gọn/Mở rộng liên tiếp trong lúc này).</summary>
         internal static bool DangChay;
         /// <summary>Chẩn đoán (công cụ kiểm thử đọc): thời gian từng bước của lần chạy gần nhất.</summary>
         internal static string DoCuoi = "";
@@ -85,7 +85,7 @@ namespace PhanMemThiDua2026
         {
             if (!chu.Visible || chu.WindowState == FormWindowState.Minimized || !chu.IsHandleCreated) return null;
             if (!menu.IsHandleCreated || !noiDung.IsHandleCreated || !menu.Visible) return null;
-            if (!ReferenceEquals(Form.ActiveForm, chu)) return null;          // chỉ khi người dùng đang thao tác trên Form_02_HeThong_KhungChinh
+            if (!ReferenceEquals(Form.ActiveForm, chu)) return null;          // chỉ khi người dùng đang thao tác trên Form_105_HeThong_KhungChinh
             if (!LopChuyenTrang.ToaDoManHinhTinCay(chu)) return null;         // tọa độ bị ảo hóa DPI => chụp lệch chỗ
             Rectangle rMenu = menu.RectangleToScreen(menu.ClientRectangle);
             Rectangle rNoiDung = noiDung.RectangleToScreen(noiDung.ClientRectangle);
@@ -166,7 +166,7 @@ namespace PhanMemThiDua2026
             GdiFlush();
             if (ok) _coAnhSau = true; else _huyBo = true;
         }
-        /// <summary>Máy không hỗ trợ WDA_EXCLUDEFROMCAPTURE: vẽ cả vùng khách của Form_02_HeThong_KhungChinh qua DWM rồi cắt đúng vùng.</summary>
+        /// <summary>Máy không hỗ trợ WDA_EXCLUDEFROMCAPTURE: vẽ cả vùng khách của Form_105_HeThong_KhungChinh qua DWM rồi cắt đúng vùng.</summary>
         private bool ChupBangPrintWindow(Form chu)
         {
             Size khach = chu.ClientSize;
@@ -337,7 +337,7 @@ namespace PhanMemThiDua2026
         {
             if (disposing && !_luongXong)
             {
-                // Luồng trượt còn chạy (vd. Form_02_HeThong_KhungChinh đóng giữa chừng): báo dừng và chờ nó xong trước khi xóa DC/ảnh nó đang dùng
+                // Luồng trượt còn chạy (vd. Form_105_HeThong_KhungChinh đóng giữa chừng): báo dừng và chờ nó xong trước khi xóa DC/ảnh nó đang dùng
                 _huyBo = true;
                 var sw = Stopwatch.StartNew();
                 while (!_luongXong && sw.ElapsedMilliseconds < 500) Thread.Sleep(5);
@@ -404,11 +404,11 @@ namespace PhanMemThiDua2026
 namespace PhanMemThiDua2026
 {
     /// <summary>
-    /// Hiệu ứng chuyển trang mờ dần kiểu web cho Form_02_HeThong_KhungChinh (kiểu giao diện "Hiện đại").
+    /// Hiệu ứng chuyển trang mờ dần kiểu web cho Form_105_HeThong_KhungChinh (kiểu giao diện "Hiện đại").
     /// Vì sao cần: chuyển trang = ẩn trang cũ + hiện trang mới + vẽ lại cả trang (đo 23/11/2026: 50–125 ms, chủ yếu vẽ lưới
     /// Krypton) => người dùng thấy "đứng hình rồi nhảy cóc". Không làm nhanh hơn được nhiều, nhưng có thể CHE đi:
     ///  1) BatDau: chụp vùng nội dung đang hiển thị (BitBlt màn hình ~vài ms) và phủ lên đúng chỗ bằng 1 cửa sổ "layered"
-    ///     (không nhận chuột, không lấy focus, thuộc Form_02_HeThong_KhungChinh);
+    ///     (không nhận chuột, không lấy focus, thuộc Form_105_HeThong_KhungChinh);
     ///  2) trang mới dựng + vẽ PHÍA SAU lớp phủ (không thấy cảnh vẽ dở);
     ///  3) KetThuc: lớp phủ mờ dần ~160 ms (chỉ đổi độ trong suốt bằng UpdateLayeredWindow — DWM ghép hình, gần như không tốn CPU)
     ///     rồi tự hủy. Quá 600 ms (luồng giao diện bận) thì hủy ngay, không bao giờ che trang mới lâu.
@@ -442,7 +442,7 @@ namespace PhanMemThiDua2026
             {
                 var f = vungNoiDung.FindForm();
                 if (f == null || !f.Visible || f.WindowState == FormWindowState.Minimized || !vungNoiDung.IsHandleCreated) return null;
-                if (!ReferenceEquals(Form.ActiveForm, f)) return null;             // chỉ khi người dùng đang thao tác trên Form_02_HeThong_KhungChinh
+                if (!ReferenceEquals(Form.ActiveForm, f)) return null;             // chỉ khi người dùng đang thao tác trên Form_105_HeThong_KhungChinh
                 if (!ToaDoManHinhTinCay(f)) return null;                           // tọa độ bị Windows "ảo hóa DPI" => chụp lệch chỗ
                 Rectangle r = vungNoiDung.RectangleToScreen(vungNoiDung.ClientRectangle);
                 r.Intersect(Screen.FromControl(f).Bounds);
@@ -593,7 +593,7 @@ namespace PhanMemThiDua2026
         }
         protected override void Dispose(bool disposing)
         {
-            // Luồng làm mờ còn chạy (vd. Form_02_HeThong_KhungChinh đóng giữa chừng): chờ tối đa ~ThoiGianMoMs để nó xong trước khi xóa DC/ảnh nó đang dùng
+            // Luồng làm mờ còn chạy (vd. Form_105_HeThong_KhungChinh đóng giữa chừng): chờ tối đa ~ThoiGianMoMs để nó xong trước khi xóa DC/ảnh nó đang dùng
             if (disposing && _hwnd != IntPtr.Zero && !_daMoXong)
             {
                 var sw = Stopwatch.StartNew();
