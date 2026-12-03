@@ -1155,15 +1155,25 @@ namespace PhanMemThiDua2026
                 string? loai = LoaiCuaNut(b);
                 if (loai == null) return;
                 var cap = new CapAnh { Thuong = Ve(loai, coPx, mauThuong), Sang = Ve(loai, coPx, mauSang) };
+                bool daCo = _anhVe.TryGetValue(b, out var cu);
                 _anhVe.AddOrUpdate(b, cap);
                 b.Values.Image = cap.Thuong;
                 b.Values.ImageStates.ImageTracking = cap.Sang;
                 b.Values.ImageStates.ImagePressed = cap.Sang;
                 b.Values.ImageStates.ImageCheckedTracking = cap.Sang;
                 b.Values.ImageStates.ImageCheckedPressed = cap.Sang;
-                b.Disposed += (s, e) => { cap.Thuong.Dispose(); cap.Sang.Dispose(); };
+                // Gọi lại khi đổi DPI / bộ màu: hủy cặp ảnh cũ ngay (nút đã trỏ sang ảnh mới), sự kiện Disposed chỉ đăng ký 1 lần
+                if (daCo) { cu!.Thuong.Dispose(); cu.Sang.Dispose(); }
+                else b.Disposed += HuyAnhVe;
             }
             catch (Exception ex) { Debug.WriteLine("[BieuTuongMenu] Vẽ " + b.Name + ": " + ex.Message); }
+        }
+        private static void HuyAnhVe(object? sender, EventArgs e)
+        {
+            if (sender is not KryptonButton b || !_anhVe.TryGetValue(b, out var cap)) return;
+            _anhVe.Remove(b);
+            cap.Thuong.Dispose();
+            cap.Sang.Dispose();
         }
         /// <summary>Mục đang chọn (nền tím, chữ trắng) => biểu tượng trắng; bỏ chọn => về màu thường.</summary>
         public static void DatDangChon(KryptonButton b, bool dangChon)

@@ -1,0 +1,194 @@
+Có. Tôi sẽ tập trung vào nhóm lỗi **biến, vòng đời đối tượng và quản lý bộ nhớ** — những lỗi thường không làm phần mềm sập ngay, nhưng có thể khiến ứng dụng càng chạy lâu càng chậm, mở/đóng Form nhiều lần thì RAM tăng, hoặc dữ liệu bị dùng sai khi nhiều tác vụ chạy đồng thời.
+
+Tôi sẽ không kết luận chỉ dựa vào tên biến hay việc thấy `new` là cho rằng bị rò rỉ bộ nhớ. Cần lần theo nơi khởi tạo, nơi sử dụng, nơi giải phóng và thời gian tồn tại của từng đối tượng.
+
+Tôi đã kiểm tra trực tiếp nội dung các tệp `.cs` trên nhánh `master`, tập trung vào các vùng có khả năng giữ bộ nhớ lâu, bộ đệm tĩnh, `ConcurrentDictionary`, `CancellationTokenSource`, `Bitmap`, `Font`, `Timer`, hàng đợi và vòng đời Form.
+
+Tôi thấy một số điểm đáng chú ý. Có điểm là nguy cơ thực tế từ cách quản lý đối tượng; có điểm chỉ phát sinh khi một chức năng được gọi lặp lại hoặc chạy trong điều kiện bất thường. Tôi phân biệt rõ để tránh sửa nhầm code đang hoạt động tốt.
+
+# **1. Những điểm cần ưu tiên xử lý**
+
+**1. Bộ nhớ đệm tra cứu dữ liệu các năm**
+
+Ưu tiên cao
+
+Tệp: `Module_TraCuuGanDay.cs`
+
+Có hai bộ đệm tĩnh:
+
+```
+private static readonly ConcurrentDictionary<string, ChiMuc> _chiMuc = new(...);
+private static readonly ConcurrentDictionary<string, string> _chuoiDungChung = new(...);
+```
+
+`_chiMuc` lưu chỉ mục Số hiệu và RowId của từng tệp dữ liệu năm. Mỗi chỉ mục có hai mảng:
+
+- `string[] _soHieu`
+- `long[] _rowId`
+
+`_chuoiDungChung` tiếp tục lưu các chuỗi Số hiệu dùng chung.
+
+**Vấn đề:** Hai bộ đệm này không có cơ chế giới hạn số lượng hoặc loại bỏ dữ liệu cũ. Nếu người dùng tra cứu nhiều tệp năm khác nhau, các chỉ mục có thể tiếp tục tồn tại trong RAM suốt phiên chạy.
+
+**Tôi đề nghị:** Có cơ chế giới hạn số tệp được giữ trong cache, chẳng hạn LRU; loại bỏ chỉ mục của tệp không còn tồn tại hoặc đã thay đổi; đồng thời giới hạn bộ đệm chuỗi dùng chung.
+
+Không nên xóa cache sau mỗi lần tra cứu vì sẽ làm mất lợi ích tăng tốc.
+
+Mã nguồn: [Module_TraCuuGanDay.cs](https://github.com/BichKhueK02/PhanMemThiDua2026/blob/9bf1f1640281aa4b42a367033c60d544d7186f4a/Module_TraCuuGanDay.cs?utm_source=chatgpt.com)
+
+**2. Hàng đợi nhật ký không giới hạn**
+
+Ưu tiên cao
+
+Tệp: `Module_NhatKy.cs`
+
+```
+private static readonly ConcurrentQueue<LogItem> _logQueue = new();
+```
+
+Hàm `GhiNhatKy()` đưa dữ liệu vào hàng đợi. Một luồng nền cứ khoảng 750 ms kiểm tra và ghi theo từng nhóm tối đa 500 bản ghi.
+
+Đây là thiết kế tốt để tránh ghi SQLite trực tiếp trên luồng giao diện. Tuy nhiên, tôi thấy hai rủi ro:
+
+- Hàng đợi không có giới hạn dung lượng. Nếu tốc độ ghi nhật ký thấp hơn tốc độ phát sinh nhật ký trong thời gian dài, RAM có thể tăng.
+- Trong `FlushQueueToDatabase()`, các bản ghi được lấy khỏi hàng đợi trước khi giao dịch SQLite hoàn tất. Nếu ghi thất bại, nhóm bản ghi đã lấy ra có nguy cơ bị mất vì không được đưa trở lại hàng đợi.
+
+**Đề nghị:** Có giới hạn hàng đợi, chính sách khi đầy, và cơ chế giữ lại hoặc ghi nhận lỗi cho nhóm nhật ký chưa được lưu thành công. Không nên chỉ tăng kích thước batch để xử lý vấn đề.
+
+Mã nguồn: [Module_NhatKy.cs](https://github.com/BichKhueK02/PhanMemThiDua2026/blob/9bf1f1640281aa4b42a367033c60d544d7186f4a/Module_NhatKy.cs?utm_source=chatgpt.com)
+
+**3. Cache giải mã trong Form2_2**
+
+Cần kiểm tra
+
+Tệp: `Form2_2_PhanLoai_DanhSach.cs`
+
+```
+private static readonly ConcurrentDictionary<string, string> _aesCache =
+    new ConcurrentDictionary<string, string>(StringComparer.Ordinal);
+```
+
+Đây là cache giải mã dữ liệu, giúp tránh giải mã một chuỗi nhiều lần. Cách làm có lợi cho tốc độ.
+
+Tuy nhiên, đây là biến `static`, nên dữ liệu được giữ lâu hơn vòng đời của một Form. Code hiện tại có xóa cache khi số lượng vượt `TRAN_CACHE_AES`, nhưng việc xóa toàn bộ có thể gây ra một đợt giải mã lại đồng loạt.
+
+**Đề nghị:** Chuyển sang cơ chế giới hạn có kiểm soát, tránh xóa toàn bộ đột ngột. Đồng thời cân nhắc không lưu những chuỗi chỉ được sử dụng một lần.
+
+Mã nguồn: [Form2_2_PhanLoai_DanhSach.cs](https://github.com/BichKhueK02/PhanMemThiDua2026/blob/9bf1f1640281aa4b42a367033c60d544d7186f4a/Form2_2_PhanLoai_DanhSach.cs?utm_source=chatgpt.com)
+
+**4. Bitmap kiểm thử hiệu ứng**
+
+Cần kiểm soát
+
+Tệp: `Module_HieuUngMuot.cs`
+
+Có biến:
+
+```
+internal static List<(long ms, Bitmap anh)>? KiemThuKhung;
+```
+
+Khi biến này khác `null`, chương trình lưu các khung hình dưới dạng `Bitmap`.
+
+Một ảnh màn hình lớn có thể chiếm nhiều MB. Nếu lưu liên tục mà không giải phóng các ảnh cũ, RAM tăng rất nhanh.
+
+Đây là chức năng kiểm thử, không phải bằng chứng rằng bản phát hành đang rò rỉ bộ nhớ. Nhưng tôi khuyên cần bảo đảm biến này luôn `null` trong bản xuất bản và có cơ chế dọn ảnh nếu công cụ kiểm thử được sử dụng.
+
+Mã nguồn: [Module_HieuUngMuot.cs](https://github.com/BichKhueK02/PhanMemThiDua2026/blob/9bf1f1640281aa4b42a367033c60d544d7186f4a/Module_HieuUngMuot.cs?utm_source=chatgpt.com)
+
+# **2. Những điểm có thể khiến RAM tăng khi mở và đóng Form**
+
+| Vị trí                         | Phát hiện                                                                               | Đánh giá                                      |
+| ------------------------------ | --------------------------------------------------------------------------------------- | --------------------------------------------- |
+| `Module_ThongBao.cs`           | Biến static `_listBox` giữ tham chiếu đến ListBox cũ                                    | Có thể giữ lại Form đã đóng                   |
+| `Module_ThongBao.cs`           | Timer static được tạo một lần, không thấy cơ chế giải phóng khi không còn sử dụng       | Cần quản lý vòng đời                          |
+| `Module_BieuTuong.cs`          | `GanBieuTuongVe()` có thể tạo Bitmap mới và đăng ký thêm sự kiện `Disposed` mỗi lần gọi | Có nguy cơ giữ Bitmap cũ nếu gọi lặp          |
+| `Form2_9_PhanLoai_TrungTen.cs` | Giữ nhiều danh sách dữ liệu và cache chi tiết                                           | Cần kiểm tra dung lượng thực tế               |
+| `Form5_3_BaNhat_SoVang.cs`     | Có `CancellationTokenSource`, Font tự tạo và hàm dọn tài nguyên                         | Có cơ chế dọn, cần kiểm tra thứ tự hủy tác vụ |
+
+**Một ví dụ đáng chú ý:&#x20;**`Module_ThongBao.cs`
+
+```
+private static ListBox? _listBox;
+private static System.Windows.Forms.Timer? _timer;
+```
+
+`_listBox` là tham chiếu tĩnh. Nếu Form chứa nó đóng đi mà không gỡ tham chiếu, đối tượng ListBox và một phần cây giao diện có thể vẫn được giữ lại.
+
+Đây không phải vấn đề lớn nếu Form chính chỉ tồn tại một lần suốt phiên chạy. Nhưng nếu Form được tạo và đóng nhiều lần, nên có hàm tháo đăng ký và giải phóng rõ ràng.
+
+**Một ví dụ khác:&#x20;**`Module_BieuTuong.cs`
+
+```
+var cap = new CapAnh
+{
+    Thuong = Ve(loai, coPx, mauThuong),
+    Sang = Ve(loai, coPx, mauSang)
+};
+
+_anhVe.AddOrUpdate(b, cap);
+b.Disposed += (s, e) =>
+{
+    cap.Thuong.Dispose();
+    cap.Sang.Dispose();
+};
+```
+
+Nếu cùng một nút được gọi `GanBieuTuongVe()` nhiều lần, các Bitmap cũ vẫn được giữ qua những sự kiện `Disposed` đã đăng ký trước đó. Chúng chỉ được giải phóng khi nút bị Dispose.
+
+Nếu hàm chỉ chạy một lần trong quá trình tạo Form thì không đáng lo. Nhưng nên viết lại để xử lý trường hợp cập nhật biểu tượng nhiều lần.
+
+# **3. Những vùng tôi đánh giá đang làm khá tốt**
+
+Không phải cứ có nhiều biến hoặc cache là xấu. Một số phần tôi thấy có chủ đích tối ưu hợp lý:
+
+- `Module_DonVi`: trả về bản sao của danh sách cache, tránh cho bên ngoài sửa trực tiếp dữ liệu nội bộ.
+- `Form5_3_BaNhat_SoVang`: có hàm `GiaiPhongTaiNguyen()` để hủy Timer, CTS và Font do Form tự tạo.
+- `Module_BaoMatAES`: có `ArrayPool`, `Array.Clear`, `ZeroMemory`, và hàm dọn các `ThreadLocal` khi kết thúc ứng dụng.
+- `Module_IconLuoi`: cache Bitmap dùng chung để tránh vẽ lại icon liên tục.
+- `Form2_2`: đã chuyển một số bước sao chép, sắp xếp và tạo snapshot sang luồng nền.
+
+Riêng `Module_IconLuoi`, cache `_kho` không phải cache vô hạn theo số chuỗi tùy ý. Khóa cache bị giới hạn bởi loại icon và kích thước từ 8 đến 128 px. Đây là một cache có miền khóa hữu hạn, nên tôi không đề nghị xóa nó tùy tiện.
+
+# **4. Một điểm cần chú ý riêng: bộ nhớ không chỉ là RAM**
+
+Ứng dụng WinForms sử dụng nhiều tài nguyên ngoài bộ nhớ .NET:
+
+- `Bitmap`, `Image`: tài nguyên GDI+.
+- `Font`, `Brush`, `Pen`, `Graphics`: cần quản lý vòng đời.
+- `HBITMAP`, `HDC`, `CreateCompatibleDC`: tài nguyên GDI/Win32.
+- `Timer`: có thể giữ tham chiếu đến đối tượng qua sự kiện.
+- `SqliteConnection`, `SqliteDataReader`: cần đóng đúng thời điểm.
+
+Đặc biệt, trong `Module_HieuUngMuot.cs`, tôi thấy các lớp hiệu ứng sử dụng nhiều handle GDI/Win32 và luồng riêng. Những đoạn `Dispose()` có chờ luồng nền trong một khoảng thời gian giới hạn rồi mới giải phóng tài nguyên cần được kiểm tra kỹ. Nếu luồng vẫn đang dùng handle khi tài nguyên bị xóa, có thể phát sinh lỗi khó tái hiện.
+
+Vì vậy, không thể chỉ nhìn Task Manager thấy RAM tăng rồi kết luận là rò rỉ .NET. Cần theo dõi cả số lượng GDI Objects và User Objects.
+
+# **5. Thứ tự tôi đề nghị xử lý**
+
+Với ứng dụng quản lý dữ liệu khoảng 10.000 người và chạy trên cả máy cấu hình thấp, tôi sẽ không sửa hàng loạt. Tôi ưu tiên theo thứ tự:
+
+| Thứ tự | Hạng mục              | Mục tiêu                              |
+| ------ | --------------------- | ------------------------------------- |
+| 1      | `Module_TraCuuGanDay` | Giới hạn cache dữ liệu nhiều năm      |
+| 2      | `Module_NhatKy`       | Giới hạn hàng đợi, tránh mất log      |
+| 3      | `Form2_2`             | Quản lý cache giải mã                 |
+| 4      | `Module_ThongBao`     | Giải phóng tham chiếu Form và Timer   |
+| 5      | `Module_BieuTuong`    | Tránh tạo Bitmap và sự kiện trùng lặp |
+| 6      | `Module_HieuUngMuot`  | Kiểm tra GDI handle và luồng nền      |
+
+## **6. Cách kiểm tra để biết có thật sự rò rỉ bộ nhớ**
+
+Tôi muốn bạn có một quy trình kiểm tra trước khi sửa code:
+
+1. Mở phần mềm và ghi nhận RAM, GDI Objects, User Objects.
+2. Mở rồi đóng Form2_2, Form2_9, Form5_3 khoảng 30–50 lần.
+3. Thực hiện tra cứu nhiều năm, xuất Excel, mở nhật ký.
+4. Để phần mềm không thao tác trong 5–10 phút.
+5. Đo lại sau khi GC hoạt động bình thường.
+
+Không nên ép `GC.Collect()` sau mỗi lần đóng Form để che đi vấn đề. Cần tìm đúng đối tượng nào còn bị tham chiếu.
+
+**Kết luận của tôi:** Có những điểm đáng sửa, nhưng tôi chưa thấy căn cứ để kết luận toàn bộ ứng dụng đang bị rò rỉ RAM nghiêm trọng. Ba vùng tôi muốn ưu tiên nhất là cache tra cứu nhiều năm, hàng đợi nhật ký và cache giải mã. Đây là những vùng có khả năng ảnh hưởng lâu dài đến mức sử dụng bộ nhớ và độ ổn định.
+
+Tôi đề nghị bước tiếp theo là kiểm toán sâu `Module_TraCuuGanDay.cs` và `Module_NhatKy.cs` trước, xác định chính xác giới hạn RAM, vòng đời cache và cách xử lý lỗi, rồi mới viết code thay thế để không phá vỡ nghiệp vụ hiện tại.
