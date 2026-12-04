@@ -110,8 +110,8 @@ namespace PhanMemThiDua2026
             contextMenuStrip1.Opening += (_, _) =>
             {
                 string ten = LayNguoiDangChon()?.hoTen?.Trim() ?? "";
-                capNhatKq.Text = ten.Length > 0 ? "Cập nhật kết quả thi đua - " + ten : "Cập nhật kết quả thi đua";
-                xoaCbcs.Text = ten.Length > 0 ? "Xóa CBCS - " + ten : "Xóa CBCS";
+                capNhatKq.Text = ten.Length > 0 ? "Cập nhật kết quả thi đua " + ten : "Cập nhật kết quả thi đua";
+                xoaCbcs.Text = ten.Length > 0 ? "Xóa dữ liệu - " + ten : "Xóa CBCS";
             };
             contextMenuStrip1.Items.Insert(contextMenuStrip1.Items.IndexOf(xuatDuLieuTepExcel_ToolStripMenuItem), capNhatKq);
             Module_BieuTuongNut.GanBieuTuongChoMucThem(this, capNhatKq);   // "Cập nhật" => bút chì

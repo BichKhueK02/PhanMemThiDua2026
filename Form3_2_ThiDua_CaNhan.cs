@@ -2478,17 +2478,48 @@ namespace PhanMemThiDua2026
                 suaThongTin_ToolStripMenuItem.Visible = false;
             }
         }
-        // Mục "Xóa dữ liệu CBCS": chọn 1 dòng thì nối họ tên, nhiều dòng thì hiện số dòng
+        //// Mục "Xóa dữ liệu CBCS": chọn 1 dòng thì nối họ tên, nhiều dòng thì hiện số dòng
+        //private void CapNhatMenuXoaDuLieu()
+        //{
+        //    try
+        //    {
+        //        int soChon = kryptonDataGridView1.Rows.GetRowCount(DataGridViewElementStates.Selected);
+        //        xoaDuLieu_ToolStripMenuItem.Text = soChon > 1
+        //            ? $"Xóa dữ liệu CBCS ({soChon:N0} dòng đã chọn)"
+        //            : Module_MenuChuotPhai.NoiHoTen("Xóa dữ liệu CBCS", soChon == 1 ? LayCacDongDangChon().FirstOrDefault().hoTen : null);
+        //    }
+        //    catch { xoaDuLieu_ToolStripMenuItem.Text = "Xóa dữ liệu CBCS"; }
+        //}
+        // Mục "Xóa dữ liệu CBCS": chọn 1 dòng thì nối họ tên, nhiều dòng thì giữ tên mặc định
+   
         private void CapNhatMenuXoaDuLieu()
         {
             try
             {
-                int soChon = kryptonDataGridView1.Rows.GetRowCount(DataGridViewElementStates.Selected);
-                xoaDuLieu_ToolStripMenuItem.Text = soChon > 1
-                    ? $"Xóa dữ liệu CBCS ({soChon:N0} dòng đã chọn)"
-                    : Module_MenuChuotPhai.NoiHoTen("Xóa dữ liệu CBCS", soChon == 1 ? LayCacDongDangChon().FirstOrDefault().hoTen : null);
+                int soChon = kryptonDataGridView1.Rows.GetRowCount(
+                    DataGridViewElementStates.Selected);
+
+                if (soChon == 1)
+                {
+                    string hoTen = LayCacDongDangChon().FirstOrDefault().hoTen;
+
+                    xoaDuLieu_ToolStripMenuItem.Text =
+                        Module_MenuChuotPhai.NoiHoTen("Xóa dữ liệu", hoTen);
+                }
+                else if (soChon > 1)
+                {
+                    xoaDuLieu_ToolStripMenuItem.Text =
+                        $"Xóa dữ liệu của {soChon:D2} đồng chí được chọn";
+                }
+                else
+                {
+                    xoaDuLieu_ToolStripMenuItem.Text = "Xóa dữ liệu CBCS";
+                }
             }
-            catch { xoaDuLieu_ToolStripMenuItem.Text = "Xóa dữ liệu CBCS"; }
+            catch
+            {
+                xoaDuLieu_ToolStripMenuItem.Text = "Xóa dữ liệu CBCS";
+            }
         }
         private void kryptonButton_LamMoiCacOTimKiem_Click(object? sender, EventArgs e)
         {
