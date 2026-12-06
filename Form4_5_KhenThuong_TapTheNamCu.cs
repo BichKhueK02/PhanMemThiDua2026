@@ -56,7 +56,9 @@ namespace PhanMemThiDua2026
         {
             if (IsDisposed || !_isInitialized) return;
             _dauVetDaTai = "";                              // ép đọc lại
-            if (Visible) _ = DongBoDanhSachNamAsync();      // đang ẩn: lần hiện sau tự quét (VisibleChanged)
+            if (!Visible) return;                           // đang ẩn: lần hiện sau tự quét (VisibleChanged)
+            _canDongBoLai = true;                           // lượt đang chạy có thể đã quét xong trước khi tệp đổi
+            _ = DongBoDanhSachNamAsync();
         }
         private async void Form4_5_KhenThuong_TapTheNamCu_Load(object? sender, EventArgs e)
                 {
@@ -155,21 +157,46 @@ namespace PhanMemThiDua2026
         /// giữ năm đang chọn nếu tệp còn. Tệp đang xem biến mất thì chuyển sang năm khác / dọn lưới; tệp còn nhưng đã bị ghi đè thì đọc lại.
         /// Sửa lỗi cũ: gọi lần 2 là Items.Clear() trên combo đã gắn DataSource => ném lỗi, danh sách năm không bao giờ được làm mới.
         /// </summary>
-        private async Task DongBoDanhSachNamAsync()
+        private Task DongBoDanhSachNamAsync()
+            => _dangDongBoNam is { IsCompleted: false } ? _dangDongBoNam : _dangDongBoNam = DongBoDanhSachNamVongLapAsync();
+        private Task? _dangDongBoNam;        // lần mở đầu: Load và VisibleChanged cùng gọi => dùng chung 1 lượt
+        private bool _canDongBoLai;
+        private async Task DongBoDanhSachNamVongLapAsync()
+        {
+            do
+            {
+                _canDongBoLai = false;
+                await DongBoDanhSachNamMotLuotAsync();
+            }
+            while (_canDongBoLai && !IsDisposed);
+        }
+        /// <summary>
+        /// Form4_1_KhenThuong_Vo gọi khi CSDL đã đổi. Có hàm này thì trang được GIỮ trong RAM khi rời tab
+        /// (trước đây bị hủy rồi dựng lại cả form mỗi lần chuyển tab).
+        /// </summary>
+        public Task ReloadDuLieu() => _isInitialized && !IsDisposed ? DongBoDanhSachNamAsync() : Task.CompletedTask;
+        private async Task DongBoDanhSachNamMotLuotAsync()
         {
             var cb = comboBox1_ChonCscdKhenThuongTapTheNamCu;
             if (cb == null || IsDisposed) return;
             // Chỉ liệt kê năm CÒN dữ liệu khen thưởng tập thể: xóa hết bảng của năm nào thì năm đó biến khỏi combo (Form4_7_KhenThuong_CaNhanNamCu_KhongDung làm
             // tương tự với bảng giấy khen cá nhân).
-            var danhSach = Module_HoTroLuuDataTheoNamCu.LayDanhSachFileLichSu_KhenThuongCaNhan()
+            // Mở từng tệp năm cũ ở luồng nền: lần mở trang đầu không đứng chờ đọc đĩa
+            var danhSach = await Task.Run(() => Module_HoTroLuuDataTheoNamCu.LayDanhSachFileLichSu_KhenThuongCaNhan()
                 .Where(x => Module_BoLocKhenThuong.CoDuLieuBang(x.DuongDan, Module_CheDoDoiTuong.BangKhenThuongTapThe))
-                .ToList();
+                .ToList());
+            if (IsDisposed || cb.IsDisposed) return;
             cb.SelectedIndexChanged -= ComboBox1_ChonCscdKhenThuongTapTheNamCu_SelectedIndexChanged;
             try
             {
-                cb.DisplayMember = "TenHienThi";
-                cb.ValueMember = "DuongDan";
-                cb.DataSource = danhSach;
+                // Danh sách năm không đổi thì không gắn lại combo
+                if (cb.DataSource is not List<FileLichSuDTO> cu || cu.Count != danhSach.Count
+                    || !cu.Zip(danhSach).All(x => x.First.DuongDan == x.Second.DuongDan && x.First.TenHienThi == x.Second.TenHienThi))
+                {
+                    cb.DisplayMember = "TenHienThi";
+                    cb.ValueMember = "DuongDan";
+                    cb.DataSource = danhSach;
+                }
                 int idx = danhSach.FindIndex(x => string.Equals(x.DuongDan, _currentDbPath, StringComparison.OrdinalIgnoreCase));
                 if (idx < 0) idx = danhSach.Count > 0 ? 0 : -1;
                 cb.SelectedIndex = idx;

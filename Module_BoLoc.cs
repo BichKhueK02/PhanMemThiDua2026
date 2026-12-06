@@ -360,6 +360,15 @@ namespace PhanMemThiDua2026
         public static bool CoDuLieuBang(string? duongDan, string tenBang)
         {
             if (string.IsNullOrEmpty(duongDan) || !File.Exists(duongDan)) return false;
+            string dauVet = DauVetTep(duongDan);
+            if (dauVet.Length > 0 && _coDuLieu.TryGetValue((duongDan, tenBang), out var nho) && nho.DauVet == dauVet) return nho.Co;
+            bool? co = DocCoDuLieuBang(duongDan, tenBang);
+            if (co.HasValue) _coDuLieu[(duongDan, tenBang)] = (dauVet, co.Value);   // đọc lỗi / tệp đang khóa: không nhớ, lần sau đọc lại
+            return co ?? false;
+        }
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<(string Tep, string Bang), (string DauVet, bool Co)> _coDuLieu = new();
+        private static bool? DocCoDuLieuBang(string duongDan, string tenBang)
+        {
             try
             {
                 using var conn = new Microsoft.Data.Sqlite.SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(duongDan, chiDoc: true));
@@ -373,7 +382,7 @@ namespace PhanMemThiDua2026
                 dem.CommandText = $"SELECT EXISTS(SELECT 1 FROM \"{tenBang}\" LIMIT 1)";   // dừng ở dòng đầu, không đếm cả bảng
                 return Convert.ToInt64(dem.ExecuteScalar()) == 1;
             }
-            catch { return false; }
+            catch { return null; }
         }
         /// <summary>Dấu vết tệp (thời điểm ghi + kích thước, gồm cả tệp -wal): đổi = phải đọc lại, không đổi = dùng dữ liệu đang có trên RAM.</summary>
         public static string DauVetTep(string? duongDan)

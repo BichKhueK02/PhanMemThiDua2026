@@ -57,7 +57,7 @@
             tableLayoutPanel1.RowStyles.Add(new RowStyle(SizeType.Percent, 25.4668922F));
             tableLayoutPanel1.RowStyles.Add(new RowStyle(SizeType.Percent, 69.43973F));
             tableLayoutPanel1.RowStyles.Add(new RowStyle(SizeType.Percent, 5F));
-            tableLayoutPanel1.Size = new Size(853, 589);
+            tableLayoutPanel1.Size = new Size(624, 421);
             tableLayoutPanel1.TabIndex = 1;
             // 
             // groupBox_DanhSach
@@ -232,7 +232,7 @@
             // 
             // statusStrip1
             // 
-            statusStrip1.BackColor = Color.FromArgb(220, 248, 198);
+            statusStrip1.BackColor = Color.Transparent;
             statusStrip1.Dock = DockStyle.Fill;
             statusStrip1.Items.AddRange(new ToolStripItem[] { toolStripStatusLabel1 });
             statusStrip1.Location = new Point(0, 559);
@@ -251,8 +251,13 @@
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(853, 589);
+            ClientSize = new Size(624, 421);
             Controls.Add(tableLayoutPanel1);
+            FormBorderStyle = FormBorderStyle.Sizable;
+            MaximizeBox = true;
+            MinimizeBox = true;
+            MinimumSize = new Size(560, 380);
+            StartPosition = FormStartPosition.CenterScreen;
             Icon = (Icon)resources.GetObject("$this.Icon");
             Name = "Form6_3_CaiDat_DonViTrucThuoc";
             Text = "Danh sách các đơn vị trực thuộc";

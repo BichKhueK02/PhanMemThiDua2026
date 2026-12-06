@@ -115,12 +115,15 @@
             Duyet(f);
             void Dat()
             {
+                var doi = new List<(TheBoGocF4 The, Padding Le)>();
                 foreach (var (the, le) in goc)
                 {
                     if (the.IsDisposed) continue;
                     var moi = new Padding(Px(f, le.Left), Px(f, le.Top), Px(f, le.Right), Px(f, le.Bottom));
-                    if (the.Padding != moi) the.Padding = moi;
+                    if (the.Padding != moi) doi.Add((the, moi));
                 }
+                if (doi.Count == 0) return;
+                Module_TamDungBoCuc.ChayKhongDanTrang(f, () => { foreach (var (the, moi) in doi) the.Padding = moi; });
             }
             f.Load += (_, _) => Dat();
             f.DpiChangedAfterParent += (_, _) => Dat();

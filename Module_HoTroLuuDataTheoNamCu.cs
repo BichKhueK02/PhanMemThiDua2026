@@ -81,6 +81,7 @@ namespace PhanMemThiDua2026
             // Tệp của bản trước còn tên bảng cũ (ThiDuaThang, ThongKe_GiayKhen...) => đổi tên TRƯỚC khi xét rỗng,
             // nếu không bảng tên mới "không có" bị hiểu là trống và tệp còn dữ liệu bị xóa nhầm.
             Module_TenCotKhongDau.ChuanHoaTepNamCu(duongDan);
+            string dauVet = Module_BoLocKhenThuong.DauVetTep(duongDan);   // chụp TRƯỚC khi đọc: tệp đổi giữa chừng thì lần sau xét lại
             try
             {
                 string thuMuc = Path.GetFullPath(Module_DanduongGPS.ThuMucLichSuThiDua).TrimEnd(Path.DirectorySeparatorChar);
@@ -97,7 +98,11 @@ namespace PhanMemThiDua2026
                         if (kt.ExecuteScalar() == null) continue;                    // bảng đã bị xóa hẳn (DROP) = trống
                         using var co = conn.CreateCommand();
                         co.CommandText = $"SELECT EXISTS(SELECT 1 FROM \"{b}\" LIMIT 1)";
-                        if (Convert.ToInt64(co.ExecuteScalar()) == 1) return false;  // còn dữ liệu => giữ tệp
+                        if (Convert.ToInt64(co.ExecuteScalar()) == 1)                // còn dữ liệu => giữ tệp
+                        {
+                            _tepConDuLieu[duongDan] = dauVet;
+                            return false;
+                        }
                     }
                 }
             }
@@ -126,6 +131,12 @@ namespace PhanMemThiDua2026
             catch { }
             return true;
         }
+        // Tệp đã xét và còn dữ liệu -> dấu vết tệp lúc xét. Các trang năm cũ quét thư mục mỗi lần hiện, trên luồng giao diện:
+        // mở từng tệp + dò tên bảng cũ mất 35-100 ms mỗi lượt (đo 06/12/2026). Tệp chưa đổi từ lần xét trước thì bỏ qua.
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> _tepConDuLieu = new(StringComparer.OrdinalIgnoreCase);
+        private static bool DaXetVaChuaDoi(string duongDan)
+            => _tepConDuLieu.TryGetValue(duongDan, out string? dv) && dv.Length > 0
+               && string.Equals(dv, Module_BoLocKhenThuong.DauVetTep(duongDan), StringComparison.Ordinal);
         /// <summary>Quét cả thư mục lịch sử, xóa mọi tệp năm cũ đã rỗng (rác còn sót từ các bản trước). Trả về số tệp đã xóa.</summary>
         public static int DonRacThuMucLichSu()
         {
@@ -135,7 +146,7 @@ namespace PhanMemThiDua2026
                 string dir = Module_DanduongGPS.ThuMucLichSuThiDua;
                 if (!Directory.Exists(dir)) return 0;
                 foreach (string f in Directory.GetFiles(dir, "*.db"))
-                    if (XoaTepLichSuNeuRong(f)) dem++;
+                    if (!DaXetVaChuaDoi(f) && XoaTepLichSuNeuRong(f)) dem++;
             }
             catch (Exception ex) { Debug.WriteLine("[DonRacThuMucLichSu] " + ex.Message); }
             return dem;

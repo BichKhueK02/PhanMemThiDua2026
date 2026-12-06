@@ -1276,6 +1276,9 @@ namespace PhanMemThiDua2026
             }
             finally { t4.ResumeLayout(); }
             NapDanhSachNam();
+            // Kiểu tự vẽ mà DongBoChieuCaoHang cần: đặt ngay khi combo chưa có cửa sổ (đổi lúc Load phải tạo lại cả 5 cửa sổ combo)
+            foreach (var cb in new[] { comboBox_TimKiemDonVi, comboBox_TinhTrangCongTac, comboBox1_DonViKhenThuong, comboBox_LocKhenThuong, comboBox_ChonCSDLNam })
+                if (!cb.IsHandleCreated) cb.DrawMode = DrawMode.OwnerDrawFixed;
             comboBox_ChonCSDLNam.SelectedIndexChanged += ComboBox_ChonCSDLNam_SelectedIndexChanged;
         }
         /// <summary>Quét lại danh sách tệp khen thưởng năm cũ của chế độ đang chạy (cùng nguồn Form4_7_KhenThuong_CaNhanNamCu_KhongDung cũ), giữ năm đang chọn nếu còn.
@@ -1288,9 +1291,13 @@ namespace PhanMemThiDua2026
             _dangNapDanhSachNam = true;
             try
             {
-                comboBox_ChonCSDLNam.Items.Clear();
-                foreach (var f in ds) comboBox_ChonCSDLNam.Items.Add(f);
-                comboBox_ChonCSDLNam.SelectedIndex = chon;
+                var dangCo = comboBox_ChonCSDLNam.Items.OfType<FileLichSuDTO>().Select(x => (x.DuongDan, x.TenHienThi));
+                if (!dangCo.SequenceEqual(ds.Select(x => (x.DuongDan, x.TenHienThi))))   // danh sách năm không đổi thì không dựng lại combo
+                {
+                    comboBox_ChonCSDLNam.Items.Clear();
+                    comboBox_ChonCSDLNam.Items.AddRange(ds.ToArray());
+                }
+                if (comboBox_ChonCSDLNam.SelectedIndex != chon) comboBox_ChonCSDLNam.SelectedIndex = chon;
             }
             finally { _dangNapDanhSachNam = false; }
             string moi = chon >= 0 ? ds[chon].DuongDan : "";

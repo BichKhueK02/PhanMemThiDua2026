@@ -79,8 +79,8 @@ namespace PhanMemThiDua2026
         // ===================== ĐIỂM VÀO =====================
         public static void ApDung(Form f)
         {
-            f.SuspendLayout();
-            try
+            // Tạm dừng dàn trang CẢ CÂY control: các khung con chỉ dàn 1 lượt lúc xong, không dàn lại sau từng lần gán lề / phông
+            Module_TamDungBoCuc.ChayKhongDanTrang(f, () =>
             {
                 f.BackColor = MauNen;
                 An(() => DinhBoCuc(f), "BoCuc");
@@ -91,11 +91,7 @@ namespace PhanMemThiDua2026
                 An(() => BoTronCacCombo(f), "Combo");
                 An(() => BocLuoi(f), "Luoi");
                 An(() => DinhThanhTrangThai(f), "TrangThai");
-            }
-            finally
-            {
-                f.ResumeLayout(true);
-            }
+            });
         }
         private static int Px(Control c, int v) => (int)Math.Round(v * c.DeviceDpi / 96.0);
         // ===================== BỐ CỤC TỔNG =====================

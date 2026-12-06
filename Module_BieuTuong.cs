@@ -46,6 +46,7 @@ namespace PhanMemThiDua2026
             try
             {
                 Module_KieuIcon.GhiNhoForm(f);
+                Module_ComboNhanh.ApDung(f);
                 string lop = f.GetType().Name;
                 // Chụp kích thước NGAY sau InitializeComponent (đã được Windows co giãn theo DPI) - trước khi module giao diện đặt lại
                 var chupDpi = FormCanHieuChinhDpi.Contains(lop) ? Module_TyLeDpi.Chup(f) : null;

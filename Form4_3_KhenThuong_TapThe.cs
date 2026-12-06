@@ -98,6 +98,15 @@ namespace PhanMemThiDua2026
             InitToolTips();
             Module_MenuChuotPhai.TichHopGiaoDien(contextMenuStrip1);
         }
+        /// <summary>
+        /// Form4_1_KhenThuong_Vo gọi khi CSDL đã đổi. Có hàm này thì trang được GIỮ trong RAM khi rời tab
+        /// (trước đây bị hủy rồi dựng lại cả form mỗi lần chuyển tab).
+        /// </summary>
+        public async Task ReloadDuLieu()
+        {
+            await BuildGlobalCacheAsync(forceReload: true);
+            if (!IsDisposed) await LoadDataToGridAsync();
+        }
         private void Form4_3_KhenThuong_TapThe_Shown(object? sender, EventArgs e)
         {
             textBox_TimKiemTheoTen.Focus();

@@ -81,8 +81,8 @@
                 {
                     if (Dung()) return;
                     // Khối new + InitializeComponent (tới ~240 ms) không chia nhỏ được: chỉ làm khi người dùng đang ở trang
-                    // Thống kê và rời tay 0,5 s; xếp hàng chung "lượt nặng" với các bộ dựng sẵn khác
-                    using var luot = await Module_NhuongUI.GiuLuotKhiTrangRanhAsync(this, Dung, ranhMs: 500);
+                    // Thống kê và rời tay 0,25 s; xếp hàng chung "lượt nặng" với các bộ dựng sẵn khác
+                    using var luot = await Module_NhuongUI.GiuLuotKhiTrangRanhAsync(this, Dung, ranhMs: 250);
                     if (luot == null) return;
                     try { await buoc(); }
                     catch (Exception ex)
@@ -139,6 +139,8 @@
                 FormBorderStyle = FormBorderStyle.None,
                 Dock = DockStyle.Fill
             };
+            // Form ẩn không được Dock dàn trang: đặt sẵn đúng cỡ để lúc hiện khỏi bố trí lại lần 2
+            if (panelContent.ClientSize.Width > 0 && panelContent.ClientSize.Height > 0) f.Bounds = panelContent.ClientRectangle;
             panelContent.Controls.Add(f);   // chưa Show -> vẫn ẩn
             _subFormCache[typeT] = f;
             return f;

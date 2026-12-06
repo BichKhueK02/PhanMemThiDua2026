@@ -59,6 +59,10 @@ namespace PhanMemThiDua2026
         {
             float k = TyLeGiaLap ?? f.DeviceDpi / 96f;
             if (k < 1.05f) return;                       // 100%: không cần
+            Module_TamDungBoCuc.ChayKhongDanTrang(f, () => NhanTheoTyLe(f, c, k));
+        }
+        private static void NhanTheoTyLe(Form f, BanChup c, float k)
+        {
             int S(int v) => v <= 0 ? v : (int)Math.Round(v * k);
             float SF(float v) => v * k;
             f.SuspendLayout();

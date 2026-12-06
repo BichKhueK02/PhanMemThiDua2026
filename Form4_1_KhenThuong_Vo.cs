@@ -65,6 +65,8 @@ namespace PhanMemThiDua2026
                 FormBorderStyle = FormBorderStyle.None,
                 Dock = DockStyle.Fill
             };
+            // Form ẩn không được Dock dàn trang: đặt sẵn đúng cỡ để lúc hiện khỏi bố trí lại lần 2
+            if (panelContent.ClientSize.Width > 0 && panelContent.ClientSize.Height > 0) f.Bounds = panelContent.ClientRectangle;
             BatDoubleBufferDeQuy(f);
             if (f is Form4_2_KhenThuong_CaNhan frm34)
                 frm34.YeuCauLongFormVaoPanel += NhanFormConTuBenNgoai;   // chỉ đăng ký 1 lần lúc tạo
@@ -367,7 +369,7 @@ namespace PhanMemThiDua2026
                 do
                 {
                     _canTaiLai.Remove(t);
-                    if (dungLuotDangCo && form is Form4_2_KhenThuong_CaNhan f34) await f34.NapNeuCuAsync();
+                    if (dungLuotDangCo) await ChoLuotNapDauAsync(form);
                     else await GoiReloadAsync(form);
                     dungLuotDangCo = false;   // vòng sau (nếu bị yêu cầu tải lại) luôn đọc mới
                     _lanTaiCuoi[t] = Environment.TickCount64;
@@ -394,6 +396,14 @@ namespace PhanMemThiDua2026
                 if (!_isClosing && form == _activeSubForm) DaLoadDuLieu = !loi;
             }
         }
+        /// <summary>Lần mở đầu: Load của trang đã tự nạp dữ liệu => chỉ chờ lượt đó, không đọc + giải mã cả bảng lần thứ 2.</summary>
+        private Task ChoLuotNapDauAsync(Form form) => form switch
+        {
+            Form4_2_KhenThuong_CaNhan f => f.NapNeuCuAsync(),
+            Form4_3_KhenThuong_TapThe f => f.LoadDataToGridAsync(),
+            Form4_4_KhenThuong_CaNhanNamCu f => f.NapTruocDuLieuAsync(),
+            _ => GoiReloadAsync(form)
+        };
         private readonly Dictionary<Type, string> _chuKyLanTai = new();
         private const int TuoiDuLieuKhongDoiToiDaPhut = 10;
         private bool ChuKyChuaDoi(Type t)
@@ -521,8 +531,8 @@ namespace PhanMemThiDua2026
                 {
                     if (Dung()) return;
                     // new + InitializeComponent của mỗi trang là 1 khối 40–240 ms không chia nhỏ được: chỉ làm khi người dùng
-                    // đang ở trang Khen thưởng và đã rời chuột/bàn phím 0,5 s; xếp hàng chung "lượt nặng" với các bộ dựng sẵn khác
-                    using var luot = await Module_NhuongUI.GiuLuotKhiTrangRanhAsync(this, Dung, ranhMs: 500);
+                    // đang ở trang Khen thưởng và đã rời chuột/bàn phím 0,25 s; xếp hàng chung "lượt nặng" với các bộ dựng sẵn khác
+                    using var luot = await Module_NhuongUI.GiuLuotKhiTrangRanhAsync(this, Dung, ranhMs: 250);
                     if (luot == null) return;
                     await TaoDuPhongAsync(t, Dung);
                     await Task.Delay(150);

@@ -67,8 +67,9 @@ namespace PhanMemThiDua2026
             if (!Visible || !_daNap) return;
             try
             {
-                LoadBangThongKe();
-                ChinhTieuDeBangThongKe();
+                // CSDL chưa đổi từ lần nạp trước (gồm cả lần hiện đầu, Load vừa nạp xong) thì bảng trên lưới vẫn đúng: không dựng lại cột + dòng
+                if (_chuKyDaNap != Module_ChuKyCSDL.Lay()) LoadBangThongKe();
+                ChinhTieuDeBangThongKe();   // luôn áp lại: lưới tự sinh lại dòng lúc tạo cửa sổ làm mất kiểu chữ đậm của dòng đầu
                 HienGiaTriDangLuu();
                 DatTieuDeForm();
             }
@@ -313,8 +314,11 @@ namespace PhanMemThiDua2026
                 dgv.ResumeLayout(performLayout: true);
             }
         }
+        private string _chuKyDaNap = "";
         private void LoadBangThongKe()
         {
+            string chuKy = Module_ChuKyCSDL.Lay();   // chụp trước khi đọc
+            _chuKyDaNap = "";                        // đọc lỗi giữa chừng => lần hiện sau nạp lại
             var luoi = kryptonDataGridView1;
             int dongDau = luoi.Rows.Count > 0 ? luoi.FirstDisplayedScrollingRowIndex : -1;
             string khoaDangChon = KhoaDonViDangChon;
@@ -349,6 +353,7 @@ namespace PhanMemThiDua2026
             if (luoi.Columns.Contains(CotKhoaDonVi)) luoi.Columns[CotKhoaDonVi]!.Visible = false;
             if (dongDau >= 0 && dongDau < luoi.Rows.Count) luoi.FirstDisplayedScrollingRowIndex = dongDau;
             ChonDongTrenLuoi();
+            _chuKyDaNap = chuKy;
         }
         private void DatTieuDeForm()
         {

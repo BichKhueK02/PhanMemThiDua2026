@@ -331,7 +331,10 @@ namespace PhanMemThiDua2026
         {
             var ss = Tim<StatusStrip>(f, "statusStrip1");
             if (ss == null) return;
-            ss.BackColor = Color.White;               // Designer để xanh lá; web dùng nền trắng + chữ xám xanh
+            ss.BackColor = Color.Transparent;         // không tô nền, hòa với nền form ở mọi DPI
+            ss.RenderMode = ToolStripRenderMode.System;
+            ss.Dock = DockStyle.Fill;
+            ss.AutoSize = false;
             ss.ForeColor = MauChuNhan;
             ss.SizingGrip = false;
             ss.Padding = new Padding(10, 0, 10, 0);

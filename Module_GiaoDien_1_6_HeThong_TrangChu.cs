@@ -186,7 +186,7 @@ namespace PhanMemThiDua2026
                 if (Tim<TableLayoutPanel>(f, "tableLayoutPanel5") is { } t5 && t5.RowStyles.Count > 4)
                     t5.RowStyles[4] = new RowStyle(SizeType.Absolute, P(thap ? 36 : 44));
                 if (Tim<Krypton.Toolkit.KryptonButton>(f, "kryptonButton_LuuThongTin") is { } luu)
-                    luu.Size = new Size(P(260), P(thap ? 30 : 34));
+                    luu.Size = new Size(P(170), P(thap ? 30 : 34));
                 int cotNhan = 0;
                 foreach (var ten in new[] { "label5", "label12", "label10", "label4" })
                     if (Tim<Label>(f, ten) is { } l) cotNhan = Math.Max(cotNhan, Module_BoCucThichUng.RongChuNhan(l));
@@ -455,7 +455,7 @@ namespace PhanMemThiDua2026
                 KieuNut(luu, NutTimDam);
                 luu.StateCommon.Content.ShortText.Font = FontNutLon;
                 luu.Anchor = AnchorStyles.None;     // căn giữa ô 44px
-                luu.Size = new Size(260, 34);
+                luu.Size = new Size(170, 34);
             }
         }
         // ---------- Thẻ 2: Lệnh xử lý data (3 hàng) ----------
