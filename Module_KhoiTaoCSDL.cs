@@ -73,7 +73,7 @@ namespace PhanMemThiDua2026
             { THU_MUC_CONG_CU, THU_MUC_HUONG_DAN, Module_TepKhoa.TEN_THU_MUC };
         private static readonly HashSet<string> AllowFilesDatabase = new(StringComparer.OrdinalIgnoreCase)
             { "csdl1.db", "csdl2.db", "csdl3.db", "csdl4.db", "csdlex.xlsx", TEN_NHAT_KY_LAM_SACH, Module_HeThong.TEN_TEP_BIEU_TUONG_THU_MUC,
-              Module_ManifestCSDL.TEN_TEP };   // manifest mã CSDL: thiếu tên này thì bị dọn mất
+              Module_ManifestCSDL.TEN_TEP };   // manifest cũ ở Database\: giữ để Module_ManifestCSDL kịp chuyển sang NhatKyNhaPhatTrien (bản mới nằm trong thư mục đó)
         private static readonly HashSet<string> AllowDirsDatabase = new(StringComparer.OrdinalIgnoreCase)
             { THU_MUC_BAN_SAO_LUU, THU_MUC_CONG_CU, THU_MUC_HUONG_DAN, THU_MUC_LUUTRUTHIDUA_LICHSU, Module_TepKhoa.TEN_THU_MUC,
               Module_NhatKyNhaPhatTrien.TEN_THU_MUC };   // nhật ký nhà phát triển + tệp tạm: thiếu tên này thì bị dọn mất

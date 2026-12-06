@@ -1295,7 +1295,7 @@ CapBac=@p4,ChucVu=@p5,DonVi=@p6,PhanLoai=@p7,GhiChu=@p8 WHERE ID=@id";
                 DatTienTrinh(65);
                 await LoadDuLieuToanBoDanhSachBaNhatAsync();   // bind lưới + thống kê + tính lại tỷ lệ (đúng 1 lần)
                 DatTienTrinh(100);
-                await Task.Delay(200);                         // giữ 100% một nhịp để người dùng thấy
+                await Task.Delay(350);                         // giữ 100% một nhịp để người dùng thấy
             }
             catch (Exception ex)
             {

@@ -32,7 +32,7 @@
             pnlCard = new RoundedPanel();
             label1 = new Label();
             pnlKhungCombo = new Panel();
-            comboBox1_ChonThangCanXoaDuLieu = new Krypton.Toolkit.KryptonComboBox();
+            comboBox1_ChonThangCanXoaDuLieu = new ComboBox();
             lblCanhBao = new Label();
             pnlHeader.SuspendLayout();
             pnlAnh.SuspendLayout();
@@ -190,32 +190,15 @@
             pnlKhungCombo.Dock = DockStyle.Top;
             pnlKhungCombo.Name = "pnlKhungCombo";
             pnlKhungCombo.Padding = new Padding(0, 8, 0, 8);
-            pnlKhungCombo.Size = new Size(100, 66);
+            pnlKhungCombo.Size = new Size(100, 52);
             pnlKhungCombo.TabIndex = 1;
             //
-            // comboBox1_ChonThangCanXoaDuLieu (KryptonComboBox: tự bo góc, không cần bọc, không tràn)
+            // comboBox1_ChonThangCanXoaDuLieu (ComboBox gốc bị ẩn; ô bo tròn OComboF29 thay thế khi mở form)
             //
             comboBox1_ChonThangCanXoaDuLieu.DropDownStyle = ComboBoxStyle.DropDownList;
-            comboBox1_ChonThangCanXoaDuLieu.Dock = DockStyle.Fill;
+            comboBox1_ChonThangCanXoaDuLieu.FormattingEnabled = true;
             comboBox1_ChonThangCanXoaDuLieu.Name = "comboBox1_ChonThangCanXoaDuLieu";
-            comboBox1_ChonThangCanXoaDuLieu.Size = new Size(100, 46);
-            comboBox1_ChonThangCanXoaDuLieu.StateCommon.ComboBox.Back.Color1 = Color.White;
-            comboBox1_ChonThangCanXoaDuLieu.StateCommon.ComboBox.Border.Color1 = Color.FromArgb(209, 213, 219);
-            comboBox1_ChonThangCanXoaDuLieu.StateCommon.ComboBox.Border.Color2 = Color.FromArgb(209, 213, 219);
-            comboBox1_ChonThangCanXoaDuLieu.StateCommon.ComboBox.Border.DrawBorders = Krypton.Toolkit.PaletteDrawBorders.All;
-            comboBox1_ChonThangCanXoaDuLieu.StateCommon.ComboBox.Border.Rounding = 8F;
-            comboBox1_ChonThangCanXoaDuLieu.StateCommon.ComboBox.Border.Width = 1;
-            comboBox1_ChonThangCanXoaDuLieu.StateCommon.ComboBox.Content.Color1 = Color.FromArgb(17, 24, 39);
-            comboBox1_ChonThangCanXoaDuLieu.StateCommon.ComboBox.Content.Font = new Font("Segoe UI", 11F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            // Chỉ chừa lề trái/phải. Padding dọc để -1 (mặc định) vì padding dọc lớn làm khung chữ
-            // bên trong bị bóp thấp hơn chiều cao chữ => chữ bị cắt. Chiều cao ô do panel bao quanh quyết định.
-            comboBox1_ChonThangCanXoaDuLieu.StateCommon.ComboBox.Content.Padding = new Padding(10, -1, 6, -1);
-            // Danh sách thả xuống
-            comboBox1_ChonThangCanXoaDuLieu.StateCommon.Item.Content.ShortText.Font = new Font("Segoe UI", 11F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            comboBox1_ChonThangCanXoaDuLieu.StateCommon.Item.Content.Padding = new Padding(8, 3, 8, 3);
-            comboBox1_ChonThangCanXoaDuLieu.DropDownHeight = 320;
-            comboBox1_ChonThangCanXoaDuLieu.StateActive.ComboBox.Border.Color1 = Color.FromArgb(79, 70, 229);
-            comboBox1_ChonThangCanXoaDuLieu.StateActive.ComboBox.Border.Color2 = Color.FromArgb(79, 70, 229);
+            comboBox1_ChonThangCanXoaDuLieu.Size = new Size(100, 23);
             comboBox1_ChonThangCanXoaDuLieu.TabIndex = 0;
             //
             // lblCanhBao (Dock Top)
@@ -311,7 +294,7 @@
         private RoundedPanel pnlCard;
         private Label label1;
         private Panel pnlKhungCombo;
-        private Krypton.Toolkit.KryptonComboBox comboBox1_ChonThangCanXoaDuLieu;
+        private ComboBox comboBox1_ChonThangCanXoaDuLieu;
         private Label lblCanhBao;
     }
 }

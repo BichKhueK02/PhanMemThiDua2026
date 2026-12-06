@@ -39,7 +39,7 @@ namespace PhanMemThiDua2026
         private Label _lblDuongDan = null!;
         private ComboBox _cboDonVi = null!;
         private StatusStrip _statusStrip = null!;
-        private ToolStripProgressBar _progress = null!;
+        private ToolStripThanhMuot _progress = null!;
         private ToolStripStatusLabel _lblStatus = null!;
         private ToolTip _toolTip = null!;
         private Font _fontDuongDan = null!;
@@ -127,7 +127,7 @@ namespace PhanMemThiDua2026
             _toolTip = new ToolTip(components);
             // ===== Status strip =====
             _statusStrip = new StatusStrip { Dock = DockStyle.Bottom, BackColor = Color.White, SizingGrip = false, ImageScalingSize = new Size(20, 20) };
-            _progress = new ToolStripProgressBar { Style = ProgressBarStyle.Marquee, MarqueeAnimationSpeed = 30, Size = new Size(90, 16), Visible = false };
+            _progress = new ToolStripThanhMuot { Style = ProgressBarStyle.Marquee, MarqueeAnimationSpeed = 30, Size = new Size(90, 16), Visible = false };
             _lblStatus = new ToolStripStatusLabel(TextSanSang) { Spring = true, TextAlign = ContentAlignment.MiddleLeft, Image = ResImg(rm, "toolStripStatusLabel1_ThongBao.Image"), ForeColor = UiColors.Muted };
             _statusStrip.Items.AddRange(new ToolStripItem[] { _progress, _lblStatus });
             // ===== Header =====

@@ -315,6 +315,14 @@ namespace PhanMemThiDua2026
             cb.Visible = false;
             tlp.Controls.Add(o, vt.Column, vt.Row);
         }
+        /// <summary>Cho form khác dùng cùng kiểu ô chọn: ẩn ComboBox gốc, đặt ô bo tròn (Dock Top) vào cùng control cha.</summary>
+        internal static void ThayComboBoTronTrongKhung(ComboBox cb)
+        {
+            if (cb.Parent is not Control cha) return;
+            var o = new OComboF29(cb) { Dock = DockStyle.Top, TabIndex = cb.TabIndex, Name = cb.Name + "_F29" };
+            cb.Visible = false;
+            cha.Controls.Add(o);
+        }
         // ---------- Lưới dữ liệu nằm trong 1 thẻ trắng bo góc ----------
         private void DinhVungLuoi()
         {

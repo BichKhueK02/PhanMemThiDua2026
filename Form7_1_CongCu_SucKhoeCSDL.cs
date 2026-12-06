@@ -11,11 +11,6 @@ namespace PhanMemThiDua2026
     //TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026
     public partial class Form7_1_CongCu_SucKhoeCSDL : Form
     {
-        // ================== HÀM API WINDOWS CHO PROGRESS BAR ==================
-        [DllImport("user32.dll", CharSet = CharSet.Auto)]
-        private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
-        private const int PBM_SETSTATE = 0x0410;
-        private const int PBST_NORMAL = 0x0001;
         // ================== ARRAYS & CACHE (TỐI ƯU RAM) ==================
         private readonly string[] _tenCSDL = { "Database 1 - User", "Database 2 - System", "Database 3 - Log", "Database 4 - Statistics" };
         //private readonly string[] _tenFilePhu = { "Thư mục Công Cụ", "Tệp nhúng (EX)", "Tệp hướng dẫn (DP)", "Thư viện (PX64)", "Thư viện (PX86)" };
@@ -503,7 +498,6 @@ namespace PhanMemThiDua2026
             if (toolStripProgressBar1 == null) return;
             toolStripProgressBar1.Style = ProgressBarStyle.Marquee;
             toolStripProgressBar1.MarqueeAnimationSpeed = 30;
-            if (toolStripProgressBar1.ProgressBar.IsHandleCreated) SendMessage(toolStripProgressBar1.ProgressBar.Handle, PBM_SETSTATE, (IntPtr)PBST_NORMAL, IntPtr.Zero);
             toolStripProgressBar1.Visible = true;
         }
         private void StopProgressBar()

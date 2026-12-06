@@ -2065,12 +2065,6 @@ WHERE ID = 1", conn);
             pb.Minimum = 0;
             pb.Maximum = 100;
             pb.Style = ProgressBarStyle.Continuous;
-            // Khóa luôn ở cấp control bên trong để layout/DPI không đổi được kích thước
-            if (pb.ProgressBar != null)
-            {
-                pb.ProgressBar.MinimumSize = pb.Size;
-                pb.ProgressBar.MaximumSize = pb.Size;
-            }
             // Bật double buffer cho StatusStrip để hết nhấp nháy
             typeof(Control).GetProperty("DoubleBuffered",
                 System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)

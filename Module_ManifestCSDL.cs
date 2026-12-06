@@ -1,5 +1,5 @@
 ﻿// Phát hiện CSDL bị thay đổi / thay thế trong lúc phần mềm KHÔNG chạy, bằng tệp manifest ghi mã SHA-256.
-//  - Lúc thoát      : ghi mã của 5 tệp vào Database\ManifestCSDL.dat (có chữ ký HMAC).
+//  - Lúc thoát      : ghi mã của 5 tệp vào Database\NhatKyNhaPhatTrien\ManifestCSDL.dat (có chữ ký HMAC).
 //  - Lúc khởi động  : băm lại TRƯỚC khi phần mềm đụng tới CSDL rồi đối chiếu.
 //  - Sau đăng nhập  : báo gộp 1 lần (kèm cảnh báo tự khôi phục CSDL nếu có).
 // Không ghi gì vào csdlex.xlsx; không sửa dữ liệu nghiệp vụ.
@@ -43,7 +43,22 @@ namespace PhanMemThiDua2026
         private static int _dangHien;
 
         private static string ThuMuc => Module_DanduongGPS.ThuMucCoSoDuLieu;
-        private static string DuongDanManifest => Path.Combine(ThuMuc, TEN_TEP);
+        // Manifest nằm trong Database\NhatKyNhaPhatTrien cho gọn (cạnh các tệp kỹ thuật khác)
+        private static string DuongDanManifest => Path.Combine(Module_NhatKyNhaPhatTrien.ThuMuc, TEN_TEP);
+
+        /// <summary>Chuyển manifest từ vị trí cũ (Database\) sang NhatKyNhaPhatTrien, giữ nguyên nội dung. Không ném lỗi.</summary>
+        private static void ChuyenManifestCu()
+        {
+            try
+            {
+                string cu = Path.Combine(ThuMuc, TEN_TEP);
+                if (!File.Exists(cu)) return;
+                Directory.CreateDirectory(Module_NhatKyNhaPhatTrien.ThuMuc);
+                if (File.Exists(DuongDanManifest)) File.Delete(cu);
+                else File.Move(cu, DuongDanManifest);
+            }
+            catch (Exception ex) { Debug.WriteLine("[ManifestCSDL] Chuyển manifest cũ: " + ex.Message); }
+        }
 
         // ===================== 1. LÚC KHỞI ĐỘNG =====================
         /// <summary>Gọi TRƯỚC mọi thao tác mở/khôi phục CSDL (sau khi máy đã có tệp khóa).</summary>
@@ -52,6 +67,7 @@ namespace PhanMemThiDua2026
             Module_DanduongGPS.DamBaoKhoaDaNap();
             if (!Module_DanduongGPS.KhoaDaSanSang || !Directory.Exists(ThuMuc)) return;
 
+            ChuyenManifestCu();
             var hienTai = BamTatCa(ThuMuc);
             DuLieuManifest? cu = Doc(out bool coTep);
             var moi = new DuLieuManifest
@@ -323,6 +339,7 @@ namespace PhanMemThiDua2026
         {
             try
             {
+                Directory.CreateDirectory(Module_NhatKyNhaPhatTrien.ThuMuc);
                 string json = JsonSerializer.Serialize(m);   // JSON 1 dòng
                 string tam = DuongDanManifest + ".tmp";
                 File.WriteAllText(tam, json + "\n" + KyTen(json), new UTF8Encoding(false));

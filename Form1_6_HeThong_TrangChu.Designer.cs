@@ -29,7 +29,7 @@
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(Form1_6_HeThong_TrangChu));
             statusStrip1 = new StatusStrip();
             toolStripStatusLabel1 = new ToolStripStatusLabel();
-            toolStripProgressBar1 = new ToolStripProgressBar();
+            toolStripProgressBar1 = new ToolStripThanhMuot();
             toolStripStatusLabel2 = new ToolStripStatusLabel();
             tableLayoutPanel1 = new TableLayoutPanel();
             splitContainer1 = new SplitContainer();
@@ -1274,7 +1274,7 @@
         private SplitContainer splitContainer2;
         private ToolStripStatusLabel toolStripStatusLabel2;
         private ToolTip toolTip1;
-        private ToolStripProgressBar toolStripProgressBar1;
+        private ToolStripThanhMuot toolStripProgressBar1;
         private TableLayoutPanel tableLayoutPanel5;
         private TableLayoutPanel tableLayoutPanel3;
         private ComboBox comboBox1_ChonLoaiBaoCao;

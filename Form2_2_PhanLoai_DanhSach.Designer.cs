@@ -81,6 +81,7 @@
             toolStripStatusLabel2_Loai3 = new ToolStripStatusLabel();
             toolStripStatusLabel2_Loai4 = new ToolStripStatusLabel();
             toolStripStatusLabel2_KhongPL = new ToolStripStatusLabel();
+            toolStripStatusLabel_PhienBan = new ToolStripStatusLabel();
             toolStripProgressBar1_LamMoi = new ToolStripProgressBar();
             contextMenuStrip1 = new ContextMenuStrip(components);
             lamMoiHeThong = new ToolStripMenuItem();
@@ -776,7 +777,7 @@
             // 
             statusStrip1.BackColor = Color.FromArgb(220, 248, 198);
             statusStrip1.ImageScalingSize = new Size(21, 21);
-            statusStrip1.Items.AddRange(new ToolStripItem[] { toolStripStatusLabel1, toolStripStatusLabel2_Loai1, toolStripStatusLabel2_Loai2, toolStripStatusLabel2_Loai3, toolStripStatusLabel2_Loai4, toolStripStatusLabel2_KhongPL, toolStripProgressBar1_LamMoi });
+            statusStrip1.Items.AddRange(new ToolStripItem[] { toolStripStatusLabel1, toolStripStatusLabel2_Loai1, toolStripStatusLabel2_Loai2, toolStripStatusLabel2_Loai3, toolStripStatusLabel2_Loai4, toolStripStatusLabel2_KhongPL, toolStripStatusLabel_PhienBan, toolStripProgressBar1_LamMoi });
             statusStrip1.Location = new Point(0, 655);
             statusStrip1.Name = "statusStrip1";
             statusStrip1.Padding = new Padding(1, 0, 10, 0);
@@ -819,6 +820,13 @@
             toolStripStatusLabel2_KhongPL.Name = "toolStripStatusLabel2_KhongPL";
             toolStripStatusLabel2_KhongPL.Size = new Size(94, 21);
             toolStripStatusLabel2_KhongPL.Text = "Không phân loại";
+            // 
+            // toolStripStatusLabel_PhienBan
+            // 
+            toolStripStatusLabel_PhienBan.Alignment = ToolStripItemAlignment.Right;
+            toolStripStatusLabel_PhienBan.Name = "toolStripStatusLabel_PhienBan";
+            toolStripStatusLabel_PhienBan.Size = new Size(120, 21);
+            toolStripStatusLabel_PhienBan.Text = "Phần mềm phiên bản";
             // 
             // toolStripProgressBar1_LamMoi
             // 
@@ -1019,6 +1027,7 @@
         private ToolStripStatusLabel toolStripStatusLabel2_Loai3;
         private ToolStripStatusLabel toolStripStatusLabel2_Loai4;
         private ToolStripStatusLabel toolStripStatusLabel2_KhongPL;
+        private ToolStripStatusLabel toolStripStatusLabel_PhienBan;
         private ToolStripMenuItem xuatDuLieuSangThongKe_ToolStripMenuItem;
         private ToolStripMenuItem nhapKetQuaPhanLoaiTuDonVi_ToolStripMenuItem;
         private ToolStripMenuItem themDuLieuTuFileExce_ToolStripMenuItem;

@@ -29,7 +29,7 @@
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(Form7_1_CongCu_SucKhoeCSDL));
             statusStrip1 = new StatusStrip();
             toolStripStatusLabel1_ThoiGianKhaiThac = new ToolStripStatusLabel();
-            toolStripProgressBar1 = new ToolStripProgressBar();
+            toolStripProgressBar1 = new ToolStripThanhMuot();
             toolStripStatusLabel1_KetLuan = new ToolStripStatusLabel();
             tableLayoutPanel1 = new TableLayoutPanel();
             tableLayoutPanel2 = new TableLayoutPanel();
@@ -406,7 +406,7 @@
         private GroupBox groupBox2;
         private Krypton.Toolkit.KryptonDataGridView kryptonDataGridView2;
         private ToolStripStatusLabel toolStripStatusLabel1_ThoiGianKhaiThac;
-        private ToolStripProgressBar toolStripProgressBar1;
+        private ToolStripThanhMuot toolStripProgressBar1;
         private ToolStripStatusLabel toolStripStatusLabel1_KetLuan;
         private TableLayoutPanel tableLayoutPanel3;
         private Label lable_phienban;

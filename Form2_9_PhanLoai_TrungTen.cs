@@ -65,7 +65,7 @@ namespace PhanMemThiDua2026
         private DataGridView _gridMaster = null!;
         private DataGridView _gridDetail = null!;
         private StatusStrip _statusStrip = null!;
-        private ToolStripProgressBar _progress = null!;
+        private ToolStripThanhMuot _progress = null!;
         private ToolStripStatusLabel _lblStatus = null!;
         private ToolStripStatusLabel _lblVersion = null!;
         private ContextMenuStrip _ctxMenu = null!;
@@ -163,7 +163,7 @@ namespace PhanMemThiDua2026
             ContextMenuStrip = _ctxMenu;
             // ===== Status strip =====
             _statusStrip = new StatusStrip { Dock = DockStyle.Bottom, BackColor = Color.White, SizingGrip = false, ImageScalingSize = new Size(20, 20) };
-            _progress = new ToolStripProgressBar { Style = ProgressBarStyle.Marquee, MarqueeAnimationSpeed = 30, Size = new Size(90, 16), Visible = false };
+            _progress = new ToolStripThanhMuot { Style = ProgressBarStyle.Marquee, MarqueeAnimationSpeed = 30, Size = new Size(90, 16), Visible = false };
             _lblStatus = new ToolStripStatusLabel("Sẵn sàng") { Spring = true, TextAlign = ContentAlignment.MiddleLeft, Image = Module_BieuTuongNut.VeBieuTuong("ThongTin", LogicalToDeviceUnits(16), Color.FromArgb(37, 99, 235)),ForeColor = UiColors.Text };
             _lblVersion = new ToolStripStatusLabel { Alignment = ToolStripItemAlignment.Right, ForeColor = UiColors.Muted, TextAlign = ContentAlignment.MiddleRight };
             _statusStrip.Items.AddRange(new ToolStripItem[] { _progress, _lblStatus, _lblVersion });

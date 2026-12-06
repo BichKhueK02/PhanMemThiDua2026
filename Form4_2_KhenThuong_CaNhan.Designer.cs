@@ -28,7 +28,7 @@
             components = new System.ComponentModel.Container();
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(Form4_2_KhenThuong_CaNhan));
             kryptonStatusStrip1 = new Krypton.Toolkit.KryptonStatusStrip();
-            toolStripProgressBar1_LamMoi = new ToolStripProgressBar();
+            toolStripProgressBar1_LamMoi = new ToolStripThanhMuot();
             toolStripStatusLabel1 = new ToolStripStatusLabel();
             toolStripStatusLabel2 = new ToolStripStatusLabel();
             toolStripStatusLabel3 = new ToolStripStatusLabel();
@@ -722,7 +722,7 @@
         private ToolStripStatusLabel toolStripStatusLabel2;
         private ToolStripStatusLabel toolStripStatusLabel3;
         private ToolStripStatusLabel toolStripStatusLabel4;
-        private ToolStripProgressBar toolStripProgressBar1_LamMoi;
+        private ToolStripThanhMuot toolStripProgressBar1_LamMoi;
         private ContextMenuStrip contextMenuStrip1;
         private ToolStripMenuItem lamMoi_ToolStripMenuItem;
         private ToolStripMenuItem xoaTimKiem_ToolStripMenuItem;

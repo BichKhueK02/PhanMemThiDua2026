@@ -42,7 +42,8 @@ namespace PhanMemThiDua2026
                 An(() => BocCacThe(f), "CacThe");
                 An(() => DinhHangNhap(f), "HangNhap");
                 An(() => DinhNutLuu(f), "NutLuu");
-                An(() => f.ClientSize = new Size(580, 172), "KichThuoc");
+                An(() => ThemTheBieuDo(f), "BieuDo");
+                An(() => f.ClientSize = new Size(880, 250), "KichThuoc");
             }
             finally
             {
@@ -180,6 +181,41 @@ namespace PhanMemThiDua2026
             lb.ForeColor = MauChuNhan;
             lb.Anchor = AnchorStyles.Left;
             lb.Margin = new Padding(dauHang ? 0 : 8, 0, 6, 0);
+        }
+        // ===================== THẺ BIỂU ĐỒ TRÒN 3D (bên phải) =====================
+        // Minh họa tổng 100%: phần "Ba nhất" = số đang nhập, phần còn lại = 100 - số đó. Cập nhật ngay khi gõ.
+        private static void ThemTheBieuDo(Form f)
+        {
+            var t6 = Tim<TableLayoutPanel>(f, "tableLayoutPanel6");
+            var o = Tim<Krypton.Toolkit.KryptonTextBox>(f, "textBoxKrypton_TyLePhanTramBaNhat");
+            if (t6 == null || o == null) return;
+            // Dùng lại biểu đồ tròn 3D dùng chung (Module_BieuDoTron3D): màu 0 = xanh lá, 2 = xanh dương
+            IReadOnlyList<LatBieuDo> lat = Array.Empty<LatBieuDo>();
+            var bd = new BieuDoTron3D { Name = "bieuDoTron3D_TyLe", Dock = DockStyle.Fill, NguonLat = () => lat };
+            var the = new TheBoGocF4
+            {
+                Name = "the_bieuDoTron3D_TyLe",
+                Dock = DockStyle.Fill,
+                Margin = new Padding(10, 0, 0, 0),
+                TieuDe = "Minh họa tỷ lệ (tổng 100%)",
+                Padding = new Padding(8, 36, 8, 8)
+            };
+            the.Controls.Add(bd);
+            t6.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 330F));
+            t6.ColumnCount = 3;
+            t6.Controls.Add(the, 2, 0);
+            void Nap()
+            {
+                int v = int.TryParse(o.Text.Trim(), out int x) ? Math.Clamp(x, 0, 100) : 0;
+                lat = new[]
+                {
+                    new LatBieuDo("Ba nhất", v, v + "%", v + "%", 0),
+                    new LatBieuDo("Còn lại", 100 - v, (100 - v) + "%", (100 - v) + "%", 2),
+                };
+                bd.Invalidate();
+            }
+            o.TextChanged += (_, _) => Nap();
+            Nap();
         }
         // ===================== NÚT LƯU =====================
         private static void DinhNutLuu(Form f)

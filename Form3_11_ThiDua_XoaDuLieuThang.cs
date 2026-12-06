@@ -29,6 +29,7 @@ namespace PhanMemThiDua2026
         {
             InitializeComponent();
             Module_BieuTuongNut.ApDung(this);   // biểu tượng nút: Hiện đại = tự vẽ, Cổ điển = ảnh gốc nhúng trong exe
+            Module_GiaoDien_2_10_PhanLoai_CBCSTrongDienQuanLy.ThayComboBoTronTrongKhung(comboBox1_ChonThangCanXoaDuLieu);   // ô chọn bo tròn như Form CBCS trong diện quản lý
             _parentThiDuaCaNhan = frm15;
             StartPosition = FormStartPosition.CenterScreen;
             FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -42,12 +43,12 @@ namespace PhanMemThiDua2026
                 bool laTanBinh = Module_TaiKhoan
                     .LayPhienBanPhanMem()
                     .LaCheDoTanBinh();
+                comboBox1_ChonThangCanXoaDuLieu.Items.Add(MucTatCa);
                 comboBox1_ChonThangCanXoaDuLieu.Items.AddRange(
                     laTanBinh
                         ? ThangDisplayTanBinh
                         : ThangDisplay
                 );
-                comboBox1_ChonThangCanXoaDuLieu.Items.Add(MucTatCa);
                 if (comboBox1_ChonThangCanXoaDuLieu.Items.Count > 0)
                 {
                     comboBox1_ChonThangCanXoaDuLieu.SelectedIndex = 0;
@@ -88,7 +89,8 @@ namespace PhanMemThiDua2026
                 }
                 string tenHienThi =
                     comboBox1_ChonThangCanXoaDuLieu.Text.Trim();
-                bool tatCa = index == comboBox1_ChonThangCanXoaDuLieu.Items.Count - 1;
+                bool tatCa = index == 0;
+                int chiSoThang = index - 1;
                 DialogResult rs = MessageBox.Show(
                     tatCa
                         ? "Bạn có chắc chắn muốn xóa TOÀN BỘ dữ liệu thi đua của tất cả các tháng?"
@@ -112,7 +114,7 @@ namespace PhanMemThiDua2026
                     if (!laTanBinh)
                     {
                         string[] cacCot = tatCa ? ThangNames
-                            : index < ThangNames.Length ? new[] { ThangNames[index] }
+                            : chiSoThang < ThangNames.Length ? new[] { ThangNames[chiSoThang] }
                             : throw new InvalidOperationException(
                                 "Dữ liệu tháng không hợp lệ.");
                         string gan = string.Join(", ", cacCot.Select(c => $"[{c}] = NULL"));
@@ -123,11 +125,11 @@ namespace PhanMemThiDua2026
                     else
                     {
                         string[] cacCotTb = ThangNamesTanBinh;
-                        if (!tatCa && index >= cacCotTb.Length)
+                        if (!tatCa && chiSoThang >= cacCotTb.Length)
                             throw new InvalidOperationException(
                                 "Dữ liệu tuần/tháng không hợp lệ.");
                         string gan = string.Join(", ",
-                            (tatCa ? cacCotTb : new[] { cacCotTb[index] }).Select(c => $"[{c}] = NULL"));
+                            (tatCa ? cacCotTb : new[] { cacCotTb[chiSoThang] }).Select(c => $"[{c}] = NULL"));
                         cmd.CommandText =
                             $"UPDATE [{Module_CheDoDoiTuong.BangThiDuaThang}] " +
                             $"SET {gan}";

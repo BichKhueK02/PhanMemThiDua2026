@@ -370,6 +370,63 @@ namespace PhanMemThiDua2026
             }
             return (uint)nguon < (uint)dt.Rows.Count ? dt.Rows[nguon] : null;
         }
+        // ===== Chưa có dữ liệu: ẩn lưới, hiện hướng dẫn nạp dữ liệu =====
+        private Panel? _pnlChuaCoDuLieu;
+        private Label? _lblChuaCoDuLieu;
+        private bool _dangHienChuaCoDuLieu;
+        private void CapNhatHienTrangChuaCoDuLieu()
+        {
+            var grid = kryptonDataGridView1;
+            if (grid == null || grid.IsDisposed || dtDanhSachGoc == null) return;
+            if (InvokeRequired) { BeginInvoke(new Action(CapNhatHienTrangChuaCoDuLieu)); return; }
+            bool trong = true;
+            foreach (DataRow r in dtDanhSachGoc.Rows)
+            {
+                if (r.RowState == DataRowState.Deleted) continue;
+                if (!string.IsNullOrWhiteSpace(r["HoVaTen"]?.ToString())) { trong = false; break; }
+            }
+            if (trong == _dangHienChuaCoDuLieu && (!trong || _lblChuaCoDuLieu != null)) return;
+            _dangHienChuaCoDuLieu = trong;
+            var panel = splitContainer1.Panel2;
+            if (trong)
+            {
+                string doiTuong = KiemTraPhienBanTanBinh() ? Module_TaiKhoan.TenTB_Thuong : "CBCS";
+                string tenNut = kryptonButton1_HuongDanThemDuLieu.Values.Text;
+                if (_lblChuaCoDuLieu == null)
+                {
+                    // Trái: hình CSDL xanh lá 3D (cùng kiểu trang năm cũ); phải: nội dung hướng dẫn
+                    _pnlChuaCoDuLieu = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, ContextMenuStrip = contextMenuStrip1 };
+                    var hinh = new PictureBox { Dock = DockStyle.Left, Width = (int)(200 * DeviceDpi / 96f), ContextMenuStrip = contextMenuStrip1 };
+                    Module_HinhVe.GanHinhCSDL(hinh, tim: false);
+                    _lblChuaCoDuLieu = new Label
+                    {
+                        Dock = DockStyle.Fill,
+                        TextAlign = ContentAlignment.MiddleLeft,
+                        Font = new Font("Segoe UI", 12F),
+                        ForeColor = Color.FromArgb(60, 60, 60),
+                        BackColor = Color.White,
+                        ContextMenuStrip = contextMenuStrip1
+                    };
+                    _pnlChuaCoDuLieu.Controls.Add(_lblChuaCoDuLieu);
+                    _pnlChuaCoDuLieu.Controls.Add(hinh);
+                    panel.Controls.Add(_pnlChuaCoDuLieu);
+                }
+                _lblChuaCoDuLieu.Text =
+                    $"Hiện chưa có dữ liệu {doiTuong}.\r\n\r\n" +
+                    $"Cách nạp dữ liệu:\r\n" +
+                    $"• Bấm nút \"{tenNut}\" ở phía trên để nhập tay từng người hoặc nhập từ tệp Excel.\r\n" +
+                    $"• Hoặc bấm chuột phải vào màn hình này, chọn \"{themDuLieuTuFileExce_ToolStripMenuItem.Text}\" " +
+                    $"(nạp dữ liệu từ tệp Excel do đơn vị gửi) hoặc \"{nhapKetQuaPhanLoaiTuDonVi_ToolStripMenuItem.Text}\".";
+                grid.Visible = false;
+                _pnlChuaCoDuLieu!.Visible = true;
+                _pnlChuaCoDuLieu.BringToFront();
+            }
+            else
+            {
+                if (_pnlChuaCoDuLieu != null) _pnlChuaCoDuLieu.Visible = false;
+                grid.Visible = true;
+            }
+        }
         // Đặt số dòng cho lưới ảo. RowCount giảm từng dòng rất chậm (mỗi lần xóa 1 dòng lưới tính lại bố cục),
         // nên khi thay đổi lớn: về 0 (xóa 1 phát) rồi đặt lại đúng số cần. Tắt tự đo chiều cao dòng (đo cả nghìn dòng = đứng máy).
         private void DatSoDongLuoi(int soDong)
@@ -3649,6 +3706,7 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
                 toolStripStatusLabel1.Text = $"Tổng cộng: {tongSo} {Module_HeThong.Tu_dong_chi}";
                 toolStripStatusLabel1.Spring = false; // Vẫn giữ tắt co giãn để tránh bị đẩy ra ngoài rìa
             }
+            CapNhatHienTrangChuaCoDuLieu();
             foreach (var loai in DANH_SACH_PHAN_LOAI)
             {
                 if (labelsPhanLoai.TryGetValue(loai, out var lbl) && lbl != null)
@@ -4171,83 +4229,25 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
         /// Thanh tiến trình tự vẽ "xx% [thanh]" đặt cố định sát lề phải thanh trạng thái. Không nằm trong danh sách item của
         /// StatusStrip nên không bị dàn lại khi nhãn Loại 1/2/3 hiện/ẩn (StatusStrip còn tính trùng độ rộng item ẩn),
         /// không bật/tắt Visible (nguyên nhân nhấp nháy), và không dính hoạt ảnh trễ của ProgressBar Windows.
+        /// Lớp vẽ dùng chung: ThanhTienTrinhMuot (Module_ThanhTienTrinh.cs).
         /// </summary>
-        private sealed class ThanhTienTrinhMuot : Control
-        {
-            private int _giaTri = -1;
-            public ThanhTienTrinhMuot()
-            {
-                SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer
-                         | ControlStyles.ResizeRedraw | ControlStyles.Selectable, false);
-                SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
-                TabStop = false;
-                Size = new Size(160, 26);
-            }
-            /// <summary>-1 = rảnh (vẽ trống hòa vào nền); 0..100 = đang chạy.</summary>
-            public int GiaTri
-            {
-                get => _giaTri;
-                set { value = Math.Clamp(value, -1, 100); if (value == _giaTri) return; _giaTri = value; Invalidate(); }
-            }
-            protected override void OnPaint(PaintEventArgs e)
-            {
-                var g = e.Graphics;
-                g.Clear(BackColor);
-                if (_giaTri < 0) return;
-                const int rongChu = 40, cao = 8, le = 8;
-                int rongThanh = Width - rongChu - le;
-                int y = (Height - cao) / 2;
-                var vungChu = new Rectangle(0, 0, rongChu, Height);
-                TextRenderer.DrawText(g, _giaTri + "%", Font, vungChu, Color.FromArgb(40, 120, 60),
-                    TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
-                var nen = new Rectangle(rongChu + 4, y, rongThanh - 4, cao);
-                g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-                using (var path = HinhBoGoc(nen, cao / 2))
-                using (var bNen = new SolidBrush(Color.FromArgb(214, 226, 208)))
-                    g.FillPath(bNen, path);
-                int rongFill = (int)Math.Round(nen.Width * _giaTri / 100.0);
-                if (rongFill >= cao)
-                {
-                    var fill = new Rectangle(nen.X, nen.Y, rongFill, nen.Height);
-                    using var path = HinhBoGoc(fill, cao / 2);
-                    using var bFill = new SolidBrush(Color.FromArgb(40, 167, 69));
-                    g.FillPath(bFill, path);
-                }
-                else if (rongFill > 0)
-                {
-                    using var bFill = new SolidBrush(Color.FromArgb(40, 167, 69));
-                    g.FillEllipse(bFill, nen.X, nen.Y, cao, cao);
-                }
-            }
-            private static System.Drawing.Drawing2D.GraphicsPath HinhBoGoc(Rectangle r, int bk)
-            {
-                var gp = new System.Drawing.Drawing2D.GraphicsPath();
-                int d = Math.Max(1, bk * 2);
-                gp.AddArc(r.X, r.Y, d, d, 180, 90);
-                gp.AddArc(r.Right - d, r.Y, d, d, 270, 90);
-                gp.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
-                gp.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
-                gp.CloseAllFigures();
-                return gp;
-            }
-        }
-        /// <summary>Đặt tiến trình 0..100 (chỉ vẽ lại khi giá trị đổi).</summary>
+        /// <summary>Đặt tiến trình 0..100 (thanh tự chạy mượt tới giá trị này).</summary>
         private void HienTienTrinh(int v)
         {
             if (_thanhLamMoi == null || IsDisposed) return;
             _thanhLamMoi.GiaTri = Math.Clamp(v, 0, 100);
         }
-        /// <summary>Về trạng thái rảnh: vị trí và kích thước không đổi, chỉ ngừng vẽ.</summary>
+        /// <summary>Về trạng thái rảnh: chạy nốt tới 100% rồi ngừng vẽ; vị trí và kích thước không đổi.</summary>
         private void NghiTienTrinh()
         {
             if (_thanhLamMoi == null || IsDisposed) return;
-            _thanhLamMoi.GiaTri = -1;
+            _thanhLamMoi.HoanTat();
         }
         private void DatViTriThanhLamMoi()
         {
             if (_thanhLamMoi == null) return;
             var r = statusStrip1.Bounds;   // thanh nằm ĐÈ lên thanh trạng thái, cùng cha với nó
-            int x = r.Right - _thanhLamMoi.Width - Math.Max(10, statusStrip1.Padding.Right);
+            int x = r.Right - toolStripStatusLabel_PhienBan.Width - toolStripStatusLabel_PhienBan.Margin.Horizontal - _thanhLamMoi.Width - Math.Max(10, statusStrip1.Padding.Right);   // nhãn phiên bản chiếm mép phải, thanh tiến trình đứng ngay bên trái nó
             _thanhLamMoi.SetBounds(Math.Max(r.Left, x), r.Top, _thanhLamMoi.Width, r.Height);
         }
         /// <summary>
@@ -4262,6 +4262,10 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
                 _thanhLamMoi = new ThanhTienTrinhMuot { BackColor = statusStrip1.BackColor, Font = statusStrip1.Font };
                 (statusStrip1.Parent ?? this).Controls.Add(_thanhLamMoi);   // ToolStrip tự dàn lại control con nên không đặt vào trong nó
                 _thanhLamMoi.BringToFront();
+                // Nhãn phiên bản nằm sát góc phải; thanh tiến trình dời sang trái nhãn
+                toolStripStatusLabel_PhienBan.Text = "Phần mềm phiên bản " + Module_CheDoDoiTuong.TenDoiTuongHienTai;
+                toolStripStatusLabel_PhienBan.Margin = new Padding(8, 3, 0, 2);
+                statusStrip1.Layout += (s2, e2) => DatViTriThanhLamMoi();
                 DatViTriThanhLamMoi();
                 statusStrip1.SizeChanged += (s, e) => DatViTriThanhLamMoi();
                 statusStrip1.LocationChanged += (s, e) => DatViTriThanhLamMoi();
@@ -4455,6 +4459,7 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
                         ClearThongTin();
                         _isUpdatingCombo = false;
                         ApplyFilter();   // đã tự cập nhật thống kê bên trong
+                        CapNhatHienTrangChuaCoDuLieu();
                         KiemTraDuLieu();
                         NapNongCacheGiaiMaNen();   // giải mã trước các cột còn lại ở luồng nền
                     }

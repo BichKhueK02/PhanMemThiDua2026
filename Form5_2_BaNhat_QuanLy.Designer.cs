@@ -30,7 +30,7 @@
             statusStrip1 = new StatusStrip();
             toolStripStatusLabel1 = new ToolStripStatusLabel();
             toolStripStatusLabel2_TyLeBaNhat = new ToolStripStatusLabel();
-            toolStripProgressBar1_LamMoi = new ToolStripProgressBar();
+            toolStripProgressBar1_LamMoi = new ToolStripThanhMuot();
             ToolStripMenuItem_XuatDanhSach = new ToolStripMenuItem();
             toolStripMenuItem1 = new ToolStripSeparator();
             xoaTimKiem = new ToolStripMenuItem();
@@ -1118,7 +1118,7 @@
         internal Krypton.Toolkit.KryptonButton kryptonButton2_TangCoChuRichText;
         internal Krypton.Toolkit.KryptonButton kryptonButton2_GiamCoChuRichText;
         private Label label17_SoLuongKyTu;
-        private ToolStripProgressBar toolStripProgressBar1_LamMoi;
+        private ToolStripThanhMuot toolStripProgressBar1_LamMoi;
         private ComboBox comboBox_DeNghiBaNhat;
         private Krypton.Toolkit.KryptonTextBox textBox_GhiChu;
         private Krypton.Toolkit.KryptonTextBox kryptonTextBox1_PhanLoai;

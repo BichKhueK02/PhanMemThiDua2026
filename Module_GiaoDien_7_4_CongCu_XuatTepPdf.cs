@@ -26,7 +26,7 @@ namespace PhanMemThiDua2026
         private readonly PictureBox pictureBox1, pictureBox2;
         private readonly Label label2, label3, label_DuongDanExcel, label_DuongDanPdf;
         private readonly StatusStrip statusStrip1;
-        private readonly ToolStripProgressBar toolStripProgressBar1_TienTrinhXuatTep;
+        private readonly ToolStripThanhMuot toolStripProgressBar1_TienTrinhXuatTep;
         private readonly ToolStripStatusLabel toolStripStatusLabel1_TongCongTepPdf, toolStripStatusLabel1_DangLoad, toolStripStatusLabel1_GioiThieu;
         private readonly GroupBox groupBox1;
         private readonly CheckedListBox checkedListBox1_LietKeTenCacSheet;
@@ -53,7 +53,7 @@ namespace PhanMemThiDua2026
             label_DuongDanExcel = Lay<Label>("label_DuongDanExcel");
             label_DuongDanPdf = Lay<Label>("label_DuongDanPdf");
             statusStrip1 = Lay<StatusStrip>("statusStrip1");
-            toolStripProgressBar1_TienTrinhXuatTep = Lay<ToolStripProgressBar>("toolStripProgressBar1_TienTrinhXuatTep");
+            toolStripProgressBar1_TienTrinhXuatTep = Lay<ToolStripThanhMuot>("toolStripProgressBar1_TienTrinhXuatTep");
             toolStripStatusLabel1_TongCongTepPdf = Lay<ToolStripStatusLabel>("toolStripStatusLabel1_TongCongTepPdf");
             toolStripStatusLabel1_DangLoad = Lay<ToolStripStatusLabel>("toolStripStatusLabel1_DangLoad");
             toolStripStatusLabel1_GioiThieu = Lay<ToolStripStatusLabel>("toolStripStatusLabel1_GioiThieu");

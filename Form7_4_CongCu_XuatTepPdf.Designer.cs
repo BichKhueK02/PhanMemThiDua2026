@@ -42,7 +42,7 @@
             kryptonButton1_ChonDuongDanTepExcel = new Krypton.Toolkit.KryptonButton();
             label2 = new Label();
             statusStrip1 = new StatusStrip();
-            toolStripProgressBar1_TienTrinhXuatTep = new ToolStripProgressBar();
+            toolStripProgressBar1_TienTrinhXuatTep = new ToolStripThanhMuot();
             toolStripStatusLabel1_TongCongTepPdf = new ToolStripStatusLabel();
             toolStripStatusLabel1_DangLoad = new ToolStripStatusLabel();
             groupBox1 = new GroupBox();
@@ -409,7 +409,7 @@
         private Label label3;
         private PictureBox pictureBox1;
         private PictureBox pictureBox2;
-        private ToolStripProgressBar toolStripProgressBar1_TienTrinhXuatTep;
+        private ToolStripThanhMuot toolStripProgressBar1_TienTrinhXuatTep;
         private GroupBox groupBox1;
         private CheckedListBox checkedListBox1_LietKeTenCacSheet;
         private ToolTip toolTip1;
