@@ -16,15 +16,15 @@ namespace PhanMemThiDua2026
     /// </summary>
     internal static class Module_GiaoDien_6_12_CaiDat_BoQuaCanhBaoTyLe
     {
-        // ===== BẢNG MÀU (đồng bộ theme tím nhạt của Form1_6_HeThong_TrangChu/Form1_9_HeThong_NhatKy) =====
-        internal static readonly Color MauNenTrang = Color.FromArgb(246, 244, 251);
-        internal static readonly Color MauVienThe = Color.FromArgb(228, 222, 244);
-        internal static readonly Color MauTim = Color.FromArgb(124, 58, 237);
-        internal static readonly Color MauTimDam = Color.FromArgb(91, 33, 182);
-        internal static readonly Color MauTimNhat = Color.FromArgb(239, 233, 253);
-        internal static readonly Color MauTimRatNhat = Color.FromArgb(247, 244, 255);
-        internal static readonly Color MauChuDam = Color.FromArgb(31, 27, 46);
-        internal static readonly Color MauChuPhu = Color.FromArgb(107, 103, 133);
+        // ===== BẢNG MÀU (đồng bộ theme xanh dương của Form1_6_HeThong_TrangChu/Form1_9_HeThong_NhatKy) =====
+        internal static readonly Color MauNenTrang = Color.FromArgb(241, 246, 253);
+        internal static readonly Color MauVienThe = Color.FromArgb(214, 228, 247);
+        internal static readonly Color MauTim = Color.FromArgb(37, 99, 235);
+        internal static readonly Color MauTimDam = Color.FromArgb(29, 78, 216);
+        internal static readonly Color MauTimNhat = Color.FromArgb(232, 240, 254);
+        internal static readonly Color MauTimRatNhat = Color.FromArgb(243, 247, 255);
+        internal static readonly Color MauChuDam = Color.FromArgb(15, 23, 42);
+        internal static readonly Color MauChuPhu = Color.FromArgb(100, 116, 139);
         internal static readonly Color MauXanh = Color.FromArgb(21, 128, 61);
         internal static readonly Color MauXanhNhat = Color.FromArgb(220, 252, 231);
         /// <summary>Quy đổi pixel thiết kế (96 DPI) sang pixel thực theo DPI hiện tại của điều khiển.</summary>
@@ -97,15 +97,15 @@ namespace PhanMemThiDua2026
                 // ---------- Cửa sổ ----------
                 f.BackColor = MauNenTrang;
                 var vung = Screen.FromControl(f).WorkingArea;
-                f.ClientSize = new Size(Math.Min(P(700), vung.Width - P(40)), Math.Min(P(640), vung.Height - P(90)));
-                f.MinimumSize = new Size(Math.Min(P(560), f.Width), Math.Min(P(480), f.Height));
+                f.ClientSize = new Size(Math.Min(P(620), vung.Width - P(40)), Math.Min(P(540), vung.Height - P(90)));
+                f.MinimumSize = new Size(Math.Min(P(500), f.Width), Math.Min(P(420), f.Height));
                 // ---------- Khung trang ----------
                 var trang = new Panel
                 {
                     Name = "pnlTrangF40",
                     Dock = DockStyle.Fill,
                     BackColor = MauNenTrang,
-                    Padding = new Padding(P(20), P(18), P(20), P(12))
+                    Padding = new Padding(P(16), P(12), P(16), P(8))
                 };
                 var luoi = new TableLayoutPanel
                 {
@@ -116,16 +116,16 @@ namespace PhanMemThiDua2026
                     Margin = Padding.Empty
                 };
                 luoi.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-                luoi.RowStyles.Add(new RowStyle(SizeType.Absolute, P(92)));   // tiêu đề
-                luoi.RowStyles.Add(new RowStyle(SizeType.Absolute, P(54)));   // tìm kiếm + nút
+                luoi.RowStyles.Add(new RowStyle(SizeType.Absolute, P(72)));   // tiêu đề
+                luoi.RowStyles.Add(new RowStyle(SizeType.Absolute, P(46)));   // tìm kiếm + nút
                 luoi.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));     // danh sách
-                luoi.RowStyles.Add(new RowStyle(SizeType.Absolute, P(64)));   // chân trang
+                luoi.RowStyles.Add(new RowStyle(SizeType.Absolute, P(50)));   // chân trang
                 // ---------- Hàng 0: thẻ tiêu đề ----------
                 var theDau = new TheBoGocF40
                 {
                     Dock = DockStyle.Fill,
-                    Margin = new Padding(0, 0, 0, P(12)),
-                    Padding = new Padding(P(16), P(10), P(16), P(10))
+                    Margin = new Padding(0, 0, 0, P(8)),
+                    Padding = new Padding(P(14), P(8), P(14), P(8))
                 };
                 var luoiDau = new TableLayoutPanel
                 {
@@ -135,7 +135,7 @@ namespace PhanMemThiDua2026
                     BackColor = Color.White,
                     Margin = Padding.Empty
                 };
-                luoiDau.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, P(68)));
+                luoiDau.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, P(56)));
                 luoiDau.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
                 luoiDau.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
                 var khungIcon = new TheBoGocF40
@@ -145,7 +145,7 @@ namespace PhanMemThiDua2026
                     CoVien = false,
                     CoBong = false,
                     Anchor = AnchorStyles.Left,
-                    Size = new Size(P(52), P(52)),
+                    Size = new Size(P(44), P(44)),
                     Margin = Padding.Empty,
                     Padding = new Padding(P(6))
                 };
@@ -171,7 +171,7 @@ namespace PhanMemThiDua2026
                 {
                     Text = f.Text,
                     AutoSize = true,
-                    Font = TaoFont(13.5F, FontStyle.Bold),
+                    Font = TaoFont(12.5F, FontStyle.Bold),
                     ForeColor = MauChuDam,
                     BackColor = Color.White,
                     Margin = new Padding(0, 0, 0, P(2))
@@ -204,21 +204,21 @@ namespace PhanMemThiDua2026
                 var oTim = new OTimKiemWebF40
                 {
                     Dock = DockStyle.Fill,
-                    Margin = new Padding(0, 0, 0, P(10)),
+                    Margin = new Padding(0, 0, 0, P(8)),
                     TabIndex = 0
                 };
                 var nutTatCa = new NutWebF40
                 {
                     Text = "Chọn tất cả",
                     Dock = DockStyle.Fill,
-                    Margin = new Padding(P(10), 0, 0, P(10)),
+                    Margin = new Padding(P(8), 0, 0, P(8)),
                     TabIndex = 1
                 };
                 var nutBoChon = new NutWebF40
                 {
                     Text = "Bỏ chọn",
                     Dock = DockStyle.Fill,
-                    Margin = new Padding(P(10), 0, 0, P(10)),
+                    Margin = new Padding(P(8), 0, 0, P(8)),
                     TabIndex = 2
                 };
                 goiY.SetToolTip(nutTatCa, "Chọn tất cả các đơn vị đang hiển thị");
@@ -286,11 +286,11 @@ namespace PhanMemThiDua2026
                     Font = TaoFont(9F),
                     ForeColor = MauChuPhu,
                     BackColor = MauNenTrang,
-                    Margin = new Padding(P(4), P(12), 0, 0)
+                    Margin = new Padding(P(4), P(8), 0, 0)
                 };
                 KieuNutChinh(nutDong, P(10), TaoFont(10.5F, FontStyle.Bold));
                 nutDong.Dock = DockStyle.Fill;
-                nutDong.Margin = new Padding(0, P(14), 0, P(4));
+                nutDong.Margin = new Padding(0, P(8), 0, P(4));
                 nutDong.TabIndex = 4;
                 luoiCuoi.Controls.Add(nhanGoiY, 0, 0);
                 luoiCuoi.Controls.Add(nutDong, 1, 0);
@@ -337,15 +337,15 @@ namespace PhanMemThiDua2026
                 f.ResumeLayout(true);
             }
         }
-        /// <summary>Nút Krypton "Đóng và lưu": nền tím đặc, chữ trắng, bo góc. Bọc try để lệch phiên bản Krypton không làm hỏng form.</summary>
+        /// <summary>Nút Krypton "Đóng và lưu": nền xanh đặc, chữ trắng, bo góc. Bọc try để lệch phiên bản Krypton không làm hỏng form.</summary>
         private static void KieuNutChinh(Krypton.Toolkit.KryptonButton b, int banKinh, Font font)
         {
             try
             {
                 var tim = MauTim;
                 var timDam = MauTimDam;
-                var nhan = Color.FromArgb(76, 29, 149);
-                var khoa = Color.FromArgb(196, 181, 253);
+                var nhan = Color.FromArgb(30, 58, 138);
+                var khoa = Color.FromArgb(147, 197, 253);
                 b.Values.Text = "Đóng và lưu";
                 // Trạng thái chung (kế thừa cho Normal)
                 b.StateCommon.Back.ColorStyle = Krypton.Toolkit.PaletteColorStyle.Solid;
@@ -436,7 +436,7 @@ namespace PhanMemThiDua2026
             {
                 var rcBong = new RectangleF(rc.X + 1f, rc.Y + bong, rc.Width - 2f, rc.Height);
                 using var pb = Mf40.TaoDuongBoGoc(rcBong, bk);
-                using var bb = new SolidBrush(Color.FromArgb(18, 91, 33, 182));
+                using var bb = new SolidBrush(Color.FromArgb(18, 29, 78, 216));
                 g.FillPath(bb, pb);
             }
             using var p = Mf40.TaoDuongBoGoc(rc, bk);
@@ -522,7 +522,7 @@ namespace PhanMemThiDua2026
         }
     }
     // =========================================================================================
-    //  NÚT PHỤ (tím nhạt, viền tím, chữ tím đậm) – tự vẽ
+    //  NÚT PHỤ (xanh nhạt, viền xanh, chữ xanh đậm) – tự vẽ
     // =========================================================================================
     internal sealed class NutWebF40 : Control
     {
@@ -581,13 +581,13 @@ namespace PhanMemThiDua2026
             Color nen, vien, chu;
             if (!Enabled)
             {
-                nen = Color.FromArgb(244, 242, 249);
-                vien = Color.FromArgb(222, 218, 235);
-                chu = Color.FromArgb(160, 156, 180);
+                nen = Color.FromArgb(241, 245, 250);
+                vien = Color.FromArgb(210, 220, 235);
+                chu = Color.FromArgb(148, 163, 184);
             }
             else
             {
-                nen = _nhan ? Color.FromArgb(219, 207, 248) : _hover ? Color.FromArgb(229, 220, 251) : Mf40.MauTimNhat;
+                nen = _nhan ? Color.FromArgb(191, 219, 254) : _hover ? Color.FromArgb(219, 234, 254) : Mf40.MauTimNhat;
                 vien = Mf40.MauTim;
                 chu = Mf40.MauTimDam;
             }
@@ -772,7 +772,7 @@ namespace PhanMemThiDua2026
         }
         // ---------- Kích thước & cuộn ----------
         private int Px(int v) => Mf40.Px(this, v);
-        private int DongCao => Px(46);
+        private int DongCao => Px(38);
         private int TongCao => _hienThi.Count * DongCao + Px(8);
         private int MaxCuon => Math.Max(0, TongCao - Height);
         private bool CoThanhCuon => MaxCuon > 0;
@@ -839,9 +839,9 @@ namespace PhanMemThiDua2026
             var rc = new Rectangle(Px(4), y + Px(2), Math.Max(10, rongVung), DongCao - Px(4));
             bool hover = i == _hover;
             bool focus = i == _focus && Focused && ShowFocusCues;
-            if (m.Chon || hover || focus)
+            if (hover || focus)
             {
-                Color nen = m.Chon ? Color.FromArgb(243, 238, 255) : Mf40.MauTimRatNhat;
+                Color nen = Color.FromArgb(246, 247, 249);
                 using var p = Mf40.TaoDuongBoGoc(rc, Px(10));
                 using (var b = new SolidBrush(nen)) g.FillPath(b, p);
                 if (focus)
@@ -850,27 +850,18 @@ namespace PhanMemThiDua2026
                     g.DrawPath(pen, p);
                 }
             }
-            // Ô tích
-            int cb = Px(20);
-            var rcCb = new Rectangle(rc.X + Px(14), rc.Y + (rc.Height - cb) / 2, cb, cb);
+            // Ô tích: viền dày, ô chọn = nền xanh đặc + dấu tích trắng đậm; ô chưa chọn = nền trắng + viền xám xanh đậm
+            int cb = Px(22);
+            var rcCb = new Rectangle(rc.X + Px(12), rc.Y + (rc.Height - cb) / 2, cb, cb);
             using (var p = Mf40.TaoDuongBoGoc(rcCb, Px(6)))
             {
-                if (m.Chon)
-                {
-                    using var b = new SolidBrush(Mf40.MauTim);
-                    g.FillPath(b, p);
-                }
-                else
-                {
-                    using var b = new SolidBrush(Color.White);
-                    g.FillPath(b, p);
-                    using var pen = new Pen(hover ? Mf40.MauTim : Color.FromArgb(178, 170, 206), 1.6f);
-                    g.DrawPath(pen, p);
-                }
+                using (var b = new SolidBrush(m.Chon ? Mf40.MauTim : Color.White)) g.FillPath(b, p);
+                using var pen = new Pen(m.Chon ? Mf40.MauTimDam : (hover ? Mf40.MauTim : Color.FromArgb(71, 85, 105)), Math.Max(2f, 2f * DeviceDpi / 96f));
+                g.DrawPath(pen, p);
             }
             if (m.Chon)
             {
-                using var pen = new Pen(Color.White, Math.Max(2f, 2.2f * DeviceDpi / 96f))
+                using var pen = new Pen(Color.White, Math.Max(2.6f, 2.8f * DeviceDpi / 96f))
                 {
                     StartCap = LineCap.Round,
                     EndCap = LineCap.Round,
@@ -878,9 +869,9 @@ namespace PhanMemThiDua2026
                 };
                 g.DrawLines(pen, new[]
                 {
-                    new PointF(rcCb.X + cb * 0.25f, rcCb.Y + cb * 0.52f),
-                    new PointF(rcCb.X + cb * 0.43f, rcCb.Y + cb * 0.70f),
-                    new PointF(rcCb.X + cb * 0.76f, rcCb.Y + cb * 0.32f)
+                    new PointF(rcCb.X + cb * 0.24f, rcCb.Y + cb * 0.52f),
+                    new PointF(rcCb.X + cb * 0.42f, rcCb.Y + cb * 0.70f),
+                    new PointF(rcCb.X + cb * 0.77f, rcCb.Y + cb * 0.31f)
                 });
             }
             int trai = rcCb.Right + Px(12);
@@ -910,7 +901,7 @@ namespace PhanMemThiDua2026
             if (!CoThanhCuon) return;
             var t = LayThumb(out _);
             using var p = Mf40.TaoDuongBoGoc(t, t.Width / 2f);
-            using var b = new SolidBrush(_keoThumb || _hoverThumb ? Color.FromArgb(167, 139, 250) : Color.FromArgb(214, 205, 240));
+            using var b = new SolidBrush(_keoThumb || _hoverThumb ? Color.FromArgb(96, 165, 250) : Color.FromArgb(191, 210, 240));
             g.FillPath(b, p);
         }
         private void VeKhungXuong(Graphics g)
@@ -918,12 +909,12 @@ namespace PhanMemThiDua2026
             int dong = DongCao;
             int n = Math.Max(1, Math.Min(8, Height / dong));
             float[] doDai = { 0.55f, 0.40f, 0.62f, 0.48f, 0.58f, 0.36f, 0.50f, 0.44f };
-            using var nen = new SolidBrush(Color.FromArgb(240, 237, 248));
+            using var nen = new SolidBrush(Color.FromArgb(226, 234, 246));
             for (int i = 0; i < n; i++)
             {
                 int y = Px(4) + i * dong;
-                int cb = Px(20);
-                var rcCb = new Rectangle(Px(18), y + (dong - cb) / 2, cb, cb);
+                int cb = Px(22);
+                var rcCb = new Rectangle(Px(12), y + (dong - cb) / 2, cb, cb);
                 using (var p = Mf40.TaoDuongBoGoc(rcCb, Px(6))) g.FillPath(nen, p);
                 int x = rcCb.Right + Px(12);
                 int w = (int)((Width - x - Px(24)) * doDai[i % doDai.Length]);

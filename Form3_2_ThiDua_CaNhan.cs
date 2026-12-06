@@ -1983,12 +1983,7 @@ namespace PhanMemThiDua2026
                 // 4. TÔ MÀU NHẤN MẠNH
                 if (laTanBinh)
                 {
-                    // đợt lẻ (1, 3, 5) tô nền xanh nhạt để phân biệt từng tháng
-                    string[] nhomToMauXanhDuong = Module_LichXet.LichXet(Module_CheDoDoiTuong.Hien)
-                        .Where(d => d.So % 2 == 1).SelectMany(d => d.TatCaCot).ToArray();
-                    Color mauXanhDuongNhat = Color.FromArgb(235, 245, 255);
-                    foreach (var name in nhomToMauXanhDuong)
-                        if (theoTen.ContainsKey(name)) theoTen[name].DefaultCellStyle.BackColor = mauXanhDuongNhat;
+                    // Tân binh/Học viên: không tô nền cột để lưới vẽ nhẹ hơn
                     string[] cacCotKetQua = Module_LichXet.CotKetQua(Module_CheDoDoiTuong.Hien);
                     foreach (var name in cacCotKetQua)
                     {
@@ -2005,7 +2000,7 @@ namespace PhanMemThiDua2026
                 {
                     if (theoTen.ContainsKey(name))
                     {
-                        theoTen[name].DefaultCellStyle.BackColor = mauXanhLaNhat;
+                        if (!laTanBinh) theoTen[name].DefaultCellStyle.BackColor = mauXanhLaNhat;
                         theoTen[name].DefaultCellStyle.Font = _fontGridHighlight;
                     }
                 }

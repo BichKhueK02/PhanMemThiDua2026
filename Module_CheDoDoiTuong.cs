@@ -41,6 +41,8 @@ namespace PhanMemThiDua2026
         public static string ChiHuyD(CheDoDoiTuong c) => Chon(c, "ChiHuyD_CBCS", "ChiHuyD_TanBinh", "ChiHuyD_HocVien");
         public static string DonVi(CheDoDoiTuong c) => Chon(c, "DanhSach_DonVi_CBCS", "DanhSach_DonVi_TanBinh", "DanhSach_DonVi_HocVien");
         public static string QuyDinhTyLe(CheDoDoiTuong c) => Chon(c, "QuyDinhTyLe_CBCS", "QuyDinhTyLe_TanBinh", "QuyDinhTyLe_HocVien");
+        /// <summary>Tỷ lệ % biểu dương Ba nhất: mỗi chế độ MỘT bảng riêng, độc lập (cột TyLe mã hóa, ID=1).</summary>
+        public static string QuyDinhTyLeBaNhat(CheDoDoiTuong c) => Chon(c, "QuyDinhTyLe_BaNhat_CBCS", "QuyDinhTyLe_BaNhat_TanBinh", "QuyDinhTyLe_BaNhat_HocVien");
         public static string BaNhat(CheDoDoiTuong c) => Chon(c, "DanhSachBaNhat_CBCS", "DanhSachBaNhat_TanBinh", "DanhSachBaNhat_HocVien");
         public static string SoVangBaNhat(CheDoDoiTuong c) => Chon(c, "DanhSach_SoVangBaNhat_CBCS", "DanhSach_SoVangBaNhat_TanBinh", "DanhSach_SoVangBaNhat_HocVien");
         public static string TomTatBaNhat(CheDoDoiTuong c) => Chon(c, "TomTatThanhTichBaNhat_CBCS", "TomTatThanhTichBaNhat_TanBinh", "TomTatThanhTichBaNhat_HocVien");
@@ -126,6 +128,7 @@ namespace PhanMemThiDua2026
         public static string BangDonVi => DonVi(Hien);
         public static string BangQuyDinhTyLe => QuyDinhTyLe(Hien);
         public static string BangBaNhat => BaNhat(Hien);
+        public static string BangQuyDinhTyLeBaNhat => QuyDinhTyLeBaNhat(Hien);
         public static string BangSoVangBaNhat => SoVangBaNhat(Hien);
         public static string BangTomTatBaNhat => TomTatBaNhat(Hien);
         public static string BangBoQuaCanhBao => BoQuaCanhBao(Hien);
@@ -148,6 +151,7 @@ namespace PhanMemThiDua2026
             ("DanhSachHocVien", DanhSach(CheDoDoiTuong.HocVien)),
             ("ChiHuyD", ChiHuyD(CheDoDoiTuong.CBCS)),
             ("QuyDinhTyLe", QuyDinhTyLe(CheDoDoiTuong.CBCS)),
+            ("QuyDinhTyLe_BaNhat", QuyDinhTyLeBaNhat(CheDoDoiTuong.CBCS)),   // bảng dùng chung cũ -> của CBCS; Tân binh/Học viên tạo riêng, trống
             ("DanhSachBaNhat", BaNhat(CheDoDoiTuong.CBCS)),
             ("DanhSach_SoVangBaNhat", SoVangBaNhat(CheDoDoiTuong.CBCS)),
             ("DanhSachTanBinh_SoVangBaNhat", SoVangBaNhat(CheDoDoiTuong.TanBinh)),
@@ -276,6 +280,8 @@ INSERT OR IGNORE INTO ""{ten}"" (ID, TenLoaiTapThe, Loai_1, Loai_2, Loai_3, Loai
             {
                 DdlDanhSach(DanhSach(c)), DdlChiHuy(ChiHuyD(c)), DdlDonVi(DonVi(c)), DdlQuyDinhTyLe(QuyDinhTyLe(c)),
                 DdlBaNhat(BaNhat(c)), DdlSoVang(SoVangBaNhat(c)), DdlTomTat(TomTatBaNhat(c)),
+                // Tỷ lệ Ba nhất: chỉ tạo bảng, KHÔNG gieo dòng (CBCS không tạo ở đây để bảng cũ còn đổi tên được; xem BangDoiTenCSDL2)
+                $@"CREATE TABLE IF NOT EXISTS ""{QuyDinhTyLeBaNhat(c)}"" (ID INTEGER PRIMARY KEY, TyLe TEXT NOT NULL)",
                 DdlChonLoaiBaoCao(ChonLoaiBaoCao(c)!),
             });
             // Bảng thi đua 6 đợt (lược đồ cũ của Tân binh tự nâng cấp) + bảng cấu hình lịch xét (Module_LichXet)

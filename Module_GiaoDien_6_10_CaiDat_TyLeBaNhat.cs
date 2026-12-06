@@ -43,7 +43,6 @@ namespace PhanMemThiDua2026
                 An(() => DinhHangNhap(f), "HangNhap");
                 An(() => DinhNutLuu(f), "NutLuu");
                 An(() => ThemTheBieuDo(f), "BieuDo");
-                An(() => f.ClientSize = new Size(880, 250), "KichThuoc");
             }
             finally
             {
@@ -69,8 +68,9 @@ namespace PhanMemThiDua2026
                 t6.Margin = new Padding(0);
                 t6.Padding = new Padding(12, 10, 12, 10);
                 t6.ColumnStyles.Clear();
-                t6.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 120F));
-                t6.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+                // Chia theo %, không dùng px cứng => đúng ở mọi mức DPI (100/125/150%)
+                t6.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 41F));
+                t6.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 59F));
             }
             // Bảng chứa "hàng nhập" + nút Lưu: hàng nhập cao cố định, nút Lưu lấy phần còn lại
             var t1 = Tim<TableLayoutPanel>(f, "tableLayoutPanel1");
@@ -81,26 +81,13 @@ namespace PhanMemThiDua2026
                 t1.ColumnStyles.Clear();
                 t1.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
                 t1.RowStyles.Clear();
-                t1.RowStyles.Add(new RowStyle(SizeType.Absolute, 48F));
-                t1.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+                t1.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));   // hàng nhập dính đáy nửa trên, nút dính đỉnh nửa dưới => hai thứ ôm sát nhau ở giữa thẻ
+                t1.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));
             }
         }
         // ===================== THẺ =====================
         private static void BocCacThe(Form f)
         {
-            // Ảnh đại diện -> thẻ không tiêu đề
-            var anh = Tim<PictureBox>(f, "pictureBox2_AnhDaiDienAdmin");
-            if (anh != null)
-            {
-                var the = ThayBangThe(anh, "", new Padding(10));
-                if (the != null)
-                {
-                    anh.Dock = DockStyle.Fill;
-                    anh.Margin = new Padding(0);
-                    anh.BackColor = Color.White;
-                    anh.SizeMode = PictureBoxSizeMode.Zoom;    // trước đây StretchImage -> méo hình
-                }
-            }
             // Khối nhập tỷ lệ + nút Lưu -> thẻ có tiêu đề
             var t1 = Tim<TableLayoutPanel>(f, "tableLayoutPanel1");
             if (t1 != null)
@@ -157,17 +144,25 @@ namespace PhanMemThiDua2026
                 t2.BackColor = Color.White;
                 t2.Margin = new Padding(0);
                 t2.ColumnStyles.Clear();
-                t2.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 84F));
-                t2.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 104F));
-                t2.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+                t2.Dock = DockStyle.None;
+                t2.Anchor = AnchorStyles.Bottom;               // cụm "nhãn | ô số | đơn vị" tự co theo chữ và nằm giữa thẻ
+                t2.AutoSize = true;
+                t2.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+                t2.RowStyles.Clear();
+                t2.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+                t2.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+                t2.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+                t2.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             }
             DinhNhan(Tim<Label>(f, "label2_ChonTep"), true);    // Đặt tỷ lệ
             DinhNhan(Tim<Label>(f, "label1"), false);           // %/ Số lượng Loại 1
             var o = Tim<Krypton.Toolkit.KryptonTextBox>(f, "textBoxKrypton_TyLePhanTramBaNhat");
             if (o != null)
             {
-                o.Anchor = AnchorStyles.Left | AnchorStyles.Right;
-                o.Margin = new Padding(0, 3, 0, 3);
+                o.Anchor = AnchorStyles.None;
+                o.AutoSize = false;
+                o.Width = o.LogicalToDeviceUnits(64);
+                o.Margin = new Padding(6, 3, 0, 3);
                 o.StateCommon.Back.Color1 = Color.White;
                 KieuOKrypton(o.StateCommon.Border, o.StateActive.Border);
                 o.StateCommon.Content.Font = FontO;
@@ -180,7 +175,7 @@ namespace PhanMemThiDua2026
             lb.Font = FontNhan;
             lb.ForeColor = MauChuNhan;
             lb.Anchor = AnchorStyles.Left;
-            lb.Margin = new Padding(dauHang ? 0 : 8, 0, 6, 0);
+            lb.Margin = new Padding(dauHang ? 0 : 8, 0, dauHang ? 2 : 0, 0);
         }
         // ===================== THẺ BIỂU ĐỒ TRÒN 3D (bên phải) =====================
         // Minh họa tổng 100%: phần "Ba nhất" = số đang nhập, phần còn lại = 100 - số đó. Cập nhật ngay khi gõ.
@@ -189,28 +184,26 @@ namespace PhanMemThiDua2026
             var t6 = Tim<TableLayoutPanel>(f, "tableLayoutPanel6");
             var o = Tim<Krypton.Toolkit.KryptonTextBox>(f, "textBoxKrypton_TyLePhanTramBaNhat");
             if (t6 == null || o == null) return;
-            // Dùng lại biểu đồ tròn 3D dùng chung (Module_BieuDoTron3D): màu 0 = xanh lá, 2 = xanh dương
+            // Dùng lại biểu đồ tròn 3D dùng chung (Module_BieuDoTron3D): màu 0 = xanh lá, 5 = tím
             IReadOnlyList<LatBieuDo> lat = Array.Empty<LatBieuDo>();
-            var bd = new BieuDoTron3D { Name = "bieuDoTron3D_TyLe", Dock = DockStyle.Fill, NguonLat = () => lat };
+            var bd = new BieuDoTron3D { Name = "bieuDoTron3D_TyLe", Dock = DockStyle.Fill, NguonLat = () => lat, ChuThichGon = true };
             var the = new TheBoGocF4
             {
                 Name = "the_bieuDoTron3D_TyLe",
                 Dock = DockStyle.Fill,
-                Margin = new Padding(10, 0, 0, 0),
+                Margin = new Padding(0),
                 TieuDe = "Minh họa tỷ lệ (tổng 100%)",
-                Padding = new Padding(8, 36, 8, 8)
+                Padding = new Padding(4, 32, 4, 4)
             };
             the.Controls.Add(bd);
-            t6.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 330F));
-            t6.ColumnCount = 3;
-            t6.Controls.Add(the, 2, 0);
+            t6.Controls.Add(the, 1, 0);
             void Nap()
             {
                 int v = int.TryParse(o.Text.Trim(), out int x) ? Math.Clamp(x, 0, 100) : 0;
                 lat = new[]
                 {
                     new LatBieuDo("Ba nhất", v, v + "%", v + "%", 0),
-                    new LatBieuDo("Còn lại", 100 - v, (100 - v) + "%", (100 - v) + "%", 2),
+                    new LatBieuDo("Còn lại", 100 - v, (100 - v) + "%", (100 - v) + "%", 5),
                 };
                 bd.Invalidate();
             }
@@ -223,9 +216,9 @@ namespace PhanMemThiDua2026
             var b = Tim<Krypton.Toolkit.KryptonButton>(f, "btnLuu");
             if (b == null) return;
             KieuNut(b, NutTimDam);
-            b.Anchor = AnchorStyles.Right;
-            b.Size = new Size(180, 34);
-            b.Margin = new Padding(0);
+            b.Anchor = AnchorStyles.Top;               // nút vừa phải, nằm giữa thẻ
+            b.Size = new Size(b.LogicalToDeviceUnits(150), b.LogicalToDeviceUnits(34));
+            b.Margin = new Padding(0, 12, 0, 0);
         }
         // Ô nhập Krypton: nền trắng, viền xám bo góc 8, khi đang gõ viền chuyển tím
         private static void KieuOKrypton(Krypton.Toolkit.PaletteBorder vien, Krypton.Toolkit.PaletteBorder vienActive)

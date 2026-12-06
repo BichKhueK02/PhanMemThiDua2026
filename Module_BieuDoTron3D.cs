@@ -23,6 +23,8 @@ namespace PhanMemThiDua2026
         public Func<IReadOnlyList<LatBieuDo>?>? NguonLat { get; set; }
         /// <summary>(MỚI) Dòng ghi chú nhỏ dưới chú thích (chỉ hiện khi đang dùng <see cref="NguonLat"/>).</summary>
         public string GhiChuChuThich { get; set; } = "";
+        /// <summary>true = bỏ bảng chú thích + dòng "Tổng cộng", chỉ còn 1 hàng chú thích gọn dưới biểu đồ để biểu đồ chiếm gần hết khung.</summary>
+        public bool ChuThichGon { get; set; }
         // Bảng màu: giữ thứ tự 5 nhóm như bản cũ (xanh lá, hồng, xanh dương, cam, xám) nhưng tông hiện đại
         private static readonly Color[] Mau =
         {
@@ -173,7 +175,14 @@ namespace PhanMemThiDua2026
             float legendH = tieuDe + n * rh + ghiChuH;
             bool rong = Width > Height * 1.3f;
             RectangleF legend, chart;
-            if (rong)
+            if (ChuThichGon)
+            {
+                float hg = 30 * s;
+                legend = new RectangleF(pad, Height - pad * 0.6f - hg, Width - 2 * pad, hg);
+                chart = new RectangleF(pad * 0.5f, pad * 0.5f, Width - pad, Math.Max(0, legend.Y - pad));
+                VeChuThichGon(g, legend, s);
+            }
+            else if (rong)
             {
                 float lw = Math.Clamp(Width * 0.40f, 180 * s, 270 * s);
                 legend = new RectangleF(Width - pad - lw, Math.Max(pad, (Height - legendH) / 2f), lw, legendH);
@@ -184,7 +193,7 @@ namespace PhanMemThiDua2026
                 legend = new RectangleF(pad, Math.Max(pad, Height - pad - legendH), Width - 2 * pad, legendH);
                 chart = new RectangleF(pad, pad, Width - 2 * pad, Math.Max(0, legend.Y - 2 * pad));
             }
-            VeChuThich(g, legend, s, rh, tieuDe);
+            if (!ChuThichGon) VeChuThich(g, legend, s, rh, tieuDe);
             if (chart.Width < 60 * s || chart.Height < 60 * s) return;
             // ---- Hình học elip
             float ex = 9 * s;
@@ -358,6 +367,36 @@ namespace PhanMemThiDua2026
                 using var sfGc = new StringFormat { Trimming = StringTrimming.EllipsisWord };
                 g.DrawString(GhiChuChuThich, _fGhiChu!, chuPhu,
                     new RectangleF(r.X + 4 * s, r.Y + tieuDe + _nhan.Length * rh + 2 * s, r.Width - 8 * s, 36 * s), sfGc);
+            }
+        }
+        // Chú thích gọn: một hàng ở giữa, mỗi mục = chấm màu + nhãn + số (vd "● Ba nhất 30%")
+        private void VeChuThichGon(Graphics g, RectangleF r, float s)
+        {
+            using var chu = new SolidBrush(MauChu);
+            using var chuPhu = new SolidBrush(MauChuPhu);
+            int n = _nhan.Length;
+            var chuNhan = new string[n]; var chuSo = new string[n]; var rong = new float[n];
+            float khe = 22 * s, d = 12 * s, cach = 6 * s, tong = 0;
+            for (int i = 0; i < n; i++)
+            {
+                chuNhan[i] = _nhan[i];
+                chuSo[i] = _laLat && i < _chuThich.Length ? _chuThich[i] : $"{Math.Round(_giaTri[i] / _tong * 100)}%";
+                rong[i] = d + cach + g.MeasureString(chuNhan[i], _fNhan!).Width + g.MeasureString(chuSo[i], _fDam!).Width;
+                tong += rong[i];
+            }
+            tong += khe * (n - 1);
+            float x = r.X + Math.Max(0, (r.Width - tong) / 2f);
+            using var sf = new StringFormat { LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap | StringFormatFlags.MeasureTrailingSpaces };
+            for (int i = 0; i < n; i++)
+            {
+                _hangChuThich.Add(new RectangleF(x - 4 * s, r.Y, rong[i] + 8 * s, r.Height));
+                using (var gp = HinhBoTron(new RectangleF(x, r.Y + (r.Height - d) / 2f, d, d), 3.5f * s))
+                using (var bc = new SolidBrush(MauLat(i)))
+                    g.FillPath(bc, gp);
+                float wn = g.MeasureString(chuNhan[i], _fNhan!).Width;
+                g.DrawString(chuNhan[i], _fNhan!, chuPhu, new RectangleF(x + d + cach, r.Y, wn + 4 * s, r.Height), sf);
+                g.DrawString(chuSo[i], _fDam!, chu, new RectangleF(x + d + cach + wn, r.Y, rong[i], r.Height), sf);
+                x += rong[i] + khe;
             }
         }
         private static GraphicsPath HinhBoTron(RectangleF r, float bk)

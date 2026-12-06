@@ -896,15 +896,16 @@ namespace PhanMemThiDua2026
         private static readonly HashSet<string> TepGocHopLe = new(StringComparer.OrdinalIgnoreCase)
         {
             "D3DCompiler_47_cor3.dll", "e_sqlite3.dll", "PenImc_cor3.dll", "PhanMemThiDua2026.dll.config",
-            "PhanMemThiDua2026.exe", "PresentationNative_cor3.dll", "ServiceBackup.exe",
-            "ServiceRestore.exe", "Uninstall_PhanMemThiDua2026.exe", "vcruntime140_cor3.dll",
+            "PhanMemThiDua2026.exe", "PresentationNative_cor3.dll", "ServiceData.exe",
+            // 2 dịch vụ cũ (đã gộp thành ServiceData.exe): còn nằm lại sau khi cập nhật thì không bị coi là tệp lạ
+            "ServiceBackup.exe", "ServiceRestore.exe", "Uninstall_PhanMemThiDua2026.exe", "vcruntime140_cor3.dll",
             "wpfgfx_cor3.dll", TEN_NHAT_KY_LAM_SACH, Module_HeThong.TEN_TEP_BIEU_TUONG_THU_MUC,
             // Công cụ cấp khóa người cấp đặt cạnh phần mềm
             Module_DinhDangKhoa.TEN_EXE_CAP_KEY,
             // Biểu tượng lối tắt do bộ cài đặt chép kèm
             "icon.ico",
             // Tệp gỡ lỗi đi kèm bản publish
-            "PhanMemThiDua2026.pdb", "ServiceBackup.pdb", "ServiceRestore.pdb", "Uninstall_PhanMemThiDua2026.pdb",
+            "PhanMemThiDua2026.pdb", "ServiceData.pdb", "ServiceBackup.pdb", "ServiceRestore.pdb", "Uninstall_PhanMemThiDua2026.pdb",
             // Nhật ký lỗi do chính phần mềm ghi cạnh tệp .exe
             "LoiHeThong.txt", "giaodien-form57.log"
         };

@@ -835,8 +835,9 @@ public static class Module_BaNhat
         using var cn = MoKetNoi(dbPath, true);
         using (var cmd = cn.CreateCommand())
         {
-            cmd.CommandText = "SELECT TyLe FROM QuyDinhTyLe_BaNhat WHERE ID = 1";
-            if (cmd.ExecuteScalar() is string s) int.TryParse(Giai(s), out tyLe);
+            cmd.CommandText = $"SELECT TyLe FROM [{Module_CheDoDoiTuong.BangQuyDinhTyLeBaNhat}] WHERE ID = 1";
+            try { if (cmd.ExecuteScalar() is string s) int.TryParse(Giai(s), out tyLe); }
+            catch (SqliteException) { /* chế độ này chưa đặt tỷ lệ Ba nhất */ }
         }
         using (var cmd = cn.CreateCommand())
         {

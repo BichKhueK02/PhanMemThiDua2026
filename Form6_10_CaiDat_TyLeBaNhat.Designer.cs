@@ -27,7 +27,6 @@
         {
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(Form6_10_CaiDat_TyLeBaNhat));
             tableLayoutPanel6 = new TableLayoutPanel();
-            pictureBox2_AnhDaiDienAdmin = new PictureBox();
             tableLayoutPanel1 = new TableLayoutPanel();
             btnLuu = new Krypton.Toolkit.KryptonButton();
             tableLayoutPanel2 = new TableLayoutPanel();
@@ -36,7 +35,6 @@
             label2_ChonTep = new Label();
             textBox_TenTaiKhoan = new Krypton.Toolkit.KryptonTextBox();
             tableLayoutPanel6.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)pictureBox2_AnhDaiDienAdmin).BeginInit();
             tableLayoutPanel1.SuspendLayout();
             tableLayoutPanel2.SuspendLayout();
             SuspendLayout();
@@ -44,31 +42,17 @@
             // tableLayoutPanel6
             // 
             tableLayoutPanel6.ColumnCount = 2;
-            tableLayoutPanel6.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 27.2912426F));
-            tableLayoutPanel6.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 72.7087555F));
-            tableLayoutPanel6.Controls.Add(pictureBox2_AnhDaiDienAdmin, 0, 0);
-            tableLayoutPanel6.Controls.Add(tableLayoutPanel1, 1, 0);
+            tableLayoutPanel6.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 41F));
+            tableLayoutPanel6.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 59F));
+            tableLayoutPanel6.Controls.Add(tableLayoutPanel1, 0, 0);
             tableLayoutPanel6.Dock = DockStyle.Fill;
             tableLayoutPanel6.Location = new Point(0, 0);
             tableLayoutPanel6.Margin = new Padding(2);
             tableLayoutPanel6.Name = "tableLayoutPanel6";
             tableLayoutPanel6.RowCount = 1;
             tableLayoutPanel6.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-            tableLayoutPanel6.Size = new Size(491, 107);
+            tableLayoutPanel6.Size = new Size(780, 290);
             tableLayoutPanel6.TabIndex = 4;
-            // 
-            // pictureBox2_AnhDaiDienAdmin
-            // 
-            pictureBox2_AnhDaiDienAdmin.BackColor = SystemColors.Control;
-            pictureBox2_AnhDaiDienAdmin.Dock = DockStyle.Fill;
-            pictureBox2_AnhDaiDienAdmin.Image = (Image)resources.GetObject("pictureBox2_AnhDaiDienAdmin.Image");
-            pictureBox2_AnhDaiDienAdmin.Location = new Point(2, 2);
-            pictureBox2_AnhDaiDienAdmin.Margin = new Padding(2);
-            pictureBox2_AnhDaiDienAdmin.Name = "pictureBox2_AnhDaiDienAdmin";
-            pictureBox2_AnhDaiDienAdmin.Size = new Size(130, 103);
-            pictureBox2_AnhDaiDienAdmin.SizeMode = PictureBoxSizeMode.StretchImage;
-            pictureBox2_AnhDaiDienAdmin.TabIndex = 4;
-            pictureBox2_AnhDaiDienAdmin.TabStop = false;
             // 
             // tableLayoutPanel1
             // 
@@ -87,11 +71,11 @@
             // 
             // btnLuu
             // 
-            btnLuu.Anchor = AnchorStyles.None;
+            btnLuu.Anchor = AnchorStyles.Left | AnchorStyles.Right;
             btnLuu.Location = new Point(85, 63);
             btnLuu.Margin = new Padding(3, 2, 3, 2);
             btnLuu.Name = "btnLuu";
-            btnLuu.Size = new Size(180, 30);
+            btnLuu.Size = new Size(280, 34);
             btnLuu.StateCommon.Border.Rounding = 4F;
             btnLuu.TabIndex = 30;
             btnLuu.Values.DropDownArrowColor = Color.Empty;
@@ -101,9 +85,9 @@
             // tableLayoutPanel2
             // 
             tableLayoutPanel2.ColumnCount = 3;
-            tableLayoutPanel2.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 28.985508F));
-            tableLayoutPanel2.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 27.536232F));
-            tableLayoutPanel2.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 43.47826F));
+            tableLayoutPanel2.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 70F));
+            tableLayoutPanel2.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 70F));
+            tableLayoutPanel2.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
             tableLayoutPanel2.Controls.Add(label1, 2, 0);
             tableLayoutPanel2.Controls.Add(textBoxKrypton_TyLePhanTramBaNhat, 1, 0);
             tableLayoutPanel2.Controls.Add(label2_ChonTep, 0, 0);
@@ -169,14 +153,13 @@
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(491, 107);
+            ClientSize = new Size(780, 290);
             Controls.Add(tableLayoutPanel6);
             Icon = (Icon)resources.GetObject("$this.Icon");
             Name = "Form6_10_CaiDat_TyLeBaNhat";
             Text = "Cài đặt tỷ lệ % biểu dương thi đua Ba nhất";
             Load += Form6_10_CaiDat_TyLeBaNhat_Load;
             tableLayoutPanel6.ResumeLayout(false);
-            ((System.ComponentModel.ISupportInitialize)pictureBox2_AnhDaiDienAdmin).EndInit();
             tableLayoutPanel1.ResumeLayout(false);
             tableLayoutPanel2.ResumeLayout(false);
             tableLayoutPanel2.PerformLayout();
@@ -184,7 +167,6 @@
         }
         #endregion
         private TableLayoutPanel tableLayoutPanel6;
-        internal PictureBox pictureBox2_AnhDaiDienAdmin;
         private TableLayoutPanel tableLayoutPanel1;
         private TableLayoutPanel tableLayoutPanel2;
         private Krypton.Toolkit.KryptonTextBox textBox_TenTaiKhoan;

@@ -47,16 +47,17 @@ namespace PhanMemThiDua2026
         private static readonly (Color Nen, Color Hover, Color Down, Color Vien, Color Chu) NutTimDam =
             (Color.FromArgb(221, 214, 254), Color.FromArgb(196, 181, 253), Color.FromArgb(167, 139, 250), Color.FromArgb(167, 139, 250), Color.FromArgb(91, 33, 182));
         // ===================== ĐIỂM VÀO =====================
-        public static void ApDung(Form f)
+        /// <summary>Dùng chung cho form đơn vị và form chức vụ: chỉ khác tiêu đề 2 thẻ.</summary>
+        public static void ApDung(Form f, string tieuDeNhap, string tieuDeLuoi)
         {
             f.SuspendLayout();
             try
             {
                 f.BackColor = MauNen;
                 An(() => DinhBoCuc(f), "BoCuc");
-                An(() => BocTheNhap(f), "TheNhap");
+                An(() => BocTheNhap(f, tieuDeNhap), "TheNhap");
                 An(() => DinhNhap(f), "Nhap");
-                An(() => BocLuoi(f), "KhungLuoi");
+                An(() => BocLuoi(f, tieuDeLuoi), "KhungLuoi");
                 An(() =>
                 {
                     var luoi = Tim<DataGridView>(f, "kryptonDataGridView1_DanhSach_DonVi");
@@ -103,11 +104,11 @@ namespace PhanMemThiDua2026
             }
         }
         // ===================== THẺ NHẬP LIỆU =====================
-        private static void BocTheNhap(Form f)
+        private static void BocTheNhap(Form f, string tieuDe)
         {
             var t2 = Tim<TableLayoutPanel>(f, "tableLayoutPanel2");
             if (t2 == null) return;
-            var the = ThayBangThe(t2, "Thêm / sửa đơn vị trực thuộc", new Padding(12, 36, 12, 10), new Padding(0));   // 36 = vùng tiêu đề thẻ
+            var the = ThayBangThe(t2, tieuDe, new Padding(12, 36, 12, 10), new Padding(0));   // 36 = vùng tiêu đề thẻ
             if (the == null) return;
             t2.Dock = DockStyle.Fill;
             t2.Margin = new Padding(0);
@@ -158,7 +159,7 @@ namespace PhanMemThiDua2026
         }
         // ===================== LƯỚI =====================
         // Bảng nằm gọn trong 1 thẻ có KHUNG BO TRÒN liền mạch (không cắt góc bằng Region): thẻ vẽ khung + dải tiêu đề cùng màu tiêu đề bảng.
-        private static void BocLuoi(Form f)
+        private static void BocLuoi(Form f, string tieuDe)
         {
             var luoi = Tim<DataGridView>(f, "kryptonDataGridView1_DanhSach_DonVi");
             if (luoi == null || luoi.Parent is not Control cha) return;
@@ -170,7 +171,7 @@ namespace PhanMemThiDua2026
                 Name = "the_kryptonDataGridView1_DanhSach_DonVi",
                 Dock = DockStyle.Fill,
                 Margin = new Padding(0, 0, 0, 10),        // khe 10px giữa thẻ lưới và thẻ nhập
-                TieuDe = "Danh sách đơn vị trực thuộc",
+                TieuDe = tieuDe,
                 DemKhung = gap,
                 Padding = new Padding(12 + gap, 36 + gap, 12 + gap, 10 + gap),
                 LuoiBang = luoi
@@ -357,9 +358,9 @@ namespace PhanMemThiDua2026
             var b = Tim<Krypton.Toolkit.KryptonButton>(f, ten);
             if (b == null) return;
             KieuNut(b, m);
-            b.Anchor = AnchorStyles.Left | AnchorStyles.Right;   // nút lấp đầy chiều ngang ô, cao đều 32
+            b.Anchor = AnchorStyles.None;   // không giãn: nút gọn, nằm giữa ô của nó, cao đều 32, rộng 130
             b.Margin = margin;
-            b.Height = 32;
+            b.Size = new Size(130, 32);
         }
         private static void KieuNut(Krypton.Toolkit.KryptonButton b, (Color Nen, Color Hover, Color Down, Color Vien, Color Chu) m)
         {

@@ -1312,7 +1312,7 @@ namespace PhanMemThiDua2026
                     sb.AppendLine("▶ II. Phần mềm dịch vụ (Services)");
                     stt = 1;
                     string thuMucGoc = AppDomain.CurrentDomain.BaseDirectory;
-                    string[] danhSachExe = { "ServiceBackup.exe", "ServiceRestore.exe", "Uninstall_PhanMemThiDua2026.exe" };
+                    string[] danhSachExe = { "ServiceData.exe", "Uninstall_PhanMemThiDua2026.exe" };
                     foreach (string tenExe in danhSachExe)
                     {
                         string duongDanExe = Path.Combine(thuMucGoc, tenExe);

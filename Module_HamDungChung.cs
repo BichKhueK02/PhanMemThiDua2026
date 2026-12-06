@@ -276,30 +276,26 @@ namespace PhanMemThiDua2026
         }
 
         // Vẽ biểu tượng đồng hồ vào khoảng trống đầu ô cột "ThoiGian" (lưới Đơn vị / Chức vụ)
-        public static void VeBieuTuongDongHo(object? sender, DataGridViewCellPaintingEventArgs e, Image? bieuTuong)
+        public static void VeBieuTuongDongHo(object? sender, DataGridViewCellPaintingEventArgs e)
         {
-            var dgv = sender as DataGridView;
-            if (dgv == null) return;
-            // Chỉ bắt sự kiện vẽ đối với các hàng dữ liệu thuộc cột "ThoiGian"
-            if (e.RowIndex >= 0 && e.ColumnIndex >= 0 && dgv.Columns[e.ColumnIndex].Name == "ThoiGian")
+            if (sender is not DataGridView dgv || e.RowIndex < 0 || e.ColumnIndex < 0 || e.Graphics == null) return;
+            if (dgv.Columns[e.ColumnIndex].Name != "ThoiGian" || e.Value == null || string.IsNullOrWhiteSpace(e.Value.ToString())) return;
+            // Tự vẽ bằng nét vector (khử răng cưa, theo DPI) thay cho ảnh .ico nhúng: nét mượt ở mọi tỷ lệ, không giữ Bitmap nào trong RAM.
+            // KHÔNG đặt e.Handled = true: để Krypton vẽ nền/viền/chữ trước, ta chỉ vẽ chồng biểu tượng lên lề trái (Padding 22px của cột).
+            float k = dgv.DeviceDpi / 96f;
+            float d = 14f * k;                                                   // đường kính mặt đồng hồ
+            float x = e.CellBounds.X + 5f * k, y = e.CellBounds.Y + (e.CellBounds.Height - d) / 2f;
+            float cx = x + d / 2f, cy = y + d / 2f, r = d / 2f;
+            var g = e.Graphics;
+            var cu = g.SmoothingMode;
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            using (var net = new Pen(Color.FromArgb(109, 40, 217), Math.Max(1.4f, 1.5f * k)) { StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round })
             {
-                // Để Krypton TỰ ĐỘNG VẼ toàn bộ nền, viền và chữ như bình thường.
-                // Do ở LoadDanhSachDonVi ta đã thêm "      " (khoảng trắng) vào đầu chuỗi Thời Gian,
-                // nên Krypton sẽ tự đẩy chữ sang phải, để lại 1 khoảng trống phía bên trái.
-                // Nếu Icon chưa được nạp hoặc không có dữ liệu thì thoát luôn
-                if (bieuTuong == null || e.Value == null || string.IsNullOrWhiteSpace(e.Value.ToString()))
-                    return;
-                // TÍNH TOÁN TỌA ĐỘ VÀ ĐÓNG DẤU ICON VÀO KHOẢNG TRỐNG
-                int iconSize = 16;
-                int paddingLeft = 4; // Căn chỉnh lề trái cho mượt mắt
-                int yIcon = e.CellBounds.Y + (e.CellBounds.Height - iconSize) / 2;
-                int xIcon = e.CellBounds.X + paddingLeft;
-                // In đè cái ảnh lên ô
-                e.Graphics!.DrawImage(bieuTuong, new Rectangle(xIcon, yIcon, iconSize, iconSize));
-                // ⚠️ QUAN TRỌNG TỐI CAO: TUYỆT ĐỐI KHÔNG DÙNG e.Handled = true; TẠI ĐÂY
-                // Nếu để e.Handled = true, Krypton sẽ tịt luôn, không vẽ viền 3D/Bo góc nữa gây ra lỗi gạch đứt nét.
-                // Để trống, Grid sẽ vẽ giao diện của nó TRƯỚC, rồi ta in Icon TRÙNG LÊN TRÊN. Hai bên hòa thuận!
+                g.DrawEllipse(net, x + net.Width / 2f, y + net.Width / 2f, d - net.Width, d - net.Width);
+                g.DrawLine(net, cx, cy, cx, cy - r * 0.55f);                     // kim phút
+                g.DrawLine(net, cx, cy, cx + r * 0.42f, cy + r * 0.2f);         // kim giờ
             }
+            g.SmoothingMode = cu;
         }
     }
 }

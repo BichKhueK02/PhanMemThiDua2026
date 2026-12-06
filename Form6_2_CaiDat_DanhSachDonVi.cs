@@ -5,32 +5,58 @@ using System.Diagnostics;
 namespace PhanMemThiDua2026
 {
     //TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026
+    /// <summary>
+    /// Form DÙNG CHUNG cho "Quản lý danh sách đơn vị" và "Quản lý danh sách chức vụ": 2 danh mục cùng cột ID / Tên / Thời gian,
+    /// cùng thao tác Thêm / Sửa / Xóa, cùng giao diện. Chế độ chức vụ do lớp con <see cref="Form6_4_CaiDat_DanhSachChucVu"/> bật
+    /// (chỉ vài dòng, không có Designer / resx / module giao diện riêng). Mọi điểm khác nhau gom ở <see cref="LoaiDanhMuc"/>.
+    /// </summary>
     public partial class Form6_2_CaiDat_DanhSachDonVi : Form
     {
+        /// <summary>Mọi chỗ 2 danh mục khác nhau: bảng, cột, cách so trùng tên, chữ hiển thị.</summary>
+        private sealed record LoaiDanhMuc(
+            string Noun, string CotTen, Func<string> TenBang, Func<string, string, bool> CungTen,
+            string TieuDeTrang, string TieuDeNhap, string TieuDeLuoi, string NhanTen, string TenNutThem,
+            string GoiYThem, string GoiYSua, string GoiYXoa, string GoiYO);
+        private static readonly LoaiDanhMuc LoaiDonVi = new(
+            "đơn vị", "Ten_DonVi", Module_DonVi.LayTenBangDonVi, Module_DonVi.CungDonVi,
+            "QUẢN LÝ DANH SÁCH ĐƠN VỊ", "Thêm / sửa đơn vị trực thuộc", "Danh sách đơn vị trực thuộc", "Tên đơn vị", "Thêm đơn vị",
+            "Thêm đơn vị mới", "Chỉnh sửa tên đơn vị đang chọn", "Xóa đơn vị đang chọn", "Nhập tên đơn vị trực thuộc");
+        private static readonly LoaiDanhMuc LoaiChucVu = new(
+            "chức vụ", "Ten_ChucVu", () => "DanhSach_ChucVu", (a, b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase),
+            "QUẢN LÝ DANH SÁCH CHỨC VỤ", "Thêm / sửa chức vụ", "Danh sách chức vụ", "Tên chức vụ", "Thêm chức vụ",
+            "Thêm chức vụ CBCS mới trong đơn vị", "Chỉnh sửa chức vụ CBCS đang được chọn", "Xóa chức vụ CBCS đang được chọn", "Nhập tên chức vụ CBCS trong đơn vị");
+        private readonly LoaiDanhMuc _loai;
+        private bool LaDonVi => ReferenceEquals(_loai, LoaiDonVi);
         private readonly string _csdl2Path = Module_DanduongGPS.DuongDanCSDL2;
         private int _selectedID = -1;
         private bool isEditing = false;
-        // BỔ SUNG BIẾN NÀY LÊN ĐẦU CLASS (Chuẩn hóa kiểu Image)
-        private readonly Image _iconClock = Properties.Resources.clock;
-        // Chỉ chế độ CBCS: ô chọn đơn vị Ban chỉ huy (Tân binh / Học viên không có => null)
+        // Chỉ chế độ đơn vị của CBCS: ô chọn đơn vị Ban chỉ huy (Tân binh / Học viên / chế độ chức vụ không có => null)
         private readonly Module_GiaoDien_6_2_CaiDat_DanhSachDonVi.PhanChiHuy? _chiHuy;
         private Dictionary<string, int> _quanSoTheoDonVi = new(Module_DonVi.SoSanhBang);
         private string _donViChiHuyDaLuu = "";
         private int _phienNapChiHuy;
         private bool _dangNapChiHuy, _dangLuuChiHuy;
-        public Form6_2_CaiDat_DanhSachDonVi()
+        /// <summary>Đang có thao tác Thêm/Sửa/Xóa chạy ở nền (chỉ đọc/ghi trên luồng UI).</summary>
+        private bool _dangGhiCSDL;
+        public Form6_2_CaiDat_DanhSachDonVi() : this(false) { }
+        protected Form6_2_CaiDat_DanhSachDonVi(bool chucVu)
         {
+            _loai = chucVu ? LoaiChucVu : LoaiDonVi;
             InitializeComponent();
+            Name = GetType().Name;   // biểu tượng nút / hiệu chỉnh DPI tra theo tên lớp thật (đơn vị hay chức vụ)
+            label1.Text = _loai.TieuDeTrang;
+            label2.Text = _loai.NhanTen;
+            kryptonButton1_Them.Values.Text = _loai.TenNutThem;
             Module_BieuTuongNut.ApDung(this);   // biểu tượng nút: Hiện đại = tự vẽ, Cổ điển = ảnh gốc nhúng trong exe
-            Module_GiaoDien_6_2_CaiDat_DanhSachDonVi.ApDung(this);   // Form6_4_CaiDat_DanhSachChucVu: Module_GiaoDien_6_4_CaiDat_DanhSachChucVu.ApDung(this);
-            if (!Module_TaiKhoan.LaPhienBanTanBinh())
+            Module_GiaoDien_6_2_CaiDat_DanhSachDonVi.ApDung(this, _loai.TieuDeNhap, _loai.TieuDeLuoi);
+            ShowInTaskbar = false;
+            if (LaDonVi && !Module_TaiKhoan.LaPhienBanTanBinh())
             {
                 _chiHuy = Module_GiaoDien_6_2_CaiDat_DanhSachDonVi.ThemPhanChiHuy(this);
                 _chiHuy.CboDonVi.SelectedIndexChanged += CboDonViChiHuy_SelectedIndexChanged;
             }
             Load += Form6_2_CaiDat_DanhSachDonVi_Load;
             kryptonDataGridView1_DanhSach_DonVi.CellClick += kryptonDataGridView1_DanhSach_DonVi_CellClick;
-            // Đăng ký sự kiện tự vẽ giao diện cho ô
             kryptonDataGridView1_DanhSach_DonVi.CellPainting += kryptonDataGridView1_DanhSach_DonVi_CellPainting;
             InitToolTips();
         }
@@ -38,16 +64,17 @@ namespace PhanMemThiDua2026
         {
             this.FormBorderStyle = FormBorderStyle.FixedSingle;
             this.MaximizeBox = false;
-            this.AcceptButton = kryptonButton1_Them; // ✅ Enter = Thêm
-            // ⭐ BỔ SUNG UX: Đổi tên Form để Admin khỏi bị nhầm lẫn
+            this.AcceptButton = kryptonButton1_Them; // Enter = Thêm
+            if (Owner?.Icon != null) Icon = Owner.Icon;
             bool laTanBinh = Module_TaiKhoan.LaPhienBanTanBinh();   // Tân binh hoặc Học viên (bảng đơn vị riêng từng chế độ)
-            this.Text = laTanBinh ? $"Quản lý Danh sách Đơn vị (Dành cho {Module_TaiKhoan.TenTB_TieuDe})" : "Quản lý Danh sách Đơn vị";
+            Text = !LaDonVi ? "Cập nhật danh sách chức vụ"
+                 : laTanBinh ? $"Quản lý Danh sách Đơn vị (Dành cho {Module_TaiKhoan.TenTB_TieuDe})" : "Quản lý Danh sách Đơn vị";
             TaoBangNeuChuaCo();
-            LoadDanhSachDonVi();
+            LoadDanhSach();
             ResetInput();
             textBox_TenDonVi.Focus();
         }
-        // ================= ĐƠN VỊ BAN CHỈ HUY (chỉ CBCS) =================
+        // ================= ĐƠN VỊ BAN CHỈ HUY (chỉ CBCS, chỉ chế độ đơn vị) =================
         private async Task NapDonViChiHuyAsync()
         {
             if (_chiHuy == null) return;
@@ -145,18 +172,10 @@ namespace PhanMemThiDua2026
             toolTip1.IsBalloon = true;
             toolTip1.ToolTipTitle = Module_HeThong.Goi_Y_Thao_Tac;
             toolTip1.ToolTipIcon = ToolTipIcon.Info;
-            var tips = new Dictionary<Control, string>
-            {
-                { kryptonButton1_Them, "Thêm đơn vị mới" },
-                { kryptonButton1_Sua, "Chỉnh sửa ten đơn vị đang chọn" },
-                { kryptonButton1_Xoa, "Xóa đơn vị đang chọn" },
-                { textBox_TenDonVi, "Nhập tên đơn vị trực thuộc" }
-            };
-            foreach (var tip in tips)
-            {
-                if (tip.Key != null) // an toàn khi refactor / ẩn control
-                    toolTip1.SetToolTip(tip.Key, tip.Value);
-            }
+            toolTip1.SetToolTip(kryptonButton1_Them, _loai.GoiYThem);
+            toolTip1.SetToolTip(kryptonButton1_Sua, _loai.GoiYSua);
+            toolTip1.SetToolTip(kryptonButton1_Xoa, _loai.GoiYXoa);
+            toolTip1.SetToolTip(textBox_TenDonVi, _loai.GoiYO);
         }
         private void TaoBangNeuChuaCo()
         {
@@ -164,116 +183,97 @@ namespace PhanMemThiDua2026
             using var cn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(_csdl2Path));
             cn.Open();
             using var cmd = cn.CreateCommand();
-            string tenBang = Module_DonVi.LayTenBangDonVi(); // Gọi hàm định tuyến
             cmd.CommandText = $@"
-            CREATE TABLE IF NOT EXISTS {tenBang} (
+            CREATE TABLE IF NOT EXISTS {_loai.TenBang()} (
                 ID INTEGER PRIMARY KEY AUTOINCREMENT,
-                Ten_DonVi TEXT,
+                {_loai.CotTen} TEXT,
                 ThoiGian TEXT
             );";
-           cmd.ExecuteNonQuery();
+            cmd.ExecuteNonQuery();
         }
-        private string TryGiaiMa(object value)
+        // Giải mã an toàn: chuỗi không mã hóa / hỏng thì trả nguyên văn
+        private static string TryGiaiMa(object value)
         {
             if (value == null || value == DBNull.Value) return string.Empty;
             string s = value.ToString()!.Trim();
-            if (string.IsNullOrWhiteSpace(s)) return string.Empty;
+            if (s.Length == 0) return string.Empty;
             try
             {
                 string decoded = Module_BaoMatAES.GiaiMa(s).Trim();
-                return string.IsNullOrEmpty(decoded) ? s : decoded;
+                return decoded.Length == 0 ? s : decoded;
             }
             catch
             {
                 return s;
             }
         }
-        private void LoadDanhSachDonVi(int? selectID = null)
+        private void LoadDanhSach(int? selectID = null)
         {
-            using var cn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(_csdl2Path));
-            cn.Open();
-            using var cmd = cn.CreateCommand();
-            string tenBang = Module_DonVi.LayTenBangDonVi(); // Gọi hàm định tuyến
-            cmd.CommandText = $"SELECT ID, Ten_DonVi, ThoiGian FROM {tenBang} ORDER BY ID ASC";
             var dt = new DataTable();
-            dt.Load(cmd.ExecuteReader());
-            // Thêm cột STT
-            if (!dt.Columns.Contains("STT"))
-                dt.Columns.Add("STT", typeof(string));
-            // Tạm thời gỡ DataSource để tăng tốc độ nạp/giải mã (tránh Grid vẽ lại liên tục)
+            string tenTieuDoan = "";
+            using (var cn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(_csdl2Path)))
+            {
+                cn.Open();
+                using var cmd = cn.CreateCommand();
+                cmd.CommandText = $"SELECT ID, {_loai.CotTen} AS Ten, ThoiGian FROM {_loai.TenBang()} ORDER BY ID ASC";
+                dt.Load(cmd.ExecuteReader());
+                if (!LaDonVi) tenTieuDoan = DocTenTieuDoanTuCSDL(cn);   // chế độ chức vụ: tên tiểu đoàn đọc cùng kết nối, khỏi mở lại
+            }
+            dt.Columns.Add("STT", typeof(string));
+            // Tạm ngắt DataSource để lưới không vẽ lại liên tục khi giải mã
             kryptonDataGridView1_DanhSach_DonVi.DataSource = null;
             int stt = 1;
             foreach (DataRow row in dt.Rows)
             {
-                string tenDonVi = TryGiaiMa(row["Ten_DonVi"]);
-                row["Ten_DonVi"] = tenDonVi;
-                string thoiGian = TryGiaiMa(row["ThoiGian"]);
-                // MẸO: Thêm khoảng trắng đầu chuỗi để tự tạo khoảng trống cho Icon (Tránh bị lệch viền Grid)
-                if (DateTime.TryParse(thoiGian, out DateTime dtParsed))
-                {
-                    row["ThoiGian"] = "      " + dtParsed.ToString(Module_HeThong.DinhDang_NgayGio);
-                }
-                else
-                {
-                    row["ThoiGian"] = "      " + thoiGian;
-                }
+                row["Ten"] = TryGiaiMa(row["Ten"]);
+                string tg = TryGiaiMa(row["ThoiGian"]);
+                row["ThoiGian"] = DateTime.TryParse(tg, out DateTime dtParsed) ? dtParsed.ToString(Module_HeThong.DinhDang_NgayGio) : tg;
                 row["STT"] = stt++.ToString();
             }
-            // Gán lại DataSource sau khi đã giải mã toàn bộ bảng
             kryptonDataGridView1_DanhSach_DonVi.DataSource = dt;
-            // Cập nhật số lượng lên Label ngay tại đây thay vì gọi hàm riêng để đỡ tốn 1 lần truy vấn
-            CapNhatLabelTongCongDonVi(dt.Rows.Count);
-            // Cấu hình giao diện Grid
+            CapNhatLabelTongCong(dt.Rows.Count, tenTieuDoan);
             CauHinhGiaoDienGrid(selectID);
-            _ = NapDonViChiHuyAsync();
+            if (LaDonVi) _ = NapDonViChiHuyAsync();
         }
         // Font lưới tạo 1 lần: lưới được định dạng lại sau mỗi lần nạp danh sách
         private static readonly Font _fontTieuDeLuoi = new Font(SystemFonts.MessageBoxFont!.FontFamily, 10f, FontStyle.Bold);
         private static readonly Font _fontOLuoi = new Font(SystemFonts.MessageBoxFont!.FontFamily, 9f);
         private void CauHinhGiaoDienGrid(int? selectID)
         {
-            if (kryptonDataGridView1_DanhSach_DonVi.Columns.Count == 0) return;
-            // ===== IN ĐẬM + CĂN GIỮA TIÊU ĐỀ =====
-            var headerStyle = kryptonDataGridView1_DanhSach_DonVi.ColumnHeadersDefaultCellStyle;
+            var luoi = kryptonDataGridView1_DanhSach_DonVi;
+            if (luoi.Columns.Count == 0) return;
+            var headerStyle = luoi.ColumnHeadersDefaultCellStyle;
             headerStyle.Font = _fontTieuDeLuoi;
             headerStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
-            // ===== Fill và chia tỷ lệ thủ công =====
-            kryptonDataGridView1_DanhSach_DonVi.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-            kryptonDataGridView1_DanhSach_DonVi.DefaultCellStyle.Font = _fontOLuoi;
-            kryptonDataGridView1_DanhSach_DonVi.Columns["STT"].FillWeight = 20;
-            kryptonDataGridView1_DanhSach_DonVi.Columns["Ten_DonVi"].FillWeight = 50;
-            kryptonDataGridView1_DanhSach_DonVi.Columns["ThoiGian"].FillWeight = 30;
-            kryptonDataGridView1_DanhSach_DonVi.Columns["STT"].HeaderText = "STT";
-            kryptonDataGridView1_DanhSach_DonVi.Columns["Ten_DonVi"].HeaderText = "Tên đơn vị";
-            kryptonDataGridView1_DanhSach_DonVi.Columns["ThoiGian"].HeaderText = "Thời gian";
-            // ===== Ẩn ID và set DisplayIndex =====
-            if (kryptonDataGridView1_DanhSach_DonVi.Columns.Contains("ID"))
-                kryptonDataGridView1_DanhSach_DonVi.Columns["ID"].Visible = false;
-            kryptonDataGridView1_DanhSach_DonVi.Columns["STT"].DisplayIndex = 0;
-            kryptonDataGridView1_DanhSach_DonVi.Columns["Ten_DonVi"].DisplayIndex = 1;
-            kryptonDataGridView1_DanhSach_DonVi.Columns["ThoiGian"].DisplayIndex = 2;
-            kryptonDataGridView1_DanhSach_DonVi.AllowUserToAddRows = false;
-            kryptonDataGridView1_DanhSach_DonVi.ReadOnly = true;
-            kryptonDataGridView1_DanhSach_DonVi.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-            // ===== Chọn dòng =====
-            kryptonDataGridView1_DanhSach_DonVi.ClearSelection();
+            luoi.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+            luoi.DefaultCellStyle.Font = _fontOLuoi;
+            luoi.Columns["STT"].FillWeight = 20;
+            luoi.Columns["Ten"].FillWeight = 50;
+            luoi.Columns["ThoiGian"].FillWeight = 30;
+            luoi.Columns["STT"].HeaderText = "STT";
+            luoi.Columns["Ten"].HeaderText = _loai.NhanTen;
+            luoi.Columns["ThoiGian"].HeaderText = "Thời gian";
+            // Chừa lề trái 22px cho biểu tượng đồng hồ 16px (vẽ ở CellPainting)
+            luoi.Columns["ThoiGian"].DefaultCellStyle.Padding = new Padding(22, 0, 0, 0);
+            luoi.Columns["ID"].Visible = false;
+            luoi.Columns["STT"].DisplayIndex = 0;
+            luoi.Columns["Ten"].DisplayIndex = 1;
+            luoi.Columns["ThoiGian"].DisplayIndex = 2;
+            luoi.AllowUserToAddRows = false;
+            luoi.ReadOnly = true;
+            luoi.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            luoi.ClearSelection();
+            int chon = -1;
             if (selectID.HasValue)
             {
-                foreach (DataGridViewRow row in kryptonDataGridView1_DanhSach_DonVi.Rows)
-                {
-                    if (row.Cells["ID"].Value != null && Convert.ToInt32(row.Cells["ID"].Value) == selectID.Value)
-                    {
-                        row.Selected = true;
-                        kryptonDataGridView1_DanhSach_DonVi.FirstDisplayedScrollingRowIndex = row.Index;
-                        break;
-                    }
-                }
+                foreach (DataGridViewRow row in luoi.Rows)
+                    if (row.Cells["ID"].Value != null && Convert.ToInt32(row.Cells["ID"].Value) == selectID.Value) { chon = row.Index; break; }
             }
-            else if (kryptonDataGridView1_DanhSach_DonVi.Rows.Count > 0)
+            else chon = luoi.Rows.Count - 1;
+            if (chon >= 0)
             {
-                int last = kryptonDataGridView1_DanhSach_DonVi.Rows.Count - 1;
-                kryptonDataGridView1_DanhSach_DonVi.Rows[last].Selected = true;
-                kryptonDataGridView1_DanhSach_DonVi.FirstDisplayedScrollingRowIndex = last;
+                luoi.Rows[chon].Selected = true;
+                luoi.FirstDisplayedScrollingRowIndex = chon;
             }
         }
         private void kryptonDataGridView1_DanhSach_DonVi_CellClick(object? sender, DataGridViewCellEventArgs e)
@@ -281,14 +281,12 @@ namespace PhanMemThiDua2026
             if (e.RowIndex < 0) return;
             var row = kryptonDataGridView1_DanhSach_DonVi.Rows[e.RowIndex];
             _selectedID = Convert.ToInt32(row.Cells["ID"].Value);
-            // Xóa đi các khoảng trắng ở đầu đã chèn vào lúc hiển thị trước khi gán lên ô nhập liệu
-            string tenDonVi = row.Cells["Ten_DonVi"].Value?.ToString() ?? "";
-            textBox_TenDonVi.Text = tenDonVi.Trim();
+            textBox_TenDonVi.Text = row.Cells["Ten"].Value?.ToString() ?? "";
             textBox_TenDonVi.Focus();
             textBox_TenDonVi.SelectAll();
             kryptonButton1_Sua.Text = "Lưu";
             isEditing = true;
-            this.AcceptButton = kryptonButton1_Sua; // ✅ Enter = Lưu
+            this.AcceptButton = kryptonButton1_Sua; // Enter = Lưu
         }
         private void ResetInput()
         {
@@ -296,75 +294,62 @@ namespace PhanMemThiDua2026
             textBox_TenDonVi.Clear();
             kryptonButton1_Sua.Text = "Sửa";
             isEditing = false;
-            this.AcceptButton = kryptonButton1_Them; // ✅ Enter = Thêm
+            this.AcceptButton = kryptonButton1_Them; // Enter = Thêm
         }
+        // Nhật ký: chế độ đơn vị ghi thêm tên bảng (mỗi chế độ CBCS / Tân binh / Học viên một bảng)
+        private string ChiTietNhatKy(string tenBang, string phanSau) => LaDonVi ? $"Bảng: {tenBang} | {phanSau}" : phanSau;
         private async void kryptonButton1_Them_Click(object? sender, EventArgs e)
         {
             if (_dangGhiCSDL) return;   // lần bấm trước còn đang ghi ở nền: bỏ qua (chống thêm trùng do bấm 2 lần)
-            string tenDonVi = textBox_TenDonVi.Text.Trim();
-            if (string.IsNullOrWhiteSpace(tenDonVi))
+            string ten = textBox_TenDonVi.Text.Trim();
+            if (ten.Length == 0)
             {
-                MessageBox.Show(
-                    "Chưa nhập tên đơn vị để lưu vào cơ sở dữ liệu!",
-                    "Thông báo",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning
-                );
+                MessageBox.Show($"Chưa nhập tên {_loai.Noun} để lưu vào cơ sở dữ liệu!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 textBox_TenDonVi.Focus();
                 return;
             }
             string csdlPath = _csdl2Path;
-            string tenBang = Module_DonVi.LayTenBangDonVi(); // Gọi hàm định tuyến (lấy trên luồng UI như cũ)
+            string tenBang = _loai.TenBang();   // lấy trên luồng UI như cũ
             (int Id, string ThoiGian)? trung;
             _dangGhiCSDL = true;
             try
             {
                 // Đọc - kiểm tra trùng - ghi chạy ở LUỒNG NỀN: CSDL đang bận (sao lưu/nén...) thì giao diện không bị "Not Responding"
-                trung = await Task.Run(() => ThemDonViDb(csdlPath, tenBang, tenDonVi));
+                trung = await Task.Run(() => ThemDb(csdlPath, tenBang, ten));
             }
             finally { _dangGhiCSDL = false; }
             if (IsDisposed) return;
             if (trung is { } t)
             {
                 MessageBox.Show(
-                    $"Đơn vị '{tenDonVi}' (ID {t.Id}) đã được tạo ngày {t.ThoiGian}.\nBạn không thể thêm trùng tên, nhưng có thể sửa tên!",
-                    "Thông báo",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning
-                );
+                    $"{HoaDau(_loai.Noun)} '{ten}' (ID {t.Id}) đã được tạo ngày {t.ThoiGian}.\nBạn không thể thêm trùng tên, nhưng có thể sửa tên!",
+                    "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
-            Module_NhatKy.GhiNhatKy(Module_TaiKhoan.TenTaiKhoan_RAM, "Thêm đơn vị", $"Bảng: {tenBang} | Tên: {tenDonVi}");
-            // Load lại dữ liệu và chọn dòng cuối
-            LoadDanhSachDonVi();
+            Module_NhatKy.GhiNhatKy(Module_TaiKhoan.TenTaiKhoan_RAM, $"Thêm {_loai.Noun}", ChiTietNhatKy(tenBang, $"Tên: {ten}"));
+            LoadDanhSach();   // nạp lại và chọn dòng cuối
             ResetInput();
         }
-        /// <summary>Đang có thao tác Thêm/Sửa/Xóa chạy ở nền (chỉ đọc/ghi trên luồng UI).</summary>
-        private bool _dangGhiCSDL;
+        private static string HoaDau(string s) => char.ToUpper(s[0]) + s.Substring(1);
         /// <summary>
-        /// LUỒNG NỀN (không đụng control): kiểm tra trùng tên rồi thêm đơn vị. Trùng => trả (ID, thời gian tạo) của bản ghi
-        /// đã có và KHÔNG ghi gì; thêm được => trả null. Logic y hệt bản chạy trên luồng UI trước đây.
+        /// LUỒNG NỀN (không đụng control): kiểm tra trùng tên rồi thêm. Trùng => trả (ID, thời gian tạo) của bản ghi
+        /// đã có và KHÔNG ghi gì; thêm được => trả null.
         /// </summary>
-        private (int Id, string ThoiGian)? ThemDonViDb(string csdlPath, string tenBang, string tenDonVi)
+        private (int Id, string ThoiGian)? ThemDb(string csdlPath, string tenBang, string ten)
         {
             using var cn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(csdlPath));
             cn.Open();
-            // Kiểm tra tồn tại
             using (var check = cn.CreateCommand())
             {
-                check.CommandText = $"SELECT ID, Ten_DonVi, ThoiGian FROM {tenBang}";
+                check.CommandText = $"SELECT ID, {_loai.CotTen}, ThoiGian FROM {tenBang}";
                 using var reader = check.ExecuteReader();
                 while (reader.Read())
-                {
-                    string existingTen = TryGiaiMa(reader.GetString(1));
-                    if (Module_DonVi.CungDonVi(existingTen, tenDonVi))
+                    if (_loai.CungTen(TryGiaiMa(reader.GetString(1)), ten))
                         return (reader.GetInt32(0), TryGiaiMa(reader.GetString(2)));
-                }
             }
-            // Thêm mới
             using var cmd = cn.CreateCommand();
-            cmd.CommandText = $"INSERT INTO {tenBang} (Ten_DonVi, ThoiGian) VALUES (@ten, @time)";
-            cmd.Parameters.AddWithValue("@ten", Module_BaoMatAES.MaHoa(tenDonVi));
+            cmd.CommandText = $"INSERT INTO {tenBang} ({_loai.CotTen}, ThoiGian) VALUES (@ten, @time)";
+            cmd.Parameters.AddWithValue("@ten", Module_BaoMatAES.MaHoa(ten));
             cmd.Parameters.AddWithValue("@time", Module_BaoMatAES.MaHoa(DateTime.Now.ToString(Module_HeThong.DinhDang_NgayGio_CSDL)));
             cmd.ExecuteNonQuery();
             return null;
@@ -374,61 +359,50 @@ namespace PhanMemThiDua2026
             if (_dangGhiCSDL) return;
             if (!isEditing || _selectedID < 0)
             {
-                MessageBox.Show("Bạn chưa chọn đơn vị để sửa!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show($"Bạn chưa chọn {_loai.Noun} để sửa!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
-            string tenDonViMoi = textBox_TenDonVi.Text.Trim();
-            if (string.IsNullOrWhiteSpace(tenDonViMoi))
+            string tenMoi = textBox_TenDonVi.Text.Trim();
+            if (tenMoi.Length == 0)
             {
-                MessageBox.Show("Chưa nhập tên đơn vị!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show($"Chưa nhập tên {_loai.Noun}!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             // Chụp giá trị TRƯỚC khi chạy nền: trong lúc chờ người dùng có thể bấm sang dòng khác (đổi _selectedID)
             int idSua = _selectedID;
             string csdlPath = _csdl2Path;
-            string tenBang = Module_DonVi.LayTenBangDonVi(); // Gọi hàm định tuyến
+            string tenBang = _loai.TenBang();
             int? idTrung;
             _dangGhiCSDL = true;
-            try { idTrung = await Task.Run(() => SuaDonViDb(csdlPath, tenBang, idSua, tenDonViMoi)); }
+            try { idTrung = await Task.Run(() => SuaDb(csdlPath, tenBang, idSua, tenMoi)); }
             finally { _dangGhiCSDL = false; }
             if (IsDisposed) return;
             if (idTrung is int existingID)
             {
-                MessageBox.Show(
-                    $"Đơn vị '{tenDonViMoi}' (ID {existingID}) đã tồn tại.\nBạn không thể lưu trùng tên!",
-                    "Thông báo",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning
-                );
+                MessageBox.Show($"{HoaDau(_loai.Noun)} '{tenMoi}' (ID {existingID}) đã tồn tại.\nBạn không thể lưu trùng tên!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
-            Module_NhatKy.GhiNhatKy(Module_TaiKhoan.TenTaiKhoan_RAM, "Sửa đơn vị", $"Bảng: {tenBang} | ID={idSua} | Tên mới: {tenDonViMoi}");
-            // Load lại dữ liệu, cập nhật label và reset input
-            LoadDanhSachDonVi(idSua);
+            Module_NhatKy.GhiNhatKy(Module_TaiKhoan.TenTaiKhoan_RAM, $"Sửa {_loai.Noun}", ChiTietNhatKy(tenBang, $"ID={idSua} | Tên mới: {tenMoi}"));
+            LoadDanhSach(idSua);
             ResetInput();
         }
-        /// <summary>LUỒNG NỀN: trùng tên với đơn vị khác => trả ID đơn vị đó, KHÔNG ghi; cập nhật được => trả null.</summary>
-        private int? SuaDonViDb(string csdlPath, string tenBang, int id, string tenDonViMoi)
+        /// <summary>LUỒNG NỀN: trùng tên với bản ghi khác => trả ID bản ghi đó, KHÔNG ghi; cập nhật được => trả null.</summary>
+        private int? SuaDb(string csdlPath, string tenBang, int id, string tenMoi)
         {
             using var cn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(csdlPath));
             cn.Open();
-            // Kiểm tra trùng tên
             using (var check = cn.CreateCommand())
             {
-                check.CommandText = $"SELECT ID, Ten_DonVi FROM {tenBang} WHERE ID <> @id";
+                check.CommandText = $"SELECT ID, {_loai.CotTen} FROM {tenBang} WHERE ID <> @id";
                 check.Parameters.AddWithValue("@id", id);
                 using var reader = check.ExecuteReader();
                 while (reader.Read())
-                {
-                    string existingTen = TryGiaiMa(reader.GetString(1));
-                    if (Module_DonVi.CungDonVi(existingTen, tenDonViMoi))
+                    if (_loai.CungTen(TryGiaiMa(reader.GetString(1)), tenMoi))
                         return reader.GetInt32(0);
-                }
             }
-            // Cập nhật
             using var cmd = cn.CreateCommand();
-            cmd.CommandText = $"UPDATE {tenBang} SET Ten_DonVi=@ten, ThoiGian=@time WHERE ID=@id";
-            cmd.Parameters.AddWithValue("@ten", Module_BaoMatAES.MaHoa(tenDonViMoi));
+            cmd.CommandText = $"UPDATE {tenBang} SET {_loai.CotTen}=@ten, ThoiGian=@time WHERE ID=@id";
+            cmd.Parameters.AddWithValue("@ten", Module_BaoMatAES.MaHoa(tenMoi));
             cmd.Parameters.AddWithValue("@time", Module_BaoMatAES.MaHoa(DateTime.Now.ToString(Module_HeThong.DinhDang_NgayGio_CSDL)));
             cmd.Parameters.AddWithValue("@id", id);
             cmd.ExecuteNonQuery();
@@ -439,13 +413,13 @@ namespace PhanMemThiDua2026
             if (_dangGhiCSDL) return;
             if (!isEditing || _selectedID < 0)
             {
-                MessageBox.Show("Bạn chưa chọn đơn vị để xóa!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show($"Bạn chưa chọn {_loai.Noun} để xóa!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             int idXoa = _selectedID;
             string tenXoa = textBox_TenDonVi.Text.Trim();
             string csdlPath = _csdl2Path;
-            string tenBang = Module_DonVi.LayTenBangDonVi(); // Gọi hàm định tuyến
+            string tenBang = _loai.TenBang();
             _dangGhiCSDL = true;
             try
             {
@@ -460,21 +434,39 @@ namespace PhanMemThiDua2026
                 });
             }
             finally { _dangGhiCSDL = false; }
-            Module_NhatKy.GhiNhatKy(Module_TaiKhoan.TenTaiKhoan_RAM, "Xóa đơn vị", $"Bảng: {tenBang} | ID={idXoa} | Tên: {tenXoa}");
+            Module_NhatKy.GhiNhatKy(Module_TaiKhoan.TenTaiKhoan_RAM, $"Xóa {_loai.Noun}", ChiTietNhatKy(tenBang, $"ID={idXoa} | Tên: {tenXoa}"));
             if (IsDisposed) return;
-            LoadDanhSachDonVi();
+            LoadDanhSach();
             ResetInput();
         }
-        private void CapNhatLabelTongCongDonVi(int soLuong)
+        /// <summary>Tên tiểu đoàn mới nhất trong bảng ThongTin (giải mã, viết hoa chữ đầu); lỗi / chưa có => rỗng.</summary>
+        private static string DocTenTieuDoanTuCSDL(SqliteConnection cn)
         {
             try
             {
-                // Lấy tên tiểu đoàn từ module
+                using var cmd = cn.CreateCommand();
+                cmd.CommandText = "SELECT TenTieuDoan FROM ThongTin ORDER BY ID DESC LIMIT 1";
+                var kq = cmd.ExecuteScalar();
+                if (kq == null || kq == DBNull.Value) return "";
+                string raw = Module_BaoMatAES.GiaiMa(kq.ToString()!.Trim());
+                return string.IsNullOrWhiteSpace(raw) ? "" : char.ToUpper(raw[0]) + raw.Substring(1).ToLower();
+            }
+            catch { return ""; }
+        }
+        private void CapNhatLabelTongCong(int soLuong, string tenTieuDoanDaDoc)
+        {
+            if (!LaDonVi)
+            {
+                label_tongCongDonVi.Text = tenTieuDoanDaDoc.Length == 0
+                    ? $"Tổng cộng: {soLuong} chức vụ"
+                    : $"Tổng cộng chức vụ trong {tenTieuDoanDaDoc}: {soLuong}";
+                return;
+            }
+            try
+            {
                 string tenTieuDoan = Module_TaiKhoan.XacDinhTenTieuDoan();
                 if (!string.IsNullOrWhiteSpace(tenTieuDoan))
-                {
                     tenTieuDoan = char.ToUpper(tenTieuDoan[0]) + tenTieuDoan.Substring(1).ToLower();
-                }
                 label_tongCongDonVi.Text = $"Tổng cộng đơn vị trực thuộc {tenTieuDoan}: {soLuong} đơn vị";
             }
             catch
@@ -482,8 +474,8 @@ namespace PhanMemThiDua2026
                 label_tongCongDonVi.Text = $"Tổng cộng đơn vị trực thuộc: {soLuong} đơn vị";
             }
         }
-        // XỬ LÝ VẼ IMAGE ĐỒNG HỒ VÀO CỘT THỜI GIAN (PHIÊN BẢN HOÀN HẢO CHO KRYPTON)
+        // Vẽ biểu tượng đồng hồ vào cột Thời gian
         private void kryptonDataGridView1_DanhSach_DonVi_CellPainting(object? sender, DataGridViewCellPaintingEventArgs e)
-            => Module_HamDungChung.VeBieuTuongDongHo(sender, e, _iconClock);
+            => Module_HamDungChung.VeBieuTuongDongHo(sender, e);
     }
 }

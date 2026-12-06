@@ -2384,13 +2384,13 @@ PRAGMA busy_timeout=15000;
                         string.Join("\n- ", dsThieu) + "\n\nVui lòng kiểm tra lại bộ cài hoặc dữ liệu hệ thống.");
                     return;
                 }
-                string exeSaoLuu = Path.Combine(AppContext.BaseDirectory, "ServiceBackup.exe");
+                string exeSaoLuu = Path.Combine(AppContext.BaseDirectory, "ServiceData.exe");
                 if (!File.Exists(exeSaoLuu))
                 {
-                    HienThiFormAo_Loi("KHÔNG TÌM THẤY DỊCH VỤ SAO LƯU", "Hệ thống không tìm thấy tệp:\n\nServiceBackup.exe\n\nVui lòng kiểm tra lại thư mục cài đặt.");
+                    HienThiFormAo_Loi("KHÔNG TÌM THẤY DỊCH VỤ SAO LƯU", "Hệ thống không tìm thấy tệp:\n\nServiceData.exe\n\nVui lòng kiểm tra lại thư mục cài đặt.");
                     return;
                 }
-                Module_NhatKy.GhiNhatKy(Module_TaiKhoan.TenTaiKhoan_RAM, "Sao lưu dữ liệu hệ thống", "Khởi chạy ServiceBackup, phần mềm tự đóng");
+                Module_NhatKy.GhiNhatKy(Module_TaiKhoan.TenTaiKhoan_RAM, "Sao lưu dữ liệu hệ thống", "Khởi chạy ServiceData (sao lưu), phần mềm tự đóng");
                 try { Module_NhatKy.XaHetNhatKy(); } catch { }   // ghi ngay xuống CSDL3 TRƯỚC khi checkpoint và giao tệp cho dịch vụ
                 if (!ChuanBiTruocKhiGoiDichVu(thuMucDatabase, out string loiChuanBi))
                 {
@@ -2433,13 +2433,13 @@ PRAGMA busy_timeout=15000;
                     HienThiFormAo_CanhBao("CƠ SỞ DỮ LIỆU KHÔNG HỢP LỆ", thongBaoThieu);
                     return;
                 }
-                string exeKhoiPhuc = Path.Combine(AppContext.BaseDirectory, "ServiceRestore.exe");
+                string exeKhoiPhuc = Path.Combine(AppContext.BaseDirectory, "ServiceData.exe");
                 if (!File.Exists(exeKhoiPhuc))
                 {
-                    HienThiFormAo_Loi("KHÔNG TÌM THẤY DỊCH VỤ KHÔI PHỤC", "Hệ thống không tìm thấy tệp:\n\nServiceRestore.exe\n\nVui lòng kiểm tra lại thư mục cài đặt.");
+                    HienThiFormAo_Loi("KHÔNG TÌM THẤY DỊCH VỤ KHÔI PHỤC", "Hệ thống không tìm thấy tệp:\n\nServiceData.exe\n\nVui lòng kiểm tra lại thư mục cài đặt.");
                     return;
                 }
-                Module_NhatKy.GhiNhatKy(Module_TaiKhoan.TenTaiKhoan_RAM, "Khôi phục dữ liệu hệ thống", "Khởi chạy ServiceRestore, phần mềm tự đóng");
+                Module_NhatKy.GhiNhatKy(Module_TaiKhoan.TenTaiKhoan_RAM, "Khôi phục dữ liệu hệ thống", "Khởi chạy ServiceData (khôi phục), phần mềm tự đóng");
                 try { Module_NhatKy.XaHetNhatKy(); } catch { }   // ghi ngay xuống CSDL3 TRƯỚC khi checkpoint và giao tệp cho dịch vụ
                 if (!ChuanBiTruocKhiGoiDichVu(Path.Combine(AppContext.BaseDirectory, "Database"), out string loiChuanBi))
                 {

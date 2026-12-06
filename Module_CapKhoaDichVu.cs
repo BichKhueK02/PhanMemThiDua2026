@@ -7,9 +7,9 @@ using System.Text;
 namespace PhanMemThiDua2026   // <-- đổi theo namespace thật của phần mềm mẹ (nếu Form6_1_CaiDat_TrangChinh nằm trong namespace khác)
 {
     /// <summary>
-    /// PHẦN MỀM MẸ: cấp khóa cho ServiceBackup / ServiceRestore ngay khi bấm nút ở Form6_1_CaiDat_TrangChinh.
+    /// PHẦN MỀM MẸ: cấp khóa cho dịch vụ ServiceData (sao lưu / khôi phục) ngay khi bấm nút ở Form6_1_CaiDat_TrangChinh.
     /// - Khóa suy ra tất định từ khóa hệ thống (Module_BaoMatAES.LayKhoaHeThongDungChung) => bản sao lưu ở máy A giải mã được ở máy B.
-    /// - Chỉ trao cho ĐÚNG tệp ServiceBackup.exe / ServiceRestore.exe nằm cạnh phần mềm mẹ (không trao cho tệp lạ).
+    /// - Chỉ trao cho ĐÚNG tệp ServiceData.exe nằm cạnh phần mềm mẹ (không trao cho tệp lạ).
     /// - Đẩy qua stdin của tiến trình con; gói khóa dựng bằng byte (không tạo string chứa khóa) và bị ghi đè 0 ngay sau đó.
     /// </summary>
     public static class Module_CapKhoaDichVu
@@ -88,7 +88,7 @@ namespace PhanMemThiDua2026   // <-- đổi theo namespace thật của phần m
             try
             {
                 // Chỉ trao khóa cho đúng tệp dịch vụ nằm cạnh phần mềm mẹ
-                string tenHopLe = laKhoiPhuc ? "ServiceRestore.exe" : "ServiceBackup.exe";
+                const string tenHopLe = "ServiceData.exe";   // 1 dịch vụ chung; chế độ chọn bằng tham số dòng lệnh
                 string full = Path.GetFullPath(duongDanExe);
                 string thuMucMe = Path.GetFullPath(AppContext.BaseDirectory).TrimEnd(Path.DirectorySeparatorChar);
                 string thuMucExe = (Path.GetDirectoryName(full) ?? "").TrimEnd(Path.DirectorySeparatorChar);
@@ -105,6 +105,7 @@ namespace PhanMemThiDua2026   // <-- đổi theo namespace thật của phần m
                     UseShellExecute = false,          // bắt buộc để chuyển hướng stdin
                     RedirectStandardInput = true
                 };
+                psi.ArgumentList.Add(laKhoiPhuc ? "--khoi-phuc" : "--sao-luu");
                 using var p = Process.Start(psi);
                 if (p == null) { loi = "Không khởi chạy được tiến trình."; return false; }
                 var ghi = p.StandardInput.BaseStream;

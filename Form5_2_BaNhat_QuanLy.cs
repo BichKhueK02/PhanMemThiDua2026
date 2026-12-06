@@ -1757,8 +1757,9 @@ VALUES (@stt, @p0, @sh, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @tb, @sott,
             // 1. Tỷ lệ quy định (đọc không được thì giữ mặc định, không bị TryParse ghi đè về 0)
             using (var cmd = cn.CreateCommand())
             {
-                cmd.CommandText = "SELECT TyLe FROM QuyDinhTyLe_BaNhat WHERE ID = 1";
-                if (cmd.ExecuteScalar() is string s && int.TryParse(SafeGiaiMa(s), out int t)) tyLe = t;
+                cmd.CommandText = $"SELECT TyLe FROM [{Module_CheDoDoiTuong.BangQuyDinhTyLeBaNhat}] WHERE ID = 1";
+                try { if (cmd.ExecuteScalar() is string s && int.TryParse(SafeGiaiMa(s), out int t)) tyLe = t; }
+                catch (SqliteException) { /* chế độ này chưa đặt tỷ lệ Ba nhất: giữ mặc định */ }
             }
             // 2. Tổng số "Loại 1" từ bảng DanhSach làm mốc tính chỉ tiêu
             using (var cmd = cn.CreateCommand())
@@ -1889,7 +1890,7 @@ VALUES (@stt, @p0, @sh, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @tb, @sott,
                 {
                     // 1. LẤY DỮ LIỆU TỪ CƠ SỞ DỮ LIỆU (chạy ngầm)
                     var tt = DocThongTinToTrinh();
-                    var kqDoc = DocDuLieuDeNghi(bang, 30);     // 30 = tỷ lệ mặc định nếu không đọc được
+                    var kqDoc = DocDuLieuDeNghi(bang, 0);      // 0 = chưa đặt tỷ lệ (cùng quy ước với "Xuất danh sách" và thanh trạng thái)
                     var danhSachDeNghi = kqDoc.DanhSach;
                     int tongSoLoai1 = kqDoc.TongLoai1;
                     int tyLeQuyDinh = kqDoc.TyLe;

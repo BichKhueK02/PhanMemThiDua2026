@@ -37,19 +37,19 @@ namespace PhanMemThiDua2026
                     cn.Open();
                     using (var cmd = cn.CreateCommand())
                     {
-                        cmd.CommandText = @"
-                            CREATE TABLE IF NOT EXISTS QuyDinhTyLe_BaNhat
+                        cmd.CommandText = $@"
+                            CREATE TABLE IF NOT EXISTS [{Module_CheDoDoiTuong.BangQuyDinhTyLeBaNhat}]
                             (
                                 ID INTEGER PRIMARY KEY,
                                 TyLe TEXT NOT NULL
                             );
-                            INSERT OR IGNORE INTO QuyDinhTyLe_BaNhat(ID, TyLe)
+                            INSERT OR IGNORE INTO [{Module_CheDoDoiTuong.BangQuyDinhTyLeBaNhat}](ID, TyLe)
                             VALUES(1, '');
                             ";
                         cmd.ExecuteNonQuery();
                     }
                     using var cmdLoad = cn.CreateCommand();
-                    cmdLoad.CommandText = "SELECT TyLe FROM QuyDinhTyLe_BaNhat WHERE ID = 1;";
+                    cmdLoad.CommandText = $"SELECT TyLe FROM [{Module_CheDoDoiTuong.BangQuyDinhTyLeBaNhat}] WHERE ID = 1;";
                     object? obj = cmdLoad.ExecuteScalar();
                     if (obj == null || obj == DBNull.Value) return "";
                     string? value = obj.ToString();
@@ -102,7 +102,7 @@ namespace PhanMemThiDua2026
                     {
                         using var cmd = cn.CreateCommand();
                         cmd.Transaction = tran;
-                        cmd.CommandText = @"CREATE TABLE IF NOT EXISTS QuyDinhTyLe_BaNhat(    ID INTEGER PRIMARY KEY,    TyLe TEXT NOT NULL);INSERT INTO QuyDinhTyLe_BaNhat(ID, TyLe)VALUES(1, @TyLe)ON CONFLICT(ID)DO UPDATE SET TyLe=excluded.TyLe;";
+                        cmd.CommandText = $@"CREATE TABLE IF NOT EXISTS [{Module_CheDoDoiTuong.BangQuyDinhTyLeBaNhat}](    ID INTEGER PRIMARY KEY,    TyLe TEXT NOT NULL);INSERT INTO [{Module_CheDoDoiTuong.BangQuyDinhTyLeBaNhat}](ID, TyLe)VALUES(1, @TyLe)ON CONFLICT(ID)DO UPDATE SET TyLe=excluded.TyLe;";
                         cmd.Parameters.AddWithValue("@TyLe", Module_BaoMatAES.MaHoa(tyLe.ToString()));
                         cmd.ExecuteNonQuery();
                         tran.Commit();
