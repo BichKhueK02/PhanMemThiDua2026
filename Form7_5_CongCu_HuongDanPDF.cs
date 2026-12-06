@@ -35,6 +35,23 @@ namespace PhanMemThiDua2026
         private string? _pathNho;                   // tệp nạp thành công gần nhất (để tự nạp lại sau khi giải phóng RAM)
         private int _trangKhoiPhuc;                 // trang đang xem lúc giải phóng RAM
         private System.Windows.Forms.Timer? _timerGiaiPhong;
+        /// <summary>
+        /// Đặt true khi form này nằm lồng trong trang khác (vd Form3_14_ThiDua_QuanLyQuyetDinh): nạp lỗi thì chỉ báo ngay trên khung xem,
+        /// KHÔNG Close() form và KHÔNG mở bằng ứng dụng ngoài (tệp quyết định có đuôi .bak).
+        /// </summary>
+        private bool _nhungTrongTrang;
+        private ToolStripItem? _nutVuaRong, _nutVuaTrang;
+        public bool NhungTrongTrang
+        {
+            get => _nhungTrongTrang;
+            set
+            {
+                _nhungTrongTrang = value;
+                // Khung nhúng hẹp: rút ngắn chữ trên nút cho thanh công cụ không bị tràn
+                if (_nutVuaRong != null) _nutVuaRong.Text = value ? "↔ Vừa rộng" : "↔  Vừa chiều rộng";
+                if (_nutVuaTrang != null) _nutVuaTrang.Text = value ? "▣ Cả trang" : "▣  Vừa trang";
+            }
+        }
         public Form7_5_CongCu_HuongDanPDF()
         {
             InitializeComponent();
@@ -269,10 +286,13 @@ namespace PhanMemThiDua2026
                         nutGoc[i].Margin = new Padding(2, 1, 2, 1);
                     }
                     ts.Items.Add(new ToolStripSeparator());
-                    ts.Items.Add(TaoNut("↔  Vừa chiều rộng", "Hiển thị trang vừa khít chiều rộng khung",
+                    ts.Items.Add(_nutVuaRong = TaoNut("↔  Vừa chiều rộng", "Hiển thị trang vừa khít chiều rộng khung",
                         () => DatCheDoVua(PdfViewerZoomMode.FitWidth)));
-                    ts.Items.Add(TaoNut("▣  Vừa trang", "Hiển thị trọn một trang trong khung",
+                    ts.Items.Add(_nutVuaTrang = TaoNut("▣  Vừa trang", "Hiển thị trọn một trang trong khung",
                         () => DatCheDoVua(PdfViewerZoomMode.FitBest)));
+                    ts.Items.Add(new ToolStripSeparator());
+                    ts.Items.Add(TaoNut("↺", "Xoay trang đang xem sang trái 90° (chỉ khi xem, không sửa tệp)", () => XoayTrang(-90)));
+                    ts.Items.Add(TaoNut("↻", "Xoay trang đang xem sang phải 90° (chỉ khi xem, không sửa tệp)", () => XoayTrang(+90)));
                     ts.Items.Add(new ToolStripSeparator());
                     ts.Items.Add(TaoNut("◀", "Trang trước (Page Up)", () => ChuyenTrang(-1)));
                     _lblTrang = new ToolStripLabel("Trang – / –") { ForeColor = MauChuChinh, Margin = new Padding(6, 1, 6, 1) };
@@ -366,6 +386,34 @@ namespace PhanMemThiDua2026
                 pdfViewer.Renderer.Page = trang;
             }
             catch (Exception ex) { Debug.WriteLine("[DatCheDoVua] " + ex.Message); }
+        }
+        // Góc xoay đang áp cho từng trang (0/90/180/270). Chỉ đổi cách hiển thị, không ghi lại vào tệp PDF.
+        private readonly Dictionary<int, int> _gocXoay = new();
+        private void XoayTrang(int buoc)
+        {
+            try
+            {
+                var doc = pdfViewer.Document;
+                if (doc == null) return;
+                int trang = pdfViewer.Renderer.Page;
+                _gocXoay.TryGetValue(trang, out int goc);
+                goc = ((goc + buoc) % 360 + 360) % 360;
+                doc.RotatePage(trang, (PdfRotation)(goc / 90));
+                // PdfiumViewer lưu sẵn kích thước trang nên xoay 90° sẽ sai khung: ghi tài liệu đã xoay vào bộ nhớ rồi mở lại (tệp gốc không đổi)
+                var dem = new MemoryStream();
+                doc.Save(dem);
+                dem.Position = 0;
+                var moi = PdfDocument.Load(dem);
+                _gocXoay[trang] = goc;
+                var cu = pdfViewer.Document;
+                var cheDo = pdfViewer.ZoomMode;
+                pdfViewer.Document = moi;
+                try { cu?.Dispose(); } catch { }
+                pdfViewer.ZoomMode = cheDo;
+                pdfViewer.Renderer.Zoom = 1;
+                pdfViewer.Renderer.Page = trang;
+            }
+            catch (Exception ex) { Debug.WriteLine("[XoayTrang] " + ex.Message); }
         }
         private void ChuyenTrang(int buoc)
         {
@@ -497,6 +545,7 @@ namespace PhanMemThiDua2026
         }
         private async Task<bool> NapAsync(string full, long kichThuoc, DateTime ngaySuaUtc, int ver)
         {
+            if (NhungTrongTrang) _lblDangTai.Text = "Đang mở quyết định, vui lòng đợi trong giây lát...";
             _lblDangTai.Visible = true;
             _lblDangTai.BringToFront();
             PdfDocument? doc = null;
@@ -506,7 +555,10 @@ namespace PhanMemThiDua2026
                 {
                     if (!DamBaoPdfium())
                         throw new InvalidOperationException(_loiPdfium ?? "Không nạp được thư viện PDFium.");
-                    return PdfDocument.Load(full);
+                    // FileShare.Delete: tệp đang xem vẫn xóa/đổi tên/di chuyển được (không khóa tệp)
+                    var luong = new FileStream(full, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 65536, FileOptions.RandomAccess);
+                    try { return PdfDocument.Load(luong); }
+                    catch { luong.Dispose(); throw; }
                 });
             }
             catch (Exception ex)
@@ -514,6 +566,12 @@ namespace PhanMemThiDua2026
                 Debug.WriteLine($"Lỗi load PDF: {ex.Message}");
                 if (IsDisposed) return false;
                 _lblDangTai.Visible = false;
+                if (NhungTrongTrang)
+                {
+                    _lblDangTai.Text = "Không mở được tệp PDF này (tệp hỏng hoặc thiếu thư viện PDFium).";
+                    _lblDangTai.Visible = true;
+                    return false;
+                }
                 if (!string.IsNullOrEmpty(_loiPdfium))
                     MessageBox.Show(_loiPdfium, "Lỗi hệ thống", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 // Fallback: Mở bằng ứng dụng mặc định hệ thống
@@ -534,6 +592,7 @@ namespace PhanMemThiDua2026
             finally { _cayMucLuc?.EndUpdate(); }
             try { cu?.Dispose(); } catch { }
             _daChinhMucLuc = false;
+            _gocXoay.Clear();
             BeginInvoke(new Action(ChinhHienThiBanDau));   // chờ viewer dựng xong mục lục rồi mới chỉnh
             // Nạp lại sau khi giải phóng RAM -> trả về đúng trang đang xem (chỉ khi cùng tệp)
             if (_trangKhoiPhuc > 0 && string.Equals(_pathNho, full, StringComparison.OrdinalIgnoreCase))
@@ -618,7 +677,7 @@ namespace PhanMemThiDua2026
         {
             if (IsDisposed) return;
             if (!_daChinhMucLuc) DatDoRongMucLuc();
-            DatCheDoVua(PdfViewerZoomMode.FitBest);
+            DatCheDoVua(NhungTrongTrang ? PdfViewerZoomMode.FitWidth : PdfViewerZoomMode.FitBest);
         }
         private void DatDoRongMucLuc()
         {
@@ -656,6 +715,7 @@ namespace PhanMemThiDua2026
                 {
                     var doc = pdfViewer.Document;
                     pdfViewer.Document = null;
+                    _gocXoay.Clear();
                     doc.Dispose();
                 }
                 CapNhatThanhTrangThai();

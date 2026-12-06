@@ -616,6 +616,8 @@ public static class Module_BaoMatAES
         try { foreach (var d in _dongCo.Values) d?.Dispose(); _dongCo.Dispose(); } catch { }
         try { foreach (var v in _dongCoV5.Values) v?.Dispose(); _dongCoV5.Dispose(); } catch { }
         try { foreach (var g in _gcmLocal.Values) g?.Dispose(); _gcmLocal.Dispose(); } catch { }
+        while (_khoNK5.TryDequeue(out var nk)) { try { nk.Dispose(); } catch { } }
+        _demNhatKy.Clear();
         try { foreach (var a in _aesLocal.Values) a?.Dispose(); _aesLocal.Dispose(); } catch { }
         if (_macKeyCoDinh.IsValueCreated) CryptographicOperations.ZeroMemory(_macKeyCoDinh.Value);
     }
@@ -971,7 +973,7 @@ public static class Module_BaoMatAES
         try { return new AesGcm(k, GCM_TAG_SIZE); }
         finally { CryptographicOperations.ZeroMemory(k); }
     }, trackAllValues: true);
-    public static string MaHoa_NhatKy(string chuoiGoc)
+    private static string MaHoaNhatKyV4(string chuoiGoc)
     {
         if (string.IsNullOrEmpty(chuoiGoc)) return string.Empty;
         byte[]? rented = null;
@@ -1004,7 +1006,7 @@ public static class Module_BaoMatAES
         catch { return string.Empty; }
         finally { if (rented != null) ArrayPool<byte>.Shared.Return(rented, clearArray: true); }
     }
-    public static string GiaiMa_NhatKy(string chuoiMaHoa)
+    private static string GiaiMaNhatKyV4(string chuoiMaHoa)
     {
         if (string.IsNullOrEmpty(chuoiMaHoa)) return string.Empty;
         // Kiểm tra đúng tiền tố "AES:v4|"
@@ -1035,4 +1037,147 @@ public static class Module_BaoMatAES
         catch { return string.Empty; }
         finally { if (rented != null) ArrayPool<byte>.Shared.Return(rented, clearArray: true); }
     }
+
+    // ===================== 11. NHẬT KÝ V5 — MÃ HÓA XÁC ĐỊNH NHẸ (SIV: HMAC + AES-CTR) =====================
+    //  Định dạng: "AES:v5|" + Base64( V[12] + Cipher[n] ).
+    //  V = 12 byte đầu của HMAC-SHA256(khóa xác thực, bản rõ) vừa là IV (khối đếm = V||bộ đếm 4 byte) vừa là thẻ xác thực.
+    //  Giải mã: tạo lại luồng khóa từ V, XOR, tính lại V' từ bản rõ và so sánh hằng thời gian => sai/hỏng/bị sửa => rỗng.
+    //  So với v4 (AES-GCM nonce 12 + tag 16 = +28 byte/ô): chỉ +12 byte/ô, không cần sinh số ngẫu nhiên mỗi ô,
+    //  không có rủi ro dùng lại nonce (IV xác định theo nội dung).
+    //  Cùng bản rõ => cùng chuỗi mã: Tên máy, ID CPU, Tài khoản, vài Hành động lặp ở mọi dòng => bộ đệm giải mã trúng ~100%
+    //  (10.000 dòng chỉ còn vài chục lần giải mã thật) và có thể lọc bằng WHERE TaiKhoan = @mã (dùng được chỉ mục).
+    //  ĐÁNH ĐỔI: ai có tệp CSDL thấy được các ô CÙNG giá trị (không đọc được nội dung) — chấp nhận được với nhật ký.
+    //  Chỉ dùng AES khối + HMAC-SHA256 có sẵn của hệ điều hành (chạy tốt cả máy không có AES-NI); không mã tự chế.
+    //  RAM: mỗi luồng 1 đối tượng Aes + 2 khóa 32 byte (xóa khi thoát); bộ đệm tối đa 8.192 mục, đầy thì xóa hết.
+    //  ⚠ Bản phần mềm CŨ không đọc được "AES:v5|" (hiện chuỗi mã). Còn máy bản cũ => GhiNhatKyV5 = false (ghi v4 như trước).
+    public const string PREFIX_NHATKY_V5 = "AES:v5|";
+    public static volatile bool GhiNhatKyV5 = true;
+    private const string NHAN_NK5_MAC = "PMTD2026|NK5|MAC", NHAN_NK5_ENC = "PMTD2026|NK5|ENC";
+    private const int NK5_V = 12, NK5_BAN_RO_TOI_DA = 4096, NK5_DEM_TOI_DA = 8192;
+    private static volatile bool _nk5Hong;
+    private sealed class DongCoNK5 : IDisposable
+    {
+        public readonly Aes Aes = Aes.Create();
+        public readonly byte[] KhoaMac;
+        public DongCoNK5()
+        {
+            byte[] enc = TaoKhoaPhu(NHAN_NK5_ENC);
+            try { Aes.Key = enc; } finally { CryptographicOperations.ZeroMemory(enc); }
+            KhoaMac = TaoKhoaPhu(NHAN_NK5_MAC);
+        }
+        public void Dispose() { Aes.Dispose(); CryptographicOperations.ZeroMemory(KhoaMac); }
+    }
+    // Kho động cơ dùng chung (mượn/trả) thay cho ThreadLocal: luồng nền chết không để lại Aes bị giữ mãi; kho tối đa 8 bộ.
+    private static readonly ConcurrentQueue<DongCoNK5> _khoNK5 = new();
+    private const int NK5_KHO_TOI_DA = 8;
+    private static DongCoNK5 MuonNK5() => _khoNK5.TryDequeue(out var e) ? e : new DongCoNK5();   // thiếu khóa => ném, không lưu gì
+    private static void TraNK5(DongCoNK5 e)
+    {
+        if (_khoNK5.Count < NK5_KHO_TOI_DA && _daDonDep == 0) _khoNK5.Enqueue(e); else e.Dispose();
+    }
+    private static int _nk5Miss;
+    private static readonly ConcurrentDictionary<string, string> _demNhatKy = new(Environment.ProcessorCount, 512, StringComparer.Ordinal);
+    // Luồng khóa AES-CTR: khối i = V[12] || i (big-endian 4 byte); XOR vào dữ liệu tại chỗ.
+    private static void XorLuongKhoa(DongCoNK5 e, ReadOnlySpan<byte> v, Span<byte> data)
+    {
+        int blocks = (data.Length + 15) / 16;
+        byte[]? rented = null;
+        Span<byte> ks = blocks * 16 <= 512 ? stackalloc byte[512] : (rented = ArrayPool<byte>.Shared.Rent(blocks * 16));
+        try
+        {
+            for (int i = 0; i < blocks; i++)
+            {
+                Span<byte> b = ks.Slice(i * 16, 16);
+                v.CopyTo(b);
+                BinaryPrimitives.WriteUInt32BigEndian(b.Slice(12), (uint)i);
+            }
+            e.Aes.EncryptEcb(ks.Slice(0, blocks * 16), ks.Slice(0, blocks * 16), PaddingMode.None);
+            for (int i = 0; i < data.Length; i++) data[i] ^= ks[i];
+        }
+        finally
+        {
+            ks.Slice(0, blocks * 16).Clear();
+            if (rented != null) ArrayPool<byte>.Shared.Return(rented);
+        }
+    }
+    private static string MaHoaNhatKyV5(string chuoiGoc)
+    {
+        int n = Encoding.UTF8.GetByteCount(chuoiGoc);
+        if (n > NK5_BAN_RO_TOI_DA) return MaHoaNhatKyV4(chuoiGoc);   // chuỗi rất dài: giữ AES-GCM
+        DongCoNK5 e = MuonNK5();
+        try
+        {
+        Span<byte> buf = stackalloc byte[NK5_V + NK5_BAN_RO_TOI_DA];
+        Span<byte> payload = buf.Slice(0, NK5_V + n);
+        Span<byte> data = payload.Slice(NK5_V, n);
+        Encoding.UTF8.GetBytes(chuoiGoc.AsSpan(), data);
+        Span<byte> mac = stackalloc byte[32];
+        HMACSHA256.HashData(e.KhoaMac, data, mac);
+        mac.Slice(0, NK5_V).CopyTo(payload);
+        XorLuongKhoa(e, payload.Slice(0, NK5_V), data);
+        mac.Clear();
+        string r = DongGoi(PREFIX_NHATKY_V5, payload);
+        buf.Slice(0, NK5_V + n).Clear();
+        return r;
+        }
+        finally { TraNK5(e); }
+    }
+    private static string GiaiMaNhatKyV5(string chuoiMaHoa)
+    {
+        if (_demNhatKy.TryGetValue(chuoiMaHoa, out string? da)) return da;
+        ReadOnlySpan<char> b64 = chuoiMaHoa.AsSpan(PREFIX_NHATKY_V5.Length);
+        Span<byte> raw = stackalloc byte[NK5_V + NK5_BAN_RO_TOI_DA];
+        if (b64.Length > ((NK5_V + NK5_BAN_RO_TOI_DA) / 3 + 1) * 4 ||
+            !Convert.TryFromBase64Chars(b64, raw, out int rawLen) || rawLen <= NK5_V) return string.Empty;
+        Span<byte> data = raw.Slice(NK5_V, rawLen - NK5_V);
+        Span<byte> v = stackalloc byte[NK5_V];
+        raw.Slice(0, NK5_V).CopyTo(v);
+        Span<byte> mac = stackalloc byte[32];
+        bool khop;
+        DongCoNK5 e = MuonNK5();
+        try
+        {
+            XorLuongKhoa(e, v, data);
+            HMACSHA256.HashData(e.KhoaMac, data, mac);
+            khop = CryptographicOperations.FixedTimeEquals(mac.Slice(0, NK5_V), v);
+        }
+        finally { TraNK5(e); mac.Clear(); }
+        if (!khop) { raw.Clear(); return string.Empty; }
+        string s = Encoding.UTF8.GetString(data);
+        raw.Clear();
+        // Count khóa mọi bucket => chỉ kiểm tra mỗi 256 lần miss; chuỗi dài không đưa vào bộ đệm (giới hạn RAM).
+        if (chuoiMaHoa.Length <= 512)
+        {
+            if ((Interlocked.Increment(ref _nk5Miss) & 255) == 0 && _demNhatKy.Count >= NK5_DEM_TOI_DA) _demNhatKy.Clear();
+            _demNhatKy[chuoiMaHoa] = s;
+        }
+        return s;
+    }
+    /// <summary>Mã hóa 1 ô nhật ký: ghi "AES:v5|" (nhẹ) khi GhiNhatKyV5, ngược lại "AES:v4|" (AES-GCM) như bản cũ.</summary>
+    public static string MaHoa_NhatKy(string chuoiGoc)
+    {
+        if (string.IsNullOrEmpty(chuoiGoc)) return string.Empty;
+        if (GhiNhatKyV5 && !_nk5Hong)
+        {
+            try { return MaHoaNhatKyV5(chuoiGoc); }
+            catch (Exception ex)
+            {
+                // Thiếu khóa (InvalidOperationException) chỉ là tạm thời: v4 bên dưới xử lý/ trả rỗng như bản cũ.
+                if (ex is CryptographicException or PlatformNotSupportedException) _nk5Hong = true;
+            }
+        }
+        return MaHoaNhatKyV4(chuoiGoc);
+    }
+    /// <summary>Giải mã 1 ô nhật ký: hiểu cả "AES:v5|" và "AES:v4|". Sai/hỏng/thiếu khóa => chuỗi rỗng.</summary>
+    public static string GiaiMa_NhatKy(string chuoiMaHoa)
+    {
+        if (string.IsNullOrEmpty(chuoiMaHoa)) return string.Empty;
+        if (chuoiMaHoa.StartsWith(PREFIX_NHATKY_V5, StringComparison.Ordinal))
+        {
+            try { return GiaiMaNhatKyV5(chuoiMaHoa); } catch { return string.Empty; }
+        }
+        return GiaiMaNhatKyV4(chuoiMaHoa);
+    }
+    /// <summary>Nhả bộ đệm giải mã nhật ký (gọi khi đóng Form nhật ký / thu gọn RAM).</summary>
+    public static void XoaBoDemNhatKy() => _demNhatKy.Clear();
 }

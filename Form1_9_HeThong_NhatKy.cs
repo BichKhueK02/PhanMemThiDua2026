@@ -1251,7 +1251,8 @@ namespace PhanMemThiDua2026
             {
                 string result = string.Empty;
                 // Swich / If theo tiền tố thực tế hiển thị trên GridView
-                if (value.StartsWith(Module_BaoMatAES.PREFIX_STEALTH_V4, StringComparison.Ordinal))
+                if (value.StartsWith(Module_BaoMatAES.PREFIX_STEALTH_V4, StringComparison.Ordinal) ||
+                    value.StartsWith(Module_BaoMatAES.PREFIX_NHATKY_V5, StringComparison.Ordinal))
                 {
                     // Truyền nguyên chuỗi "AES:v4|..." vào vì GiaiMa_NhatKy tự bóc tách
                     result = Module_BaoMatAES.GiaiMa_NhatKy(value);

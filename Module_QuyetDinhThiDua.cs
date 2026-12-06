@@ -1,0 +1,414 @@
+﻿using PdfiumViewer;
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+namespace PhanMemThiDua2026
+{
+    //TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026
+    // =====================================================================================================
+    //  Quản lý quyết định thi đua các năm (tệp PDF).
+    //    LuuTruThiDua_LichSu\QuanLyQuyetDinhThiDua\Nam_20xx\<STT>. QuyetDinh_ThiDua_<Nam>_<MaSo>_<NgayNap>.bak
+    //    LuuTruThiDua_LichSu\QuanLyQuyetDinhThiDua\ChiMuc.json   (tên tệp gốc, máy nạp, tài khoản nạp... của từng quyết định)
+    //  - Tên tệp lưu mang đủ Năm / STT / Mã số / Ngày nạp: mất ChiMuc.json vẫn dựng lại được cây thư mục.
+    //  - Duyệt thư mục chỉ ở mức 1 và 2, không mở tệp nào: danh sách hiện ra tức thì kể cả khi có nhiều quyết định.
+    //  - Thư mục con của LuuTruThiDua_LichSu không bị dọn rác (donRacThuMucBaoVe chỉ xét tệp ở mức trên cùng).
+    // =====================================================================================================
+    internal sealed record QuyetDinhThiDua(
+        int Nam, int Stt, string MaSo, string NgayNap, string DuongDan,
+        string TenGoc, string MayNap, string TaiKhoanNap, string GioNap, long DungLuong, string Bam = "")
+    {
+        /// <summary>Tên tệp lưu bỏ đuôi .bak, dùng làm chữ hiển thị trong cây.</summary>
+        public string TenHienThi => Path.GetFileNameWithoutExtension(DuongDan);
+    }
+    internal static class Module_QuyetDinhThiDua
+    {
+        /// <summary>Tệp từ ngưỡng này trở lên bị từ chối.</summary>
+        public const long DungLuongToiDa = 100L * 1024 * 1024;
+        private const string TenThuMuc = "QuanLyQuyetDinhThiDua";
+        private const string TienToNam = "Nam_";
+        private const string TenChiMuc = "ChiMuc.json";
+        private const string DuoiLuu = ".bak";
+        private static readonly object _khoa = new();
+        private static readonly Regex _mauThuMucNam = new(@"^Nam_\d{4}$", RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+        private static readonly Regex _mauTen = new(
+            @"^(?<stt>\d+)\. QuyetDinh_ThiDua_(?<nam>\d{4})_(?<ma>[A-Z0-9]{6})_(?<ngay>\d{8})\.bak$",
+            RegexOptions.Compiled | RegexOptions.CultureInvariant);
+        private sealed class BanGhiChiMuc
+        {
+            public string Tep { get; set; } = "";        // tên tệp lưu (không kèm thư mục)
+            public string TenGoc { get; set; } = "";
+            public string MayNap { get; set; } = "";
+            public string TaiKhoanNap { get; set; } = "";
+            public string GioNap { get; set; } = "";
+            public string Bam { get; set; } = "";        // SHA-256 nội dung: phát hiện nạp trùng tệp
+        }
+        public static string ThuMucGoc => Path.Combine(Module_DanduongGPS.ThuMucLichSuThiDua, TenThuMuc);
+        private static string ThuMucNam(int nam) => Path.Combine(ThuMucGoc, TienToNam + nam.ToString("D4", CultureInfo.InvariantCulture));
+        // ===================== ĐỌC DANH SÁCH =====================
+        /// <summary>Liệt kê toàn bộ quyết định, năm mới trước, STT tăng dần. Chạy được ở luồng nền.</summary>
+        public static List<QuyetDinhThiDua> LietKe()
+        {
+            var kq = new List<QuyetDinhThiDua>();
+            try
+            {
+                string goc = ThuMucGoc;
+                if (!Directory.Exists(goc)) return kq;
+                Dictionary<string, BanGhiChiMuc> chiMuc = DocChiMuc();
+                foreach (string thuMucNam in Directory.EnumerateDirectories(goc, TienToNam + "*"))
+                {
+                    // Chỉ nhận đúng dạng Nam_20xx (4 chữ số, năm hợp lệ); thư mục tên khác bị bỏ qua hoàn toàn
+                    string tenNam = Path.GetFileName(thuMucNam);
+                    if (!_mauThuMucNam.IsMatch(tenNam) || !Module_HeThong.LaNamHopLe(int.Parse(tenNam[TienToNam.Length..], CultureInfo.InvariantCulture))) continue;
+                    int namThuMuc = int.Parse(tenNam[TienToNam.Length..], CultureInfo.InvariantCulture);
+                    foreach (string tep in Directory.EnumerateFiles(thuMucNam, "*" + DuoiLuu))
+                    {
+                        string ten = Path.GetFileName(tep);
+                        var m = _mauTen.Match(ten);
+                        if (!m.Success) continue;
+                        long dungLuong = 0;
+                        try { dungLuong = new FileInfo(tep).Length; } catch { }
+                        chiMuc.TryGetValue(ten, out BanGhiChiMuc? b);
+                        kq.Add(new QuyetDinhThiDua(
+                            namThuMuc,
+                            int.Parse(m.Groups["stt"].Value, CultureInfo.InvariantCulture),
+                            m.Groups["ma"].Value, m.Groups["ngay"].Value, tep,
+                            b?.TenGoc ?? "", b?.MayNap ?? "", b?.TaiKhoanNap ?? "", b?.GioNap ?? "", dungLuong, b?.Bam ?? ""));
+                    }
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                System.Diagnostics.Debug.WriteLine("[Module_QuyetDinhThiDua.LietKe] " + ex.Message);
+            }
+            kq.Sort((a, b) => a.Nam != b.Nam ? b.Nam.CompareTo(a.Nam) : a.Stt.CompareTo(b.Stt));
+            return kq;
+        }
+        private static Dictionary<string, BanGhiChiMuc> DocChiMuc()
+        {
+            var kq = new Dictionary<string, BanGhiChiMuc>(StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                string tep = Path.Combine(ThuMucGoc, TenChiMuc);
+                if (!File.Exists(tep)) return kq;
+                var ds = JsonSerializer.Deserialize<List<BanGhiChiMuc>>(File.ReadAllText(tep, Encoding.UTF8));
+                if (ds != null) foreach (var b in ds) if (!string.IsNullOrEmpty(b.Tep)) kq[b.Tep] = b;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+            {
+                System.Diagnostics.Debug.WriteLine("[Module_QuyetDinhThiDua.DocChiMuc] " + ex.Message);   // chỉ mục hỏng: vẫn dựng cây từ tên tệp
+            }
+            return kq;
+        }
+        /// <summary>Ghi chỉ mục: ghi tệp tạm cùng thư mục rồi đổi tên, không để lại tệp dở dang khi mất điện.</summary>
+        private static void GhiChiMuc(Dictionary<string, BanGhiChiMuc> chiMuc)
+        {
+            Directory.CreateDirectory(ThuMucGoc);
+            string dich = Path.Combine(ThuMucGoc, TenChiMuc);
+            string tam = dich + ".tmp";
+            File.WriteAllText(tam, JsonSerializer.Serialize(chiMuc.Values.OrderBy(b => b.Tep, StringComparer.OrdinalIgnoreCase).ToList()), new UTF8Encoding(false));
+            File.Move(tam, dich, overwrite: true);
+        }
+        // ===================== KIỂM TRA TỆP =====================
+        /// <summary>Trả về thông báo lỗi tiếng Việt, hoặc null nếu tệp dùng được.</summary>
+        public static async Task<string?> KiemTraTepAsync(string duongDan, CancellationToken huy = default)
+            => await KiemTraNhanhAsync(duongDan, huy) ?? await KiemTraMoThuAsync(duongDan, huy);
+        /// <summary>Bước nhẹ: đuôi, dung lượng, đầu "%PDF-", cuối "%%EOF". Chỉ đọc vài byte, không mở PDF.</summary>
+        public static async Task<string?> KiemTraNhanhAsync(string duongDan, CancellationToken huy = default)
+        {
+            try
+            {
+                if (!File.Exists(duongDan)) return "Tệp không tồn tại.";
+                if (!string.Equals(Path.GetExtension(duongDan), ".pdf", StringComparison.OrdinalIgnoreCase))
+                    return "Chỉ nhận tệp có đuôi .pdf.";
+                long dl = new FileInfo(duongDan).Length;
+                if (dl <= 0) return "Tệp rỗng (0 byte).";
+                if (dl >= DungLuongToiDa) return $"Tệp {DinhDangDungLuong(dl)} quá lớn: chỉ nhận tệp dưới {DinhDangDungLuong(DungLuongToiDa)}.";
+                // Đầu tệp "%PDF-" và cuối tệp có "%%EOF" (tệp tải dở/đứt đoạn thường thiếu cuối)
+                byte[] dau = new byte[5], cuoi = new byte[1024];
+                int docCuoi;
+                await using (var fs = new FileStream(duongDan, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, FileOptions.Asynchronous))
+                {
+                    if (await fs.ReadAsync(dau.AsMemory(0, 5), huy) < 5 || Encoding.ASCII.GetString(dau) != "%PDF-")
+                        return "Tệp không phải PDF hợp lệ (sai tiêu đề tệp).";
+                    fs.Seek(Math.Max(0, dl - cuoi.Length), SeekOrigin.Begin);
+                    docCuoi = await fs.ReadAsync(cuoi.AsMemory(0, cuoi.Length), huy);
+                }
+                if (Encoding.ASCII.GetString(cuoi, 0, docCuoi).IndexOf("%%EOF", StringComparison.Ordinal) < 0)
+                    return "Tệp PDF bị thiếu phần cuối (có thể tải dở hoặc đã hỏng).";
+                return null;
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                return "Không đọc được tệp: " + ex.Message;
+            }
+        }
+        /// <summary>Bước nặng: mở thử bằng PDFium ở luồng nền để bắt tệp hỏng cấu trúc, có mật khẩu, 0 trang. Chạy SAU khi đã loại tệp trùng.</summary>
+        public static async Task<string?> KiemTraMoThuAsync(string duongDan, CancellationToken huy = default)
+        {
+            try
+            {
+                string? loi = await Task.Run(() =>
+                {
+                    if (!Form7_5_CongCu_HuongDanPDF.DamBaoPdfium()) return null;   // không có PDFium: bỏ qua bước này, đã kiểm tra tiêu đề/đuôi
+                    try
+                    {
+                        using var doc = PdfDocument.Load(duongDan);
+                        return doc.PageCount > 0 ? null : "Tệp PDF không có trang nào.";
+                    }
+                    catch (Exception ex)
+                    {
+                        System.Diagnostics.Debug.WriteLine("[KiemTraTep] " + ex.Message);
+                        return "Không mở được tệp PDF (tệp hỏng hoặc có đặt mật khẩu).";
+                    }
+                }, huy);
+                return loi;
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                return "Không đọc được tệp: " + ex.Message;
+            }
+        }
+        // ===================== NẠP / XÓA =====================
+        /// <summary>
+        /// Chép tệp vào Nam_xxxx với tên chuẩn. Đã kiểm tra tệp trước đó (KiemTraTepAsync).
+        /// Chép ra tệp tạm .tmp rồi mới đổi tên: không bao giờ để lại tệp .bak dở dang.
+        /// </summary>
+        public static async Task<QuyetDinhThiDua> NapAsync(int nam, string nguon, string mayNap, string taiKhoanNap, CancellationToken huy = default)
+        {
+            if (!Module_HeThong.LaNamHopLe(nam)) throw new ArgumentOutOfRangeException(nameof(nam));
+            string thuMuc = ThuMucNam(nam);
+            Directory.CreateDirectory(thuMuc);
+            DateTime bayGio = DateTime.Now;
+            string tam = Path.Combine(thuMuc, "nap_" + Guid.NewGuid().ToString("N") + ".tmp");
+            try
+            {
+                string bam;
+                using (var bamTinh = IncrementalHash.CreateHash(HashAlgorithmName.SHA256))
+                {
+                    await using var vao = new FileStream(nguon, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, FileOptions.Asynchronous | FileOptions.SequentialScan);
+                    await using var ra = new FileStream(tam, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, FileOptions.Asynchronous);
+                    byte[] dem = new byte[81920];
+                    int doc;
+                    while ((doc = await vao.ReadAsync(dem.AsMemory(), huy)) > 0)
+                    {
+                        bamTinh.AppendData(dem, 0, doc);
+                        await ra.WriteAsync(dem.AsMemory(0, doc), huy);
+                    }
+                    bam = Convert.ToHexString(bamTinh.GetHashAndReset());
+                }
+                string ten, dich;
+                lock (_khoa)   // cấp STT + mã số và ghi chỉ mục trong một khóa: hai lượt nạp không trùng STT
+                {
+                    int stt = 1 + LayTatCaStt(thuMuc);
+                    string ma = TaoMaSo(thuMuc);
+                    ten = $"{stt}. QuyetDinh_ThiDua_{nam:D4}_{ma}_{bayGio:yyyyMMdd}{DuoiLuu}";
+                    dich = Path.Combine(thuMuc, ten);
+                    File.Move(tam, dich);
+                    var chiMuc = DocChiMuc();
+                    chiMuc[ten] = new BanGhiChiMuc
+                    {
+                        Tep = ten,
+                        TenGoc = Path.GetFileName(nguon),
+                        MayNap = mayNap,
+                        TaiKhoanNap = taiKhoanNap,
+                        GioNap = bayGio.ToString("dd/MM/yyyy HH:mm:ss", CultureInfo.InvariantCulture),
+                        Bam = bam
+                    };
+                    try { GhiChiMuc(chiMuc); }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                    {
+                        System.Diagnostics.Debug.WriteLine("[NapAsync.GhiChiMuc] " + ex.Message);   // tệp đã vào đúng chỗ; chỉ thiếu thông tin phụ
+                    }
+                }
+                Module_NhatKy.GhiNhatKy(taiKhoanNap, "Nạp quyết định thi đua", $"Năm {nam}: {Path.GetFileName(nguon)} -> {ten}");
+                return LietKe().First(q => string.Equals(q.DuongDan, dich, StringComparison.OrdinalIgnoreCase));
+            }
+            finally
+            {
+                try { if (File.Exists(tam)) File.Delete(tam); } catch { }   // chỉ xóa tệp tạm do chính lượt nạp này tạo
+            }
+        }
+        /// <summary>Xóa tệp, thử lại vài lần nếu bị giữ ngắn hạn (trình xem vừa nhả, diệt virus đang quét).</summary>
+        private static void XoaTepCoThuLai(string tep)
+        {
+            for (int lan = 0; ; lan++)
+            {
+                try { if (File.Exists(tep)) File.Delete(tep); return; }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    if (lan >= 5) throw new IOException("Tệp đang được chương trình khác sử dụng, vui lòng thử lại sau.", ex);
+                    Thread.Sleep(150);
+                }
+            }
+        }
+        private static void DiChuyenCoThuLai(string nguon, string dich)
+        {
+            for (int lan = 0; ; lan++)
+            {
+                try { File.Move(nguon, dich); return; }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    if (lan >= 5) throw new IOException("Tệp đang được chương trình khác sử dụng, vui lòng thử lại sau.", ex);
+                    Thread.Sleep(150);
+                }
+            }
+        }
+        public static void Xoa(QuyetDinhThiDua qd, string taiKhoan)
+        {
+            lock (_khoa)
+            {
+                // Chỉ xóa tệp nằm trong thư mục quản lý quyết định, tên đúng mẫu
+                string goc = Path.GetFullPath(ThuMucGoc).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+                string tep = Path.GetFullPath(qd.DuongDan);
+                if (!tep.StartsWith(goc, StringComparison.OrdinalIgnoreCase) || !_mauTen.IsMatch(Path.GetFileName(tep)))
+                    throw new InvalidOperationException("Tệp không thuộc thư mục quản lý quyết định.");
+                XoaTepCoThuLai(tep);
+                var chiMuc = DocChiMuc();
+                if (chiMuc.Remove(Path.GetFileName(tep)))
+                {
+                    try { GhiChiMuc(chiMuc); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+                }
+                try
+                {
+                    string thuMucNam = Path.GetDirectoryName(tep)!;
+                    if (!Directory.EnumerateFileSystemEntries(thuMucNam).Any()) Directory.Delete(thuMucNam);   // năm hết quyết định thì bỏ thư mục
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            }
+            Module_NhatKy.GhiNhatKy(taiKhoan, "Xóa quyết định thi đua", $"Năm {qd.Nam}: {qd.TenHienThi} ({qd.TenGoc})");
+        }
+        /// <summary>Chuyển quyết định sang năm khác (nạp nhầm năm): đổi thư mục, cấp STT mới ở năm đích, giữ mã số + ngày nạp + thông tin nạp.</summary>
+        public static QuyetDinhThiDua ChuyenNam(QuyetDinhThiDua qd, int namMoi, string taiKhoan)
+        {
+            if (!Module_HeThong.LaNamHopLe(namMoi)) throw new ArgumentOutOfRangeException(nameof(namMoi));
+            if (namMoi == qd.Nam) return qd;
+            string dich;
+            lock (_khoa)
+            {
+                string goc = Path.GetFullPath(ThuMucGoc).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+                string tep = Path.GetFullPath(qd.DuongDan);
+                if (!tep.StartsWith(goc, StringComparison.OrdinalIgnoreCase) || !_mauTen.IsMatch(Path.GetFileName(tep)) || !File.Exists(tep))
+                    throw new InvalidOperationException("Tệp không thuộc thư mục quản lý quyết định hoặc không còn tồn tại.");
+                string thuMucMoi = ThuMucNam(namMoi);
+                Directory.CreateDirectory(thuMucMoi);
+                int stt = 1 + LayTatCaStt(thuMucMoi);
+                string tenMoi = $"{stt}. QuyetDinh_ThiDua_{namMoi:D4}_{qd.MaSo}_{qd.NgayNap}{DuoiLuu}";
+                dich = Path.Combine(thuMucMoi, tenMoi);
+                DiChuyenCoThuLai(tep, dich);
+                var chiMuc = DocChiMuc();
+                string tenCu = Path.GetFileName(tep);
+                chiMuc.TryGetValue(tenCu, out BanGhiChiMuc? b);
+                chiMuc.Remove(tenCu);
+                chiMuc[tenMoi] = new BanGhiChiMuc
+                {
+                    Tep = tenMoi, TenGoc = b?.TenGoc ?? qd.TenGoc, MayNap = b?.MayNap ?? qd.MayNap,
+                    TaiKhoanNap = b?.TaiKhoanNap ?? qd.TaiKhoanNap, GioNap = b?.GioNap ?? qd.GioNap, Bam = b?.Bam ?? qd.Bam
+                };
+                try { GhiChiMuc(chiMuc); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+                try
+                {
+                    string thuMucCu = Path.GetDirectoryName(tep)!;
+                    if (!Directory.EnumerateFileSystemEntries(thuMucCu).Any()) Directory.Delete(thuMucCu);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            }
+            Module_NhatKy.GhiNhatKy(taiKhoan, "Đổi năm quyết định thi đua", $"{qd.TenHienThi}: năm {qd.Nam} -> {namMoi}");
+            return LietKe().First(q => string.Equals(q.DuongDan, dich, StringComparison.OrdinalIgnoreCase));
+        }
+        private static int LayTatCaStt(string thuMucNam)
+        {
+            int max = 0;
+            foreach (string tep in Directory.EnumerateFiles(thuMucNam, "*" + DuoiLuu))
+            {
+                var m = _mauTen.Match(Path.GetFileName(tep));
+                if (m.Success && int.TryParse(m.Groups["stt"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out int s) && s > max) max = s;
+            }
+            return max;
+        }
+        private static string TaoMaSo(string thuMucNam)
+        {
+            const string kyTu = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";   // bỏ ký tự dễ nhầm: I O 0 1
+            while (true)
+            {
+                Span<char> s = stackalloc char[6];
+                for (int i = 0; i < s.Length; i++) s[i] = kyTu[RandomNumberGenerator.GetInt32(kyTu.Length)];
+                string ma = new(s);
+                if (!Directory.EnumerateFiles(thuMucNam, $"*_{ma}_*").Any()) return ma;
+            }
+        }
+        // ===================== THÔNG MINH: ĐOÁN NĂM, PHÁT HIỆN TRÙNG =====================
+        private static readonly Regex _mauNam = new(@"(?<!\d)(20\d{2})(?!\d)", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+        /// <summary>
+        /// Đoán năm của quyết định: ưu tiên tên tệp (vd "2021-1.pdf", "QD năm 2019"), sau đó tên thư mục cha gần nhất
+        /// nếu thư mục đó chỉ chứa ĐÚNG MỘT năm (thư mục "NĂM 2020-2021" mơ hồ nên bỏ qua). Không đoán được -> null.
+        /// </summary>
+        public static int? DoanNam(string duongDan)
+        {
+            int? Tim(string chu)
+            {
+                var cacNam = _mauNam.Matches(chu).Select(m => int.Parse(m.Value, CultureInfo.InvariantCulture))
+                                    .Where(Module_HeThong.LaNamHopLe).Distinct().ToList();
+                return cacNam.Count == 1 ? cacNam[0] : null;
+            }
+            int? n = Tim(Path.GetFileNameWithoutExtension(duongDan));
+            if (n != null) return n;
+            string? thuMuc = Path.GetDirectoryName(duongDan);
+            for (int i = 0; i < 2 && !string.IsNullOrEmpty(thuMuc); i++, thuMuc = Path.GetDirectoryName(thuMuc))
+            {
+                n = Tim(Path.GetFileName(thuMuc));
+                if (n != null) return n;
+            }
+            return null;
+        }
+        public static async Task<string> TinhBamAsync(string duongDan, CancellationToken huy = default)
+        {
+            await using var fs = new FileStream(duongDan, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, FileOptions.Asynchronous | FileOptions.SequentialScan);
+            return Convert.ToHexString(await SHA256.HashDataAsync(fs, huy));
+        }
+        /// <summary>Quyết định đã nạp có đúng nội dung này chưa (cùng dung lượng rồi mới so băm; tệp cũ chưa có băm thì tính tại chỗ).</summary>
+        public static async Task<QuyetDinhThiDua?> TimTrungAsync(string bam, long dungLuong, CancellationToken huy = default)
+        {
+            QuyetDinhThiDua? thay = null;
+            Dictionary<string, string>? bamMoi = null;
+            foreach (var q in await Task.Run(LietKe, huy))
+            {
+                if (q.DungLuong != dungLuong) continue;
+                string b = q.Bam;
+                if (b.Length == 0)
+                {
+                    try { b = await TinhBamAsync(q.DuongDan, huy); }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { continue; }
+                    (bamMoi ??= new())[Path.GetFileName(q.DuongDan)] = b;   // nhớ lại: lần sau không phải đọc lại tệp cũ
+                }
+                if (string.Equals(b, bam, StringComparison.OrdinalIgnoreCase)) { thay = q; break; }
+            }
+            if (bamMoi != null) LuuBamBoSung(bamMoi);
+            return thay;
+        }
+        private static void LuuBamBoSung(Dictionary<string, string> bamMoi)
+        {
+            try
+            {
+                lock (_khoa)
+                {
+                    var chiMuc = DocChiMuc();
+                    bool doi = false;
+                    foreach (var (ten, bam) in bamMoi)
+                        if (chiMuc.TryGetValue(ten, out var b) && b.Bam.Length == 0) { b.Bam = bam; doi = true; }
+                    if (doi) GhiChiMuc(chiMuc);
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }   // chỉ mất phần tăng tốc
+        }
+        public static string DinhDangDungLuong(long byteSo)
+            => byteSo >= 1024 * 1024 ? $"{byteSo / 1048576.0:0.##} MB" : $"{byteSo / 1024} KB";
+        /// <summary>"20261206" -> "06/12/2026".</summary>
+        public static string NgayDep(string yyyymmdd)
+            => DateTime.TryParseExact(yyyymmdd, "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d)
+               ? d.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) : yyyymmdd;
+    }
+}

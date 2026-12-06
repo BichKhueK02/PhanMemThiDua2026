@@ -27,6 +27,49 @@ namespace PhanMemThiDua2026
                 g.FillPolygon(sao, Module_HinhVe.Sao(0.50f * s, 0.50f * s, 0.24f * s, 0.095f * s));
             return bmp;
         }
+        /// <summary>Cuốn sách mở màu xanh lá (menu "Tra cứu quyết định").</summary>
+        public static Bitmap VeCuonSach(int kichThuoc)
+        {
+            float s = kichThuoc;
+            var bmp = new Bitmap(kichThuoc, kichThuoc);
+            using var g = Graphics.FromImage(bmp);
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            // bìa sách xanh đậm phía sau
+            using (var bia = new GraphicsPath())
+            {
+                bia.AddBezier(0.50f * s, 0.26f * s, 0.34f * s, 0.14f * s, 0.14f * s, 0.14f * s, 0.04f * s, 0.20f * s);
+                bia.AddLine(0.04f * s, 0.20f * s, 0.04f * s, 0.84f * s);
+                bia.AddBezier(0.04f * s, 0.84f * s, 0.14f * s, 0.78f * s, 0.34f * s, 0.78f * s, 0.50f * s, 0.90f * s);
+                bia.AddBezier(0.50f * s, 0.90f * s, 0.66f * s, 0.78f * s, 0.86f * s, 0.78f * s, 0.96f * s, 0.84f * s);
+                bia.AddLine(0.96f * s, 0.84f * s, 0.96f * s, 0.20f * s);
+                bia.AddBezier(0.96f * s, 0.20f * s, 0.86f * s, 0.14f * s, 0.66f * s, 0.14f * s, 0.50f * s, 0.26f * s);
+                bia.CloseFigure();
+                using var nen = new LinearGradientBrush(new RectangleF(0, 0, s, s), Color.FromArgb(34, 160, 90), Color.FromArgb(16, 110, 60), 90f);
+                g.FillPath(nen, bia);
+            }
+            // hai trang giấy sáng, hơi thụt vào
+            using (var trai = new GraphicsPath())
+            {
+                trai.AddBezier(0.47f * s, 0.30f * s, 0.34f * s, 0.21f * s, 0.18f * s, 0.21f * s, 0.11f * s, 0.25f * s);
+                trai.AddLine(0.11f * s, 0.25f * s, 0.11f * s, 0.72f * s);
+                trai.AddBezier(0.11f * s, 0.72f * s, 0.18f * s, 0.69f * s, 0.34f * s, 0.69f * s, 0.47f * s, 0.78f * s);
+                trai.CloseFigure();
+                using var giay = new SolidBrush(Color.FromArgb(245, 252, 247));
+                g.FillPath(giay, trai);
+                using var phai = new Matrix(-1, 0, 0, 1, s, 0);
+                trai.Transform(phai);
+                g.FillPath(giay, trai);
+            }
+            // vài dòng chữ trên trang
+            using var net = new Pen(Color.FromArgb(120, 190, 150), Math.Max(1f, s / 24f));
+            for (int i = 0; i < 3; i++)
+            {
+                float y = (0.36f + i * 0.11f) * s;
+                g.DrawLine(net, 0.17f * s, y, 0.40f * s, y + 0.02f * s);
+                g.DrawLine(net, 0.60f * s, y + 0.02f * s, 0.83f * s, y);
+            }
+            return bmp;
+        }
         public static Bitmap VeSaoVang(int kichThuoc)
         {
             float s = kichThuoc;

@@ -50,6 +50,8 @@ Form mới: lấy số tiếp theo trong nhóm của nó.
 | `Form3_11_ThiDua_XoaDuLieuThang` | `Form18_XoaDataThang` | Xóa dữ liệu thi đua tháng | Thi đua cá nhân |
 | `Form3_12_ThiDua_XoaThongKeNangCao` | `Form37_XoaThongKeNangCao` | Xóa thống kê nâng cao | Thi đua cá nhân |
 | `Form3_13_ThiDua_DongBoNamTruoc` | `Form58_DongBoKetQuaThiDuaNamTruocVeNamHienTai` | Đồng bộ kết quả năm trước về năm hiện tại | Thi đua cá nhân |
+| `Form3_14_ThiDua_QuanLyQuyetDinh` | (mới 06/12/2026) | Tra cứu quyết định thi đua (PDF) các năm: cây Năm > quyết định, trình xem Form7_5 lồng | Vỏ Thi đua, tab Tra cứu quyết định |
+| `Form3_15_ThiDua_NapQuyetDinh` | (mới 06/12/2026) | Nạp quyết định thi đua (hộp nhập liệu, kiểm tra tệp PDF) | Tra cứu quyết định |
 
 ## Form4: Khen thưởng
 

@@ -32,10 +32,10 @@
             toolStripMenuItem_KhenThuongTapTheNamHienTai = new ToolStripMenuItem();
             toolStripMenuItem1 = new ToolStripMenuItem();
             quanLyKhenThuongNamCu_ToolStripMenuItem = new ToolStripMenuItem();
-            toolStripMenuItem_QuanLyKhenThuongCBCSNamCu = new ToolStripMenuItem();
-            toolStripMenuItem_QuanLyKhenThuongTapTheNamCu = new ToolStripMenuItem();
             panelContent = new Panel();
+            menuStrip2 = new MenuStrip();
             menuStrip1.SuspendLayout();
+            menuStrip2.SuspendLayout();
             SuspendLayout();
             // 
             // menuStrip1
@@ -51,26 +51,26 @@
             // 
             // quanLyKhenThuongNamHienTai_ToolStripMenuItem
             // 
-            quanLyKhenThuongNamHienTai_ToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { toolStripMenuItem_KhenThuongCBCSNamHienTai, toolStripMenuItem_KhenThuongTapTheNamHienTai });
-            quanLyKhenThuongNamHienTai_ToolStripMenuItem.Font = new Font("Segoe UI", 12F);
+                        quanLyKhenThuongNamHienTai_ToolStripMenuItem.Font = new Font("Segoe UI", 12F);
             quanLyKhenThuongNamHienTai_ToolStripMenuItem.Name = "quanLyKhenThuongNamHienTai_ToolStripMenuItem";
             quanLyKhenThuongNamHienTai_ToolStripMenuItem.Size = new Size(275, 25);
             quanLyKhenThuongNamHienTai_ToolStripMenuItem.Text = "Quản lý khen thưởng năm hiện tại";
+            quanLyKhenThuongNamHienTai_ToolStripMenuItem.Click += quanLyKhenThuongNamHienTai_ToolStripMenuItem_Click;
             // 
             // toolStripMenuItem_KhenThuongCBCSNamHienTai
             // 
             toolStripMenuItem_KhenThuongCBCSNamHienTai.Font = new Font("Segoe UI", 12F);
             toolStripMenuItem_KhenThuongCBCSNamHienTai.Name = "toolStripMenuItem_KhenThuongCBCSNamHienTai";
-            toolStripMenuItem_KhenThuongCBCSNamHienTai.Size = new Size(295, 26);
-            toolStripMenuItem_KhenThuongCBCSNamHienTai.Text = "1. Quản lý khen thưởng CBCS";
+            toolStripMenuItem_KhenThuongCBCSNamHienTai.Size = new Size(210, 25);
+            toolStripMenuItem_KhenThuongCBCSNamHienTai.Text = "Khen thưởng CBCS";
             toolStripMenuItem_KhenThuongCBCSNamHienTai.Click += toolStripMenuItem_KhenThuongCBCSNamHienTai_Click;
             // 
             // toolStripMenuItem_KhenThuongTapTheNamHienTai
             // 
             toolStripMenuItem_KhenThuongTapTheNamHienTai.Font = new Font("Segoe UI", 12F);
             toolStripMenuItem_KhenThuongTapTheNamHienTai.Name = "toolStripMenuItem_KhenThuongTapTheNamHienTai";
-            toolStripMenuItem_KhenThuongTapTheNamHienTai.Size = new Size(295, 26);
-            toolStripMenuItem_KhenThuongTapTheNamHienTai.Text = "2. Quản lý khen thưởng tập thể";
+            toolStripMenuItem_KhenThuongTapTheNamHienTai.Size = new Size(210, 25);
+            toolStripMenuItem_KhenThuongTapTheNamHienTai.Text = "Khen thưởng tập thể";
             toolStripMenuItem_KhenThuongTapTheNamHienTai.Click += toolStripMenuItem_KhenThuongTapTheNamHienTai_Click;
             // 
             // toolStripMenuItem1
@@ -81,34 +81,29 @@
             // 
             // quanLyKhenThuongNamCu_ToolStripMenuItem
             // 
-            quanLyKhenThuongNamCu_ToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { toolStripMenuItem_QuanLyKhenThuongCBCSNamCu, toolStripMenuItem_QuanLyKhenThuongTapTheNamCu });
-            quanLyKhenThuongNamCu_ToolStripMenuItem.Font = new Font("Segoe UI", 12F);
+                        quanLyKhenThuongNamCu_ToolStripMenuItem.Font = new Font("Segoe UI", 12F);
             quanLyKhenThuongNamCu_ToolStripMenuItem.Name = "quanLyKhenThuongNamCu_ToolStripMenuItem";
             quanLyKhenThuongNamCu_ToolStripMenuItem.Size = new Size(240, 25);
             quanLyKhenThuongNamCu_ToolStripMenuItem.Text = "Quản lý khen thưởng năm cũ";
+            quanLyKhenThuongNamCu_ToolStripMenuItem.Click += quanLyKhenThuongNamCu_ToolStripMenuItem_Click;
             // 
-            // toolStripMenuItem_QuanLyKhenThuongCBCSNamCu
+            // menuStrip2
             // 
-            toolStripMenuItem_QuanLyKhenThuongCBCSNamCu.Font = new Font("Segoe UI", 12F);
-            toolStripMenuItem_QuanLyKhenThuongCBCSNamCu.Name = "toolStripMenuItem_QuanLyKhenThuongCBCSNamCu";
-            toolStripMenuItem_QuanLyKhenThuongCBCSNamCu.Size = new Size(350, 26);
-            toolStripMenuItem_QuanLyKhenThuongCBCSNamCu.Text = "1. Quản lý khen thưởng CBCS năm cũ";
-            toolStripMenuItem_QuanLyKhenThuongCBCSNamCu.Click += toolStripMenuItem_QuanLyKhenThuongCBCSNamCu_Click;
-            // 
-            // toolStripMenuItem_QuanLyKhenThuongTapTheNamCu
-            // 
-            toolStripMenuItem_QuanLyKhenThuongTapTheNamCu.Font = new Font("Segoe UI", 12F);
-            toolStripMenuItem_QuanLyKhenThuongTapTheNamCu.Name = "toolStripMenuItem_QuanLyKhenThuongTapTheNamCu";
-            toolStripMenuItem_QuanLyKhenThuongTapTheNamCu.Size = new Size(350, 26);
-            toolStripMenuItem_QuanLyKhenThuongTapTheNamCu.Text = "2. Quản lý khen thưởng tập thể năm cũ";
-            toolStripMenuItem_QuanLyKhenThuongTapTheNamCu.Click += toolStripMenuItem_QuanLyKhenThuongTapTheNamCu_Click;
+            menuStrip2.BackColor = Color.FromArgb(214, 214, 255);
+            menuStrip2.Font = new Font("Segoe UI", 9F);
+            menuStrip2.Items.AddRange(new ToolStripItem[] { toolStripMenuItem_KhenThuongCBCSNamHienTai, toolStripMenuItem_KhenThuongTapTheNamHienTai });
+            menuStrip2.Location = new Point(0, 29);
+            menuStrip2.Name = "menuStrip2";
+            menuStrip2.Size = new Size(1264, 29);
+            menuStrip2.TabIndex = 2;
+            menuStrip2.Text = "menuStrip2";
             // 
             // panelContent
             // 
             panelContent.Dock = DockStyle.Fill;
-            panelContent.Location = new Point(0, 29);
+            panelContent.Location = new Point(0, 58);
             panelContent.Name = "panelContent";
-            panelContent.Size = new Size(1264, 652);
+            panelContent.Size = new Size(1264, 623);
             panelContent.TabIndex = 1;
             // 
             // Form4_1_KhenThuong_Vo
@@ -117,6 +112,7 @@
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(1264, 681);
             Controls.Add(panelContent);
+            Controls.Add(menuStrip2);
             Controls.Add(menuStrip1);
             MainMenuStrip = menuStrip1;
             Name = "Form4_1_KhenThuong_Vo";
@@ -124,6 +120,8 @@
             Load += Form4_1_KhenThuong_Vo_Load;
             menuStrip1.ResumeLayout(false);
             menuStrip1.PerformLayout();
+            menuStrip2.ResumeLayout(false);
+            menuStrip2.PerformLayout();
             ResumeLayout(false);
             PerformLayout();
         }
@@ -133,8 +131,7 @@
         private ToolStripMenuItem toolStripMenuItem_KhenThuongCBCSNamHienTai;
         private ToolStripMenuItem toolStripMenuItem_KhenThuongTapTheNamHienTai;
         private ToolStripMenuItem quanLyKhenThuongNamCu_ToolStripMenuItem;
-        private ToolStripMenuItem toolStripMenuItem_QuanLyKhenThuongCBCSNamCu;
-        private ToolStripMenuItem toolStripMenuItem_QuanLyKhenThuongTapTheNamCu;
+        private MenuStrip menuStrip2;
         private Panel panelContent;
         private ToolStripMenuItem toolStripMenuItem1;
     }

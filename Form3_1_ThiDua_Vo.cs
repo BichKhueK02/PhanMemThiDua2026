@@ -23,6 +23,10 @@
         public Form3_1_ThiDua_Vo()
         {
             InitializeComponent();
+            menuStrip1.ImageScalingSize = new Size(22, 22);
+            traCuuQuyetDinh_ToolStripMenuItem.Image = Module_BieuTuongTabDuLieu.VeCuonSach(28);
+            traCuuQuyetDinh_ToolStripMenuItem.ImageScaling = ToolStripItemImageScaling.SizeToFit;
+            Module_MenuHaiCap.DatKieu(quanLyThiDuaNamHienTai_ToolStripMenuItem, quanLyThiDuaNamCu_ToolStripMenuItem, quanLyThiDuaCBCS_ToolStripMenuItem, quanLyThiDuaTapThe_ToolStripMenuItem, false, false);
             Module_BieuTuongNut.ApDung(this);   // biểu tượng nút: Hiện đại = tự vẽ, Cổ điển = ảnh gốc nhúng trong exe
             // Chống giật nháy cho Form cha & Panel chứa
             DoubleBuffered = true;
@@ -154,7 +158,6 @@
         {
             bool laCBCS = Module_HoTroLuuDataTheoNamCu.LaPhienBanCBCS();
             quanLyThiDuaTapThe_ToolStripMenuItem.Available = laCBCS;
-            quanLyThiDuaTapTheNamCu_ToolStripMenuItem.Available = laCBCS;
             // Đang mở trang tập thể (chỉ CBCS) mà đổi sang Tân binh / Học viên => đưa về trang thống kê cá nhân
             if (!laCBCS && _activeSubForm is Form3_3_ThiDua_TapThe or Form3_5_ThiDua_TapTheNamCu)
                 _ = MoFormAsync<Form3_2_ThiDua_CaNhan>($"Thống kê kết quả phân loại thi đua \"VÌ ANTQ\" năm {_namHeThong}");
@@ -222,6 +225,7 @@
             try
             {
                 _activeSubForm = target;
+                CapNhatKieuMenu(typeof(T));
                 target.BringToFront();
                 Module_KhoGiaoDien.ShowTrongKho(target);   // = Show(); nằm trong kho ẩn thì vẫn chạy Load
                 // Ẩn form cũ SAU khi form mới đã hiện (tránh 1 khung hình nền trống, không Dispose)
@@ -328,6 +332,7 @@
         {
             Form3_2_ThiDua_CaNhan f15 => f15.ReloadData(),
             Form3_5_ThiDua_TapTheNamCu f59 => f59.ReloadDataAsync(),
+            Form3_14_ThiDua_QuanLyQuyetDinh f14 => f14.LamMoiAsync(),
             // Form3_3_ThiDua_TapThe, Form3_4_ThiDua_CaNhanNamCu: giữ nguyên như cũ (không reload ở đây)
             _ => Task.CompletedTask
         };
@@ -355,30 +360,50 @@
                 frmChinh.CapNhatTieuDe(tieuDe);
             }
         }
-        // ================= MENU =================
-        private async void quanLyThiDuaCBCS_ToolStripMenuItem_Click(object? sender, EventArgs e)
+        // ================= MENU 2 CẤP =================
+        // Cấp 1: Năm hiện tại | Năm cũ.  Cấp 2: CBCS | Tập thể.  Bấm cấp 1 = mở cùng loại trang (CBCS/Tập thể) ở nhóm năm kia.
+        private bool _dangNamCu;
+        private bool _dangTapThe;
+        /// <summary>Đặt kiểu "tab" cho 2 thanh theo trang vừa mở.</summary>
+        private void CapNhatKieuMenu(Type t)
+        {
+            bool laTraCuu = t == typeof(Form3_14_ThiDua_QuanLyQuyetDinh);
+            menuStrip2.Visible = !laTraCuu;   // tab tra cứu quyết định không có cấp 2
+            if (laTraCuu)
+            {
+                Module_MenuHaiCap.DatKieuCap1(quanLyThiDuaNamHienTai_ToolStripMenuItem, false);
+                Module_MenuHaiCap.DatKieuCap1(quanLyThiDuaNamCu_ToolStripMenuItem, false);
+                Module_MenuHaiCap.DatKieuCap1(traCuuQuyetDinh_ToolStripMenuItem, true);
+                return;   // giữ nguyên _dangNamCu/_dangTapThe để bấm lại cấp 1 mở đúng loại trang trước đó
+            }
+            Module_MenuHaiCap.DatKieuCap1(traCuuQuyetDinh_ToolStripMenuItem, false);
+            _dangNamCu = t == typeof(Form3_4_ThiDua_CaNhanNamCu) || t == typeof(Form3_5_ThiDua_TapTheNamCu);
+            _dangTapThe = t == typeof(Form3_3_ThiDua_TapThe) || t == typeof(Form3_5_ThiDua_TapTheNamCu);
+            Module_MenuHaiCap.DatKieu(quanLyThiDuaNamHienTai_ToolStripMenuItem, quanLyThiDuaNamCu_ToolStripMenuItem,
+                quanLyThiDuaCBCS_ToolStripMenuItem, quanLyThiDuaTapThe_ToolStripMenuItem, _dangNamCu, _dangTapThe);
+        }
+        private Task MoTrangAsync(bool namCu, bool tapThe)
+        {
+            if (_isClosing) return Task.CompletedTask;
+            if (tapThe && !Module_HoTroLuuDataTheoNamCu.LaPhienBanCBCS()) tapThe = false;   // tập thể chỉ có ở phiên bản CBCS
+            if (!namCu)
+            {
+                return tapThe
+                    ? MoFormAsync<Form3_3_ThiDua_TapThe>($"Trang thống kê kết quả phân loại thi đua tập thể phong trào \"VÌ ANTQ\" năm {_namHeThong}")
+                    : MoFormAsync<Form3_2_ThiDua_CaNhan>($"Trang thống kê kết quả phân loại thi đua CBCS phong trào \"VÌ ANTQ\" năm {_namHeThong}");
+            }
+            return tapThe
+                ? MoFormAsync<Form3_5_ThiDua_TapTheNamCu>("Trang thống kê kết quả phân loại thi đua tập thể năm cũ")
+                : MoFormAsync<Form3_4_ThiDua_CaNhanNamCu>("Trang thống kê kết quả phân loại thi đua CBCS năm cũ");
+        }
+        private async void traCuuQuyetDinh_ToolStripMenuItem_Click(object? sender, EventArgs e)
         {
             if (_isClosing) return;
-            string tieuDe = $"Trang thống kê kết quả phân loại thi đua CBCS phong trào \"VÌ ANTQ\" năm {_namHeThong}";
-            await MoFormAsync<Form3_2_ThiDua_CaNhan>(tieuDe);
+            await MoFormAsync<Form3_14_ThiDua_QuanLyQuyetDinh>("Tra cứu quyết định thi đua các năm");
         }
-        private async void quanLyThiDuaTapThe_ToolStripMenuItem_Click(object? sender, EventArgs e)
-        {
-            if (_isClosing) return;
-            string tieuDe = $"Trang thống kê kết quả phân loại thi đua tập thể phong trào \"VÌ ANTQ\" năm {_namHeThong}";
-            await MoFormAsync<Form3_3_ThiDua_TapThe>(tieuDe);
-        }
-        private async void quanLyThiDuaCBCSNamCu_ToolStripMenuItem_Click(object? sender, EventArgs e)
-        {
-            if (_isClosing) return;
-            const string tieuDe = "Trang thống kê kết quả phân loại thi đua CBCS năm cũ";
-            await MoFormAsync<Form3_4_ThiDua_CaNhanNamCu>(tieuDe);
-        }
-        private async void quanLyThiDuaTapTheNamCu_ToolStripMenuItem_Click(object? sender, EventArgs e)
-        {
-            if (_isClosing) return;
-            const string tieuDe = "Trang thống kê kết quả phân loại thi đua tập thể năm cũ";
-            await MoFormAsync<Form3_5_ThiDua_TapTheNamCu>(tieuDe);
-        }
+        private async void quanLyThiDuaNamHienTai_ToolStripMenuItem_Click(object? sender, EventArgs e) => await MoTrangAsync(false, _dangTapThe);
+        private async void quanLyThiDuaNamCu_ToolStripMenuItem_Click(object? sender, EventArgs e) => await MoTrangAsync(true, _dangTapThe);
+        private async void quanLyThiDuaCBCS_ToolStripMenuItem_Click(object? sender, EventArgs e) => await MoTrangAsync(_dangNamCu, false);
+        private async void quanLyThiDuaTapThe_ToolStripMenuItem_Click(object? sender, EventArgs e) => await MoTrangAsync(_dangNamCu, true);
     }
 }

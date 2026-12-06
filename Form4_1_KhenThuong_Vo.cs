@@ -33,6 +33,7 @@ namespace PhanMemThiDua2026
         {
             InitializeComponent();
             Module_CheDoDoiTuong.ApNhanTheoCheDo(this);   // nhãn "CBCS" -> "Tân binh"/"Học viên" theo chế độ (trước khi dựng giao diện hiện đại)
+            CapNhatKieuMenu(typeof(Form4_2_KhenThuong_CaNhan));
             Module_BieuTuongNut.ApDung(this);   // biểu tượng nút: Hiện đại = tự vẽ, Cổ điển = ảnh gốc nhúng trong exe
             BatDoubleBufferDeQuy(this);   // giảm chớp khi chuyển trang con
             _ui = System.Threading.SynchronizationContext.Current;
@@ -134,6 +135,7 @@ namespace PhanMemThiDua2026
             {
                 if (goc.Parent != panelContent) panelContent.Controls.Add(goc);   // chưa Show -> vẫn ẩn
                 _activeSubForm = goc;
+                CapNhatKieuMenu(t);
                 _tieuDe[goc] = tieuDe;
                 hien.BringToFront();
                 using (Module_DoHieuNang.Doan($"Form4_1_KhenThuong_Vo: Show {hien.GetType().Name} (Load đồng bộ)")) Module_KhoGiaoDien.ShowTrongKho(hien);   // = Show(); nằm trong kho ẩn thì vẫn chạy Load
@@ -561,14 +563,31 @@ namespace PhanMemThiDua2026
             frmChinh?.CapNhatTieuDe(tieuDe);
         }
         // ===== Giảm chớp: DoubleBuffered cho container (không đụng control khác) =====
-        // ================= CÁC SỰ KIỆN CLICK MENU =================
-        private async void toolStripMenuItem_KhenThuongCBCSNamHienTai_Click(object? sender, EventArgs e)
-            => await MoTabAsync(typeof(Form4_2_KhenThuong_CaNhan), $"Quản lý khen thưởng {Module_CheDoDoiTuong.TenDoiTuongHienTai} năm {_namHeThong}");
-        private async void toolStripMenuItem_KhenThuongTapTheNamHienTai_Click(object? sender, EventArgs e)
-            => await MoTabAsync(typeof(Form4_3_KhenThuong_TapThe), $"Quản lý khen thưởng tập thể năm {_namHeThong}");
-        private async void toolStripMenuItem_QuanLyKhenThuongCBCSNamCu_Click(object? sender, EventArgs e)
-            => await MoTabAsync(typeof(Form4_4_KhenThuong_CaNhanNamCu), $"Quản lý khen thưởng {Module_CheDoDoiTuong.TenDoiTuongHienTai} năm cũ");
-        private async void toolStripMenuItem_QuanLyKhenThuongTapTheNamCu_Click(object? sender, EventArgs e)
-            => await MoTabAsync(typeof(Form4_5_KhenThuong_TapTheNamCu), "Quản lý khen thưởng tập thể năm cũ");
+        // ================= MENU 2 CẤP =================
+        // Cấp 1: Năm hiện tại | Năm cũ.  Cấp 2: CBCS | Tập thể.  Bấm cấp 1 = mở cùng loại trang (CBCS/Tập thể) ở nhóm năm kia.
+        private bool _dangNamCu;
+        private bool _dangTapThe;
+        /// <summary>Đặt kiểu "tab" cho 2 thanh theo trang vừa mở.</summary>
+        private void CapNhatKieuMenu(Type t)
+        {
+            _dangNamCu = t == typeof(Form4_4_KhenThuong_CaNhanNamCu) || t == typeof(Form4_5_KhenThuong_TapTheNamCu);
+            _dangTapThe = t == typeof(Form4_3_KhenThuong_TapThe) || t == typeof(Form4_5_KhenThuong_TapTheNamCu);
+            Module_MenuHaiCap.DatKieu(quanLyKhenThuongNamHienTai_ToolStripMenuItem, quanLyKhenThuongNamCu_ToolStripMenuItem,
+                toolStripMenuItem_KhenThuongCBCSNamHienTai, toolStripMenuItem_KhenThuongTapTheNamHienTai, _dangNamCu, _dangTapThe);
+        }
+        private Task MoTrangAsync(bool namCu, bool tapThe)
+        {
+            if (!namCu)
+                return tapThe
+                    ? MoTabAsync(typeof(Form4_3_KhenThuong_TapThe), $"Quản lý khen thưởng tập thể năm {_namHeThong}")
+                    : MoTabAsync(typeof(Form4_2_KhenThuong_CaNhan), $"Quản lý khen thưởng {Module_CheDoDoiTuong.TenDoiTuongHienTai} năm {_namHeThong}");
+            return tapThe
+                ? MoTabAsync(typeof(Form4_5_KhenThuong_TapTheNamCu), "Quản lý khen thưởng tập thể năm cũ")
+                : MoTabAsync(typeof(Form4_4_KhenThuong_CaNhanNamCu), $"Quản lý khen thưởng {Module_CheDoDoiTuong.TenDoiTuongHienTai} năm cũ");
+        }
+        private async void quanLyKhenThuongNamHienTai_ToolStripMenuItem_Click(object? sender, EventArgs e) => await MoTrangAsync(false, _dangTapThe);
+        private async void quanLyKhenThuongNamCu_ToolStripMenuItem_Click(object? sender, EventArgs e) => await MoTrangAsync(true, _dangTapThe);
+        private async void toolStripMenuItem_KhenThuongCBCSNamHienTai_Click(object? sender, EventArgs e) => await MoTrangAsync(_dangNamCu, false);
+        private async void toolStripMenuItem_KhenThuongTapTheNamHienTai_Click(object? sender, EventArgs e) => await MoTrangAsync(_dangNamCu, true);
     }
 }

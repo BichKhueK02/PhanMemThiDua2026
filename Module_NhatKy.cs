@@ -497,7 +497,8 @@ WHERE ID <
             if (string.IsNullOrWhiteSpace(value)) return value;
             // Tránh mã hóa lặp (nếu đã mã hóa V4 hoặc V2 rồi thì giữ nguyên)
             if (value.StartsWith(PREFIX_AES_V4, StringComparison.Ordinal) ||
-                value.StartsWith(PREFIX_AES_V2, StringComparison.Ordinal))
+                value.StartsWith(PREFIX_AES_V2, StringComparison.Ordinal) ||
+                value.StartsWith(Module_BaoMatAES.PREFIX_NHATKY_V5, StringComparison.Ordinal))
             {
                 return value;
             }

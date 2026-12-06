@@ -299,6 +299,54 @@ namespace PhanMemThiDua2026
             dt.Load(rd);
             return dt;
         }
+        /// <summary>
+        /// Chế độ Năm: tóm tắt kết quả các tháng của từng người ("6 Loại 1; 6 Loại 2") lấy từ TS_Loai1..4 của bảng thi đua năm hiện tại (CSDL4),
+        /// ghép MỘT-MỘT với danh sách theo Số hiệu (chưa có thì Họ tên + Đơn vị) như Module_XuatPhieu. Người không có trong bảng thi đua => "".
+        /// </summary>
+        private static string[] TomTatSoThangTheoLoai(GiaiMaCache gm, DataTable dt)
+        {
+            int n = dt.Rows.Count;
+            var kq = new string[n];
+            Array.Fill(kq, "");
+            string csdl4 = Module_DanduongGPS.DuongDanCSDL4;
+            if (n == 0 || string.IsNullOrWhiteSpace(csdl4)) return kq;
+            var nguon = new Module_DongBoThiDua.Nguoi[n];
+            for (int i = 0; i < n; i++)
+            {
+                DataRow r = dt.Rows[i];
+                nguon[i] = new Module_DongBoThiDua.Nguoi(gm.Lay(LayChuoi(r, "HoVaTen")), gm.Lay(LayChuoi(r, "SoHieu")), gm.Lay(LayChuoi(r, "DonVi")));
+            }
+            var dich = new List<Module_DongBoThiDua.Nguoi>(n);
+            var soThang = new List<int[]>(n);
+            using (var conn = MoKetNoi(csdl4))
+            {
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = $"SELECT HoVaTen, SoHieu, DonVi, TS_Loai1, TS_Loai2, TS_Loai3, TS_Loai4 FROM [{Module_CheDoDoiTuong.ThiDuaThang(CheDoDoiTuong.CBCS)}] ORDER BY ID";
+                using var rd = cmd.ExecuteReader();
+                while (rd.Read())
+                {
+                    string Doc(int c) => rd.IsDBNull(c) ? "" : gm.Lay(Convert.ToString(rd.GetValue(c), CultureInfo.InvariantCulture));
+                    dich.Add(new Module_DongBoThiDua.Nguoi(Doc(0), Doc(1), Doc(2)));
+                    var so = new int[4];
+                    for (int k = 0; k < 4; k++) int.TryParse(Doc(3 + k), NumberStyles.Integer, CultureInfo.InvariantCulture, out so[k]);
+                    soThang.Add(so);
+                }
+            }
+            int[] ghep = Module_DongBoThiDua.GhepMotMot(nguon, dich, out _);
+            string[] ten = { Module_HeThong.Loai_1, Module_HeThong.Loai_2, Module_HeThong.Loai_3, Module_HeThong.Loai_4 };
+            for (int i = 0; i < n; i++)
+            {
+                if (ghep[i] < 0) continue;
+                var so = soThang[ghep[i]];
+                var phan = new List<string>(4);
+                for (int k = 0; k < 4; k++) if (so[k] > 0) phan.Add($"{so[k]} {ten[k]}");
+                kq[i] = string.Join("; ", phan);
+            }
+            return kq;
+        }
+        /// <summary>Ô "Xin ý kiến": dòng trên là ghi chú/"Họp xét", dòng dưới là tóm tắt các tháng (chế độ Năm).</summary>
+        private static string GopYKien(string dongTren, string tomTat)
+            => tomTat.Length == 0 ? dongTren : dongTren.Length == 0 ? tomTat : dongTren + "\n" + tomTat;
         private static DataTable DocBangTyLe(SqliteConnection conn)
         {
             // Dùng đúng kết quả Bảng 2 mà Form1_6_HeThong_TrangChu vừa tính cho CHẾ ĐỘ ĐANG CHẠY (CBCS / Tân binh / Học viên).
@@ -498,9 +546,15 @@ namespace PhanMemThiDua2026
             foreach (int d in cacDong)
             {
                 var st = ws.Cell(d, cot).Style;
-                st.Font.FontSize = 8;
+                st.Font.FontSize = 12;
                 st.Alignment.WrapText = true;
             }
+        }
+        /// <summary>Dòng có ô "Xin ý kiến" nhiều dòng/dài: cao tối thiểu 30 (đơn vị hiển thị trong Excel, = 40 pixel) để 2 dòng chữ 12 không bị cắt. Gọi SAU AdjustToContents.</summary>
+        private static void NangChieuCaoDongGhiChu(IXLWorksheet ws, List<int> cacDong)
+        {
+            foreach (int d in cacDong)
+                if (ws.Row(d).Height < 30) ws.Row(d).Height = 30;
         }
         private static void GhiDongNhom(IXLWorksheet ws, int row, int soCot, string text, bool fontChuan)
         {
@@ -738,6 +792,7 @@ namespace PhanMemThiDua2026
                              $"{nhan1} {pt1}% = {TyLeStr(dtTyLe, 1, "KQ Can dat")} đ/c, " +
                              $"{nhan2} {pt2}% = {TyLeStr(dtTyLe, 2, "KQ Can dat")} đ/c, " +
                              $"{nhan3} {pt3}% = {TyLeStr(dtTyLe, 3, "KQ Can dat")} đ/c)";
+            stQS.Font.FontSize = ChonCoChuVuaMotDong(ws, 1, 7, rangeTQS.FirstCell().GetString(), 14, 7);
             int lastRowB = ws.Column(2).LastCellUsed()?.Address.RowNumber ?? 11;
             int startRow = lastRowB + 2;
             var rangeGhiChu = ws.Range(startRow, 1, startRow, 7);
@@ -771,12 +826,28 @@ namespace PhanMemThiDua2026
                 range.Value = cellValue;
                 var st = range.Style;
                 st.Font.FontName = Module_HeThong.Font_Times_New_Roman;
-                st.Font.FontSize = 12;
+                st.Font.FontSize = 13;
                 st.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
                 st.Alignment.Vertical = XLAlignmentVerticalValues.Center;
                 startRow++;
             }
             return startRow;
+        }
+        /// <summary>Cỡ chữ Times New Roman lớn nhất (bước 0,5; từ <paramref name="toiDa"/> xuống <paramref name="toiThieu"/>) để <paramref name="text"/> nằm gọn MỘT dòng trong vùng gộp từ cột <paramref name="cotDau"/> đến <paramref name="cotCuoi"/>.</summary>
+        private static double ChonCoChuVuaMotDong(IXLWorksheet ws, int cotDau, int cotCuoi, string text, double toiDa, double toiThieu)
+        {
+            double chieuRongCot = 0;
+            for (int c = cotDau; c <= cotCuoi; c++) chieuRongCot += ws.Column(c).Width;
+            double diem = (chieuRongCot * 7 + 5 * (cotCuoi - cotDau + 1)) * 0.75 * 0.94;   // ký tự -> pixel -> điểm, chừa lề an toàn
+            using var bmp = new System.Drawing.Bitmap(1, 1);
+            using var g = System.Drawing.Graphics.FromImage(bmp);
+            g.PageUnit = System.Drawing.GraphicsUnit.Point;
+            for (double co = toiDa; co > toiThieu; co -= 0.5)
+            {
+                using var f = new System.Drawing.Font(Module_HeThong.Font_Times_New_Roman, (float)co, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point);
+                if (g.MeasureString(text, f, int.MaxValue, System.Drawing.StringFormat.GenericTypographic).Width <= diem) return co;
+            }
+            return toiThieu;
         }
         private static void GhiNgayDiaDiemC4(IXLWorksheet ws, ThongTinXuat tt)
         {
@@ -1169,6 +1240,7 @@ namespace PhanMemThiDua2026
                 ds.Add(i);
             }
             string[] cacLoai = { "LOẠI 1", "LOẠI 2", "LOẠI 3", "LOẠI 4", "KHÔNG PL" };
+            var tatCaDongDai = new List<int>();
             foreach (string loai in cacLoai)
             {
                 if (!theoLoai.TryGetValue(loai, out var chiMuc) || chiMuc.Count == 0) continue;
@@ -1192,11 +1264,13 @@ namespace PhanMemThiDua2026
                 if (cuoiKhoi >= 13)   // căn trái cột Họ và tên từ B13 trở xuống
                     ws.Range(Math.Max(dauKhoi, 13), 2, cuoiKhoi, 2).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
                 ThuNhoGhiChuDai(ws, dongGhiChuDai, 7);
+                tatCaDongDai.AddRange(dongGhiChuDai);
             }
             // Tổng QS (A7) + Ghi chú tỷ lệ
             int startRow = GhiTongQSVaGhiChu(ws, dtTyLe, tt, "đồng chí",
                 Module_HeThong.Loai_1, Module_HeThong.Loai_2, Module_HeThong.Loai_3, thayLoaiTrongMoTa: false);
             ws.Rows(12, startRow).AdjustToContents();   // gọi 1 lần (bản cũ gọi lại trong từng vòng lặp => chậm bình phương)
+            NangChieuCaoDongGhiChu(ws, tatCaDongDai);
             if (xoaXinYKien)
             {
                 int lastRowUsed = ws.LastRowUsed()?.RowNumber() ?? 12;
@@ -1331,21 +1405,28 @@ namespace PhanMemThiDua2026
                                            .Replace(Module_HeThong.Loai_4, Module_HeThong.PL_KHTNV);
                 }
             }
+            // Chế độ Năm: tóm tắt kết quả các tháng của từng người cho cột "Xin ý kiến"
+            string[] tomTatThang = isCheDoNam ? TomTatSoThangTheoLoai(gm, dt) : Array.Empty<string>();
+            string TomTat(int i) => isCheDoNam ? tomTatThang[i] : "";
             // ===== Danh sách BCH =====
             int row = 12, stt = 1;
             int dauBCH = row;
             var khoiBCH = new List<object?[]>(chiMucBCH.Count);
+            var dongYKienDaiBCH = new List<int>();
             foreach (int i in chiMucBCH)
             {
                 DataRow r = dt.Rows[i];
                 khoiBCH.Add(new object?[] { stt++, gm.Lay(LayChuoi(r, "HoVaTen")), gm.Lay(LayChuoi(r, "NamSinh")),
                     gm.Lay(LayChuoi(r, "ChucVu")), gm.Lay(LayChuoi(r, "DonVi")),
                     "",          // Đề xuất
-                    "Họp xét" }); // Xin ý kiến
+                    GopYKien("Họp xét", TomTat(i)) }); // Xin ý kiến
+                if (TomTat(i).Length > 0) dongYKienDaiBCH.Add(row);
                 row++;
             }
             Module_ExcelAnToan.NapDong(ws, dauBCH, 1, khoiBCH);
             DinhDangKhoiDuLieu(ws, dauBCH, row - 1, 7);
+            ThuNhoGhiChuDai(ws, dongYKienDaiBCH, 7);
+            var tatCaDongDaiCBCS = new List<int>(dongYKienDaiBCH);
             GhiDongNhom(ws, row, 7, "DANH SÁCH PHÂN LOẠI CBCS", true);
             row++;
             // ===== Từng loại =====
@@ -1384,15 +1465,16 @@ namespace PhanMemThiDua2026
                 foreach (int i in dsCBCS)
                 {
                     DataRow r = dt.Rows[i];
-                    string ghiChu = gm.Lay(LayChuoi(r, "GhiChu"));
+                    string ghiChu = GopYKien(gm.Lay(LayChuoi(r, "GhiChu")), TomTat(i));
                     khoi.Add(new object?[] { sttChung++, gm.Lay(LayChuoi(r, "HoVaTen")), gm.Lay(LayChuoi(r, "NamSinh")),
                         gm.Lay(LayChuoi(r, "ChucVu")), gm.Lay(LayChuoi(r, "DonVi")), tenDanhHieu, ghiChu });
-                    if (ghiChu.Length > 15) dongGhiChuDai.Add(row);
+                    if (ghiChu.Length > 15 || ghiChu.Contains('\n')) dongGhiChuDai.Add(row);
                     row++;
                 }
                 Module_ExcelAnToan.NapDong(ws, dauKhoi, 1, khoi);   // BCH đề nghị + CBCS: nạp cả khối 1 lần
                 DinhDangKhoiDuLieu(ws, dauKhoi, row - 1, 7);
                 ThuNhoGhiChuDai(ws, dongGhiChuDai, 7);
+                tatCaDongDaiCBCS.AddRange(dongGhiChuDai);
             }
             // Căn lề cột B
             int lastRowCotB = ws.Column(2).LastCellUsed()?.Address.RowNumber ?? 1;
@@ -1408,6 +1490,8 @@ namespace PhanMemThiDua2026
             // GIỮ NGUYÊN: TinhVaGhiChiHuyCore đã xoá dòng 11 khi không có BCH; lệnh xoá thứ hai dưới đây khép kín khoảng trống do dữ liệu bắt đầu từ dòng 12.
             if (chiMucBCH.Count == 0) ws.Row(11).Delete();
             ws.Rows(12, startRow).AdjustToContents();
+            if (chiMucBCH.Count == 0) tatCaDongDaiCBCS = tatCaDongDaiCBCS.ConvertAll(d => d - 1);   // dòng 11 đã bị xoá phía trên
+            NangChieuCaoDongGhiChu(ws, tatCaDongDaiCBCS);
             Module_BanQuyen.DongDauExcel(wb);
             AnhXaCheDoNamCore(wb, null, isCheDoNam, "Không xét");
             LuuAnToan(wb, fileDich);
