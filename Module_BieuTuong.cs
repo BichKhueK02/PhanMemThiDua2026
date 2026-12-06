@@ -997,7 +997,6 @@ namespace PhanMemThiDua2026
             "Form1_6_HeThong_TrangChu__kryptonButton_MayTinh",
             "Form1_6_HeThong_TrangChu__kryptonButton_MoThuMuc",
             "Form1_6_HeThong_TrangChu__kryptonButton_Refresh",
-            "Form1_6_HeThong_TrangChu__kryptonButton_XuatDanhSachLoai",
             "Form1_6_HeThong_TrangChu__kryptonButton_XuatPhieu",
             "Form1_6_HeThong_TrangChu__kryptonButton_XuatTatCa",
             "Form1_6_HeThong_TrangChu__kryptonButton_XuatTrinhKy",

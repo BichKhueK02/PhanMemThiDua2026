@@ -332,9 +332,9 @@ namespace PhanMemThiDua2026
         private static string TaoMaSo(string thuMucNam)
         {
             const string kyTu = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";   // bỏ ký tự dễ nhầm: I O 0 1
+            Span<char> s = stackalloc char[6];
             while (true)
             {
-                Span<char> s = stackalloc char[6];
                 for (int i = 0; i < s.Length; i++) s[i] = kyTu[RandomNumberGenerator.GetInt32(kyTu.Length)];
                 string ma = new(s);
                 if (!Directory.EnumerateFiles(thuMucNam, $"*_{ma}_*").Any()) return ma;

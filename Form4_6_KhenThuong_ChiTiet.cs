@@ -15,7 +15,6 @@ namespace PhanMemThiDua2026
         internal bool DaXacMinh { get; set; }
         // Biến cục bộ để lưu trữ con trỏ Form 34 và vị trí dòng, phục vụ truy xuất O(1)
         private INguonChiTietKhenThuong _form34Nguon = null!;
-        private int _currentRowIndexKhenThuongCaNhan = -1;
         private string _currentSoHieu = "";
         private string _currentHoTen = "";
         private string _currentDonVi = "";
@@ -385,7 +384,6 @@ namespace PhanMemThiDua2026
             _rowIdBangTong = -1;
             // 2. Lưu tham chiếu bộ nhớ để chọc ngược về Form 34
             _form34Nguon = formNguon;
-            _currentRowIndexKhenThuongCaNhan = rowIndex;
             // 3. Đổ dữ liệu nhân thân lên Nhãn
             if (label1_HoVaTen != null) label1_HoVaTen.Text = Module_HeThong.Tu_Dong_Chi + ": " + hoTen;
             if (label1_SoHieu != null) label1_SoHieu.Text = "Số hiệu: " + soHieu;

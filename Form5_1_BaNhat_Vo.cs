@@ -67,6 +67,17 @@ namespace PhanMemThiDua2026
         {
             InitializeComponent();
             Module_MenuHoverMo.Gan(menuStrip1);
+            // Biểu tượng tự vẽ cho 2 tab (vẽ 28 px, co về 22 px) để chiều cao dòng menu bằng tab "Xét thi đua tháng" ở Form2_1_PhanLoai_Vo
+            menuStrip1.ImageScalingSize = new Size(22, 22);
+            quanLyThiDuaBaNhat_ToolStripMenuItem.Image = Module_BieuTuongTabDuLieu.VeSaoVang(28);
+            quanLySoVangThiDuaBaNhat_ToolStripMenuItem.Image = Module_BieuTuongTabDuLieu.VeCuonSach(28);
+            quanLyThiDuaBaNhat_ToolStripMenuItem.ImageScaling = ToolStripItemImageScaling.SizeToFit;
+            quanLySoVangThiDuaBaNhat_ToolStripMenuItem.ImageScaling = ToolStripItemImageScaling.SizeToFit;
+            Disposed += (s, e) =>
+            {
+                quanLyThiDuaBaNhat_ToolStripMenuItem.Image?.Dispose();
+                quanLySoVangThiDuaBaNhat_ToolStripMenuItem.Image?.Dispose();
+            };
             DatKieuMuc(Trang.Chua);
             Module_BieuTuongNut.ApDung(this);   // biểu tượng nút: Hiện đại = tự vẽ, Cổ điển = ảnh gốc nhúng trong exe
             _bo42 = new BoNapMotLuong(NapDuLieu42Async);

@@ -139,6 +139,7 @@ namespace PhanMemThiDua2026
                 {
                     try { Task.WaitAll(tacVuSong); } catch { /* lỗi từng bước đã được RunNonCritical ghi nhật ký */ }
                 }
+                Module_DonBoNhoRanh.BatDau();   // trả bớt RAM khi ngừng thao tác (GC nền, không dừng giao diện)
                 Application.Run(form1);
                 return ExitOk;
             }

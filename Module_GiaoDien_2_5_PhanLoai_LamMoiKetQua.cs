@@ -16,9 +16,6 @@ namespace PhanMemThiDua2026
         private static readonly Color MauChu = Color.FromArgb(15, 23, 42);
         private static readonly Color MauChuPhu = Color.FromArgb(100, 116, 139);
         private static readonly Color MauTim = Color.FromArgb(124, 58, 237);
-        private static readonly Color MauVien = Color.FromArgb(226, 232, 240);
-        private static readonly Color XanhNen = Color.FromArgb(220, 252, 231);
-        private static readonly Color XanhVien = Color.FromArgb(134, 239, 172);
         private static readonly Color XanhChu = Color.FromArgb(21, 128, 61);
         private static readonly Font FontNhan = new Font(Module_HeThong.TenFontHeThongDam, 11F, FontStyle.Regular, GraphicsUnit.Point);
         private static readonly Font FontChip = new Font(Module_HeThong.TenFontHeThongDam, 9.5F, FontStyle.Regular, GraphicsUnit.Point);

@@ -17,7 +17,6 @@ namespace PhanMemThiDua2026
         private Dictionary<int, int> _colIndexMap = new Dictionary<int, int>(); // Bản đồ tọa độ cột siêu tốc
         private List<HistoryCBCSDTO> _dataCacheCBCS = new List<HistoryCBCSDTO>();
         private List<HistoryTanBinhDTO> _dataCacheTanBinh = new List<HistoryTanBinhDTO>();
-        private List<string> _cotPhatSinhCacheThongKe = null!;
         private bool _isDataMaxMode = false;
         private const int NGUONG_DU_LIEU = 3000;
         private const string PLACEHOLDER_TIMKIEM = Module_HeThong.Nhap_Tim_Kiem;
@@ -1296,7 +1295,6 @@ namespace PhanMemThiDua2026
                     _laTanBinhHienTai = goi.LaTanBinh;
                     _dataCacheCBCS = goi.CBCS;
                     _dataCacheTanBinh = goi.TanBinh;
-                    _cotPhatSinhCacheThongKe = goi.CotPhatSinh;
                     _dtHienTai = goi.Bang;
                     _timKiemChuan = null;
                     _nguonLocTruoc = null;

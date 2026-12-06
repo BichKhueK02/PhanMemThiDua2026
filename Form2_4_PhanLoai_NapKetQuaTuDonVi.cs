@@ -528,13 +528,6 @@ namespace PhanMemThiDua2026
                 KhongNap("Lỗi khi ghi dữ liệu: " + ex.Message);
             }
         }
-        private string DocTenDonViChinh()
-        {
-            using var cn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(_csdl2Path));
-            cn.Open();
-            using var cmd = new SqliteCommand("SELECT TenTieuDoan FROM ThongTin WHERE ID = 1", cn);
-            return Module_BaoMatAES.GiaiMa(cmd.ExecuteScalar()?.ToString()).Trim();
-        }
         private static string LietKe(List<string> ds, int toiDa = 15)
             => string.Join("\n", ds.Take(toiDa)) + (ds.Count > toiDa ? $"\n... và {ds.Count - toiDa} dòng khác" : "");
         /// <summary>Giải thích vì sao 0 dòng được cập nhật (đơn vị không khớp / không tìm thấy người).</summary>

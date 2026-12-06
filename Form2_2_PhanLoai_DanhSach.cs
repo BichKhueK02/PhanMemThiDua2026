@@ -1291,7 +1291,6 @@ namespace PhanMemThiDua2026
                     }
                 });
                 Module_DataCache.Clear(); // Đánh dấu cache hết hạn để các form khác tự lấy lại data mới
-                ThongBaoTrangChuCapNhatLoaiDeXuat();
                 Module_DanduongGPS.OnDatabaseChanged?.Invoke();
                 _ = Module_BieuDoTronTrangChu.CapNhatBieuDoTrangChuAsync();
                 // Nén CSDL ở nền, chỉ khi file thực sự phình do nhiều trang trống
@@ -1769,7 +1768,6 @@ namespace PhanMemThiDua2026
                 KiemTraDuLieu();
                 toolStripStatusLabel1.Text = $"Đã xóa {soDongDaXoa:N0} CBCS.";
                 kryptonDataGridView1.Update(); // vẽ xong lưới trước khi làm các việc phụ bên dưới
-                ThongBaoTrangChuCapNhatLoaiDeXuat();
                 string tomTat = string.Join(", ", dsChon.Take(20).Select(d => d.HoTen)) + (dsChon.Count > 20 ? ", ..." : "");
                 _ = Task.Run(() =>
                 {
@@ -2151,7 +2149,6 @@ namespace PhanMemThiDua2026
                 grid.Invalidate();
                 // Dòng đang hiện ở ô chi tiết nằm trong nhóm vừa gán -> cập nhật ô Phân loại để nút Lưu không ghi đè giá trị cũ
                 DongBoOPhanLoaiSauKhiGan(dsCanGhi, giaTriGoc);
-                ThongBaoTrangChuCapNhatLoaiDeXuat();
                 toolStripStatusLabel1.Text = dsCanGhi.Count == 1
                     ? $"Đã lưu phân loại {tenHienThi} cho {dsCanGhi[0].HoTen}."
                     : $"Đã lưu phân loại {tenHienThi} cho {dsCanGhi.Count:N0} CBCS.";
@@ -2679,7 +2676,6 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
                     ApplyFilter();
                     CapNhatThongKeToanBoQuanSo();
                 }
-                ThongBaoTrangChuCapNhatLoaiDeXuat();
                 toolStripStatusLabel1.Text = thongBao;
                 // 5. Đưa thông tin vừa sửa sang Ba nhất, thống kê thi đua, khen thưởng (dữ liệu lịch sử giữ nguyên)
                 var dongBo = await Module_DongBoThongTinCBCS.DongBoNenAsync(new[] { soHieuTxt });
@@ -2959,7 +2955,6 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
                 await ReloadDuLieu();   // đang có lượt nạp thì chờ lượt đó xong rồi đọc lại
                 if (IsDisposed || !IsHandleCreated) return;
                 CapNhatThongKeToanBoQuanSo();
-                ThongBaoTrangChuCapNhatLoaiDeXuat();
                 await Module_DongBoThongTinCBCS.DongBoNenAsync();
             }
             catch (Exception ex)
@@ -3456,7 +3451,6 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
                 ClearThongTin();              // xóa trắng các TextBox nhập liệu
                 await ReloadDuLieu();         // lưới vẽ lại với dòng đệm ảo, CSDL trống
                 CapNhatThongKeToanBoQuanSo(); // nhãn tổng quân số về 0
-                ThongBaoTrangChuCapNhatLoaiDeXuat();
                 KiemTraDuLieu();
                 // 3. TÁC VỤ PHỤ (không chặn người dùng)
                 _ = Task.Run(() =>
@@ -3529,19 +3523,6 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
             dt.Rows.Add(newRow);
         }
         /// <summary>
-        /// Hàm này tìm Form 4 (Trang Chủ) đang mở ngầm và yêu cầu nó cập nhật lại ComboBox
-        /// </summary>
-        /// 
-        private void ThongBaoTrangChuCapNhatLoaiDeXuat()
-        {
-            // Tìm Form 4 đang được mở trong phần mềm
-            var form4 = Application.OpenForms.OfType<Form1_6_HeThong_TrangChu>().FirstOrDefault();
-            if (form4 != null && !form4.IsDisposed)
-            {
-                _ = form4.CapNhatDanhSachPhanLoaiDeXuatAsync(); // đọc cả danh sách ở luồng nền, không chặn Form2_2_PhanLoai_DanhSach
-            }
-        }
-        /// <summary>
         /// Báo cho Form 15 (Thống kê thi đua) đọc lại cột Ghi chú ngay khi dữ liệu Form 6 thay đổi.
         /// Form 15 chưa mở / chưa nạp dữ liệu thì bỏ qua (lúc mở sẽ tự đọc GhiChu mới nhất).
         /// </summary>
@@ -3580,53 +3561,6 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
                 return result;
             }
             catch { return input; }
-        }
-        public static List<string> LayDanhSachPhanLoaiThucTe()
-        {
-            var uniqueList = new HashSet<string>();
-            if (Module_DataCache.IsLoaded)
-            {
-                var dt = Module_DataCache.GetDanhSach();
-                if (dt != null)
-                {
-                    foreach (DataRow row in dt.Rows)
-                    {
-                        string phanLoai = row["PhanLoai"]?.ToString()?.Trim() ?? "";
-                        if (!string.IsNullOrWhiteSpace(phanLoai)) uniqueList.Add(phanLoai);
-                    }
-                }
-            }
-            else
-            {
-                string dbPath = Module_DanduongGPS.DuongDanCSDL2;
-                if (System.IO.File.Exists(dbPath))
-                {
-                    try
-                    {
-                        using var conn = new Microsoft.Data.Sqlite.SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(dbPath));
-                        conn.Open();
-                        using var cmd = new Microsoft.Data.Sqlite.SqliteCommand($"SELECT PhanLoai FROM {Module_TaiKhoan.BangDanhSach} WHERE PhanLoai IS NOT NULL AND PhanLoai <> ''", conn);
-                        using var reader = cmd.ExecuteReader();
-                        while (reader.Read())
-                        {
-                            string raw = reader.GetString(0);
-                            string phanLoai = GiaiMaSafe(raw).Trim(); // Dùng hàm an toàn
-                            if (!string.IsNullOrWhiteSpace(phanLoai)) uniqueList.Add(phanLoai);
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        System.Diagnostics.Debug.WriteLine("Lỗi đọc phân loại thực tế: " + ex.Message);
-                    }
-                }
-            }
-            List<string> thuTuChuan = new List<string> { Module_HeThong.Loai_1, Module_HeThong.Loai_2, Module_HeThong.Loai_3, Module_HeThong.Loai_4, Module_HeThong.PL_KHONG_PL };
-            var danhSachDaLoc = uniqueList.OrderBy(x =>
-            {
-                int index = thuTuChuan.IndexOf(x);
-                return index == -1 ? int.MaxValue : index;
-            }).ToList();
-            return danhSachDaLoc;
         }
         private bool KiemTraDuLieuSanSang(string tenTacVu = "xử lý")
         {

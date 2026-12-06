@@ -288,12 +288,6 @@ namespace PhanMemThiDua2026
             object? r = cmd.ExecuteScalar();
             return r == null || r == DBNull.Value ? 0 : Convert.ToInt64(r, CultureInfo.InvariantCulture);
         }
-        private static void ChayLenh(SqliteConnection conn, string sql)
-        {
-            using var cmd = conn.CreateCommand();
-            cmd.CommandText = sql;
-            cmd.ExecuteNonQuery();
-        }
         private static bool DuDungLuong(string duongDan, long canByte)
         {
             try

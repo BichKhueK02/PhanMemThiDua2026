@@ -169,18 +169,6 @@ namespace PhanMemThiDua2026
         {
             LoadQuyDinhTheoDeNghi();
         }
-        private void OnPhanLoaiThayDoi()
-        {
-            if (this.IsDisposed || !this.IsHandleCreated) return;
-            if (this.InvokeRequired)
-            {
-                this.BeginInvoke(new Action(CapNhatDanhSachPhanLoaiDeXuat));
-            }
-            else
-            {
-                CapNhatDanhSachPhanLoaiDeXuat();
-            }
-        }
         private void CapNhatLabelPhanTram()
         {
             // 1. Xác định nhãn hiển thị tương ứng (Nếu là Năm thì dùng CSTĐ, CSTT; nếu Tháng dùng Loại 1, Loại 2)
@@ -1406,7 +1394,7 @@ namespace PhanMemThiDua2026
                 // 1. Kiểm tra phiên bản ngay từ đầu
                 bool laTanBinh = Module_TaiKhoan.LayPhienBanPhanMem().LaCheDoTanBinh();
                 // Khai báo biến hứng dữ liệu
-                string? chiHuyD = null, loaiDeNghi = null, chonLoaiDeXuat = null, chexMoiThuMuc = null;
+                string? chiHuyD = null, loaiDeNghi = null, chexMoiThuMuc = null;
                 string? ngay = null, thang = null, nam = null;
                 string? loaiBaoCao = null, chonTuan = null;
                 string? thangHeThongRaw = null;
@@ -1417,12 +1405,12 @@ namespace PhanMemThiDua2026
                     string? bangLoaiBaoCao = Module_CheDoDoiTuong.BangChonLoaiBaoCao;
                     bool docLoaiBaoCao = laTanBinh && bangLoaiBaoCao != null;
                     string sqlMain = docLoaiBaoCao
-                        ? $@"SELECT T.ChiHuyD, T.LoaiDeNghi, T.ChonDanhSachXuat, T.Chex_MoiThuMucXuat, 
+                        ? $@"SELECT T.ChiHuyD, T.LoaiDeNghi, T.Chex_MoiThuMucXuat, 
                            T.Ngay, T.Thang, T.Nam, B.ChonLoaiBaoCao, B.ChonTuan 
                     FROM ThongTin T 
                     LEFT JOIN ""{bangLoaiBaoCao}"" B ON B.ID = 1 
                     WHERE T.ID = 1 LIMIT 1"
-                        : @"SELECT T.ChiHuyD, T.LoaiDeNghi, T.ChonDanhSachXuat, T.Chex_MoiThuMucXuat, 
+                        : @"SELECT T.ChiHuyD, T.LoaiDeNghi, T.Chex_MoiThuMucXuat, 
                            T.Ngay, T.Thang, T.Nam 
                     FROM ThongTin T 
                     WHERE T.ID = 1 LIMIT 1";
@@ -1433,7 +1421,6 @@ namespace PhanMemThiDua2026
                         {
                             chiHuyD = SafeDecrypt(reader["ChiHuyD"]);
                             loaiDeNghi = SafeDecrypt(reader["LoaiDeNghi"]);
-                            chonLoaiDeXuat = SafeDecrypt(reader["ChonDanhSachXuat"]);
                             chexMoiThuMuc = SafeDecrypt(reader["Chex_MoiThuMucXuat"]);
                             ngay = SafeDecrypt(reader["Ngay"]);
                             thang = SafeDecrypt(reader["Thang"]);
@@ -1469,7 +1456,6 @@ namespace PhanMemThiDua2026
                 // 4. Các Control chung (Cả Tân Binh và CBCS đều dùng)
                 comboBox_ChiHuyD.Text = chiHuyD;
                 com_DeNghi.Text = loaiDeNghi;
-                comboBox1_ChonLoaiDeXuat.Text = chonLoaiDeXuat;
                 Check_MoThuMuc.Checked = string.Equals(chexMoiThuMuc, "TRUE", StringComparison.OrdinalIgnoreCase);
                 if (!checkBox1_TuDongChonNgayThang.Checked)
                 {
@@ -1642,7 +1628,7 @@ namespace PhanMemThiDua2026
                 //toolStripStatusLabel2.Spring = true;      // chiếm phần còn lại
                 //toolStripStatusLabel2.TextAlign = ContentAlignment.MiddleRight;
                 //// Hiển thị ở toolStripStatusLabel2, căn phải
-        private void LuuLuaChonXuatVaCheckBox()
+        private void LuuLuaChonMoThuMuc()
         {
             string csdlPath = _csdl2Path;
             if (string.IsNullOrWhiteSpace(csdlPath) || !File.Exists(csdlPath)) return;
@@ -1651,7 +1637,6 @@ namespace PhanMemThiDua2026
                 using var conn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(csdlPath));
                 conn.Open();
                 // Mã hóa dữ liệu
-                string chonXuat = Module_BaoMatAES.MaHoa(comboBox1_ChonLoaiDeXuat.Text.Trim());
                 string chex = Module_BaoMatAES.MaHoa(Check_MoThuMuc.Checked ? "TRUE" : "FALSE");
                 // Đảm bảo bản ghi ID=1 tồn tại
                 using (var cmdCheck = new SqliteCommand("SELECT COUNT(*) FROM ThongTin WHERE ID = 1", conn))
@@ -1666,23 +1651,21 @@ namespace PhanMemThiDua2026
                 // Update
                 using var cmdUpdate = new SqliteCommand(@"
 UPDATE ThongTin SET
-    ChonDanhSachXuat = @ChonDanhSachXuat,
     Chex_MoiThuMucXuat = @Chex_MoiThuMucXuat
 WHERE ID = 1", conn);
-                cmdUpdate.Parameters.AddWithValue("@ChonDanhSachXuat", chonXuat);
                 cmdUpdate.Parameters.AddWithValue("@Chex_MoiThuMucXuat", chex);
                 cmdUpdate.ExecuteNonQuery();
             }
             catch (Exception ex)
             {
-                Module_ThongBao.Loi("Lỗi lưu lựa chọn xuất / mở thư mục: " + ex.Message);
+                Module_ThongBao.Loi("Lỗi lưu lựa chọn mở thư mục: " + ex.Message);
             }
         }
         private void CapNhatMauCheckMoThuMuc() => Check_MoThuMuc.ForeColor = Check_MoThuMuc.Checked ? Color.Green : Color.Red;
         private void Check_MoThuMuc_CheckedChanged(object? sender, EventArgs e)
         {
             CapNhatMauCheckMoThuMuc();
-            LuuLuaChonXuatVaCheckBox();
+            LuuLuaChonMoThuMuc();
         }
         private void LoadSettings() => CapNhatMauCheckMoThuMuc();
         private void ChuanHoaVaGanDeNghi(string rawDeNghi, bool isCheDoNam)
@@ -1779,8 +1762,6 @@ WHERE ID = 1", conn);
  //XUẤT TỆP ==
                     (kryptonButton_ChonDuongDanLuu,    "Chọn đường dẫn để lưu tệp xuất ra"),
                     (Check_MoThuMuc,                   "Tự động mở thư mục chứa tệp sau khi xuất"),
-                    (comboBox1_ChonLoaiDeXuat,         "Chọn loại dữ liệu cần xuất ra Excel"),
-                    (kryptonButton_XuatDanhSachLoai,   "Xuất danh sách Excel theo loại đã chọn"),
                     (kryptonButton_XuatPhieu,          "Xuất phiếu biểu quyết"),
                     (kryptonButton_XuatTrinhKy,        "Xuất tệp trình ký theo mẫu quy định"),
                     (kryptonButton_XuatTatCa,          "Xuất toàn bộ dữ liệu ra các tệp Excel"),
@@ -1831,7 +1812,6 @@ WHERE ID = 1", conn);
             Module_TaiKhoan.OnPhienBanThayDoi -= SuKien_PhienBanThayDoi;
             Form6_9_CaiDat_TyLeBanChiHuy.OnQuyDinhBCHChanged -= SuKien_DatabaseChanged;
             Form6_8_CaiDat_TyLeQuyDinhE29.OnQuyDinhChanged -= ReloadQuyDinh;
-            Module_HeThong.SuKienThayDoiDanhSachPhanLoai -= OnPhanLoaiThayDoi;
             _uiDecryptCache.Clear();
             if (formTinhToan != null && !formTinhToan.IsDisposed) formTinhToan.Dispose();
             if (form11 != null && !form11.IsDisposed) form11.Dispose();
@@ -2135,7 +2115,6 @@ WHERE ID = 1", conn);
                 kryptonButton_Refresh,
                 kryptonButton_KiemTraTLvaQS,
                 kryptonButton_MayTinh,
-                kryptonButton_XuatDanhSachLoai,
                 kryptonButton_XuatPhieu,
                 kryptonButton_XuatTrinhKy,
                 kryptonButton_XuatTatCa,
@@ -2872,88 +2851,6 @@ WHERE ID = 1", conn);
                 kryptonButton_XuatTatCa.Enabled = true;
             }
         }
-        private async void kryptonButton_XuatDanhSachLoai_Click(object? sender, EventArgs e)
-        {
-            string textBanDau = kryptonButton_XuatDanhSachLoai.Values.Text;
-            Image? anhBanDau = kryptonButton_XuatDanhSachLoai.Values.Image;
-            Form_Loading frmLoad = new Form_Loading("Đang tạo danh sách theo loại...");
-            try
-            {
-                kryptonButton_XuatDanhSachLoai.Enabled = false;
-                kryptonButton_XuatDanhSachLoai.Values.Text = "Đang xử lý...";
-                kryptonButton_XuatDanhSachLoai.Values.Image = null;
-                await Task.Delay(100);
-                if (string.IsNullOrWhiteSpace(comboBox1_ChonLoaiDeXuat.Text))
-                {
-                    Module_ThongBao.DangXuLy("Bạn chưa chọn phân loại!");
-                    comboBox1_ChonLoaiDeXuat.BackColor = Color.LightPink;
-                    return;
-                }
-                else
-                {
-                    comboBox1_ChonLoaiDeXuat.BackColor = Color.LightGreen;
-                }
-                if (!KiemTraVaToMauDuongDan(label11))
-                {
-                    Module_ThongBao.DangXuLy("Bạn chưa chọn thư mục lưu!");
-                    return;
-                }
-                string plHienThi = comboBox1_ChonLoaiDeXuat.Text.Trim();           // "CSTĐ" / "Loại 1"...
-                string plChon = AnhXaTenPhanLoai(plHienThi, laNam: false);
-                // string plChon = comboBox1_ChonLoaiDeXuat.Text.Trim();
-                int sttFile = 1;
-                Module_XuatPhanLoai.LinkDanTep = "";   // tránh xem nhầm tệp cũ nếu xuất lỗi / không có dữ liệu
-                this.Enabled = false;
-                frmLoad.Show(this);
-                await Task.Run(() =>
-                {
-                    Module_XuatPhanLoai.XuatPhanLoai(plChon, sttFile);
-                    try
-                    {
-                        string csdlPath = _csdl2Path;
-                        bool moThuMuc = false;
-                        using (var conn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(csdlPath)))
-                        {
-                            conn.Open();
-                            using var cmd = new SqliteCommand("SELECT Chex_MoiThuMucXuat FROM ThongTin WHERE ID = 1", conn);
-                            object? result = cmd.ExecuteScalar();
-                            if (result != null && result != DBNull.Value)
-                            {
-                                string giaiMa = Module_BaoMatAES.GiaiMa(result.ToString()).ToUpper();
-                                moThuMuc = giaiMa == "TRUE";
-                            }
-                        }
-                        if (moThuMuc && !string.IsNullOrWhiteSpace(Module_XuatPhanLoai.LinkDanTep) && File.Exists(Module_XuatPhanLoai.LinkDanTep))
-                        {
-                            this.Invoke(new Action(() => Module_XuatPhanLoai.MoThuMucVaChonTep(Module_XuatPhanLoai.LinkDanTep)));
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        this.Invoke(new Action(() => Module_ThongBao.Loi("Lỗi khi kiểm tra và mở thư mục xuất:\n" + ex.Message)));
-                    }
-                    Module_NhatKy.GhiNhatKy(
-                        taiKhoan: Module_TaiKhoan.TenTaiKhoan_RAM,
-                        hanhDong: "Xuất danh sách " + plChon + " thành công!",
-                        ghiChu: $"Thời gian: {SessionInfo.ThoiGianDangNhap:dd-MM-yyyy HH:mm:ss}"
-                    );
-                });
-            }
-            catch (Exception ex)
-            {
-                Module_NhatKy.GhiNhatKy(Module_TaiKhoan.TenTaiKhoan_RAM, "Lỗi xuất danh sách theo loại", ex.Message);
-                Module_ThongBao.DangXuLy("Lỗi khi xuất dữ liệu:\n" + ex.Message);
-            }
-            finally
-            {
-                frmLoad.Close();
-                this.Enabled = true;
-                this.Focus();
-                kryptonButton_XuatDanhSachLoai.Values.Text = textBanDau;
-                kryptonButton_XuatDanhSachLoai.Values.Image = anhBanDau;
-                kryptonButton_XuatDanhSachLoai.Enabled = true;
-            }
-        }
         private void label11_Click(object? sender, EventArgs e)
         {
             try
@@ -3055,7 +2952,7 @@ WHERE ID = 1", conn);
                     return;
                 }
                 //ƯU TIÊN 1: MỞ + CHỌN ĐÚNG TỆP VỪA XUẤT GẦN NHẤT ==
-                // Nếu người dùng vừa bấm "Xuất tất cả" hoặc "Xuất danh sách loại" trước đó,
+                // Nếu người dùng vừa bấm "Xuất tất cả" hoặc "Xuất phiếu" trước đó,
                 // Module_XuatPhanLoai.LinkDanTep đã lưu sẵn đường dẫn tệp chính xác.
                 string tepGanNhat = Module_XuatPhanLoai.LinkDanTep;
                 if (!string.IsNullOrWhiteSpace(tepGanNhat) && File.Exists(tepGanNhat))
@@ -3191,12 +3088,10 @@ WHERE ID = 1", conn);
             kryptonButton_XuatPhieu.Enabled = coDuLieu;
             kryptonButton_XuatTrinhKy.Enabled = coDuLieu;
             kryptonButton_XuatTatCa.Enabled = coDuLieu;
-            kryptonButton_XuatDanhSachLoai.Enabled = coDuLieu;
             Color mau = coDuLieu ? Color.Black : Color.Gray;
             kryptonButton_XuatPhieu.StateCommon.Content.ShortText.Color1 = mau;
             kryptonButton_XuatTrinhKy.StateCommon.Content.ShortText.Color1 = mau;
             kryptonButton_XuatTatCa.StateCommon.Content.ShortText.Color1 = mau;
-            kryptonButton_XuatDanhSachLoai.StateCommon.Content.ShortText.Color1 = mau;
             if (!coDuLieu)
                 ThongBao("Chưa có dữ liệu danh sách. Các tính năng xuất tệp bị vô hiệu hóa.");
         }
@@ -3259,7 +3154,7 @@ WHERE ID = 1", conn);
             }
             // 2. Chỉ các cột thật sự dùng
             const string sqlThongTin = @"
-        SELECT ChiHuyD, LoaiDeNghi, ChonDanhSachXuat, Chex_MoiThuMucXuat,
+        SELECT ChiHuyD, LoaiDeNghi, Chex_MoiThuMucXuat,
                Ngay, Thang, Nam, DiaDiem, ChonDuongDanXuatTep
         FROM ThongTin
         WHERE ID = 1 LIMIT 1";
@@ -3284,7 +3179,6 @@ WHERE ID = 1", conn);
                         comboBox_ChiHuyD.EndUpdate();   // gốc: không EndUpdate nếu có exception giữa chừng
                     }
                     com_DeNghi.Text = SafeDecrypt(rdTT["LoaiDeNghi"]);
-                    comboBox1_ChonLoaiDeXuat.Text = SafeDecrypt(rdTT["ChonDanhSachXuat"]);
                     string chex = SafeDecrypt(rdTT["Chex_MoiThuMucXuat"]).ToUpper();
                     Check_MoThuMuc.Checked = (chex == "TRUE");
                     Check_MoThuMuc.ForeColor = Check_MoThuMuc.Checked ? Color.Green : Color.Red;
@@ -3421,7 +3315,6 @@ WHERE ID = 1", conn);
             this.SuspendLayout();
             toolStripProgressBar1.Visible = true;
             Check_MoThuMuc.CheckedChanged -= Check_MoThuMuc_CheckedChanged;
-            comboBox1_ChonLoaiDeXuat.SelectedIndexChanged -= comboBox1_ChonLoaiDeXuat_SelectedIndexChanged;
             checkBox1_TuDongChonNgayThang.CheckedChanged -= checkBox1_TuDongChonNgayThang_CheckedChanged;
             com_DeNghi.SelectedIndexChanged -= Com_DeNghi_SelectedIndexChanged;
             comboBox1_ChonLoaiBaoCao.SelectedIndexChanged -= comboBox1_ChonLoaiBaoCao_SelectedIndexChanged;
@@ -3468,7 +3361,6 @@ WHERE ID = 1", conn);
                 CauHoiGiaoDien_PhienBan(laTanBinh);
                 using (Module_DoHieuNang.Khoang("Form1_6_HeThong_TrangChu Reload: địa điểm")) await LoadDiaDiemAsync();
                 using (Module_DoHieuNang.Khoang("Form1_6_HeThong_TrangChu Reload: thông tin")) await LoadThongTinAsync();
-                using (Module_DoHieuNang.Khoang("Form1_6_HeThong_TrangChu Reload: danh sách phân loại đề xuất")) await CapNhatDanhSachPhanLoaiDeXuatAsync();
                 if (IsDisposed || Disposing) return;
                 // 5. HIỆN/ẨN CONTROL CHẾ ĐỘ THI ĐUA
                 if (comboBox1_CheDoXetThiDua != null)
@@ -3488,8 +3380,6 @@ WHERE ID = 1", conn);
                 {
                     Check_MoThuMuc.CheckedChanged -= Check_MoThuMuc_CheckedChanged;
                     Check_MoThuMuc.CheckedChanged += Check_MoThuMuc_CheckedChanged;
-                    comboBox1_ChonLoaiDeXuat.SelectedIndexChanged -= comboBox1_ChonLoaiDeXuat_SelectedIndexChanged;
-                    comboBox1_ChonLoaiDeXuat.SelectedIndexChanged += comboBox1_ChonLoaiDeXuat_SelectedIndexChanged;
                     checkBox1_TuDongChonNgayThang.CheckedChanged -= checkBox1_TuDongChonNgayThang_CheckedChanged;
                     checkBox1_TuDongChonNgayThang.CheckedChanged += checkBox1_TuDongChonNgayThang_CheckedChanged;
                     com_DeNghi.SelectedIndexChanged -= Com_DeNghi_SelectedIndexChanged;
@@ -3587,7 +3477,6 @@ WHERE ID = 1", conn);
                 if (laNamTruoc != Module_HeThong.IsCheDoXetThiDuaNam())   // chỉ ghi khi thật sự đổi (nạp combo lúc mở form cũng kích hoạt sự kiện này)
                     Module_NhatKy.GhiNhatKy(Module_TaiKhoan.TenTaiKhoan_RAM, "Đổi chế độ xét thi đua", $"Chế độ: {val}");
                 LoadComboBoxDeNghi();           // Đổi danh sách đề nghị theo Tháng/Năm
-                CapNhatDanhSachPhanLoaiDeXuat(); // ⭐ Gọi cập nhật & ánh xạ lại danh sách loại đề xuất ngay lập tức
                 LoadQuyDinhTheoDeNghi();        // Nạp lại tỷ lệ theo bảng tương ứng
                 AnhXaGiaoDienThiDua();          // Ánh xạ lại tiêu đề cột, giao diện[cite: 4]
                 kryptonDataGridView1.Invalidate();
@@ -3763,127 +3652,6 @@ WHERE ID = 1", conn);
             {
                 if (!IsDisposed) toolStripStatusLabel2.Text = "Phần mềm: (không xác định)";
             }
-        }
-        // =====================================================================
-        // SỬA LỖI: comboBox1_ChonLoaiDeXuat không tự đổi tên khi đổi Tháng <-> Năm
-        // Dán vào Form1_6_HeThong_TrangChu.cs. Cần: using System.Globalization; using System.Text;
-        //
-        // BƯỚC 1: XÓA 2 hàm cũ:
-        //    - public async Task CapNhatDanhSachPhanLoaiDeXuatAsync()   (khoảng dòng 1591)
-        //    - public void CapNhatDanhSachPhanLoaiDeXuat()              (khoảng dòng 3339)
-        // BƯỚC 2: Dán toàn bộ khối bên dưới vào thay chỗ.
-        // BƯỚC 3: Sửa dòng 1833 (xem cuối file).
-        // =====================================================================
-        // Cờ chặn SelectedIndexChanged khi đang nạp lại Items (tránh ghi "" vào CSDL)
-        private bool _dangNapLoaiDeXuat;
-        /// <summary>Bỏ dấu tiếng Việt: "Loại 1" -> "Loai 1", "CSTĐ" -> "CSTD".</summary>
-        private static string BoDauTiengViet(string s)
-        {
-            string d = s.Normalize(NormalizationForm.FormD);
-            var sb = new StringBuilder(d.Length);
-            foreach (char c in d)
-            {
-                if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark) continue;
-                sb.Append(c == 'Đ' ? 'D' : c == 'đ' ? 'd' : c);
-            }
-            return sb.ToString().Normalize(NormalizationForm.FormC);
-        }
-        /// <summary>
-        /// Đổi tên loại về đúng chuẩn của chế độ hiện tại, bất kể tên gốc thuộc chế độ nào.
-        ///   Tháng: Loại 1..4      Năm: CSTĐ, CSTT, HTNV, KHTNV
-        /// Tên lạ (vd "Không PL") giữ nguyên.
-        /// </summary>
-        private static string AnhXaTenPhanLoai(string? raw, bool laNam)
-        {
-            if (string.IsNullOrWhiteSpace(raw)) return string.Empty;
-            string ten = raw.Trim();
-            // Chuẩn hóa khóa so sánh: bỏ dấu, in hoa, gộp khoảng trắng
-            string key = string.Join(" ", BoDauTiengViet(ten).ToUpperInvariant()
-                                            .Split(' ', StringSplitOptions.RemoveEmptyEntries));
-            int bac = key switch
-            {
-                "LOAI 1" or "CSTD" => 1,
-                "LOAI 2" or "CSTT" => 2,
-                "LOAI 3" or "HTNV" => 3,
-                "LOAI 4" or "KHTNV" => 4,
-                _ => 0
-            };
-            if (bac == 0) return ten;
-            return laNam
-                ? bac switch { 1 => Module_HeThong.PL_CSTD, 2 => Module_HeThong.PL_CSTT, 3 => Module_HeThong.PL_HTNV, _ => Module_HeThong.PL_KHTNV }
-                : bac switch { 1 => Module_HeThong.Loai_1, 2 => Module_HeThong.Loai_2, 3 => Module_HeThong.Loai_3, _ => Module_HeThong.Loai_4 };
-        }
-        /// <summary>Nạp lại Items (đã ánh xạ tên) + khôi phục lựa chọn cũ theo tên mới. Chỉ gọi trên UI thread.</summary>
-        private void NapLaiComboLoaiDeXuat(IEnumerable<string>? nguon, bool laNam)
-        {
-            var cb = comboBox1_ChonLoaiDeXuat;
-            string chonCu = cb.Text?.Trim() ?? string.Empty;
-            // Ánh xạ từng item của nguồn sang chuẩn hiện tại + loại trùng
-            var dsMoi = new List<string>();
-            if (nguon != null)
-            {
-                foreach (var it in nguon)
-                {
-                    string ten = AnhXaTenPhanLoai(it, laNam);
-                    if (ten.Length > 0 && !dsMoi.Contains(ten, StringComparer.OrdinalIgnoreCase))
-                        dsMoi.Add(ten);
-                }
-            }
-            _dangNapLoaiDeXuat = true;
-            cb.BeginUpdate();
-            try
-            {
-                cb.Items.Clear();
-                cb.Items.AddRange(dsMoi.ToArray());
-                int idx = cb.FindStringExact(AnhXaTenPhanLoai(chonCu, laNam));
-                if (idx >= 0) cb.SelectedIndex = idx;
-                else if (cb.Items.Count > 0) cb.SelectedIndex = 0;
-                else cb.Text = string.Empty;
-            }
-            finally
-            {
-                cb.EndUpdate();
-                _dangNapLoaiDeXuat = false;
-            }
-            // Chỉ lưu 1 lần, và chỉ khi giá trị thật sự đổi
-            if (!string.Equals(chonCu, cb.Text?.Trim() ?? string.Empty, StringComparison.Ordinal))
-                LuuLuaChonXuatVaCheckBox();
-        }
-        public void CapNhatDanhSachPhanLoaiDeXuat()
-        {
-            if (IsDisposed || Disposing) return;
-            if (InvokeRequired) { Invoke(new Action(CapNhatDanhSachPhanLoaiDeXuat)); return; }
-            try
-            {
-                // Chế độ lấy TRỰC TIẾP từ comboBox1_CheDoXetThiDua, không phụ thuộc cache của Module_HeThong
-                NapLaiComboLoaiDeXuat(Form2_2_PhanLoai_DanhSach.LayDanhSachPhanLoaiThucTe(), LaCheDoNamCBCS());
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine("Lỗi nạp combobox Loại đề xuất: " + ex.Message);
-            }
-        }
-        public async Task CapNhatDanhSachPhanLoaiDeXuatAsync()
-        {
-            try
-            {
-                List<string> ds = await Task.Run(() => Form2_2_PhanLoai_DanhSach.LayDanhSachPhanLoaiThucTe());
-                if (IsDisposed || Disposing) return;
-                NapLaiComboLoaiDeXuat(ds, LaCheDoNamCBCS());
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine("Lỗi nạp combobox Loại đề xuất: " + ex.Message);
-            }
-        }
-        // ---------------------------------------------------------------------
-        // BƯỚC 3: thay dòng 1833
-        //   private void comboBox1_ChonLoaiDeXuat_SelectedIndexChanged(object? sender, EventArgs e) => LuuLuaChonXuatVaCheckBox();
-        // bằng:
-        private void comboBox1_ChonLoaiDeXuat_SelectedIndexChanged(object? sender, EventArgs e)
-        {
-            if (_dangNapLoaiDeXuat) return;
-            LuuLuaChonXuatVaCheckBox();
         }
     }
 }

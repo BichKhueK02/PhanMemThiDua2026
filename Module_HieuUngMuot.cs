@@ -420,7 +420,6 @@ namespace PhanMemThiDua2026
         private const int ToiDaMs = 600;
         private Bitmap? _anh;   // ảnh của NGƯỜI GỌI (chỉ mượn để tạo HBITMAP, không hủy)
         private readonly System.Windows.Forms.Timer _timer = new() { Interval = 15 };
-        private readonly Stopwatch _dong = new();
         private readonly Stopwatch _tong = Stopwatch.StartNew();
         private IntPtr _memDc, _hBmp, _cu;
         // Chẩn đoán (đọc bằng công cụ kiểm thử): số lớp phủ đã tạo / đã hủy, thời điểm hủy gần nhất (ms kể từ lúc tạo)

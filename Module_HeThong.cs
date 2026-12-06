@@ -801,7 +801,6 @@ namespace PhanMemThiDua2026
             parent.Controls.SetChildIndex(host, idx);
             parent.ResumeLayout();
         }
-        public static event Action? SuKienThayDoiDanhSachPhanLoai;
         ///Lắng nghe và phát hiện thư mục Database-PhanMemThiDua2026 ngoài Desktop
         ///
         /// 

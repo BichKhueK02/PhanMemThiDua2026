@@ -26,7 +26,6 @@
         private void InitializeComponent()
         {
             components = new System.ComponentModel.Container();
-            System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(Form1_6_HeThong_TrangChu));
             statusStrip1 = new StatusStrip();
             toolStripStatusLabel1 = new ToolStripStatusLabel();
             toolStripProgressBar1 = new ToolStripThanhMuot();
@@ -91,12 +90,7 @@
             label11 = new Label();
             Check_MoThuMuc = new CheckBox();
             kryptonButton_ChonDuongDanLuu = new Krypton.Toolkit.KryptonButton();
-            tableLayoutPanel14 = new TableLayoutPanel();
-            pictureBox1 = new PictureBox();
-            kryptonButton_XuatDanhSachLoai = new Krypton.Toolkit.KryptonButton();
-            label3 = new Label();
             kryptonButton_MoThuMuc = new Krypton.Toolkit.KryptonButton();
-            comboBox1_ChonLoaiDeXuat = new ComboBox();
             toolTip1 = new ToolTip(components);
             statusStrip1.SuspendLayout();
             tableLayoutPanel1.SuspendLayout();
@@ -131,8 +125,6 @@
             tableLayoutPanel12.SuspendLayout();
             tableLayoutPanel11.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)pictureBox2).BeginInit();
-            tableLayoutPanel14.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)pictureBox1).BeginInit();
             SuspendLayout();
             // 
             // statusStrip1
@@ -156,8 +148,15 @@
             // 
             // toolStripProgressBar1
             // 
+            toolStripProgressBar1.AutoSize = false;
+            toolStripProgressBar1.BackColor = Color.Transparent;
+            toolStripProgressBar1.MarqueeAnimationSpeed = 0;
+            toolStripProgressBar1.Maximum = 100;
+            toolStripProgressBar1.Minimum = 0;
             toolStripProgressBar1.Name = "toolStripProgressBar1";
-            toolStripProgressBar1.Size = new Size(89, 20);
+            toolStripProgressBar1.Size = new Size(89, 24);
+            toolStripProgressBar1.Style = ProgressBarStyle.Continuous;
+            toolStripProgressBar1.Value = 0;
             // 
             // toolStripStatusLabel2
             // 
@@ -474,7 +473,7 @@
             comboBox2_ChonSoThang.ForeColor = Color.Black;
             comboBox2_ChonSoThang.FormattingEnabled = true;
             comboBox2_ChonSoThang.Items.AddRange(new object[] { "01", "02", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12" });
-            comboBox2_ChonSoThang.Location = new Point(367, 6);
+            comboBox2_ChonSoThang.Location = new Point(367, 5);
             comboBox2_ChonSoThang.Margin = new Padding(2, 3, 2, 3);
             comboBox2_ChonSoThang.Name = "comboBox2_ChonSoThang";
             comboBox2_ChonSoThang.RightToLeft = RightToLeft.No;
@@ -489,7 +488,7 @@
             comboBox2_ChonSoTuan.ForeColor = Color.Black;
             comboBox2_ChonSoTuan.FormattingEnabled = true;
             comboBox2_ChonSoTuan.Items.AddRange(new object[] { "Tuần 1", "Tuần 2", "Tuần 3", "Tuần 4" });
-            comboBox2_ChonSoTuan.Location = new Point(570, 6);
+            comboBox2_ChonSoTuan.Location = new Point(570, 5);
             comboBox2_ChonSoTuan.Margin = new Padding(2, 3, 2, 3);
             comboBox2_ChonSoTuan.Name = "comboBox2_ChonSoTuan";
             comboBox2_ChonSoTuan.RightToLeft = RightToLeft.No;
@@ -504,7 +503,7 @@
             comboBox1_ChonLoaiBaoCao.ForeColor = Color.Black;
             comboBox1_ChonLoaiBaoCao.FormattingEnabled = true;
             comboBox1_ChonLoaiBaoCao.Items.AddRange(new object[] { "Tháng", "Tuần" });
-            comboBox1_ChonLoaiBaoCao.Location = new Point(154, 6);
+            comboBox1_ChonLoaiBaoCao.Location = new Point(154, 5);
             comboBox1_ChonLoaiBaoCao.Margin = new Padding(2, 3, 2, 3);
             comboBox1_ChonLoaiBaoCao.Name = "comboBox1_ChonLoaiBaoCao";
             comboBox1_ChonLoaiBaoCao.RightToLeft = RightToLeft.No;
@@ -539,7 +538,7 @@
             comboBox1_CheDoXetThiDua.ForeColor = Color.Black;
             comboBox1_CheDoXetThiDua.FormattingEnabled = true;
             comboBox1_CheDoXetThiDua.Items.AddRange(new object[] { "Tháng", "Năm" });
-            comboBox1_CheDoXetThiDua.Location = new Point(571, 5);
+            comboBox1_CheDoXetThiDua.Location = new Point(571, 4);
             comboBox1_CheDoXetThiDua.Margin = new Padding(2, 3, 2, 3);
             comboBox1_CheDoXetThiDua.Name = "comboBox1_CheDoXetThiDua";
             comboBox1_CheDoXetThiDua.RightToLeft = RightToLeft.No;
@@ -569,7 +568,7 @@
             comboBox_ChiHuyD.Font = new Font("Segoe UI", 9.216F);
             comboBox_ChiHuyD.ForeColor = Color.Black;
             comboBox_ChiHuyD.FormattingEnabled = true;
-            comboBox_ChiHuyD.Location = new Point(155, 4);
+            comboBox_ChiHuyD.Location = new Point(155, 5);
             comboBox_ChiHuyD.Margin = new Padding(2, 3, 2, 3);
             comboBox_ChiHuyD.Name = "comboBox_ChiHuyD";
             comboBox_ChiHuyD.RightToLeft = RightToLeft.No;
@@ -681,7 +680,7 @@
             com_DeNghi.ForeColor = Color.Black;
             com_DeNghi.FormattingEnabled = true;
             com_DeNghi.Items.AddRange(new object[] { "Loại 1", "Loại 2", "Loại 3", "Loại 4", "Không phân loại" });
-            com_DeNghi.Location = new Point(157, 4);
+            com_DeNghi.Location = new Point(157, 5);
             com_DeNghi.Margin = new Padding(2, 3, 2, 3);
             com_DeNghi.Name = "com_DeNghi";
             com_DeNghi.RightToLeft = RightToLeft.No;
@@ -754,7 +753,7 @@
             comboBox_Nam.Font = new Font("Segoe UI", 9.216F);
             comboBox_Nam.ForeColor = Color.Black;
             comboBox_Nam.FormattingEnabled = true;
-            comboBox_Nam.Location = new Point(466, 6);
+            comboBox_Nam.Location = new Point(466, 5);
             comboBox_Nam.Margin = new Padding(2, 3, 2, 3);
             comboBox_Nam.Name = "comboBox_Nam";
             comboBox_Nam.RightToLeft = RightToLeft.No;
@@ -799,7 +798,7 @@
             comboBox_Thang.ForeColor = Color.Black;
             comboBox_Thang.FormattingEnabled = true;
             comboBox_Thang.Items.AddRange(new object[] { "01", "02", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12" });
-            comboBox_Thang.Location = new Point(400, 6);
+            comboBox_Thang.Location = new Point(400, 5);
             comboBox_Thang.Margin = new Padding(2, 3, 2, 3);
             comboBox_Thang.Name = "comboBox_Thang";
             comboBox_Thang.RightToLeft = RightToLeft.No;
@@ -829,7 +828,7 @@
             comboBox_Ngay.ForeColor = Color.Black;
             comboBox_Ngay.FormattingEnabled = true;
             comboBox_Ngay.Items.AddRange(new object[] { "01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "31" });
-            comboBox_Ngay.Location = new Point(338, 6);
+            comboBox_Ngay.Location = new Point(338, 5);
             comboBox_Ngay.Margin = new Padding(2, 3, 2, 3);
             comboBox_Ngay.Name = "comboBox_Ngay";
             comboBox_Ngay.RightToLeft = RightToLeft.No;
@@ -857,7 +856,7 @@
             comboBox_DiaDiem.Font = new Font("Segoe UI", 9.216F);
             comboBox_DiaDiem.ForeColor = Color.Black;
             comboBox_DiaDiem.FormattingEnabled = true;
-            comboBox_DiaDiem.Location = new Point(157, 6);
+            comboBox_DiaDiem.Location = new Point(157, 5);
             comboBox_DiaDiem.Margin = new Padding(2, 3, 2, 3);
             comboBox_DiaDiem.Name = "comboBox_DiaDiem";
             comboBox_DiaDiem.RightToLeft = RightToLeft.No;
@@ -881,19 +880,17 @@
             // 
             tableLayoutPanel6.ColumnCount = 1;
             tableLayoutPanel6.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-            tableLayoutPanel6.Controls.Add(tableLayoutPanel7, 0, 3);
-            tableLayoutPanel6.Controls.Add(tableLayoutPanel12, 0, 2);
+            tableLayoutPanel6.Controls.Add(tableLayoutPanel7, 0, 2);
+            tableLayoutPanel6.Controls.Add(tableLayoutPanel12, 0, 1);
             tableLayoutPanel6.Controls.Add(tableLayoutPanel11, 0, 0);
-            tableLayoutPanel6.Controls.Add(tableLayoutPanel14, 0, 1);
             tableLayoutPanel6.Dock = DockStyle.Fill;
             tableLayoutPanel6.Location = new Point(3, 22);
             tableLayoutPanel6.Margin = new Padding(2, 3, 2, 3);
             tableLayoutPanel6.Name = "tableLayoutPanel6";
-            tableLayoutPanel6.RowCount = 4;
-            tableLayoutPanel6.RowStyles.Add(new RowStyle(SizeType.Percent, 25F));
-            tableLayoutPanel6.RowStyles.Add(new RowStyle(SizeType.Percent, 25F));
-            tableLayoutPanel6.RowStyles.Add(new RowStyle(SizeType.Percent, 25F));
-            tableLayoutPanel6.RowStyles.Add(new RowStyle(SizeType.Percent, 25F));
+            tableLayoutPanel6.RowCount = 3;
+            tableLayoutPanel6.RowStyles.Add(new RowStyle(SizeType.Percent, 33.3333321F));
+            tableLayoutPanel6.RowStyles.Add(new RowStyle(SizeType.Percent, 33.3333321F));
+            tableLayoutPanel6.RowStyles.Add(new RowStyle(SizeType.Percent, 33.3333321F));
             tableLayoutPanel6.Size = new Size(581, 198);
             tableLayoutPanel6.TabIndex = 7;
             // 
@@ -909,19 +906,19 @@
             tableLayoutPanel7.Controls.Add(kryptonButton_KiemTraTLvaQS, 2, 0);
             tableLayoutPanel7.Controls.Add(kryptonButton_Refresh, 1, 0);
             tableLayoutPanel7.Dock = DockStyle.Fill;
-            tableLayoutPanel7.Location = new Point(2, 150);
+            tableLayoutPanel7.Location = new Point(2, 133);
             tableLayoutPanel7.Margin = new Padding(2, 3, 2, 3);
             tableLayoutPanel7.Name = "tableLayoutPanel7";
             tableLayoutPanel7.RowCount = 1;
             tableLayoutPanel7.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-            tableLayoutPanel7.Size = new Size(577, 45);
+            tableLayoutPanel7.Size = new Size(577, 62);
             tableLayoutPanel7.TabIndex = 13;
             // 
             // kryptonButton1_TomTatThanhTich
             // 
             kryptonButton1_TomTatThanhTich.Anchor = AnchorStyles.Left;
             kryptonButton1_TomTatThanhTich.DialogResult = DialogResult.TryAgain;
-            kryptonButton1_TomTatThanhTich.Location = new Point(2, 6);
+            kryptonButton1_TomTatThanhTich.Location = new Point(2, 15);
             kryptonButton1_TomTatThanhTich.Margin = new Padding(2, 3, 2, 3);
             kryptonButton1_TomTatThanhTich.Name = "kryptonButton1_TomTatThanhTich";
             kryptonButton1_TomTatThanhTich.Size = new Size(131, 32);
@@ -935,7 +932,7 @@
             // 
             kryptonButton_MayTinh.Anchor = AnchorStyles.None;
             kryptonButton_MayTinh.DialogResult = DialogResult.TryAgain;
-            kryptonButton_MayTinh.Location = new Point(437, 6);
+            kryptonButton_MayTinh.Location = new Point(437, 15);
             kryptonButton_MayTinh.Margin = new Padding(2, 3, 2, 3);
             kryptonButton_MayTinh.Name = "kryptonButton_MayTinh";
             kryptonButton_MayTinh.Size = new Size(134, 32);
@@ -949,7 +946,7 @@
             // 
             kryptonButton_KiemTraTLvaQS.Anchor = AnchorStyles.None;
             kryptonButton_KiemTraTLvaQS.DialogResult = DialogResult.TryAgain;
-            kryptonButton_KiemTraTLvaQS.Location = new Point(293, 6);
+            kryptonButton_KiemTraTLvaQS.Location = new Point(293, 15);
             kryptonButton_KiemTraTLvaQS.Margin = new Padding(2, 3, 2, 3);
             kryptonButton_KiemTraTLvaQS.Name = "kryptonButton_KiemTraTLvaQS";
             kryptonButton_KiemTraTLvaQS.Size = new Size(133, 32);
@@ -963,7 +960,7 @@
             // 
             kryptonButton_Refresh.Anchor = AnchorStyles.Left;
             kryptonButton_Refresh.DialogResult = DialogResult.TryAgain;
-            kryptonButton_Refresh.Location = new Point(144, 6);
+            kryptonButton_Refresh.Location = new Point(144, 15);
             kryptonButton_Refresh.Margin = new Padding(2, 3, 2, 3);
             kryptonButton_Refresh.Name = "kryptonButton_Refresh";
             kryptonButton_Refresh.Size = new Size(135, 32);
@@ -984,18 +981,18 @@
             tableLayoutPanel12.Controls.Add(kryptonButton_XuatTatCa, 1, 0);
             tableLayoutPanel12.Controls.Add(kryptonButton1_XuatTepPdf, 2, 0);
             tableLayoutPanel12.Dock = DockStyle.Fill;
-            tableLayoutPanel12.Location = new Point(2, 101);
+            tableLayoutPanel12.Location = new Point(2, 68);
             tableLayoutPanel12.Margin = new Padding(2, 3, 2, 3);
             tableLayoutPanel12.Name = "tableLayoutPanel12";
             tableLayoutPanel12.RowCount = 1;
             tableLayoutPanel12.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-            tableLayoutPanel12.Size = new Size(577, 43);
+            tableLayoutPanel12.Size = new Size(577, 59);
             tableLayoutPanel12.TabIndex = 12;
             // 
             // kryptonButton_XuatTrinhKy
             // 
             kryptonButton_XuatTrinhKy.Anchor = AnchorStyles.Left;
-            kryptonButton_XuatTrinhKy.Location = new Point(2, 5);
+            kryptonButton_XuatTrinhKy.Location = new Point(2, 13);
             kryptonButton_XuatTrinhKy.Margin = new Padding(2, 3, 2, 3);
             kryptonButton_XuatTrinhKy.Name = "kryptonButton_XuatTrinhKy";
             kryptonButton_XuatTrinhKy.RightToLeft = RightToLeft.No;
@@ -1009,7 +1006,7 @@
             // kryptonButton_XuatTatCa
             // 
             kryptonButton_XuatTatCa.Anchor = AnchorStyles.None;
-            kryptonButton_XuatTatCa.Location = new Point(218, 5);
+            kryptonButton_XuatTatCa.Location = new Point(218, 13);
             kryptonButton_XuatTatCa.Margin = new Padding(2, 3, 2, 3);
             kryptonButton_XuatTatCa.Name = "kryptonButton_XuatTatCa";
             kryptonButton_XuatTatCa.RightToLeft = RightToLeft.No;
@@ -1023,7 +1020,7 @@
             // kryptonButton1_XuatTepPdf
             // 
             kryptonButton1_XuatTepPdf.Anchor = AnchorStyles.None;
-            kryptonButton1_XuatTepPdf.Location = new Point(412, 5);
+            kryptonButton1_XuatTepPdf.Location = new Point(412, 13);
             kryptonButton1_XuatTepPdf.Margin = new Padding(2, 3, 2, 3);
             kryptonButton1_XuatTepPdf.Name = "kryptonButton1_XuatTepPdf";
             kryptonButton1_XuatTepPdf.RightToLeft = RightToLeft.No;
@@ -1036,15 +1033,17 @@
             // 
             // tableLayoutPanel11
             // 
-            tableLayoutPanel11.ColumnCount = 4;
-            tableLayoutPanel11.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 9.375F));
-            tableLayoutPanel11.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 9.375F));
-            tableLayoutPanel11.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 65.9926453F));
-            tableLayoutPanel11.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 15.06439F));
+            tableLayoutPanel11.ColumnCount = 5;
+            tableLayoutPanel11.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 8F));
+            tableLayoutPanel11.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 9F));
+            tableLayoutPanel11.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            tableLayoutPanel11.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 12F));
+            tableLayoutPanel11.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 21F));
             tableLayoutPanel11.Controls.Add(pictureBox2, 0, 0);
             tableLayoutPanel11.Controls.Add(label11, 2, 0);
             tableLayoutPanel11.Controls.Add(Check_MoThuMuc, 3, 0);
             tableLayoutPanel11.Controls.Add(kryptonButton_ChonDuongDanLuu, 1, 0);
+            tableLayoutPanel11.Controls.Add(kryptonButton_MoThuMuc, 4, 0);
             tableLayoutPanel11.Dock = DockStyle.Fill;
             tableLayoutPanel11.Location = new Point(2, 3);
             tableLayoutPanel11.Margin = new Padding(2, 3, 2, 3);
@@ -1052,15 +1051,15 @@
             tableLayoutPanel11.RightToLeft = RightToLeft.No;
             tableLayoutPanel11.RowCount = 1;
             tableLayoutPanel11.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-            tableLayoutPanel11.Size = new Size(577, 43);
+            tableLayoutPanel11.Size = new Size(577, 59);
             tableLayoutPanel11.TabIndex = 0;
             // 
             // pictureBox2
             // 
             pictureBox2.Anchor = AnchorStyles.None;
-            pictureBox2.Location = new Point(4, 4);
+            pictureBox2.Location = new Point(3, 12);
             pictureBox2.Name = "pictureBox2";
-            pictureBox2.Size = new Size(45, 35);
+            pictureBox2.Size = new Size(40, 35);
             pictureBox2.SizeMode = PictureBoxSizeMode.StretchImage;
             pictureBox2.TabIndex = 14;
             pictureBox2.TabStop = false;
@@ -1071,7 +1070,7 @@
             label11.AutoSize = true;
             label11.Font = new Font("Segoe UI", 8.25F, FontStyle.Italic, GraphicsUnit.Point, 0);
             label11.ForeColor = Color.FromArgb(0, 0, 192);
-            label11.Location = new Point(110, 15);
+            label11.Location = new Point(99, 23);
             label11.Margin = new Padding(2, 0, 2, 0);
             label11.Name = "label11";
             label11.RightToLeft = RightToLeft.No;
@@ -1087,7 +1086,7 @@
             Check_MoThuMuc.AutoSize = true;
             Check_MoThuMuc.Font = new Font("Segoe UI", 8.064F, FontStyle.Italic, GraphicsUnit.Point, 0);
             Check_MoThuMuc.ForeColor = Color.Red;
-            Check_MoThuMuc.Location = new Point(491, 13);
+            Check_MoThuMuc.Location = new Point(387, 21);
             Check_MoThuMuc.Margin = new Padding(2, 3, 2, 3);
             Check_MoThuMuc.Name = "Check_MoThuMuc";
             Check_MoThuMuc.RightToLeft = RightToLeft.No;
@@ -1099,7 +1098,7 @@
             // kryptonButton_ChonDuongDanLuu
             // 
             kryptonButton_ChonDuongDanLuu.Anchor = AnchorStyles.Left;
-            kryptonButton_ChonDuongDanLuu.Location = new Point(56, 5);
+            kryptonButton_ChonDuongDanLuu.Location = new Point(48, 13);
             kryptonButton_ChonDuongDanLuu.Margin = new Padding(2, 3, 2, 3);
             kryptonButton_ChonDuongDanLuu.Name = "kryptonButton_ChonDuongDanLuu";
             kryptonButton_ChonDuongDanLuu.RightToLeft = RightToLeft.No;
@@ -1110,95 +1109,19 @@
             kryptonButton_ChonDuongDanLuu.Values.Text = "....";
             kryptonButton_ChonDuongDanLuu.Click += kryptonButton_ChonDuongDanLuu_Click;
             // 
-            // tableLayoutPanel14
-            // 
-            tableLayoutPanel14.ColumnCount = 5;
-            tableLayoutPanel14.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 9.365445F));
-            tableLayoutPanel14.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 11.2132349F));
-            tableLayoutPanel14.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 19.1176472F));
-            tableLayoutPanel14.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 26.8382359F));
-            tableLayoutPanel14.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.27206F));
-            tableLayoutPanel14.Controls.Add(pictureBox1, 0, 0);
-            tableLayoutPanel14.Controls.Add(kryptonButton_XuatDanhSachLoai, 3, 0);
-            tableLayoutPanel14.Controls.Add(label3, 1, 0);
-            tableLayoutPanel14.Controls.Add(kryptonButton_MoThuMuc, 4, 0);
-            tableLayoutPanel14.Controls.Add(comboBox1_ChonLoaiDeXuat, 2, 0);
-            tableLayoutPanel14.Dock = DockStyle.Fill;
-            tableLayoutPanel14.Location = new Point(2, 52);
-            tableLayoutPanel14.Margin = new Padding(2, 3, 2, 3);
-            tableLayoutPanel14.Name = "tableLayoutPanel14";
-            tableLayoutPanel14.RowCount = 1;
-            tableLayoutPanel14.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-            tableLayoutPanel14.Size = new Size(577, 43);
-            tableLayoutPanel14.TabIndex = 0;
-            // 
-            // pictureBox1
-            // 
-            pictureBox1.Anchor = AnchorStyles.None;
-            pictureBox1.Image = (Image)resources.GetObject("pictureBox1.Image");
-            pictureBox1.Location = new Point(5, 4);
-            pictureBox1.Name = "pictureBox1";
-            pictureBox1.Size = new Size(43, 35);
-            pictureBox1.SizeMode = PictureBoxSizeMode.StretchImage;
-            pictureBox1.TabIndex = 13;
-            pictureBox1.TabStop = false;
-            // 
-            // kryptonButton_XuatDanhSachLoai
-            // 
-            kryptonButton_XuatDanhSachLoai.Anchor = AnchorStyles.None;
-            kryptonButton_XuatDanhSachLoai.DialogResult = DialogResult.TryAgain;
-            kryptonButton_XuatDanhSachLoai.Location = new Point(242, 5);
-            kryptonButton_XuatDanhSachLoai.Margin = new Padding(2, 3, 2, 3);
-            kryptonButton_XuatDanhSachLoai.Name = "kryptonButton_XuatDanhSachLoai";
-            kryptonButton_XuatDanhSachLoai.Size = new Size(126, 32);
-            kryptonButton_XuatDanhSachLoai.StateCommon.Border.Rounding = 4F;
-            kryptonButton_XuatDanhSachLoai.TabIndex = 1;
-            kryptonButton_XuatDanhSachLoai.Values.DropDownArrowColor = Color.Empty;
-            kryptonButton_XuatDanhSachLoai.Values.Text = "Xuất tệp";
-            kryptonButton_XuatDanhSachLoai.Click += kryptonButton_XuatDanhSachLoai_Click;
-            // 
-            // label3
-            // 
-            label3.Anchor = AnchorStyles.Left;
-            label3.AutoSize = true;
-            label3.Font = new Font("Segoe UI", 10.2F, FontStyle.Italic, GraphicsUnit.Point, 0);
-            label3.ForeColor = Color.FromArgb(0, 0, 192);
-            label3.Location = new Point(56, 12);
-            label3.Margin = new Padding(2, 0, 2, 0);
-            label3.Name = "label3";
-            label3.RightToLeft = RightToLeft.No;
-            label3.Size = new Size(42, 19);
-            label3.TabIndex = 10;
-            label3.Text = "Chọn";
-            label3.TextAlign = ContentAlignment.MiddleLeft;
-            // 
             // kryptonButton_MoThuMuc
             // 
             kryptonButton_MoThuMuc.Anchor = AnchorStyles.None;
             kryptonButton_MoThuMuc.DialogResult = DialogResult.TryAgain;
-            kryptonButton_MoThuMuc.Location = new Point(402, 5);
+            kryptonButton_MoThuMuc.Location = new Point(460, 13);
             kryptonButton_MoThuMuc.Margin = new Padding(2, 3, 2, 3);
             kryptonButton_MoThuMuc.Name = "kryptonButton_MoThuMuc";
-            kryptonButton_MoThuMuc.Size = new Size(156, 32);
+            kryptonButton_MoThuMuc.Size = new Size(110, 32);
             kryptonButton_MoThuMuc.StateCommon.Border.Rounding = 4F;
             kryptonButton_MoThuMuc.TabIndex = 2;
             kryptonButton_MoThuMuc.Values.DropDownArrowColor = Color.Empty;
             kryptonButton_MoThuMuc.Values.Text = "Mở thư mục";
             kryptonButton_MoThuMuc.Click += kryptonButton_MoThuMuc_Click;
-            // 
-            // comboBox1_ChonLoaiDeXuat
-            // 
-            comboBox1_ChonLoaiDeXuat.Anchor = AnchorStyles.Left | AnchorStyles.Right;
-            comboBox1_ChonLoaiDeXuat.DropDownStyle = ComboBoxStyle.DropDownList;
-            comboBox1_ChonLoaiDeXuat.Font = new Font("Segoe UI", 9.216F);
-            comboBox1_ChonLoaiDeXuat.ForeColor = Color.Black;
-            comboBox1_ChonLoaiDeXuat.FormattingEnabled = true;
-            comboBox1_ChonLoaiDeXuat.Location = new Point(120, 10);
-            comboBox1_ChonLoaiDeXuat.Margin = new Padding(2, 3, 2, 3);
-            comboBox1_ChonLoaiDeXuat.Name = "comboBox1_ChonLoaiDeXuat";
-            comboBox1_ChonLoaiDeXuat.RightToLeft = RightToLeft.No;
-            comboBox1_ChonLoaiDeXuat.Size = new Size(106, 23);
-            comboBox1_ChonLoaiDeXuat.TabIndex = 0;
             // 
             // Form1_6_HeThong_TrangChu
             // 
@@ -1210,7 +1133,6 @@
             Font = new Font("Microsoft Sans Serif", 8.25F);
             Margin = new Padding(2, 3, 2, 3);
             Name = "Form1_6_HeThong_TrangChu";
-            Text = "Trang chủ";
             Load += Form1_6_HeThong_TrangChu_Load;
             statusStrip1.ResumeLayout(false);
             statusStrip1.PerformLayout();
@@ -1251,9 +1173,6 @@
             tableLayoutPanel11.ResumeLayout(false);
             tableLayoutPanel11.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)pictureBox2).EndInit();
-            tableLayoutPanel14.ResumeLayout(false);
-            tableLayoutPanel14.PerformLayout();
-            ((System.ComponentModel.ISupportInitialize)pictureBox1).EndInit();
             ResumeLayout(false);
             PerformLayout();
         }
@@ -1316,15 +1235,10 @@
         private Label label11;
         internal CheckBox Check_MoThuMuc;
         private Krypton.Toolkit.KryptonButton kryptonButton_ChonDuongDanLuu;
-        private TableLayoutPanel tableLayoutPanel14;
-        private Krypton.Toolkit.KryptonButton kryptonButton_XuatDanhSachLoai;
-        private Label label3;
-        private ComboBox comboBox1_ChonLoaiDeXuat;
         private GroupBox groupBox4;
         private GroupBox groupBox5;
         private Krypton.Toolkit.KryptonButton kryptonButton1_XuatTepPdf;
         private PictureBox pictureBox2;
-        private PictureBox pictureBox1;
         private Krypton.Toolkit.KryptonButton kryptonButton1_TomTatThanhTich;
         private ComboBox comboBox1_CheDoXetThiDua;
         private Label label1_CheDoXetThiDuaTanBinh;

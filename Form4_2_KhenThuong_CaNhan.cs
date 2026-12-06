@@ -2105,8 +2105,6 @@ namespace PhanMemThiDua2026
         // HÀM ĐỌC DỮ LIỆU KẾT HỢP (CSDL2 + CSDL4) NẠP SANG DTO
         // Form2_2_PhanLoai_DanhSach là gốc: họ tên / đơn vị / tình trạng lấy theo DanhSach (bản cũ lấy HoVaTen + TinhTrang LƯU TRÊN GIẤY KHEN lúc khen
         // => người đã đổi tên tách thành 2 nhóm, người đã chuyển đi vẫn ghi "Đang công tác"). Số hiệu so Trim + không phân biệt hoa/thường.
-        private List<KhenThuongExportDTO> DocDanhSachKhenThuongToanBoDTO()
-            => DocDanhSachKhenThuongToanBoDTO(_csdl2Path, _csdl4Path, Module_TaiKhoan.BangDanhSach);
         internal static List<KhenThuongExportDTO> DocDanhSachKhenThuongToanBoDTO(string csdl2, string csdl4, string bangDanhSach)
         {
             static string Ro(object? v) => Module_DongBoKhenThuong.GiaiMa(v as string ?? (v is DBNull || v == null ? "" : v.ToString()));

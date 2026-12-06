@@ -16,9 +16,6 @@ namespace PhanMemThiDua2026
         public static string LinkLuuDuongDanTepXuat = string.Empty;
         private static readonly object _khoaThongTin = new();
         private static volatile bool _daNapThongTin;
-        private static string _tenTrungDoan = "";
-        private static string _tenTieuDoan = "";
-        private static string _tomTatGhiChu = "";
         // cờ hiệu đảm bảo nhận được link mới khi người dùng thay đổi / khi lần đọc trước thất bại
         private static volatile bool _canReloadLink = true;
         private static volatile bool _daDamBaoBangThang;
@@ -37,11 +34,8 @@ namespace PhanMemThiDua2026
             lock (_khoaThongTin)
             {
                 if (_daNapThongTin) return;
-                if (LayThongTinDonVi(out string trungDoan, out string tieuDoan, out string tomTat))
+                if (LayThongTinDonVi(out _, out _, out _))
                 {
-                    _tenTrungDoan = trungDoan;
-                    _tenTieuDoan = tieuDoan;
-                    _tomTatGhiChu = tomTat;
                     _daNapThongTin = true;
                 }
             }
@@ -179,7 +173,6 @@ namespace PhanMemThiDua2026
             public string FilePath = "";
             public string ThuMuc = "";
             public int SoLuong;
-            public string TenPhanLoai = "";
             public string ThongBaoKhongDuLieu = null!;   // khác null => không có dữ liệu để xuất
         }
         private static KetQuaXuat TaoKetQuaKhongDuLieu(string thongBao) => new() { ThongBaoKhongDuLieu = thongBao };
@@ -1005,21 +998,16 @@ namespace PhanMemThiDua2026
             st.Alignment.Vertical = XLAlignmentVerticalValues.Center;
             st.Fill.BackgroundColor = XLColor.LightGray;
             st.Alignment.WrapText = true;
+            // Gộp ô làm mất viền trái/phải của A11:G11 => vẽ lại viền ngoài + viền trong cho cả vùng
+            range.Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
+            range.Style.Border.LeftBorder = XLBorderStyleValues.Thin;
+            range.Style.Border.RightBorder = XLBorderStyleValues.Thin;
+            range.Style.Border.TopBorder = XLBorderStyleValues.Thin;
+            range.Style.Border.BottomBorder = XLBorderStyleValues.Thin;
             ws.Row(11).Height = 36;   // cố định cho 2 dòng chữ cỡ 13
         }
         #endregion
-        #region 8. XUẤT LẺ MỘT PHÂN LOẠI
-        public static void XuatPhanLoai(string phanLoai, int soThuTuFile)
-        {
-            try { HienKetQuaXuatPhanLoai(XuatPhanLoaiCore(ChupBoiCanh(), phanLoai)); }
-            catch (Exception ex) { MessageBox.Show(ex.Message); }
-        }
-        private static void HienKetQuaXuatPhanLoai(KetQuaXuat kq)
-        {
-            if (kq.ThongBaoKhongDuLieu != null) { Module_ThongBao.Loi(kq.ThongBaoKhongDuLieu); return; }
-            GhiNhanTep(kq);
-            Module_ThongBao.ThanhCong($"Đã xuất danh sách {kq.SoLuong} CBCS {kq.TenPhanLoai}!");
-        }
+        #region 8. Ghi nhận tệp vừa xuất
         private static void GhiNhanTep(KetQuaXuat kq)
         {
             LastFilePath = kq.FilePath;
@@ -1027,59 +1015,6 @@ namespace PhanMemThiDua2026
             if (string.IsNullOrEmpty(kq.ThuMuc)) return;
             try { Module_HeThong.GanIconThuMuc(kq.ThuMuc); }
             catch (Exception ex) { Debug.WriteLine("GanIconThuMuc: " + ex.Message); }
-        }
-        private static KetQuaXuat XuatPhanLoaiCore(BoiCanh ctx, string phanLoai)
-        {
-            phanLoai ??= "";
-            var gm = new GiaiMaCache();
-            // 1. Đọc dữ liệu + thông tin trong MỘT kết nối
-            DataTable dt;
-            ThongTinXuat tt;
-            using (var conn = MoKetNoi(ctx.DuongDanDB))
-            {
-                dt = DocDanhSach(conn);
-                tt = DocThongTinXuat(conn, gm, ctx.LaTanBinh, canNguoiKy: true, canDonViBanHanh: false);
-            }
-            // 2. Lọc theo phân loại (giải mã mỗi dòng đúng 1 lần)
-            string muc = phanLoai.Trim();
-            var data = new List<DataRow>();
-            foreach (DataRow r in dt.Rows)
-                if (gm.Lay(LayChuoi(r, "PhanLoai")).Equals(muc, StringComparison.OrdinalIgnoreCase)) data.Add(r);
-            if (data.Count == 0)
-                return TaoKetQuaKhongDuLieu($"Không có CBCS phân loại: {phanLoai}!");
-            string thuMucGoc = GetLinkLuuDuongDanTepXuat();
-            if (string.IsNullOrWhiteSpace(thuMucGoc)) throw new Exception("Bạn chưa chọn thư mục lưu!");
-            if (string.IsNullOrWhiteSpace(ctx.FileMau) || !File.Exists(ctx.FileMau)) throw new Exception("Không tìm thấy file mẫu Excel!");
-            string thuMucDich = Path.Combine(thuMucGoc, LamSachTenTep($"DANH SÁCH PHÂN LOẠI THI ĐUA THÁNG {tt.ThangHT} NĂM {tt.NamHT}"));
-            Directory.CreateDirectory(thuMucDich);
-            // Tên phân loại dùng cho tên tệp (có ánh xạ theo chế độ năm)
-            string phanLoaiTenTep = gm.Lay(phanLoai);
-            if (ctx.CheDoNam)
-            {
-                string pc = phanLoaiTenTep.ToUpperInvariant();
-                if (pc.Contains("LOẠI 1") || pc.Contains("LOAI 1")) phanLoaiTenTep = Module_HeThong.PL_CSTD;
-                else if (pc.Contains("LOẠI 2") || pc.Contains("LOAI 2")) phanLoaiTenTep = Module_HeThong.PL_CSTT;
-                else if (pc.Contains("LOẠI 3") || pc.Contains("LOAI 3")) phanLoaiTenTep = Module_HeThong.PL_HTNV;
-                else if (pc.Contains("LOẠI 4") || pc.Contains("LOAI 4")) phanLoaiTenTep = Module_HeThong.PL_KHTNV;
-                else if (LaKhongPhanLoai(pc)) phanLoaiTenTep = "KHÔNG PHÂN LOẠI";
-            }
-            int sttFile = Directory.EnumerateFiles(thuMucDich, "*.xlsx").Count() + 1;
-            string fileName = LamSachTenTep($"{sttFile}. DANH SÁCH {InHoa(phanLoaiTenTep)} CỦA {tt.TenTieuDoan} - {DateTime.Now:yyyyMMdd-HHmmss}.xlsx");
-            string fileDich = Path.Combine(thuMucDich, fileName);
-            using var wb = new XLWorkbook(ctx.FileMau);
-            string sheetName = GetTenSheet(phanLoai);
-            if (!wb.Worksheets.Contains(sheetName)) throw new Exception($"Sheet '{sheetName}' không tồn tại trong file mẫu.");
-            var ws = wb.Worksheet(sheetName);
-            foreach (var sht in wb.Worksheets.ToList())
-                if (sht.Name != sheetName && sht.Name != "GIOI_THIEU") wb.Worksheets.Delete(sht.Name);
-            // 3. Bảng dữ liệu + tổng cộng
-            GhiSheetCBCS(ws, dt, data, gm, ctx.LaTanBinh, 13, gm.Lay(phanLoai), out int dongTong);
-            // 4. Chữ ký + tiêu đề (xuất lẻ: chức vụ IN HOA, gạch chân 1/2)
-            GhiTieuDeVaKyTen(ws, tt, phanLoai, dongTong, inHoaChucVu: true, gachMotPhanHai: true, gm);
-            AnhXaCheDoNamCore(wb, phanLoai, ctx.CheDoNam, Module_HeThong.PL_KHONG_PL);
-            Module_BanQuyen.DongDauExcel(wb);
-            LuuAnToan(wb, fileDich);
-            return new KetQuaXuat { FilePath = fileDich, ThuMuc = thuMucDich, SoLuong = data.Count, TenPhanLoai = phanLoaiTenTep };
         }
         #endregion
         #region 9. XUẤT TẤT CẢ PHÂN LOẠI
@@ -1531,8 +1466,6 @@ namespace PhanMemThiDua2026
                 _canReloadLink = true; // cho phép lần sau đọc lại
             }
         }
-        public static string InHoa(string input)
-            => string.IsNullOrWhiteSpace(input) ? "" : input.ToUpperInvariant();
         private static string Loai(string loai)
         {
             if (string.IsNullOrWhiteSpace(loai)) return "";

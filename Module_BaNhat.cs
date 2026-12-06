@@ -150,11 +150,6 @@ public static class Module_BaNhat
         }
         return daCap;
     }
-    private static int ToInt(object? v)
-    {
-        try { return v == null || v == DBNull.Value ? 0 : Convert.ToInt32(v, CultureInfo.InvariantCulture); }
-        catch { return 0; }
-    }
     // ===================== TIỆN ÍCH EXCEL / FILE =====================
     private static string OrBlank(string? s) => string.IsNullOrWhiteSpace(s) ? "     " : s;
     private static string VietHoaChuDau(string? s)

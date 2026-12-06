@@ -42,7 +42,6 @@ namespace PhanMemThiDua2026
         private const int COT_HOTEN = 0, COT_SOHIEU = 1, COT_DONVI = 2, COT_TINHTRANG = 3, COT_SOLUONG = 4, COT_GHICHU = 5;
         private sealed record KetQuaTai(List<ThongTinKhenThuongCBCS> DanhSach, List<string> DonViChuan, string ChuKy, long SoLanThayDoi, int SoTapThe = 0);
         /// <summary>Số giấy khen cá nhân + khen thưởng tập thể ở lần nạp gần nhất (0 = CSDL chưa có khen thưởng nào: ẩn Sao lưu / Lưu theo năm).</summary>
-        private int _soKhenThuongTong = -1;
         /// <summary>Chữ ký CSDL (Module_ChuKyCSDL) chụp TRƯỚC lần đọc dữ liệu đang hiển thị. Form4_6_KhenThuong_ChiTiet so với chữ ký hiện tại
         /// để biết danh sách ID giấy khen lấy từ RAM Form4_4_KhenThuong_CaNhanNamCu còn đúng hay phải quét lại bảng.</summary>
         internal string ChuKyLucTai { get; private set; } = "";
@@ -154,7 +153,6 @@ namespace PhanMemThiDua2026
             _fontBold?.Dispose(); _fontBold = null;
         }
         // ===================== XUẤT DANH SÁCH CẤP PHÁT (Module_XuatBienBan) =====================
-        private const string CHU_MENU_BIEN_BAN = "Xuất danh sách cấp phát";
         // ===================== BỘ LỌC "KHEN THƯỞNG" =====================
         internal const string LOC_KT_TAT_CA = Module_HeThong.Tat_Ca, LOC_KT_DA_KHEN = "Đã khen thưởng", LOC_KT_CHUA_KHEN = "Chưa khen thưởng",
                               LOC_KT_TU_2_LAN = "Khen thưởng từ 2 lần trở lên";
@@ -685,7 +683,6 @@ namespace PhanMemThiDua2026
             _danhSachGoc = kq.DanhSach;
             int soCaNhan = 0;
             foreach (var x in kq.DanhSach) soCaNhan += x.SoLuong_Khen;
-            _soKhenThuongTong = soCaNhan + kq.SoTapThe;
             ChuKyLucTai = kq.ChuKy;
             bool dongBang = grid.IsHandleCreated;
             if (dongBang) SendMessage(grid.Handle, WM_SETREDRAW, 0, null);

@@ -937,8 +937,7 @@ namespace PhanMemThiDua2026
             private volatile float _bgAppRamPercent;
             private string _bgAppRamText = "0 MB";
             private CancellationTokenSource? _monitorCts;
-            private Task? _monitorTask;
-            private System.Windows.Forms.Timer? updateTimer;
+                        private System.Windows.Forms.Timer? updateTimer;
             private bool _daKhoiTao;
             private bool _dangDong;
             private RamDonutPanel chartSysRam = null!;
@@ -978,7 +977,7 @@ namespace PhanMemThiDua2026
                     // Bắt đầu giám sát RAM ngay, song song với việc nạp bảng cấu hình (Registry, ổ đĩa, UUID...)
                     _monitorCts = new CancellationTokenSource();
                     CancellationToken token = _monitorCts.Token;
-                    _monitorTask = Task.Run(
+                    _ = Task.Run(
                         () => HardwareSafePollingLoop(token), token);
                     updateTimer = new System.Windows.Forms.Timer
                     {
