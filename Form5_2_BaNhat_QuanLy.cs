@@ -275,14 +275,14 @@ namespace PhanMemThiDua2026
             // (Bản cũ cho gõ thẳng vào ô lưới nhưng không có chỗ nào ghi xuống CSDL => dữ liệu lưới và CSDL bị lệch.)
             g.ReadOnly = true;
             g.GridStyles.Style = Krypton.Toolkit.DataGridViewStyle.List;
-            g.RowTemplate.Height = 36;
+            g.RowTemplate.Height = 28;
             g.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.None;
             g.ColumnHeadersHeight = 50;
             g.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
             g.ColumnHeadersDefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
             _fontGridDam = new Font(Module_HeThong.TenFontHeThong, 9F, FontStyle.Bold);
             _fontGrid = new Font(Module_HeThong.TenFontHeThong, 9F, FontStyle.Regular);
-            var pad = new Padding(6, 8, 6, 8);
+            var pad = new Padding(6, 3, 6, 3);
             g.StateCommon.HeaderColumn.Content.Padding = pad;
             g.StateCommon.HeaderColumn.Content.Font = _fontGridDam;
             g.StateCommon.HeaderRow.Content.Padding = pad;

@@ -23,6 +23,7 @@
         public Form3_1_ThiDua_Vo()
         {
             InitializeComponent();
+            Module_MenuHoverMo.Gan(menuStrip1, menuStrip2);
             menuStrip1.ImageScalingSize = new Size(22, 22);
             traCuuQuyetDinh_ToolStripMenuItem.Image = Module_BieuTuongTabDuLieu.VeCuonSach(28);
             traCuuQuyetDinh_ToolStripMenuItem.ImageScaling = ToolStripItemImageScaling.SizeToFit;
@@ -81,7 +82,7 @@
                     if (Dung()) return;
                     // Khối new + InitializeComponent (tới ~240 ms) không chia nhỏ được: chỉ làm khi người dùng đang ở trang
                     // Thống kê và rời tay 0,5 s; xếp hàng chung "lượt nặng" với các bộ dựng sẵn khác
-                    using var luot = await Module_NhuongUI.GiuLuotKhiTrangRanhAsync(this, Dung);
+                    using var luot = await Module_NhuongUI.GiuLuotKhiTrangRanhAsync(this, Dung, ranhMs: 500);
                     if (luot == null) return;
                     try { await buoc(); }
                     catch (Exception ex)
@@ -221,6 +222,7 @@
         {
             Form target = LayHoacTaoForm<T>();
             Form? formCu = (_activeSubForm != null && !_activeSubForm.IsDisposed) ? _activeSubForm : null;
+            Module_HeThong.TamDungVe(panelContent);   // khóa vẽ: trang mới + ẩn trang cũ hiện ra trong 1 lượt, không chớp
             panelContent.SuspendLayout();
             try
             {
@@ -234,6 +236,7 @@
             finally
             {
                 panelContent.ResumeLayout(true);   // chỉ layout 1 lần
+                Module_HeThong.TiepTucVe(panelContent);
             }
             CapNhatTieuDeFormChinh(tieuDeForm);
             target.Update();   // vẽ ngay trước khi bắt đầu tải dữ liệu

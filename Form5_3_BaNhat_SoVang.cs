@@ -201,7 +201,7 @@ namespace PhanMemThiDua2026
             g.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
             g.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.None;
             g.GridStyles.Style = Krypton.Toolkit.DataGridViewStyle.List;
-            g.RowTemplate.Height = 36;
+            g.RowTemplate.Height = 28;
             g.ColumnHeadersHeight = 50;
             g.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
             g.ColumnHeadersDefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;

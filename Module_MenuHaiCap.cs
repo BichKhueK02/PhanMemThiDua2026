@@ -12,6 +12,8 @@ namespace PhanMemThiDua2026
         private static readonly Font _fontDam = new("Segoe UI", 12F, FontStyle.Bold);
         private static readonly Color _mauNenCap1 = Color.FromArgb(192, 192, 255);
         private static readonly Color _mauNenCap2 = Color.FromArgb(214, 214, 255);
+        /// <summary>Chữ tên mục menu của các form vỏ: xanh lá đậm (dùng chung cả 4 form vỏ).</summary>
+        public static readonly Color MauChuXanhLa = Color.FromArgb(22, 128, 61);
         private static readonly Color _mauTabChon = Color.FromArgb(245, 243, 255);
 
         /// <summary>Đặt kiểu cho cả 2 thanh theo trang đang xem.</summary>
@@ -34,6 +36,7 @@ namespace PhanMemThiDua2026
         private static void Kieu(ToolStripMenuItem muc, bool chon, Color mauNen)
         {
             muc.Font = chon ? _fontDam : _fontThuong;
+            muc.ForeColor = MauChuXanhLa;
             muc.BackColor = chon ? _mauTabChon : mauNen;
         }
     }

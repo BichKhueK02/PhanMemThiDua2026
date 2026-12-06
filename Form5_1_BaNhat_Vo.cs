@@ -66,11 +66,19 @@ namespace PhanMemThiDua2026
         public Form5_1_BaNhat_Vo()
         {
             InitializeComponent();
+            Module_MenuHoverMo.Gan(menuStrip1);
+            DatKieuMuc(Trang.Chua);
             Module_BieuTuongNut.ApDung(this);   // biểu tượng nút: Hiện đại = tự vẽ, Cổ điển = ảnh gốc nhúng trong exe
             _bo42 = new BoNapMotLuong(NapDuLieu42Async);
             _bo44 = new BoNapMotLuong(NapDuLieu44Async);
             BatDoubleBufferDeQuy(this);               // chỉ tinh chỉnh hiển thị: giảm chớp khi chuyển trang con
             Disposed += (s, e) => DonDepKhiDong();
+        }
+        // Tên mục menu: chữ xanh lá; mục đang xem thêm in đậm + nền sáng (cùng kiểu các form vỏ khác)
+        private void DatKieuMuc(Trang t)
+        {
+            Module_MenuHaiCap.DatKieuCap1(quanLyThiDuaBaNhat_ToolStripMenuItem, t == Trang.BaNhat42);
+            Module_MenuHaiCap.DatKieuCap1(quanLySoVangThiDuaBaNhat_ToolStripMenuItem, t == Trang.SoVang44);
         }
         private bool Dong() => _dangDongForm || IsDisposed;
         // ===== Tắt/bật vẽ khi đổi trang: chỉ vẽ lại 1 lần sau khi Show/Hide xong =====
@@ -414,6 +422,7 @@ namespace PhanMemThiDua2026
         {
             if (Dong()) return Task.CompletedTask;
             _trang = Trang.BaNhat42;
+            DatKieuMuc(_trang);
             AnChoDangTai();
             TaoQuanLyBaNhatNeuCan();
             var f42 = _frm42;
@@ -428,6 +437,7 @@ namespace PhanMemThiDua2026
         {
             if (Dong()) return Task.CompletedTask;
             _trang = Trang.SoVang44;
+            DatKieuMuc(_trang);
             AnChoDangTai();
             TaoSoVangNeuCan();
             var f44 = _frm44;

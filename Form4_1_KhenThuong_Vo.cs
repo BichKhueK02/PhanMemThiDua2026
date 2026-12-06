@@ -32,6 +32,7 @@ namespace PhanMemThiDua2026
         public Form4_1_KhenThuong_Vo()
         {
             InitializeComponent();
+            Module_MenuHoverMo.Gan(menuStrip1, menuStrip2);
             Module_CheDoDoiTuong.ApNhanTheoCheDo(this);   // nhãn "CBCS" -> "Tân binh"/"Học viên" theo chế độ (trước khi dựng giao diện hiện đại)
             CapNhatKieuMenu(typeof(Form4_2_KhenThuong_CaNhan));
             Module_BieuTuongNut.ApDung(this);   // biểu tượng nút: Hiện đại = tự vẽ, Cổ điển = ảnh gốc nhúng trong exe
@@ -130,6 +131,7 @@ namespace PhanMemThiDua2026
             using (Module_DoHieuNang.Doan($"Form4_1_KhenThuong_Vo: LayHoacTaoGoc {t.Name} (new + InitializeComponent)")) goc = LayHoacTaoGoc(t);
             Form hien = TrangTrenCung(t, goc);
             bool lanDau = _daTungHien.Add(goc);
+            Module_HeThong.TamDungVe(panelContent);   // khóa vẽ: đổi trang trong 1 lượt, không chớp
             panelContent.SuspendLayout();
             try
             {
@@ -145,6 +147,7 @@ namespace PhanMemThiDua2026
             finally
             {
                 using (Module_DoHieuNang.Doan("Form4_1_KhenThuong_Vo: ResumeLayout panelContent")) panelContent.ResumeLayout(true);   // chỉ layout 1 lần
+                Module_HeThong.TiepTucVe(panelContent);
             }
             // Form_Load của lần Show đầu đã tự nạp dữ liệu -> khỏi tải lại ngay
             if (lanDau) _lanTaiCuoi[t] = Environment.TickCount64;
@@ -519,7 +522,7 @@ namespace PhanMemThiDua2026
                     if (Dung()) return;
                     // new + InitializeComponent của mỗi trang là 1 khối 40–240 ms không chia nhỏ được: chỉ làm khi người dùng
                     // đang ở trang Khen thưởng và đã rời chuột/bàn phím 0,5 s; xếp hàng chung "lượt nặng" với các bộ dựng sẵn khác
-                    using var luot = await Module_NhuongUI.GiuLuotKhiTrangRanhAsync(this, Dung);
+                    using var luot = await Module_NhuongUI.GiuLuotKhiTrangRanhAsync(this, Dung, ranhMs: 500);
                     if (luot == null) return;
                     await TaoDuPhongAsync(t, Dung);
                     await Task.Delay(150);

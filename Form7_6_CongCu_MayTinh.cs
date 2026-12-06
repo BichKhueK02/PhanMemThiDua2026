@@ -43,7 +43,134 @@ namespace PhanMemThiDua2026
             // [CẤU HÌNH CUSTOM HIGHLIGHT CHO LISTBOX1]
             ListBox1.DrawMode = DrawMode.OwnerDrawFixed;
             ListBox1.DrawItem += ListBox1_DrawItem;
+            // Kiểu "Hiện đại": giao diện gọn, tông xanh, nút bo tròn. Kiểu "Cổ điển": giữ nguyên bố cục cũ.
+            string kieu = Module_KieuGiaoDien.DangApDung ?? Module_KieuGiaoDien.DocChiDoc();
+            if (!Module_KieuGiaoDien.LaCoDien(kieu)) ApDungGiaoDienHienDai();
         }
+        //region ===== GIAO DIỆN HIỆN ĐẠI =====
+        private sealed class KieuNutHienDai
+        {
+            public Color Nen, Hover, Nhan, Chu, Vien;
+            public bool DangHover, DangNhan;
+        }
+        private static readonly Color MauNenForm = Color.FromArgb(235, 243, 254);
+        private void ApDungGiaoDienHienDai()
+        {
+            SuspendLayout();
+            Text = "Máy tính";
+            BackColor = MauNenForm;
+            // Bỏ banner + vạch vàng, bố cục dọc gọn: màn hình trên, bàn phím dưới
+            pnlHeader.Visible = false;
+            pnlStripe.Visible = false;
+            ClientSize = new Size(LogicalToDeviceUnits(340), LogicalToDeviceUnits(540));
+            MinimumSize = new Size(LogicalToDeviceUnits(320), LogicalToDeviceUnits(520));
+            tblMain.SuspendLayout();
+            tblMain.BackColor = MauNenForm;
+            tblMain.RowCount = 2;
+            tblMain.SetCellPosition(pnlDisplay, new TableLayoutPanelCellPosition(0, 0));
+            tblMain.SetCellPosition(tblPhim, new TableLayoutPanelCellPosition(0, 1));
+            tblMain.ColumnStyles.Clear();
+            tblMain.ColumnCount = 1;
+            tblMain.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+            tblMain.RowStyles.Clear();
+            tblMain.RowStyles.Add(new RowStyle(SizeType.Percent, 26F));
+            tblMain.RowStyles.Add(new RowStyle(SizeType.Percent, 74F));
+            tblMain.Padding = new Padding(LogicalToDeviceUnits(14));
+            tblMain.ResumeLayout(true);
+            // Màn hình: khung trắng bo tròn
+            pnlDisplay.BackColor = MauNenForm;
+            pnlDisplay.Margin = new Padding(0, 0, 0, LogicalToDeviceUnits(10));
+            pnlDisplay.Padding = new Padding(LogicalToDeviceUnits(14), LogicalToDeviceUnits(10), LogicalToDeviceUnits(14), LogicalToDeviceUnits(10));
+            pnlDisplay.Paint += (s, e) =>
+            {
+                Panel p = (Panel)s!;
+                e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                using var path = TaoDuongBoTron(new RectangleF(0.5f, 0.5f, p.Width - 2, p.Height - 2), LogicalToDeviceUnits(18));
+                using var nen = new SolidBrush(Color.White);
+                using var vien = new Pen(Color.FromArgb(191, 219, 254));
+                e.Graphics.FillPath(nen, path);
+                e.Graphics.DrawPath(vien, path);
+            };
+            ListBox1.Font = new Font("Segoe UI Semibold", 18F, FontStyle.Regular, GraphicsUnit.Point);
+            ListBox1.ForeColor = Color.FromArgb(30, 58, 138);
+            ListBox1.ItemHeight = LogicalToDeviceUnits(32);
+            // Bàn phím: nút bo tròn
+            Color xanhDam = Color.FromArgb(37, 99, 235);
+            foreach (Control c in tblPhim.Controls)
+            {
+                if (c is not Button b) continue;
+                string t = b.Name;
+                KieuNutHienDai k;
+                float co = 15F;
+                if (t == "Btn_phimdaubang")
+                {
+                    k = new KieuNutHienDai { Nen = Color.FromArgb(29, 78, 216), Hover = Color.FromArgb(30, 64, 175), Nhan = Color.FromArgb(23, 37, 84), Chu = Color.White, Vien = Color.FromArgb(29, 78, 216) };
+                    co = 20F;
+                }
+                else if (t is "Btn_phimdauchia" or "Btn_phimdaunhan" or "Btn_phimdautru" or "Btn_phimdaucong")
+                {
+                    k = new KieuNutHienDai { Nen = xanhDam, Hover = Color.FromArgb(59, 130, 246), Nhan = Color.FromArgb(29, 78, 216), Chu = Color.White, Vien = xanhDam };
+                    co = 18F;
+                }
+                else if (t is "Btn_phimdauxoaall" or "Btn_phimdauxoa")
+                {
+                    k = new KieuNutHienDai { Nen = Color.FromArgb(219, 234, 254), Hover = Color.FromArgb(191, 219, 254), Nhan = Color.FromArgb(147, 197, 253), Chu = Color.FromArgb(220, 38, 38), Vien = Color.FromArgb(219, 234, 254) };
+                    co = t == "Btn_phimdauxoaall" ? 11F : 16F;
+                }
+                else if (t is "Btn_phimmo" or "Btn_phimdong" or "Btn_phimcan" or "Btn_phimmu" or "Btn_phimphantram" or "Btn_phimdauphay")
+                {
+                    k = new KieuNutHienDai { Nen = Color.FromArgb(219, 234, 254), Hover = Color.FromArgb(191, 219, 254), Nhan = Color.FromArgb(147, 197, 253), Chu = Color.FromArgb(30, 64, 175), Vien = Color.FromArgb(219, 234, 254) };
+                    co = 16F;
+                }
+                else
+                {
+                    k = new KieuNutHienDai { Nen = Color.White, Hover = Color.FromArgb(239, 246, 255), Nhan = Color.FromArgb(219, 234, 254), Chu = Color.FromArgb(30, 58, 138), Vien = Color.FromArgb(191, 219, 254) };
+                }
+                b.Tag = k;
+                b.Font = new Font("Segoe UI Semibold", co, FontStyle.Regular, GraphicsUnit.Point);
+                b.Margin = new Padding(LogicalToDeviceUnits(4));
+                b.FlatAppearance.BorderSize = 0;
+                b.BackColor = MauNenForm;
+                b.FlatAppearance.MouseOverBackColor = MauNenForm;
+                b.FlatAppearance.MouseDownBackColor = MauNenForm;
+                b.Paint += VeNutHienDai;
+                b.MouseEnter += (s, e) => { ((KieuNutHienDai)((Button)s!).Tag!).DangHover = true; ((Button)s!).Invalidate(); };
+                b.MouseLeave += (s, e) => { var kk = (KieuNutHienDai)((Button)s!).Tag!; kk.DangHover = false; kk.DangNhan = false; ((Button)s!).Invalidate(); };
+                b.MouseDown += (s, e) => { ((KieuNutHienDai)((Button)s!).Tag!).DangNhan = true; ((Button)s!).Invalidate(); };
+                b.MouseUp += (s, e) => { ((KieuNutHienDai)((Button)s!).Tag!).DangNhan = false; ((Button)s!).Invalidate(); };
+            }
+            ResumeLayout(true);
+        }
+        private static System.Drawing.Drawing2D.GraphicsPath TaoDuongBoTron(RectangleF r, float banKinh)
+        {
+            float d = Math.Min(banKinh * 2, Math.Min(r.Width, r.Height));
+            var path = new System.Drawing.Drawing2D.GraphicsPath();
+            path.AddArc(r.X, r.Y, d, d, 180, 90);
+            path.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+            path.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+            path.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+            path.CloseFigure();
+            return path;
+        }
+        private void VeNutHienDai(object? sender, PaintEventArgs e)
+        {
+            if (sender is not Button b || b.Tag is not KieuNutHienDai k) return;
+            Graphics g = e.Graphics;
+            g.Clear(MauNenForm);
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            Color nen = k.DangNhan ? k.Nhan : k.DangHover ? k.Hover : k.Nen;
+            float bk = Math.Min(b.Width, b.Height) * 0.32f;
+            using (var path = TaoDuongBoTron(new RectangleF(0.5f, 0.5f, b.Width - 2, b.Height - 2), bk))
+            using (var brush = new SolidBrush(nen))
+            using (var pen = new Pen(k.Vien))
+            {
+                g.FillPath(brush, path);
+                g.DrawPath(pen, path);
+            }
+            TextRenderer.DrawText(g, b.Text, b.Font, b.ClientRectangle, k.Chu,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
+        }
+        //endregion
         private void ListBox1_DrawItem(object? sender, DrawItemEventArgs e)
         {
             if (e.Index < 0 || sender is not ListBox lb) return;

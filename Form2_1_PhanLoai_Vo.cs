@@ -26,6 +26,7 @@ namespace PhanMemThiDua2026
         public Form2_1_PhanLoai_Vo()
         {
             InitializeComponent();
+            Module_MenuHoverMo.Gan(menuStrip1);
             _f6 = new Form2_2_PhanLoai_DanhSach
             {
                 TopLevel = false,
@@ -77,6 +78,7 @@ namespace PhanMemThiDua2026
         private static void DatKieuTab(ToolStripMenuItem muc, bool chon)
         {
             muc.Font = chon ? _fontDam : _fontThuong;
+            muc.ForeColor = Module_MenuHaiCap.MauChuXanhLa;
             muc.BackColor = chon ? _mauTabChon : _mauNen;
         }
         private void DatTieuDeFormChinh(string tieuDe)

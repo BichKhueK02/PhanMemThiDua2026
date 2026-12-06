@@ -421,6 +421,7 @@ namespace PhanMemThiDua2026
             using (Module_LuoiAo.TamDungVe(grid))
             {
                 grid.DataSource = dt;
+                Module_ChiaCotTheoDuLieu.Ap(grid, grid.StateCommon.DataCell.Content.GetContentShortTextFont(Krypton.Toolkit.PaletteState.Normal), grid.StateCommon.HeaderColumn.Content.GetContentShortTextFont(Krypton.Toolkit.PaletteState.Normal));
             }
             _idHienThi = ids;
             _cacheDaGan = ds;
