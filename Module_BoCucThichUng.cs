@@ -321,5 +321,110 @@
             }
             finally { bang.ResumeLayout(false); }
         }
+    
+
+        // ───────────── Tự động thích ứng cho MỌI form (gắn từ Module_BieuTuongNut.ApDung) ─────────────
+        /// <summary>
+        /// Gắn 2 việc, chọn theo cách form được dùng (xét lúc Load, khi đã biết form là trang nhúng hay cửa sổ riêng):
+        ///  - Cửa sổ riêng (TopLevel): lớn hơn vùng làm việc của màn hình (laptop 1366x768, tỷ lệ 125/150%) => thu cỡ cho vừa và hiện thanh cuộn,
+        ///    không để nút/ô nằm ngoài màn hình.
+        ///  - Trang nhúng có bảng dữ liệu: bảng không bị ép còn 0-2 dòng => trang hơi thấp thì hiện thanh cuộn dọc.
+        /// Trang đã tự gọi CuonKhiQuaNho thì giữ nguyên (không đè).
+        /// </summary>
+        public static void TuDongThichUng(Form f, int rongToiThieu = 880, int soDongToiThieu = 4)
+        {
+            bool cuonCuaToi = false, dangChay = false, dangCho = false;
+            (Size Co, int Dpi) daCanh = default;
+            void DatCuon(bool bat, Size co)
+            {
+                if (bat)
+                {
+                    if (f.AutoScroll && f.AutoScrollMinSize == co) return;
+                    f.AutoScroll = true; f.AutoScrollMinSize = co; cuonCuaToi = true;
+                }
+                else if (cuonCuaToi)
+                {
+                    f.AutoScrollPosition = Point.Empty;
+                    f.AutoScrollMinSize = Size.Empty;
+                    f.AutoScroll = false; cuonCuaToi = false;
+                }
+            }
+            void CuaSoRieng()
+            {
+                if (f.WindowState != FormWindowState.Normal || f.IsDisposed) return;
+                var wa = Screen.FromControl(f).WorkingArea;
+                if (f.Width <= wa.Width && f.Height <= wa.Height) return;
+                var noiDung = f.ClientSize;                       // cỡ nội dung đã thiết kế (đã nhân tỷ lệ)
+                int w = Math.Min(f.Width, wa.Width), h = Math.Min(f.Height, wa.Height);
+                if (!f.AutoScroll) { f.AutoScroll = true; f.AutoScrollMinSize = noiDung; cuonCuaToi = true; }
+                f.Size = new Size(w, h);
+                f.Location = new Point(Math.Clamp(f.Left, wa.Left, Math.Max(wa.Left, wa.Right - w)), Math.Clamp(f.Top, wa.Top, Math.Max(wa.Top, wa.Bottom - h)));
+            }
+            static void TimLuoi(Control goc, List<DataGridView> kq)
+            {
+                foreach (Control c in goc.Controls)
+                {
+                    if (c is DataGridView g) { if (g.Visible && g.Width >= 300) kq.Add(g); continue; }
+                    if (c.HasChildren) TimLuoi(c, kq);
+                }
+            }
+            void TrangNhung()
+            {
+                if (f.Width < 200 || f.Height < 150 || !f.Visible) return;
+                if (!cuonCuaToi && f.AutoScroll) return;          // trang tự lo phần cuộn
+                if (daCanh == (f.Size, f.DeviceDpi)) return;
+                daCanh = (f.Size, f.DeviceDpi);
+                int rong = Px(f, rongToiThieu), cao = f.Height;   // cao = khung nhìn, không đổi khi thanh cuộn hiện/ẩn
+                int hienTai = cuonCuaToi ? Math.Max(cao, f.AutoScrollMinSize.Height) : cao;
+                for (int lan = 0; lan < 4; lan++)
+                {
+                    var ds = new List<DataGridView>();
+                    TimLuoi(f, ds);
+                    if (ds.Count == 0) break;
+                    int thieu = 0, thua = int.MaxValue;
+                    foreach (var g in ds)
+                    {
+                        int can = (g.ColumnHeadersVisible ? g.ColumnHeadersHeight : 0) + soDongToiThieu * g.RowTemplate.Height + Px(f, 20);
+                        int d = can - g.Height;
+                        if (d > 0) thieu += d;
+                        thua = Math.Min(thua, -d);
+                    }
+                    int moi;
+                    if (thieu > 0) moi = hienTai + thieu;
+                    else if (hienTai > cao && thua > Px(f, 8)) moi = Math.Max(cao, hienTai - thua);
+                    else break;
+                    moi = Math.Min(moi, cao * 3);
+                    if (moi == hienTai) break;
+                    hienTai = moi;
+                    DatCuon(hienTai > cao || f.Width < rong, new Size(rong, hienTai));
+                    f.PerformLayout();
+                }
+                if (hienTai > cao || f.Width < rong) DatCuon(true, new Size(rong, Math.Max(hienTai, cao)));
+                else DatCuon(false, Size.Empty);
+            }
+            void Chay()
+            {
+                if (dangChay || f.IsDisposed || !f.IsHandleCreated) return;
+                dangChay = true;
+                try
+                {
+                    if (f.TopLevel) CuaSoRieng();
+                    else TrangNhung();
+                }
+                catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"[BoCucThichUng] {f.GetType().Name}: {ex.Message}"); }
+                finally { dangChay = false; }
+            }
+            void YeuCau()
+            {
+                if (dangCho || f.IsDisposed || !f.IsHandleCreated) return;
+                dangCho = true;
+                f.BeginInvoke(new Action(() => { dangCho = false; Chay(); }));
+            }
+            f.Load += (_, _) => { YeuCau(); };
+            f.SizeChanged += (_, _) => { if (!f.TopLevel) YeuCau(); };
+            f.DpiChangedAfterParent += (_, _) => { daCanh = default; YeuCau(); };
+            f.VisibleChanged += (_, _) => { if (f.Visible) YeuCau(); };
+            f.Shown += (_, _) => YeuCau();
+        }
     }
 }

@@ -34,6 +34,12 @@ namespace PhanMemThiDua2026
             "Form5_2_BaNhat_QuanLy", "Form5_3_BaNhat_SoVang", "Form6_3_CaiDat_DonViTrucThuoc", "Form6_6_CaiDat_TinhThanhPho",
             "Form3_5_ThiDua_TapTheNamCu"
         };
+        // Trang đã tự gọi Module_BoCucThichUng.CuonKhiQuaNho trong module giao diện riêng => không gắn thêm cuộn tự động
+        private static readonly HashSet<string> TrangTuLoCuon = new(StringComparer.Ordinal)
+        {
+            "Form1_6_HeThong_TrangChu", "Form1_9_HeThong_NhatKy", "Form2_2_PhanLoai_DanhSach", "Form3_2_ThiDua_CaNhan",
+            "Form4_2_KhenThuong_CaNhan", "Form6_1_CaiDat_TrangChinh"
+        };
         // Nhãn "Tổng cộng / Tổng quân số" ở thanh trạng thái cuối form: biểu tượng hình người
         private static readonly HashSet<string> NhanQuanSo = new(StringComparer.Ordinal)
         {
@@ -48,6 +54,8 @@ namespace PhanMemThiDua2026
                 Module_KieuIcon.GhiNhoForm(f);
                 Module_ComboNhanh.ApDung(f);
                 string lop = f.GetType().Name;
+                // Cửa sổ lớn hơn màn hình => thu cỡ + cuộn; trang nhúng có bảng bị ép thấp => cuộn dọc (trang tự lo phần cuộn thì bỏ qua)
+                if (!TrangTuLoCuon.Contains(lop)) Module_BoCucThichUng.TuDongThichUng(f);
                 // Chụp kích thước NGAY sau InitializeComponent (đã được Windows co giãn theo DPI) - trước khi module giao diện đặt lại
                 var chupDpi = FormCanHieuChinhDpi.Contains(lop) ? Module_TyLeDpi.Chup(f) : null;
                 bool coDien;

@@ -48,6 +48,7 @@
         public Form3_15_ThiDua_NapQuyetDinh(int namMacDinh)
         {
             InitializeComponent();
+            Module_BoCucThichUng.TuDongThichUng(this);   // cửa sổ lớn hơn màn hình => thu cỡ + cuộn; trang nhúng có bảng => cuộn khi thấp
             _namMacDinh = namMacDinh;
             DungGiaoDien();
             FormClosing += (s, e) =>

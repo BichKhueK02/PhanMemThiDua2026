@@ -105,6 +105,7 @@ namespace PhanMemThiDua2026
                 typeof(Form2_1_PhanLoai_Vo), typeof(Form2_2_PhanLoai_DanhSach), typeof(Module_GiaoDien_2_2_PhanLoai_DanhSach), typeof(Form3_1_ThiDua_Vo),
                 typeof(Form6_1_CaiDat_TrangChinh), typeof(Form1_9_HeThong_NhatKy), typeof(Module_GiaoDien_1_9_HeThong_NhatKy));
             InitializeComponent();
+            Module_BoCucThichUng.TuDongThichUng(this);   // cửa sổ lớn hơn màn hình => thu cỡ + cuộn; trang nhúng có bảng => cuộn khi thấp
             // Đọc kiểu giao diện CHỈ ĐỌC (không tạo bảng/không ghi); lỗi hoặc chưa có => "Hiện đại"
             // Đăng xuất về đây khi Form1_5_HeThong_KhungChinh đã dựng: giữ đúng kiểu đang dùng (kiểu mới đổi chỉ áp dụng khi mở lại phần mềm)
             _hienDai = !Module_KieuGiaoDien.LaCoDien(Module_KieuGiaoDien.DangApDung ?? Module_KieuGiaoDien.DocChiDoc());

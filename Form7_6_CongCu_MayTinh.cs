@@ -21,6 +21,7 @@ namespace PhanMemThiDua2026
         public Form7_6_CongCu_MayTinh()
         {
             InitializeComponent();
+            Module_BoCucThichUng.TuDongThichUng(this);   // cửa sổ lớn hơn màn hình => thu cỡ + cuộn; trang nhúng có bảng => cuộn khi thấp
             Module_HeThong.BocBoTronGiaoDien(ListBox1);
             InitializeForm();
         }

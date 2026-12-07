@@ -12,6 +12,7 @@ namespace PhanMemThiDua2026
     // =====================================================================================================
     public partial class Form3_14_ThiDua_QuanLyQuyetDinh : Form
     {
+        private static readonly Color MauTieuDeThongTin = Color.FromArgb(29, 78, 216);   // xanh dương cho nhãn thông tin
         private const string MucTatCa = "Tất cả các năm";
         private static readonly Color MauChu = Module_GiaoDienCapKhoa.Chu;
         private static readonly Color MauPhu = Module_GiaoDienCapKhoa.ChuPhu;
@@ -29,12 +30,17 @@ namespace PhanMemThiDua2026
         private Label[] _giaTri = null!;   // các dòng thông tin tệp ở chân cây thư mục
         private Form7_5_CongCu_HuongDanPDF? _trinhXem;
         private TreeNode? _nutHover;
+        private Panel _thanhTren = null!, _vienThan = null!;
+        private SplitContainer _chia = null!;
+        private ToolStripButton? _nutRong;
+        private bool _cheDoRong;
         private bool _dangDungCay;
         private int _lanLamMoi;
         private Font _fontNam = null!, _fontNho = null!, _fontPdf = null!;
         public Form3_14_ThiDua_QuanLyQuyetDinh()
         {
             InitializeComponent();
+            Module_BoCucThichUng.TuDongThichUng(this);   // cửa sổ lớn hơn màn hình => thu cỡ + cuộn; trang nhúng có bảng => cuộn khi thấp
             DungGiaoDien();
             FormClosed += (s, e) =>
             {
@@ -58,13 +64,9 @@ namespace PhanMemThiDua2026
             DragEnter += KeoVao;
             DragDrop += ThaVao;
             // ---- Thanh trên: tiêu đề + dòng đếm + bộ lọc ----
-            var tren = new Panel { Dock = DockStyle.Top, Height = Px(120), Padding = new Padding(Px(16), Px(8), Px(16), Px(6)), BackColor = Module_GiaoDienXanhLa.Nen };
-            var tieuDe = new Label
-            {
-                Text = "QUẢN LÝ QUYẾT ĐỊNH THI ĐUA NĂM CŨ", Dock = DockStyle.Top, Height = Px(34), ForeColor = MauXanhSam,
-                Font = new Font(Module_HeThong.TenFontHeThongDam, 14F), TextAlign = ContentAlignment.MiddleLeft
-            };
-            _lblDem = new Label { Dock = DockStyle.Top, Height = Px(22), ForeColor = MauPhu, Font = _fontNho, TextAlign = ContentAlignment.MiddleLeft };
+            var tren = new Panel { Dock = DockStyle.Top, Height = Px(52), Padding = new Padding(Px(12), Px(6), Px(12), Px(6)), BackColor = Module_GiaoDienXanhLa.Nen };
+            _thanhTren = tren;
+            _lblDem = new Label { Dock = DockStyle.Fill, Margin = new Padding(Px(14), 0, 0, 0), ForeColor = MauPhu, Font = _fontNho, TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true };
             var hang = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 6, RowCount = 1, BackColor = Module_GiaoDienXanhLa.Nen };
             hang.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             hang.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Px(200)));
@@ -86,18 +88,18 @@ namespace PhanMemThiDua2026
             _btnXoa.Click += (s, e) => XoaQuyetDinh();
             hang.Controls.Add(new Label { Text = "Chọn năm:", AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(0, 0, Px(8), 0), ForeColor = MauPhu }, 0, 0);
             hang.Controls.Add(_cboNam, 1, 0);
+            hang.Controls.Add(_lblDem, 2, 0);   // dòng đếm nằm ngay bên phải ô lọc năm
             hang.Controls.Add(_btnNap, 3, 0);
             hang.Controls.Add(_btnDoiNam, 4, 0);
             hang.Controls.Add(_btnXoa, 5, 0);
             tren.Controls.Add(hang);
             Module_GiaoDienQuyetDinh.GanCombo(_cboNam);   // bo góc, gắn sau khi đã nằm trong khung
-            tren.Controls.Add(_lblDem);
-            tren.Controls.Add(tieuDe);
             // ---- Thân: thẻ cây (trái) | thẻ trình xem (phải) ----
             var chia = new SplitContainer
             {
-                Dock = DockStyle.Fill, BackColor = Module_GiaoDienXanhLa.Nen, SplitterWidth = Px(10), FixedPanel = FixedPanel.Panel1, Panel1MinSize = Px(240)
+                Dock = DockStyle.Fill, BackColor = Module_GiaoDienXanhLa.Nen, SplitterWidth = Px(8), FixedPanel = FixedPanel.Panel1, Panel1MinSize = Px(190)
             };
+            _chia = chia;
             chia.Panel1.BackColor = Module_GiaoDienXanhLa.Nen;
             chia.Panel2.BackColor = Module_GiaoDienXanhLa.Nen;
             var theCay = new KhungTheQD { Dock = DockStyle.Fill, Padding = new Padding(Px(6), Px(10), Px(6), Px(8)) };
@@ -122,12 +124,15 @@ namespace PhanMemThiDua2026
             _cay.KeyDown += (s, e) => { if (e.KeyCode == Keys.Delete) XoaQuyetDinh(); };
             _cay.DragEnter += KeoVao;
             _cay.DragDrop += ThaVao;
-            theCay.Controls.Add(_cay);
-            theCay.Controls.Add(TieuDeThe("CÂY THƯ MỤC QUYẾT ĐỊNH THI ĐUA"));
+            // Cây nằm trong khung bo tròn riêng ngay dưới tiêu đề thẻ (viền xanh nhạt, lề trong 6 px để góc cây không đè viền)
+            var khungCay = new KhungVienBoGoc { Dock = DockStyle.Fill, Padding = new Padding(Px(6), Px(6), Px(4), Px(6)) };
+            khungCay.Controls.Add(_cay);
+            theCay.Controls.Add(khungCay);
+            theCay.Controls.Add(TieuDeThe("1. QUYẾT ĐỊNH"));
             chia.Panel1.Controls.Add(theCay);
             chia.Panel1.Controls.Add(new Panel { Dock = DockStyle.Bottom, Height = Px(10), BackColor = Module_GiaoDienXanhLa.Nen });
             chia.Panel1.Controls.Add(TaoTheThongTin());
-            var theXem = new KhungTheQD { Dock = DockStyle.Fill, Padding = new Padding(Px(6), Px(6), Px(6), Px(6)) };
+            var theXem = new KhungTheQD { Dock = DockStyle.Fill, Padding = new Padding(Px(6), Px(6), Px(6), Px(6)) };   // >= 6 px: góc vuông của trình xem không đè lên góc bo tròn (bán kính 10) của viền thẻ
             _khungXem = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(226, 232, 228), AllowDrop = true };
             _khungXem.DragEnter += KeoVao;
             _khungXem.DragDrop += ThaVao;
@@ -141,36 +146,59 @@ namespace PhanMemThiDua2026
             _khungXem.Controls.Add(_lblGoiY);
             theXem.Controls.Add(_khungXem);
             chia.Panel2.Controls.Add(theXem);
-            var vien = new Panel { Dock = DockStyle.Fill, Padding = new Padding(Px(16), Px(0), Px(16), Px(14)), BackColor = Module_GiaoDienXanhLa.Nen };
+            var vien = new Panel { Dock = DockStyle.Fill, Padding = new Padding(Px(10), Px(0), Px(10), Px(8)), BackColor = Module_GiaoDienXanhLa.Nen };
+            _vienThan = vien;
             vien.Controls.Add(chia);
             Controls.Add(vien);
             Controls.Add(tren);
             ResumeLayout(true);
-            chia.SplitterDistance = Math.Max(chia.Panel1MinSize, (int)(chia.Width * 0.32));
+            // Cột cây hẹp (17%, tối đa 235 px): phần còn lại dành cho trang PDF
+            chia.SplitterDistance = Math.Max(chia.Panel1MinSize, Math.Min(Px(235), (int)(chia.Width * 0.17)));
         }
-        private static readonly string[] _nhanThongTin = { "Năm / STT", "Mã số", "Ngày nạp", "Máy nạp", "Dung lượng" };
+        /// <summary>Mở rộng khung xem: ẩn thanh trên + cột cây, trang PDF chiếm gần hết màn hình. Bấm lại (hoặc Esc) để trở về.</summary>
+        private void DatCheDoRong(bool bat)
+        {
+            if (_cheDoRong == bat || IsDisposed) return;
+            _cheDoRong = bat;
+            SuspendLayout();
+            _thanhTren.Visible = !bat;
+            _chia.Panel1Collapsed = bat;
+            _vienThan.Padding = bat ? new Padding(Px(4), Px(4), Px(4), Px(4)) : new Padding(Px(10), Px(0), Px(10), Px(8));
+            ResumeLayout(true);
+            if (_nutRong != null)
+            {
+                _nutRong.Text = bat ? "⛶ Thu gọn" : "⛶ Mở rộng";
+                _nutRong.ToolTipText = bat ? "Trở về bố cục có cây thư mục (Esc)" : "Ẩn cây thư mục, dành toàn bộ chỗ cho trang PDF";
+            }
+        }
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            if (keyData == Keys.Escape && _cheDoRong) { DatCheDoRong(false); return true; }
+            return base.ProcessCmdKey(ref msg, keyData);
+        }
+        private static readonly string[] _nhanThongTin = { "Năm", "Mã số", "Ngày nạp", "Máy nạp", "Dung lượng" };
         /// <summary>Thẻ thông tin tệp đang chọn, đặt ngay dưới cây thư mục.</summary>
         private Control TaoTheThongTin()
         {
-            var the = new KhungTheQD { Dock = DockStyle.Bottom, Height = Px(14 + 30 + 5 * 24 + 6), Padding = new Padding(Px(6), Px(10), Px(6), Px(8)) };
+            var the = new KhungTheQD { Dock = DockStyle.Bottom, Height = Px(14 + 30 + 5 * 22 + 4), Padding = new Padding(Px(6), Px(10), Px(6), Px(8)) };
             var luoi = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = _nhanThongTin.Length, BackColor = Color.White, Padding = new Padding(Px(8), Px(2), Px(8), 0) };
-            luoi.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Px(104)));
+            luoi.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Px(84)));
             luoi.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             _giaTri = new Label[_nhanThongTin.Length];
             for (int i = 0; i < _nhanThongTin.Length; i++)
             {
                 luoi.RowStyles.Add(new RowStyle(SizeType.Percent, 100f / _nhanThongTin.Length));
-                luoi.Controls.Add(new Label { Text = _nhanThongTin[i], Dock = DockStyle.Fill, ForeColor = MauPhu, Font = _fontNho, TextAlign = ContentAlignment.MiddleLeft, Margin = Padding.Empty }, 0, i);
+                luoi.Controls.Add(new Label { Text = _nhanThongTin[i] + ":", Dock = DockStyle.Fill, ForeColor = MauTieuDeThongTin, Font = _fontNho, TextAlign = ContentAlignment.MiddleLeft, Margin = Padding.Empty }, 0, i);
                 _giaTri[i] = new Label { Dock = DockStyle.Fill, AutoEllipsis = true, ForeColor = MauChu, Font = _fontNho, TextAlign = ContentAlignment.MiddleLeft, Margin = Padding.Empty };
                 luoi.Controls.Add(_giaTri[i], 1, i);
             }
             the.Controls.Add(luoi);
-            the.Controls.Add(TieuDeThe("THÔNG TIN QUYẾT ĐỊNH"));
+            the.Controls.Add(TieuDeThe("2. THÔNG TIN"));
             return the;
         }
         private Label TieuDeThe(string chu) => new()
         {
-            Text = chu, Dock = DockStyle.Top, Height = Px(30), Padding = new Padding(Px(8), 0, 0, 0), TextAlign = ContentAlignment.MiddleLeft,
+            Text = chu, Dock = DockStyle.Top, Height = Px(30), AutoEllipsis = true, Padding = new Padding(Px(8), 0, 0, 0), TextAlign = ContentAlignment.MiddleLeft,
             Font = Module_GiaoDienXanhLa.FontTieuDeThe, ForeColor = MauXanh, BackColor = Color.White
         };
         [DllImport("user32.dll")]
@@ -222,13 +250,13 @@ namespace PhanMemThiDua2026
                 TextRenderer.DrawText(g, chuDem, _fontNho, new Point(x + rong.Width + Px(6), giuaY - _fontNho.Height / 2), MauPhu, TextFormatFlags.NoPadding);
                 return;
             }
-            // Dòng quyết định: nhãn PDF + tên + mã số bên phải
+            // Dòng quyết định: nhãn PDF + tên tệp
             int xBadge = Px(32), wBadge = Px(28), hBadge = Px(18);
             var kh = new Rectangle(xBadge, giuaY - hBadge / 2, wBadge, hBadge);
             using (var duong = Module_GiaoDienCapKhoa.BoGoc(kh, Px(3)))
             using (var to = new SolidBrush(MauPdf)) g.FillPath(to, duong);
             TextRenderer.DrawText(g, "PDF", _fontPdf, kh, Color.White, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
-            string ma = nut.Tag is QuyetDinhThiDua qd ? qd.MaSo : "";
+            const string ma = "";   // dòng quyết định chỉ hiện tên tệp (mã số xem ở thẻ "Thông tin quyết định")
             int rongMa = ma.Length == 0 ? 0 : TextRenderer.MeasureText(g, ma, _fontNho, Size.Empty, TextFormatFlags.NoPadding).Width + Px(10);
             int xChu = xBadge + wBadge + Px(8);
             var vungChu = new Rectangle(xChu, hang.Y, Math.Max(0, hang.Right - xChu - rongMa - Px(8)), hang.Height);
@@ -334,7 +362,7 @@ namespace PhanMemThiDua2026
             DatTrangThaiXem(nutChon?.Tag as QuyetDinhThiDua);
         }
         private static string ChuMoTa(QuyetDinhThiDua q)
-            => $"Tên lưu: {q.TenHienThi}\nTệp gốc: {(q.TenGoc.Length == 0 ? "(không rõ)" : q.TenGoc)}\nNạp: {(q.GioNap.Length == 0 ? Module_QuyetDinhThiDua.NgayDep(q.NgayNap) : q.GioNap)}"
+            => $"Tên lưu: {q.TenHienThi}\nTệp gốc: {(q.TenGoc.Length == 0 ? "(không rõ)" : q.TenGoc)}\nNạp: {Module_QuyetDinhThiDua.NgayDep(q.NgayNap)}"
              + $"\nTài khoản: {(q.TaiKhoanNap.Length == 0 ? "-" : q.TaiKhoanNap)}   Máy: {(q.MayNap.Length == 0 ? "-" : q.MayNap)}\nDung lượng: {Module_QuyetDinhThiDua.DinhDangDungLuong(q.DungLuong)}";
         private void DatTrangThaiXem(QuyetDinhThiDua? qd)
         {
@@ -346,10 +374,10 @@ namespace PhanMemThiDua2026
                 _lblGoiY.Visible = true;
                 return;
             }
-            string gio = qd.GioNap.Length == 0 ? Module_QuyetDinhThiDua.NgayDep(qd.NgayNap) : qd.GioNap;
+            string gio = Module_QuyetDinhThiDua.NgayDep(qd.NgayNap);   // chỉ ngày nạp, không ghi giờ phút
             string[] v =
             {
-                $"Năm {qd.Nam} · STT {qd.Stt}", qd.MaSo, gio, qd.MayNap.Length == 0 ? "-" : qd.MayNap, Module_QuyetDinhThiDua.DinhDangDungLuong(qd.DungLuong)
+                $"{qd.Nam}", qd.MaSo, gio, qd.MayNap.Length == 0 ? "-" : qd.MayNap, Module_QuyetDinhThiDua.DinhDangDungLuong(qd.DungLuong)
             };
             for (int i = 0; i < v.Length; i++) _giaTri[i].Text = v[i];
         }
@@ -370,6 +398,7 @@ namespace PhanMemThiDua2026
                     _trinhXem.DragEnter += KeoVao;
                     _trinhXem.DragDrop += ThaVao;
                     _khungXem.Controls.Add(_trinhXem);
+                    _nutRong = _trinhXem.ThemNutThanhCongCu("⛶ Mở rộng", "Ẩn cây thư mục, dành toàn bộ chỗ cho trang PDF", () => DatCheDoRong(!_cheDoRong));
                 }
                 _lblGoiY.Visible = false;
                 if (!_trinhXem.Visible) _trinhXem.Show();

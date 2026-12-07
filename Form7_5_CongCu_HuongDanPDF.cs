@@ -55,6 +55,7 @@ namespace PhanMemThiDua2026
         public Form7_5_CongCu_HuongDanPDF()
         {
             InitializeComponent();
+            Module_BoCucThichUng.TuDongThichUng(this);   // cửa sổ lớn hơn màn hình => thu cỡ + cuộn; trang nhúng có bảng => cuộn khi thấp
             SuspendLayout();
             pdfViewer = new PdfViewer
             {
@@ -361,6 +362,16 @@ namespace PhanMemThiDua2026
             {
                 Debug.WriteLine("[TrangTriGiaoDien] " + ex.Message);   // lỗi trang trí không được chặn việc xem PDF
             }
+        }
+        /// <summary>Trang chứa (Form3_14_ThiDua_QuanLyQuyetDinh) thêm nút riêng vào thanh công cụ, sát mép phải (vd. "Mở rộng khung xem").</summary>
+        public ToolStripButton? ThemNutThanhCongCu(string chu, string tip, Action bam)
+        {
+            var ts = pdfViewer.Controls.OfType<ToolStrip>().FirstOrDefault();
+            if (ts == null) return null;
+            var nut = TaoNut(chu, tip, bam);
+            nut.Alignment = ToolStripItemAlignment.Right;
+            ts.Items.Add(nut);
+            return nut;
         }
         private static ToolStripButton TaoNut(string chu, string tip, Action bam)
         {

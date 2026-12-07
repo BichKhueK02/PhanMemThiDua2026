@@ -277,7 +277,7 @@ namespace PhanMemThiDua2026
             try
             {
                 var canhBao = Module_KhoiTaoCSDL.CanhBaoKhoiPhucCSDL;
-                if (canhBao.Count == 0) return;
+                if (canhBao.Count == 0 || Module_ManifestCSDL.DangChayMoiTruongPhatTrien()) return;   // chạy thử trong Visual Studio: không hiện cảnh báo
                 if (!canhBao.Any(x => x.StartsWith("csdl1.db", StringComparison.OrdinalIgnoreCase)))
                 {
                     Module_ManifestCSDL.ThemCanhBaoKhoiPhuc(canhBao);
