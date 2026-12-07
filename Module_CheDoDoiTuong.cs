@@ -290,6 +290,20 @@ INSERT OR IGNORE INTO ""{ten}"" (ID, TenLoaiTapThe, Loai_1, Loai_2, Loai_3, Loai
             DamBaoMotTep(c, csdl2, "2lx", new[] { Module_LichXet.DdlCauHinh(c) },
                 (cn, tran) => Module_LichXet.BoSungCotCauHinh(cn, tran, c));
         }
+        /// <summary>
+        /// Bộ bảng CSDL2 của chế độ CBCS (CSDL bản cũ có thể thiếu). Chỉ gọi sau khi đã đổi tên bảng cũ (Module_TenCotKhongDau.ChuanHoaTatCa),
+        /// vì bảng mới trống sẽ bị DoiTenBang xóa đi để nhường chỗ cho bảng cũ có dữ liệu.
+        /// </summary>
+        internal static void DamBaoBangCBCS(string? csdl2)
+        {
+            var c = CheDoDoiTuong.CBCS;
+            DamBaoMotTep(c, csdl2, "2cbcs", new[]
+            {
+                DdlDanhSach(DanhSach(c)), DdlChiHuy(ChiHuyD(c)), DdlDonVi(DonVi(c)), DdlQuyDinhTyLe(QuyDinhTyLe(c)),
+                DdlBaNhat(BaNhat(c)), DdlSoVang(SoVangBaNhat(c)), DdlTomTat(TomTatBaNhat(c)),
+                $@"CREATE TABLE IF NOT EXISTS ""{QuyDinhTyLeBaNhat(c)}"" (ID INTEGER PRIMARY KEY, TyLe TEXT NOT NULL)",
+            });
+        }
         private static void DamBaoMotTep(CheDoDoiTuong c, string? db, string loai, string[] lenh,
             Action<SqliteConnection, SqliteTransaction>? sauKhiTao = null)
         {

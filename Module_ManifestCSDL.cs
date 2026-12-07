@@ -34,6 +34,8 @@ namespace PhanMemThiDua2026
             public Dictionary<string, string> Tep { get; set; } = new();
             /// <summary>Cảnh báo chưa được người dùng xem (đóng phần mềm ở màn hình đăng nhập cũng không mất).</summary>
             public List<string> ChoBao { get; set; } = new();
+            /// <summary>Thư mục LuuTruThiDua_LichSu: đường dẫn tương đối => "kích thước|thời điểm ghi|SHA-256". null = manifest bản cũ (chưa có mốc).</summary>
+            public Dictionary<string, string>? LichSu { get; set; }
         }
 
         private static readonly object _khoa = new();
@@ -85,6 +87,13 @@ namespace PhanMemThiDua2026
                 ThemChoBao(moi, new[] { $"• Không tìm thấy tệp đối chiếu {TEN_TEP} (đã bị xóa hoặc dữ liệu được chép từ nơi khác sang)." });
 
             CapNhatMa(moi, hienTai, cu);
+
+            // Thư mục lịch sử: so nhanh theo kích thước + thời điểm ghi, tệp nghi ngờ mới băm SHA-256
+            var quet = QuetLichSu();
+            if (cu?.LichSu != null)
+                ThemChoBao(moi, DoiChieuLichSu(cu, quet, BamTepLichSu));
+            moi.LichSu = CapNhatLichSu(quet, cu?.LichSu);
+
             lock (_khoa)
             {
                 _phien = moi;
@@ -118,6 +127,49 @@ namespace PhanMemThiDua2026
                        $"các tệp sau có bị thay đổi từ bên ngoài hay không: {string.Join(", ", doi)}.");
             else
                 kq.AddRange(doi.Select(t => $"• {t}: đã bị thay đổi hoặc thay thế{moTa(t)}."));
+            return kq;
+        }
+
+        /// <summary>
+        /// So mốc lần trước của thư mục lịch sử với hiện tại. Người dùng vẫn được thêm/sửa/xóa tệp; chỉ báo lại.
+        /// Chỉ băm các tệp có kích thước/thời điểm ghi khác mốc (băm giống mốc => chỉ đổi giờ, không báo).
+        /// <paramref name="bam"/>: đường dẫn tương đối => SHA-256, null nếu không đọc được (không kết luận).
+        /// </summary>
+        internal static List<string> DoiChieuLichSu(DuLieuManifest cu, IReadOnlyDictionary<string, (long Size, long Ticks)> quet, Func<string, string?> bam)
+        {
+            var cu_ = cu.LichSu;
+            var xoa = new List<string>(); var sua = new List<string>(); var them = new List<string>();
+            if (cu_ == null) return new();
+            foreach (var (ten, giaTri) in cu_)
+            {
+                if (!quet.TryGetValue(ten, out var hienTai)) { xoa.Add(ten); continue; }
+                var (size, ticks, ma) = TachMoc(giaTri);
+                if (size == hienTai.Size && ticks == hienTai.Ticks) continue;
+                string? maMoi = bam(ten);
+                if (maMoi == null) continue;
+                if (size != hienTai.Size || !string.Equals(ma, maMoi, StringComparison.Ordinal)) sua.Add(ten);
+            }
+            foreach (string ten in quet.Keys) if (!cu_.ContainsKey(ten)) them.Add(ten);
+            int tong = xoa.Count + sua.Count + them.Count;
+            if (tong == 0) return new();
+
+            const string TT = "LuuTruThiDua_LichSu";
+            if (cu.LyDo == LY_DO_KHOI_PHUC)
+                return new() { $"• Thư mục {TT} đã thay đổi sau khi chạy chức năng Khôi phục ({tong} tệp)." };
+            if (cu.DangMo)
+                return new() { $"• Lần trước phần mềm tắt không đúng cách nên không xác định được {tong} tệp trong thư mục {TT} có bị thay đổi từ bên ngoài hay không." };
+
+            var kq = new List<string>();
+            void Them(string nhan, List<string> ds)
+            {
+                if (ds.Count == 0) return;
+                ds.Sort(StringComparer.OrdinalIgnoreCase);
+                string chiTiet = string.Join(", ", ds.Take(5)) + (ds.Count > 5 ? $" và {ds.Count - 5} tệp khác" : "");
+                kq.Add($"• {TT} — {nhan} ({ds.Count}): {chiTiet}.");
+            }
+            Them("tệp bị thay đổi", sua);
+            Them("tệp bị xóa", xoa);
+            Them("tệp mới xuất hiện", them);
             return kq;
         }
 
@@ -202,10 +254,13 @@ namespace PhanMemThiDua2026
                 SqliteConnection.ClearAllPools();
                 DanhDauKichHoat();
                 foreach (string ten in TepTheoDoi) GopWal(Path.Combine(ThuMuc, ten));
+                foreach (string db in LietKeDbLichSu()) GopWal(db);
                 var hienTai = BamTatCa(ThuMuc);
+                var quet = QuetLichSu();
                 lock (_khoa)
                 {
                     CapNhatMa(_phien, hienTai, _phien);
+                    _phien.LichSu = CapNhatLichSu(quet, _phien.LichSu);
                     _phien.DangMo = false;
                     _phien.LyDo = _lyDoThoat;
                     _phien.ThoiDiemDong = DateTime.Now.ToString(Module_HeThong.DinhDang_NgayGio);
@@ -220,6 +275,71 @@ namespace PhanMemThiDua2026
         }
 
         // ===================== 4. TIỆN ÍCH =====================
+        private static string ThuMucLichSu => Module_DanduongGPS.ThuMucLichSuThiDua;
+
+        private static IEnumerable<string> LietKeDbLichSu()
+        {
+            try
+            {
+                if (!Directory.Exists(ThuMucLichSu)) return Array.Empty<string>();
+                return Directory.EnumerateFiles(ThuMucLichSu, "*.db", SearchOption.AllDirectories).ToList();
+            }
+            catch { return Array.Empty<string>(); }
+        }
+
+        /// <summary>Liệt kê tệp trong thư mục lịch sử (bỏ -wal/-shm/.tmp): đường dẫn tương đối => (kích thước, thời điểm ghi).</summary>
+        private static Dictionary<string, (long Size, long Ticks)> QuetLichSu()
+        {
+            var kq = new Dictionary<string, (long, long)>(StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                if (!Directory.Exists(ThuMucLichSu)) return kq;
+                foreach (string f in Directory.EnumerateFiles(ThuMucLichSu, "*", SearchOption.AllDirectories))
+                {
+                    if (f.EndsWith("-wal", StringComparison.OrdinalIgnoreCase) || f.EndsWith("-shm", StringComparison.OrdinalIgnoreCase)
+                        || f.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase)) continue;
+                    try
+                    {
+                        var fi = new FileInfo(f);
+                        kq[Path.GetRelativePath(ThuMucLichSu, f).Replace('\\', '/')] = (fi.Length, fi.LastWriteTimeUtc.Ticks);
+                    }
+                    catch { /* tệp đang bị khóa / vừa bị xóa: bỏ qua */ }
+                }
+            }
+            catch (Exception ex) { Debug.WriteLine("[ManifestCSDL] Quét thư mục lịch sử: " + ex.Message); }
+            return kq;
+        }
+
+        private static string? BamTepLichSu(string tuongDoi)
+        {
+            try { return BamMotTep(Path.Combine(ThuMucLichSu, tuongDoi.Replace('/', Path.DirectorySeparatorChar))); }
+            catch (Exception ex) { Debug.WriteLine($"[ManifestCSDL] Không băm được '{tuongDoi}': {ex.Message}"); return null; }
+        }
+
+        private static (long Size, long Ticks, string Ma) TachMoc(string giaTri)
+        {
+            string[] p = giaTri.Split('|');
+            return p.Length == 3 && long.TryParse(p[0], out long s) && long.TryParse(p[1], out long t) ? (s, t, p[2]) : (-1, -1, "");
+        }
+
+        /// <summary>Lập mốc mới: tệp không đổi kích thước/giờ ghi thì dùng lại mã cũ (không băm lại); không băm được thì giữ mốc cũ.</summary>
+        private static Dictionary<string, string> CapNhatLichSu(IReadOnlyDictionary<string, (long Size, long Ticks)> quet, Dictionary<string, string>? cu)
+        {
+            var moi = new Dictionary<string, string>(quet.Count, StringComparer.OrdinalIgnoreCase);
+            foreach (var (ten, h) in quet)
+            {
+                if (cu != null && cu.TryGetValue(ten, out string? giaTriCu))
+                {
+                    var (s, t, _) = TachMoc(giaTriCu);
+                    if (s == h.Size && t == h.Ticks) { moi[ten] = giaTriCu; continue; }
+                }
+                string? ma = BamTepLichSu(ten);
+                if (ma != null) moi[ten] = $"{h.Size}|{h.Ticks}|{ma}";
+                else if (cu != null && cu.TryGetValue(ten, out string? giu)) moi[ten] = giu;
+            }
+            return moi;
+        }
+
         internal static Dictionary<string, string?> BamTatCa(string thuMuc)
         {
             var kq = new Dictionary<string, string?>(TepTheoDoi.Length);

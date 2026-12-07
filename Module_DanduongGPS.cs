@@ -260,6 +260,8 @@ namespace PhanMemThiDua2026
             DuongDanCSDL4ex = ConDuongToLua("csdlex.xlsx");
             // CSDL cũ (bản dự phòng gốc, bản sao lưu, khôi phục...) còn tên cột có dấu => đổi về tên không dấu trước khi dùng
             Module_TenCotKhongDau.ChuanHoaTatCa();
+            // Rồi mới tạo bảng còn thiếu (CSDL bản cũ): phải sau bước đổi tên để bảng mới trống không chặn dữ liệu cũ
+            Module_DamBaoCauTruc.DamBaoTatCa();
         }
         // ===================== NHẬT KÝ KHỞI ĐỘNG =====================
         private static readonly (string HanhDong, string GhiChu)[] _cauNhatKyKhoiDong =
