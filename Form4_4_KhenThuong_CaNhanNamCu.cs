@@ -1089,7 +1089,7 @@ namespace PhanMemThiDua2026
             try
             {
                 // Vào sửa dữ liệu năm cũ: Admin phải xác thực (Form1_4_HeThong_XacMinhAdmin) rồi mới mở, và ghi nhật ký hành động
-                using (var xm = new Form1_4_HeThong_XacMinhAdmin { TopMost = true, StartPosition = FormStartPosition.CenterScreen })
+                using (var xm = Form1_4_HeThong_XacMinhAdmin.Lay(topMost: true))
                     if (xm.ShowDialog(this) != DialogResult.OK) return;
                 if (IsDisposed || !Visible) return;
                 GhiNhatKyNamCu($"Mở cập nhật khen thưởng năm cũ {_tenNam}: {cb.HoVaTen} (SH: {cb.SoHieu})");

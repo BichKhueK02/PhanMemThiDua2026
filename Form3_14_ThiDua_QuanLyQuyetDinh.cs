@@ -500,7 +500,7 @@ namespace PhanMemThiDua2026
             => _menu.Items.Add(new ToolStripMenuItem(chu, Hinh(hinh, mau), (a, b) => viec()) { ShortcutKeyDisplayString = phim });
         private bool XacMinhAdmin()
         {
-            using var xm = new Form1_4_HeThong_XacMinhAdmin();
+            using var xm = Form1_4_HeThong_XacMinhAdmin.Lay();
             xm.TopMost = true;
             xm.StartPosition = FormStartPosition.CenterScreen;
             return xm.ShowDialog() == DialogResult.OK;

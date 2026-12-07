@@ -1728,6 +1728,8 @@ namespace PhanMemThiDua2026
             // Kích thước thật của vùng chứa đã biết: kho dàn lại các trang còn trong kho theo đúng cỡ này
             Module_KhoGiaoDien.DatKichThuoc(PanelContainer.ClientSize);
             await NapKhoAsync(Dung, truocDangNhap: false);
+            // Form xác minh quản trị dùng nhiều nơi: dựng sẵn 1 bản trong RAM (Form1_4_HeThong_XacMinhAdmin.Lay lấy ngay, Dispose chỉ cất lại)
+            if (!Dung() && await Module_NhuongUI.ChoRanhAsync(Dung, ranhMs: 300, toiDaMs: 3000)) Form1_4_HeThong_XacMinhAdmin.DungSan();
             Form1_1_HeThong_DangNhap.GhiDongNhatKyDo($"Kho giao diện sau đăng nhập xong sau {sw.ElapsedMilliseconds} ms (đã có: {string.Join(", ", _daNapKho.Select(t => t.Name.Split('_')[0]))})");
             Module_DoHieuNang.KetThuc("đã nạp xong các trang nền sau đăng nhập");
         }

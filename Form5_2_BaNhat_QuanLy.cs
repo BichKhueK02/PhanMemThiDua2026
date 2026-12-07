@@ -1369,7 +1369,7 @@ CapBac=@p4,ChucVu=@p5,DonVi=@p6,PhanLoai=@p7,GhiChu=@p8 WHERE ID=@id";
         {
             // 1. Xác minh quyền admin
             DialogResult kq;
-            using (var frm = new Form1_4_HeThong_XacMinhAdmin())
+            using (var frm = Form1_4_HeThong_XacMinhAdmin.Lay())
             {
                 frm.TopMost = true;
                 frm.StartPosition = FormStartPosition.CenterScreen;

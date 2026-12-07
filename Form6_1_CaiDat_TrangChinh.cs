@@ -1916,7 +1916,7 @@ PRAGMA busy_timeout=15000;
                 {
                     return;
                 }
-                using (var frm = new Form1_4_HeThong_XacMinhAdmin())
+                using (var frm = Form1_4_HeThong_XacMinhAdmin.Lay())
                 {
                     frm.StartPosition = FormStartPosition.CenterParent;
                     if (frm.ShowDialog(this) == DialogResult.OK)

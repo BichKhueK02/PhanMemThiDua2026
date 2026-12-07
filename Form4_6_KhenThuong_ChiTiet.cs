@@ -1087,7 +1087,7 @@ namespace PhanMemThiDua2026
         private bool XacMinhAdmin()
         {
             if (!_namCu || DaXacMinh) return true;
-            using var frm = new Form1_4_HeThong_XacMinhAdmin { TopMost = true, StartPosition = FormStartPosition.CenterScreen };
+            using var frm = Form1_4_HeThong_XacMinhAdmin.Lay(topMost: true);
             return frm.ShowDialog(this) == DialogResult.OK;
         }
         /// <summary>Năm cũ: đã ghi xong thì báo Form4_4_KhenThuong_CaNhanNamCu đọc lại danh sách + số lượng (Form4_4_KhenThuong_CaNhanNamCu đóng thì Form4_7_KhenThuong_CaNhanNamCu_KhongDung/51 đọc lại tệp).</summary>

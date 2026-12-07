@@ -552,7 +552,7 @@ namespace PhanMemThiDua2026
                 return;
             }
             // 🔥 THÊM ĐOẠN XÁC MINH ADMIN TẠI ĐÂY
-            using (Form1_4_HeThong_XacMinhAdmin frm = new Form1_4_HeThong_XacMinhAdmin())
+            using (Form1_4_HeThong_XacMinhAdmin frm = Form1_4_HeThong_XacMinhAdmin.Lay())
             {
                 frm.TopMost = true;
                 frm.StartPosition = FormStartPosition.CenterScreen;
@@ -639,7 +639,7 @@ namespace PhanMemThiDua2026
             }
             // 2. GUARD CLAUSE - CHẶN CỬA DỮ LIỆU ĐẦU VÀO
             if (!KiemTraDuLieuDauVao()) return;
-            using (Form1_4_HeThong_XacMinhAdmin frm = new Form1_4_HeThong_XacMinhAdmin())
+            using (Form1_4_HeThong_XacMinhAdmin frm = Form1_4_HeThong_XacMinhAdmin.Lay())
             {
                 frm.TopMost = true;
                 frm.StartPosition = FormStartPosition.CenterScreen;
@@ -749,7 +749,7 @@ namespace PhanMemThiDua2026
         {
             if (!isEditing || _selectedID < 0) return;
             if (!KiemTraDuLieuDauVao()) return;
-            using (Form1_4_HeThong_XacMinhAdmin frm = new Form1_4_HeThong_XacMinhAdmin())
+            using (Form1_4_HeThong_XacMinhAdmin frm = Form1_4_HeThong_XacMinhAdmin.Lay())
             {
                 frm.TopMost = true;
                 frm.StartPosition = FormStartPosition.CenterScreen;
@@ -822,7 +822,7 @@ namespace PhanMemThiDua2026
                 MessageBox.Show($"Lỗi kiểm tra dữ liệu trước khi xóa: {ex.Message}", "Lỗi hệ thống", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
-            using (Form1_4_HeThong_XacMinhAdmin frmXacMinh = new Form1_4_HeThong_XacMinhAdmin())
+            using (Form1_4_HeThong_XacMinhAdmin frmXacMinh = Form1_4_HeThong_XacMinhAdmin.Lay())
             {
                 frmXacMinh.TopMost = true;
                 frmXacMinh.StartPosition = FormStartPosition.CenterScreen;

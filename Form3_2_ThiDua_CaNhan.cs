@@ -2695,7 +2695,7 @@ namespace PhanMemThiDua2026
             }
             if (MessageBox.Show(noiDung, "Xác nhận xóa", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
             DialogResult kq;
-            using (Form1_4_HeThong_XacMinhAdmin frm = new Form1_4_HeThong_XacMinhAdmin())
+            using (Form1_4_HeThong_XacMinhAdmin frm = Form1_4_HeThong_XacMinhAdmin.Lay())
             {
                 frm.TopMost = true;
                 frm.StartPosition = FormStartPosition.CenterScreen;
@@ -3502,7 +3502,7 @@ namespace PhanMemThiDua2026
         {
             if (_dangXuLyLuongNen == 1) return;
             DialogResult kq;
-            using (Form1_4_HeThong_XacMinhAdmin frm = new Form1_4_HeThong_XacMinhAdmin())
+            using (Form1_4_HeThong_XacMinhAdmin frm = Form1_4_HeThong_XacMinhAdmin.Lay())
             {
                 frm.TopMost = true;
                 frm.StartPosition = FormStartPosition.CenterScreen;
@@ -3803,7 +3803,7 @@ namespace PhanMemThiDua2026
                 return;
             }
             // 1. Xác minh quyền Admin
-            using (Form1_4_HeThong_XacMinhAdmin frmXacMinh = new Form1_4_HeThong_XacMinhAdmin())
+            using (Form1_4_HeThong_XacMinhAdmin frmXacMinh = Form1_4_HeThong_XacMinhAdmin.Lay())
             {
                 frmXacMinh.TopMost = true;
                 frmXacMinh.StartPosition = FormStartPosition.CenterScreen;
@@ -3831,7 +3831,7 @@ namespace PhanMemThiDua2026
         {
             // 1. Xác minh quyền Admin
             DialogResult kq;
-            using (Form1_4_HeThong_XacMinhAdmin frm = new Form1_4_HeThong_XacMinhAdmin())
+            using (Form1_4_HeThong_XacMinhAdmin frm = Form1_4_HeThong_XacMinhAdmin.Lay())
             {
                 frm.TopMost = true;
                 frm.StartPosition = FormStartPosition.CenterScreen;

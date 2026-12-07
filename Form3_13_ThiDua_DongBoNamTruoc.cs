@@ -219,7 +219,7 @@ namespace PhanMemThiDua2026
                 MessageBox.Show("CSDL năm cũ không được trùng với CSDL hiện tại!", Module_HeThong.TieuDe_Loi, MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
-            using (var frmXacMinh = new Form1_4_HeThong_XacMinhAdmin())
+            using (var frmXacMinh = Form1_4_HeThong_XacMinhAdmin.Lay())
             {
                 frmXacMinh.TopMost = true;
                 frmXacMinh.StartPosition = FormStartPosition.CenterScreen;

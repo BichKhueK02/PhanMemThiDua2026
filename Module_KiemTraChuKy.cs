@@ -1,45 +1,119 @@
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+
 namespace PhanMemThiDua2026
 {
     /// <summary>
-    /// Kiểm tra chữ ký số của tệp bằng chức năng có sẵn của Windows (WinVerifyTrust): đối chiếu cả NỘI DUNG tệp,
-    /// chữ ký, chuỗi chứng thư và dấu thời gian. Chỉ đọc, không truy cập mạng.
+    /// Kiểm tra chữ ký số của tệp, hai lớp độc lập (chỉ đọc, không dùng mạng):
+    /// 1) WinVerifyTrust: đối chiếu NỘI DUNG tệp với chữ ký, thuật toán, dấu thời gian.
+    /// 2) Tự dựng chuỗi chứng thư tới GỐC ĐÃ GHIM (băm khóa công khai), mục dùng "ký mã", đối chiếu danh sách thu hồi đã cài trên máy.
+    /// Lớp 2 không cần gốc nằm trong kho tin cậy của Windows. Lưu ý: tệp tự kiểm tra chính mình chỉ phát hiện được sửa đổi
+    /// thông thường; bên kiểm tra độc lập (bộ cài, dịch vụ) mới là rào chắn thật.
     /// </summary>
     internal static class Module_KiemTraChuKy
     {
-        internal enum TrangThai { HopLe, KhacNguoiPhatHanh, BiSua, ChuaKy, HetHan, ChuaTinCay, KhongHopLe }
+        internal enum TrangThai { HopLe, KhacNguoiPhatHanh, BiSua, ChuaKy, HetHan, ChuaTinCay, DaThuHoi, KhongHopLe }
 
-        /// <summary>Dấu vân tay chứng thư gốc của nhà phát triển (đổi chứng thư gốc thì sửa ở đây).</summary>
-        private const string VAN_TAY_GOC = "6233909F95EBC700DFF60BC788E57EFD037AA133";
+        /// <summary>
+        /// SHA-256 của khóa công khai các chứng thư gốc được tin (hex). Giá trị lấy từ KhoaKy\GhimKhoaGoc.txt của phần mềm ký số.
+        /// Để dự phòng, có thể thêm khóa gốc kế tiếp để bản phát hành mới chấp nhận sẵn.
+        /// </summary>
+        private static readonly string[] GHIM_KHOA_GOC =
+        {
+            // "DAN-GIA-TRI-HEX-64-KY-TU-VAO-DAY"
+        };
 
         internal static TrangThai KiemTra(string tep)
         {
-            uint ma = XacMinh(tep);
-            return ma switch
+            uint ma = XacMinhNoiDung(tep);
+            switch (ma)
             {
-                0 => DungChungThuGoc(tep) ? TrangThai.HopLe : TrangThai.KhacNguoiPhatHanh,
-                0x80096010 => TrangThai.BiSua,          // TRUST_E_BAD_DIGEST
-                0x800B0100 => TrangThai.ChuaKy,         // TRUST_E_NOSIGNATURE
-                0x800B0101 => TrangThai.HetHan,         // CERT_E_EXPIRED
-                0x800B0109 or 0x800B010A => TrangThai.ChuaTinCay, // CERT_E_UNTRUSTEDROOT, CERT_E_CHAINING
-                _ => TrangThai.KhongHopLe
-            };
+                case 0x80096010: return TrangThai.BiSua;       // TRUST_E_BAD_DIGEST
+                case 0x800B0100: return TrangThai.ChuaKy;      // TRUST_E_NOSIGNATURE
+                case 0:                                        // hợp lệ theo Windows
+                case 0x800B0101:                               // CERT_E_EXPIRED (không có dấu thời gian)
+                case 0x800B0109:                               // CERT_E_UNTRUSTEDROOT: gốc chưa cài, lớp 2 quyết định
+                case 0x800B010A:                               // CERT_E_CHAINING
+                    TrangThai chuoi = KiemTraChuoi(tep);
+                    if (chuoi != TrangThai.HopLe) return chuoi;
+                    return ma == 0x800B0101 ? TrangThai.HetHan : TrangThai.HopLe;
+                default: return TrangThai.KhongHopLe;
+            }
         }
 
-        /// <summary>Chỉ gọi khi Windows đã tin chữ ký, nên chứng thư gốc chắc chắn có trong kho của máy.</summary>
-        private static bool DungChungThuGoc(string tep)
+        private const string OID_KY_MA = "1.3.6.1.5.5.7.3.3";
+
+        private static TrangThai KiemTraChuoi(string tep)
         {
-            using var chungThu = new X509Certificate2(X509Certificate.CreateFromSignedFile(tep));
-            using var chuoi = new X509Chain();
-            chuoi.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck;
-            chuoi.Build(chungThu); // chứng thư ký quá hạn vẫn dựng được chuỗi (hạn đã do WinVerifyTrust xét)
-            int soMucXich = chuoi.ChainElements.Count;
-            return soMucXich > 0 && string.Equals(chuoi.ChainElements[soMucXich - 1].Certificate.Thumbprint,
-                VAN_TAY_GOC, StringComparison.OrdinalIgnoreCase);
+            try
+            {
+                using var nguoiKy = new X509Certificate2(X509Certificate.CreateFromSignedFile(tep));
+                X509Certificate2Collection dinhKem = DocChungThuDinhKem(tep);
+                X509Certificate2? goc = null;
+                foreach (X509Certificate2 c in dinhKem)
+                    if (c.SubjectName.RawData.AsSpan().SequenceEqual(c.IssuerName.RawData)
+                        && GHIM_KHOA_GOC.Contains(Convert.ToHexString(SHA256.HashData(c.PublicKey.ExportSubjectPublicKeyInfo())),
+                            StringComparer.OrdinalIgnoreCase))
+                    { goc = c; break; }
+                if (goc == null) return TrangThai.KhacNguoiPhatHanh;
+
+                using var chuoi = new X509Chain();
+                chuoi.ChainPolicy.TrustMode = X509ChainTrustMode.CustomRootTrust;
+                chuoi.ChainPolicy.CustomTrustStore.Add(goc);
+                chuoi.ChainPolicy.ExtraStore.AddRange(dinhKem);
+                chuoi.ChainPolicy.ApplicationPolicy.Add(new Oid(OID_KY_MA));
+                chuoi.ChainPolicy.RevocationMode = X509RevocationMode.Offline;   // chỉ dùng danh sách thu hồi đã có trên máy
+                chuoi.ChainPolicy.RevocationFlag = X509RevocationFlag.EntireChain;
+                chuoi.Build(nguoiKy);
+                foreach (X509ChainStatus tt in chuoi.ChainStatus)
+                {
+                    switch (tt.Status)
+                    {
+                        case X509ChainStatusFlags.NoError:
+                        case X509ChainStatusFlags.NotTimeValid:            // thời hạn do WinVerifyTrust xét theo dấu thời gian
+                        case X509ChainStatusFlags.RevocationStatusUnknown: // chưa cài danh sách thu hồi: không đủ căn cứ để từ chối
+                        case X509ChainStatusFlags.OfflineRevocation:
+                            continue;
+                        case X509ChainStatusFlags.Revoked:
+                            return TrangThai.DaThuHoi;
+                        default:
+                            return TrangThai.KhacNguoiPhatHanh;
+                    }
+                }
+                int dem = chuoi.ChainElements.Count;
+                return dem >= 3 && chuoi.ChainElements[dem - 1].Certificate.Thumbprint == goc.Thumbprint
+                    ? TrangThai.HopLe : TrangThai.KhacNguoiPhatHanh;
+            }
+            catch (CryptographicException) { return TrangThai.KhacNguoiPhatHanh; }
         }
 
-        private static uint XacMinh(string tep)
+        // ---------- Windows ----------
+
+        /// <summary>Mọi chứng thư nằm trong chữ ký của tệp (người ký, cấp phát, gốc).</summary>
+        private static X509Certificate2Collection DocChungThuDinhKem(string tep)
+        {
+            IntPtr duongDan = Marshal.StringToHGlobalUni(tep);
+            IntPtr kho = IntPtr.Zero, thongDiep = IntPtr.Zero;
+            try
+            {
+                if (!CryptQueryObject(1 /*CERT_QUERY_OBJECT_FILE*/, duongDan, 0x400 /*PKCS7_SIGNED_EMBED*/, 14 /*mọi định dạng*/, 0,
+                        out _, out _, out _, out kho, out thongDiep, IntPtr.Zero))
+                    throw new CryptographicException(Marshal.GetLastWin32Error());
+                var ketQua = new X509Certificate2Collection();
+                using var khoNet = new X509Store(kho); // X509Store nhân đôi tay cầm, tay cầm gốc đóng ở finally
+                foreach (X509Certificate2 c in khoNet.Certificates) ketQua.Add(c);
+                return ketQua;
+            }
+            finally
+            {
+                if (thongDiep != IntPtr.Zero) CryptMsgClose(thongDiep);
+                if (kho != IntPtr.Zero) CertCloseStore(kho, 0);
+                Marshal.FreeHGlobal(duongDan);
+            }
+        }
+
+        private static uint XacMinhNoiDung(string tep)
         {
             IntPtr duongDan = Marshal.StringToHGlobalUni(tep);
             IntPtr thongTinTep = Marshal.AllocHGlobal(Marshal.SizeOf<WINTRUST_FILE_INFO>());
@@ -53,13 +127,13 @@ namespace PhanMemThiDua2026
                 var duLieu = new WINTRUST_DATA
                 {
                     cbStruct = (uint)Marshal.SizeOf<WINTRUST_DATA>(),
-                    dwUIChoice = KHONG_HIEN_GIAO_DIEN,
-                    dwUnionChoice = DOI_TUONG_LA_TEP,
+                    dwUIChoice = 2,              // WTD_UI_NONE
+                    fdwRevocationChecks = 0,     // WTD_REVOKE_NONE: thu hồi do lớp 2 xét
+                    dwUnionChoice = 1,           // WTD_CHOICE_FILE
                     pFile = thongTinTep,
-                    dwProvFlags = CHI_DUNG_BO_NHO_DEM
+                    dwProvFlags = 0x1000 | 0x10  // WTD_CACHE_ONLY_URL_RETRIEVAL | WTD_REVOCATION_CHECK_NONE: không dùng mạng
                 };
                 Guid hanhDong = new("00AAC56B-CD44-11d0-8CC2-00C04FC295EE"); // WINTRUST_ACTION_GENERIC_VERIFY_V2
-                // dwStateAction = 0: Windows không giữ trạng thái, không cần gọi đóng
                 return unchecked((uint)WinVerifyTrust(new IntPtr(-1), ref hanhDong, ref duLieu));
             }
             finally
@@ -68,10 +142,6 @@ namespace PhanMemThiDua2026
                 Marshal.FreeHGlobal(duongDan);
             }
         }
-
-        private const uint KHONG_HIEN_GIAO_DIEN = 2;       // WTD_UI_NONE
-        private const uint DOI_TUONG_LA_TEP = 1;           // WTD_CHOICE_FILE
-        private const uint CHI_DUNG_BO_NHO_DEM = 0x1000;   // WTD_CACHE_ONLY_URL_RETRIEVAL
 
         [StructLayout(LayoutKind.Sequential)]
         private struct WINTRUST_FILE_INFO
@@ -90,5 +160,16 @@ namespace PhanMemThiDua2026
 
         [DllImport("wintrust.dll")]
         private static extern int WinVerifyTrust(IntPtr hwnd, ref Guid pgActionID, ref WINTRUST_DATA pWVTData);
+
+        [DllImport("crypt32.dll", SetLastError = true)]
+        private static extern bool CryptQueryObject(uint dwObjectType, IntPtr pvObject, uint dwExpectedContentTypeFlags,
+            uint dwExpectedFormatTypeFlags, uint dwFlags, out uint pdwMsgAndCertEncodingType, out uint pdwContentType,
+            out uint pdwFormatType, out IntPtr phCertStore, out IntPtr phMsg, IntPtr ppvContext);
+
+        [DllImport("crypt32.dll")]
+        private static extern bool CryptMsgClose(IntPtr hCryptMsg);
+
+        [DllImport("crypt32.dll")]
+        private static extern bool CertCloseStore(IntPtr hCertStore, uint dwFlags);
     }
 }

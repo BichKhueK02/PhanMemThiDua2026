@@ -341,7 +341,7 @@ namespace PhanMemThiDua2026
                     MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
                 if (xacNhan != DialogResult.Yes) return;
                 DialogResult kqAdmin;
-                using (var frm = new Form1_4_HeThong_XacMinhAdmin())
+                using (var frm = Form1_4_HeThong_XacMinhAdmin.Lay())
                 {
                     frm.TopMost = true;
                     frm.StartPosition = FormStartPosition.CenterScreen;
@@ -1939,7 +1939,7 @@ namespace PhanMemThiDua2026
             }
             // 2. XÁC MINH ADMIN
             DialogResult kqAdmin;
-            using (Form1_4_HeThong_XacMinhAdmin frm = new Form1_4_HeThong_XacMinhAdmin())
+            using (Form1_4_HeThong_XacMinhAdmin frm = Form1_4_HeThong_XacMinhAdmin.Lay())
             {
                 frm.TopMost = true;
                 frm.StartPosition = FormStartPosition.CenterScreen;
@@ -2225,7 +2225,7 @@ namespace PhanMemThiDua2026
         {
             // 1. XÁC MINH QUYỀN ADMIN
             DialogResult kq;
-            using (Form1_4_HeThong_XacMinhAdmin frm = new Form1_4_HeThong_XacMinhAdmin())
+            using (Form1_4_HeThong_XacMinhAdmin frm = Form1_4_HeThong_XacMinhAdmin.Lay())
             {
                 frm.TopMost = true;
                 frm.StartPosition = FormStartPosition.CenterScreen;
@@ -2498,7 +2498,7 @@ namespace PhanMemThiDua2026
         }
         private async void khoiPhucDuLieuKhenThuong_ToolStripMenuItem_Click(object? sender, EventArgs e)
         {
-            using (Form1_4_HeThong_XacMinhAdmin frm = new Form1_4_HeThong_XacMinhAdmin())
+            using (Form1_4_HeThong_XacMinhAdmin frm = Form1_4_HeThong_XacMinhAdmin.Lay())
             {
                 frm.TopMost = true;
                 frm.StartPosition = FormStartPosition.CenterScreen;

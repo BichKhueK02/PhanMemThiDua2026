@@ -80,6 +80,9 @@ namespace PhanMemThiDua2026
                     Module_KiemTraChuKy.TrangThai.ChuaKy => (MucXacThuc.CanhBao, "Phần mềm chưa được ký số",
                         "The software is not digitally signed",
                         "Không thể xác minh nguồn gốc và tính toàn vẹn."),
+                    Module_KiemTraChuKy.TrangThai.DaThuHoi => (MucXacThuc.Loi, "Chứng thư ký đã bị thu hồi",
+                        "The signing certificate was revoked",
+                        "Nhà phát triển đã thu hồi chứng thư dùng để ký tệp này. Hãy cài lại từ bản phát hành mới."),
                     _ => (MucXacThuc.Loi, "Chữ ký không hợp lệ", "Invalid digital signature",
                         "Windows không xác minh được chữ ký số của tệp (.exe).")
                 };

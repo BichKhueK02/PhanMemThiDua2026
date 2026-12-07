@@ -112,6 +112,8 @@ namespace PhanMemThiDua2026
                     "⚠ The digital certificate is no longer valid", Color.OrangeRed),
                 Module_KiemTraChuKy.TrangThai.ChuaTinCay => ("Certificate not trusted",
                     "⚠ The root certificate is not installed on this computer", Color.OrangeRed),
+                Module_KiemTraChuKy.TrangThai.DaThuHoi => ("Certificate revoked",
+                    "⚠ The signing certificate has been revoked by the developer", Color.Red),
                 _ => ("Invalid digital signature", "⚠ Digital signature verification failed", Color.Red)
             };
             return new KetQuaChuKySo(tieuDe,

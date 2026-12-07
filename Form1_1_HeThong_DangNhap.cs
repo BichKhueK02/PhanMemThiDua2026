@@ -28,11 +28,13 @@ namespace PhanMemThiDua2026
         private static readonly Color NormalBorderColor = Color.Silver;
         private const int FocusBorderWidth = 2;
         private const int NormalBorderWidth = 1;
-        // Kiểu giao diện (Form6_1_CaiDat_TrangChinh > Tab 2 > mục 10): true = "Hiện đại" (Module_GiaoDien_1_1_HeThong_DangNhap), false = "Cổ điển" (Designer)
+        // Kiểu giao diện (Form6_1_CaiDat_TrangChinh > Tab 2 > mục 10): true = "Hiện đại" (kiểu web: Module_GiaoDien_1_1_HeThong_DangNhapWeb),
+        // false = "Cổ điển" (giao diện chia đôi trước đây: Module_GiaoDien_1_1_HeThong_DangNhap)
         private readonly bool _hienDai;
-        private Color VienThuong => _hienDai ? Module_GiaoDien_1_1_HeThong_DangNhap.MauVienThuong : NormalBorderColor;
-        private Color VienFocus => _hienDai ? Module_GiaoDien_1_1_HeThong_DangNhap.MauVienFocus : FocusBorderColor;
-        private Color NenOTrong => _hienDai ? Module_GiaoDien_1_1_HeThong_DangNhap.MauNenLoi : Color.LightGreen;
+        private Color VienThuong => _hienDai ? Module_GiaoDien_1_1_HeThong_DangNhapWeb.MauNenO : Module_GiaoDien_1_1_HeThong_DangNhap.MauVienThuong;   // kiểu web: viền thường = màu nền ô => không thấy viền
+        private Color VienFocus => Module_GiaoDien_1_1_HeThong_DangNhap.MauVienFocus;
+        private Color NenONhap => _hienDai ? Module_GiaoDien_1_1_HeThong_DangNhapWeb.MauNenO : Color.White;
+        private Color NenOTrong => Module_GiaoDien_1_1_HeThong_DangNhap.MauNenLoi;
         private bool _daKhoiTaoToolTip = false;
         private KryptonTextBox[] _oNhap = Array.Empty<KryptonTextBox>();
         // Checkbox "hiện mật khẩu": phân biệt người dùng bấm với code gán giá trị nạp từ CSDL
@@ -109,17 +111,20 @@ namespace PhanMemThiDua2026
             // Đọc kiểu giao diện CHỈ ĐỌC (không tạo bảng/không ghi); lỗi hoặc chưa có => "Hiện đại"
             // Đăng xuất về đây khi Form1_5_HeThong_KhungChinh đã dựng: giữ đúng kiểu đang dùng (kiểu mới đổi chỉ áp dụng khi mở lại phần mềm)
             _hienDai = !Module_KieuGiaoDien.LaCoDien(Module_KieuGiaoDien.DangApDung ?? Module_KieuGiaoDien.DocChiDoc());
-            if (_hienDai)
+            try
             {
-                try
-                {
+                if (_hienDai)
+                    Module_GiaoDien_1_1_HeThong_DangNhapWeb.ApDung(this, TableLayoutPanel6, PictureBox1,
+                        panelDangNhap, label3_HienThiTenPhanMem, lblPhuDe, label1, text_TenDangNhap, label2, text_MatKhau,
+                        Check_HienMatKhau, LinkLabel_QuenMatKhau, btn_DangNhap, btn_Thoat, LinkLabel1_DangKyTaiKhoanMoi,
+                        label1_ThongBaoPhienBan, label1_PhienBanPhanMem, lblDong, lblThuNho);
+                else
                     Module_GiaoDien_1_1_HeThong_DangNhap.ApDung(this, TableLayoutPanel6, PictureBox1, lblChaoMung, lblMoTa,
                         panelDangNhap, label3_HienThiTenPhanMem, lblPhuDe, label1, text_TenDangNhap, label2, text_MatKhau,
                         Check_HienMatKhau, LinkLabel_QuenMatKhau, btn_DangNhap, btn_Thoat, LinkLabel1_DangKyTaiKhoanMoi,
                         label1_ThongBaoPhienBan, label1_PhienBanPhanMem, lblDong, lblThuNho);
-                }
-                catch (Exception ex) { Debug.WriteLine("[Form1_1_HeThong_DangNhap] Giao diện hiện đại: " + ex.Message); }   // lỗi trình bày không chặn đăng nhập
             }
+            catch (Exception ex) { Debug.WriteLine("[Form1_1_HeThong_DangNhap] Giao diện đăng nhập: " + ex.Message); }   // lỗi trình bày không chặn đăng nhập
             ApplyPerformanceTuning();
             this.Load += Form1_1_HeThong_DangNhap_Load;
             this.Shown += Form1_1_HeThong_DangNhap_Show;
@@ -165,10 +170,11 @@ namespace PhanMemThiDua2026
                 label1_ThongBaoPhienBan.Visible = laTanBinh;
                 SetTableLayoutPanelColor_ChinhSach(TableLayoutPanel6, phienBan);
                 // Nhãn phiên bản: gán trước khi hiện form (tránh nhảy vị trí sau khi đã hiện)
-                label1_PhienBanPhanMem.AutoSize = true;
+                label1_PhienBanPhanMem.AutoSize = !_hienDai;   // kiểu web: nhãn cố định, căn giữa thẻ
                 label1_PhienBanPhanMem.Text = "Phiên bản: " + Module_PhienBan.SoftwareVersion;
                 label1_PhienBanPhanMem.Visible = true;
                 label1_PhienBanPhanMem.BringToFront();
+                PictureBox1.Cursor = Cursors.Hand;   // logo bấm được (PictureBox1_Click) => con trỏ bàn tay ở cả 2 kiểu giao diện
                 PictureBox1.Click -= PictureBox1_Click;
                 PictureBox1.Click += PictureBox1_Click;
                 Check_HienMatKhau.ForeColor = Color.Red; // mặc định: chưa tick
@@ -194,7 +200,8 @@ namespace PhanMemThiDua2026
         private void SetTableLayoutPanelColor_ChinhSach(TableLayoutPanel panel, string phienBan)
         {
             panel.BackColor = LaPhienBanTanBinh(phienBan) ? Color.LightGreen : Color.FromArgb(192, 192, 255);
-            if (_hienDai) Module_GiaoDien_1_1_HeThong_DangNhap.DatTanBinh(panel, LaPhienBanTanBinh(phienBan));   // nền gradient theo phiên bản
+            if (_hienDai) Module_GiaoDien_1_1_HeThong_DangNhapWeb.DatTanBinh(panelDangNhap, LaPhienBanTanBinh(phienBan));   // nền + thẻ theo phiên bản
+            else Module_GiaoDien_1_1_HeThong_DangNhap.DatTanBinh(panel, LaPhienBanTanBinh(phienBan));   // nền gradient theo phiên bản
         }
         // ================= TÁC VỤ NỀN SAU KHI HIỆN FORM =================
         private async Task ChayCacTacVuNangNgamAsync()
@@ -571,8 +578,8 @@ namespace PhanMemThiDua2026
             try
             {
                 // 2. RESET MÀU NỀN VÀ KIỂM TRA RỖNG
-                text_TenDangNhap.StateCommon.Back.Color1 = Color.White;
-                text_MatKhau.StateCommon.Back.Color1 = Color.White;
+                text_TenDangNhap.StateCommon.Back.Color1 = NenONhap;
+                text_MatKhau.StateCommon.Back.Color1 = NenONhap;
                 string tenNhap = text_TenDangNhap.Text.Trim();
                 string mkTho = text_MatKhau.Text;          // nguyên bản người dùng gõ
                 string mkNhap = mkTho.Trim();              // bản cắt khoảng trắng (hành vi cũ)
@@ -1128,7 +1135,7 @@ namespace PhanMemThiDua2026
                 // COLORREF 0x00BBGGRR. Cổ điển: tím nhạt (192,192,255) khớp panel trái.
                 // Hiện đại: DWMWA_COLOR_NONE (0xFFFFFFFE) = KHÔNG vẽ viền hệ thống => nền tối bên trái tràn sát mép,
                 // không còn vệt sáng mờ bao quanh (viền 1 màu không thể khớp cùng lúc nền tối bên trái và nền trắng bên phải).
-                int mauVien = _hienDai ? unchecked((int)0xFFFFFFFE) : 192 | (192 << 8) | (255 << 16);
+                int mauVien = unchecked((int)0xFFFFFFFE);
                 DwmSetWindowAttribute(Handle, 34 /*DWMWA_BORDER_COLOR*/, ref mauVien, sizeof(int));
                 return true;
             }
@@ -1191,11 +1198,13 @@ namespace PhanMemThiDua2026
         }
         private void lblDong_MouseLeave(object? sender, EventArgs e)
         {
-            lblDong.BackColor = Color.White;
-            lblDong.ForeColor = Color.FromArgb(107, 114, 128);
+            lblDong.BackColor = NenNutHeThong;
+            lblDong.ForeColor = MauChuNutHeThong;
         }
         private void lblThuNho_MouseEnter(object? sender, EventArgs e) => lblThuNho.BackColor = HoverThuong;
-        private void lblThuNho_MouseLeave(object? sender, EventArgs e) => lblThuNho.BackColor = Color.White;
+        private void lblThuNho_MouseLeave(object? sender, EventArgs e) => lblThuNho.BackColor = NenNutHeThong;
+        private Color MauChuNutHeThong => _hienDai ? Color.White : Color.FromArgb(107, 114, 128);
+        private Color NenNutHeThong => _hienDai ? Color.Transparent : Color.White;   // kiểu web: nút đóng/thu nhỏ nằm trên nền chuyển màu
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
             try

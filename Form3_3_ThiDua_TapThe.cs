@@ -596,7 +596,7 @@ namespace PhanMemThiDua2026
         private void kryptonButton1_XoaTatCaDataPhanLoaiTapThe_Click(object? sender, EventArgs e)
         {
             // 1. Xác minh quyền Admin
-            using (Form1_4_HeThong_XacMinhAdmin frmXacMinh = new Form1_4_HeThong_XacMinhAdmin())
+            using (Form1_4_HeThong_XacMinhAdmin frmXacMinh = Form1_4_HeThong_XacMinhAdmin.Lay())
             {
                 frmXacMinh.TopMost = true;
                 frmXacMinh.StartPosition = FormStartPosition.CenterScreen;

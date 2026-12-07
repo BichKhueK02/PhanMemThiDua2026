@@ -488,7 +488,7 @@ namespace PhanMemThiDua2026
                 MessageBox.Show("Vui lòng chọn cơ sở dữ liệu năm cũ trước khi cập nhật!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
-            using (Form1_4_HeThong_XacMinhAdmin frmXacMinh = new Form1_4_HeThong_XacMinhAdmin())
+            using (Form1_4_HeThong_XacMinhAdmin frmXacMinh = Form1_4_HeThong_XacMinhAdmin.Lay())
             {
                 frmXacMinh.TopMost = true;
                 frmXacMinh.StartPosition = FormStartPosition.CenterScreen;
@@ -827,7 +827,7 @@ namespace PhanMemThiDua2026
                 MessageBoxIcon.Warning
             );
             if (dialogResult != DialogResult.Yes) return;
-            using (Form1_4_HeThong_XacMinhAdmin frmXacMinh = new Form1_4_HeThong_XacMinhAdmin())
+            using (Form1_4_HeThong_XacMinhAdmin frmXacMinh = Form1_4_HeThong_XacMinhAdmin.Lay())
             {
                 frmXacMinh.TopMost = true;
                 frmXacMinh.StartPosition = FormStartPosition.CenterScreen;

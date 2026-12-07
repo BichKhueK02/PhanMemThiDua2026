@@ -1702,7 +1702,7 @@ namespace PhanMemThiDua2026
         // Tạo Form1_4_HeThong_XacMinhAdmin kèm sẵn cửa sổ của mọi control (chưa hiện, chưa chạy Load) -> ShowDialog chỉ còn việc vẽ
         private static Form1_4_HeThong_XacMinhAdmin TaoFormXacMinhSan()
         {
-            var frm = new Form1_4_HeThong_XacMinhAdmin { TopMost = true, StartPosition = FormStartPosition.CenterScreen };
+            var frm = Form1_4_HeThong_XacMinhAdmin.Lay(topMost: true);
             TaoHandleDeQuy(frm);
             return frm;
         }
@@ -3423,7 +3423,7 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
             }
             // Gọi form xác minh quyền admin
             DialogResult kq;
-            using (Form1_4_HeThong_XacMinhAdmin frm = new Form1_4_HeThong_XacMinhAdmin())
+            using (Form1_4_HeThong_XacMinhAdmin frm = Form1_4_HeThong_XacMinhAdmin.Lay())
             {
                 frm.TopMost = true;
                 frm.StartPosition = FormStartPosition.CenterScreen;

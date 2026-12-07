@@ -11,6 +11,7 @@ namespace PhanMemThiDua2026
         private IContainer components = null;
         protected override void Dispose(bool disposing)
         {
+            if (disposing && CatLaiKho()) return;   // form dùng nhiều: cất lại kho trong RAM thay vì hủy (xem Lay/DungSan)
             if (disposing && components != null)
                 components.Dispose();
             base.Dispose(disposing);

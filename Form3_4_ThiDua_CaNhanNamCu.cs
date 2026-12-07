@@ -1385,7 +1385,7 @@ namespace PhanMemThiDua2026
                     "Xác nhận xóa CBCS khỏi dữ liệu năm cũ", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
                 return;
             DialogResult kq;
-            using (var xm = new Form1_4_HeThong_XacMinhAdmin())
+            using (var xm = Form1_4_HeThong_XacMinhAdmin.Lay())
             {
                 xm.TopMost = true;
                 xm.StartPosition = FormStartPosition.CenterScreen;
@@ -1464,7 +1464,7 @@ namespace PhanMemThiDua2026
             if (!int.TryParse(id, out int idNguoi) || idNguoi <= 0) return;
             // Dữ liệu năm cũ: bắt buộc xác minh mật khẩu Admin (Form1_4_HeThong_XacMinhAdmin) trước khi cho sửa
             DialogResult kq;
-            using (var xm = new Form1_4_HeThong_XacMinhAdmin())
+            using (var xm = Form1_4_HeThong_XacMinhAdmin.Lay())
             {
                 xm.TopMost = true;
                 xm.StartPosition = FormStartPosition.CenterScreen;
@@ -1513,7 +1513,7 @@ namespace PhanMemThiDua2026
                 return;
             // 3. XÁC MINH QUYỀN ADMIN (FORM 24)
             DialogResult kq;
-            using (Form1_4_HeThong_XacMinhAdmin frm = new Form1_4_HeThong_XacMinhAdmin())
+            using (Form1_4_HeThong_XacMinhAdmin frm = Form1_4_HeThong_XacMinhAdmin.Lay())
             {
                 frm.TopMost = true;
                 frm.StartPosition = FormStartPosition.CenterScreen;

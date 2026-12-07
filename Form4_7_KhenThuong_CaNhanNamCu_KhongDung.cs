@@ -331,7 +331,7 @@ namespace PhanMemThiDua2026
                 MessageBox.Show($"Lỗi truy xuất kiểm tra dữ liệu: {ex.Message}", "Lỗi hệ thống", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
-            using (Form1_4_HeThong_XacMinhAdmin frmXacMinh = new Form1_4_HeThong_XacMinhAdmin())
+            using (Form1_4_HeThong_XacMinhAdmin frmXacMinh = Form1_4_HeThong_XacMinhAdmin.Lay())
             {
                 frmXacMinh.TopMost = true;
                 frmXacMinh.StartPosition = FormStartPosition.CenterScreen;

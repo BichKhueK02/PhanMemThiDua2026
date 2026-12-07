@@ -987,7 +987,7 @@ namespace PhanMemThiDua2026
                     return;
                 }
                 DialogResult kq;
-                using (var frm = new Form1_4_HeThong_XacMinhAdmin())
+                using (var frm = Form1_4_HeThong_XacMinhAdmin.Lay())
                 {
                     frm.TopMost = true;
                     frm.StartPosition = FormStartPosition.CenterScreen;
@@ -1079,7 +1079,7 @@ namespace PhanMemThiDua2026
             try
             {
                 DialogResult kq;
-                using (var frm = new Form1_4_HeThong_XacMinhAdmin())
+                using (var frm = Form1_4_HeThong_XacMinhAdmin.Lay())
                 {
                     frm.TopMost = true;
                     frm.StartPosition = FormStartPosition.CenterScreen;

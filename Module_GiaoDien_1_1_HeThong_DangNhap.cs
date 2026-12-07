@@ -257,7 +257,7 @@ namespace PhanMemThiDua2026
             }
         }
         // ---------------- Ô nhập ----------------
-        private static void DinhONhap(KryptonTextBox o, string bieuTuong, float k)
+        internal static void DinhONhap(KryptonTextBox o, string bieuTuong, float k)
         {
             o.StateCommon.Back.Color1 = Color.White;
             o.StateCommon.Border.DrawBorders = PaletteDrawBorders.All;
@@ -282,7 +282,7 @@ namespace PhanMemThiDua2026
         /// Nút "con mắt" TỰ VẼ nằm đè mép phải ô mật khẩu (không dùng ButtonSpec của Krypton vì nó vẽ khung vuông):
         /// không viền, rê chuột hiện nền tròn mờ. Ô mật khẩu chừa lề phải để chữ không chạy xuống dưới nút.
         /// </summary>
-        private static void GanNutMat(KryptonTextBox oMk, CheckBox hienMk, float k)
+        internal static void GanNutMat(KryptonTextBox oMk, CheckBox hienMk, float k)
         {
             int co = (int)Math.Round(18 * k);
             _anhMat ??= Module_BieuTuongMenu.Ve("Mat", co, MauBieuTuong);
@@ -356,7 +356,7 @@ namespace PhanMemThiDua2026
             }
         }
         // ---------------- Nút ----------------
-        private static void NutChinh(KryptonButton b, float k)
+        internal static void NutChinh(KryptonButton b, float k)
         {
             var font = new Font(Module_HeThong.TenFontHeThongDam, 11F, FontStyle.Regular);
             Dat(b.StateCommon.Back, b.StateCommon.Border, b.StateCommon.Content, MauChinh, MauChinh, Color.White, font);
@@ -371,7 +371,7 @@ namespace PhanMemThiDua2026
             b.StateCommon.Border.Width = 1;
             b.StateCommon.Border.DrawBorders = PaletteDrawBorders.All;
         }
-        private static void NutVien(KryptonButton b, float k)
+        internal static void NutVien(KryptonButton b, float k)
         {
             var font = new Font(Module_HeThong.TenFontHeThong, 10F, FontStyle.Regular);
             Color chu = Color.FromArgb(71, 85, 105);

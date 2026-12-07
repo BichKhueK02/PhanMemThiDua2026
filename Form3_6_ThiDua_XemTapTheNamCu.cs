@@ -267,7 +267,7 @@ namespace PhanMemThiDua2026
             string giaTri = LayGiaTriLoai();
             // 3. XÁC MINH QUYỀN ADMIN
             DialogResult ketQuaXacMinh;
-            using (Form1_4_HeThong_XacMinhAdmin frm = new Form1_4_HeThong_XacMinhAdmin())
+            using (Form1_4_HeThong_XacMinhAdmin frm = Form1_4_HeThong_XacMinhAdmin.Lay())
             {
                 frm.TopMost = true;
                 frm.StartPosition = FormStartPosition.CenterScreen;

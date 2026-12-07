@@ -24,8 +24,10 @@ namespace PhanMemThiDua2026
         private bool _dangXuLyGoiYTaiKhoan = false;
         // 2. UI CONSTANTS
         // Viền ô nhập giữ CÙNG độ dày ở mọi trạng thái (chỉ đổi màu) để chữ không bị xê dịch 1px khi focus
-        private static readonly Color FocusBorderColor = Color.FromArgb(99, 102, 241);
-        private static readonly Color NormalBorderColor = Color.FromArgb(203, 213, 225);
+        // Kiểu "Hiện đại" (web): viền thường = màu nền ô (không thấy viền), viền xanh khi đang nhập; "Cổ điển": như cũ
+        private readonly bool _hienDai = !Module_KieuGiaoDien.LaCoDien(Module_KieuGiaoDien.DangApDung ?? Module_KieuGiaoDien.DocChiDoc());
+        private Color FocusBorderColor => _hienDai ? Module_GiaoDien_1_1_HeThong_DangNhap.MauVienFocus : Color.FromArgb(99, 102, 241);
+        private Color NormalBorderColor => _hienDai ? Module_GiaoDien_1_1_HeThong_DangNhapWeb.MauNenO : Color.FromArgb(203, 213, 225);
         private const int BorderWidthCoDinh = 2;
         // 3. CONSTRUCTOR
         public Form1_4_HeThong_XacMinhAdmin()
@@ -33,15 +35,27 @@ namespace PhanMemThiDua2026
             InitializeComponent();
             Module_BieuTuongNut.ApDung(this);   // biểu tượng nút: Hiện đại = tự vẽ, Cổ điển = ảnh gốc nhúng trong exe
             SetupFormProperties();
+            if (_hienDai) ApDungGiaoDienHienDai();
             RegisterEvents();
             InitToolTips();
             InitFocusEffects();
             InitNenTrai();
         }
+        private void ApDungGiaoDienHienDai()
+        {
+            bool tanBinh = false;
+            try { tanBinh = Module_TaiKhoan.LayPhienBanPhanMem().LaCheDoTanBinh(); } catch { }
+            try
+            {
+                Module_GiaoDien_1_4_HeThong_XacMinhAdmin.ApDung(this, TableLayoutPanel5, PictureBox1, label_TieuDe, label_DangNhapPhu, label_LuuY,
+                    label1, text_TenDangNhap, label2, text_MatKhau, check_HienMatKhau, label_CapsLock, btn_XacThuc, btn_Thoat, tanBinh);
+            }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("[Form1_4_HeThong_XacMinhAdmin] Giao diện hiện đại: " + ex.Message); }   // lỗi trình bày không chặn xác minh
+        }
         private void SetupFormProperties()
         {
             StartPosition = FormStartPosition.CenterScreen;
-            FormBorderStyle = FormBorderStyle.FixedDialog;
+            FormBorderStyle = _hienDai ? FormBorderStyle.None : FormBorderStyle.FixedDialog;
             MaximizeBox = false;
             MinimizeBox = false;
             CancelButton = btn_Thoat;
@@ -168,6 +182,10 @@ namespace PhanMemThiDua2026
         private async void Form1_4_HeThong_XacMinhAdmin_Load(object? sender, EventArgs e)
         {
             DatNenTrai(); // vẽ sẵn nền tím + bong bóng trước lần hiện đầu tiên
+            await NapGoiYVaDatConTroAsync();
+        }
+        private async Task NapGoiYVaDatConTroAsync()
+        {
             // Đợi nạp tên tài khoản tự  (nếu được phép) - đọc CSDL chạy ở luồng nền, form hiện ra ngay
             await LoadGoiYTenTaiKhoanAsync();
             if (IsDisposed) return;
@@ -186,6 +204,73 @@ namespace PhanMemThiDua2026
                     text_MatKhau.Select();
                 }
             }));
+        }
+        // ===== GIỮ TRONG RAM: form dùng nhiều nên không hủy sau mỗi lần dùng =====
+        // Người gọi dùng Form1_4_HeThong_XacMinhAdmin.Lay() thay cho "new": lấy bản đã dựng sẵn (đủ handle của mọi control, nền đã vẽ),
+        // `using`/Dispose chỉ ẨN + xóa dữ liệu nhập rồi cất lại; DungSan() dựng sẵn bản kế tiếp lúc rảnh.
+        // Chỉ hủy thật khi kho đã có sẵn một bản khác (không giữ nhiều bản).
+        private static Form1_4_HeThong_XacMinhAdmin? _sanSang;
+        private bool _tuKho;          // đang được người gọi dùng (Dispose => cất lại kho thay vì hủy)
+        private bool _daChayLoad;     // Load chạy đúng 1 lần; các lần hiện sau tự nạp lại gợi ý tên qua OnVisibleChanged
+        /// <summary>Lấy form xác minh (đã dựng sẵn nếu có). Dùng trong `using` như cũ; thay cho `new Form1_4_HeThong_XacMinhAdmin()`.</summary>
+        public static Form1_4_HeThong_XacMinhAdmin Lay(bool topMost = false)
+        {
+            var f = _sanSang;
+            _sanSang = null;
+            if (f == null || f.IsDisposed) f = TaoMoi();
+            f._tuKho = true;
+            f.Owner = null;
+            f.DialogResult = DialogResult.None;
+            f.TopMost = topMost;
+            f.StartPosition = FormStartPosition.CenterScreen;
+            return f;
+        }
+        /// <summary>Dựng sẵn 1 bản trong kho (gọi lúc rảnh, ở luồng giao diện). Đã có thì bỏ qua.</summary>
+        public static void DungSan()
+        {
+            if (_sanSang != null && !_sanSang.IsDisposed) return;
+            try { _sanSang = TaoMoi(); }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("[Form1_4_HeThong_XacMinhAdmin] dựng sẵn: " + ex.Message); }
+        }
+        private static Form1_4_HeThong_XacMinhAdmin TaoMoi()
+        {
+            var f = new Form1_4_HeThong_XacMinhAdmin();
+            TaoHandleDeQuy(f);   // cửa sổ của mọi control tạo sẵn (chưa hiện, chưa chạy Load) -> ShowDialog chỉ còn việc vẽ
+            return f;
+        }
+        private static void TaoHandleDeQuy(Control goc)
+        {
+            _ = goc.Handle;
+            foreach (Control con in goc.Controls) TaoHandleDeQuy(con);
+        }
+        /// <summary>Dispose được gọi (hết `using`): cất lại kho nếu kho đang trống. Trả true = đã cất, KHÔNG hủy.</summary>
+        private bool CatLaiKho()
+        {
+            if (!_tuKho || IsDisposed || _isProcessing || _sanSang != null) return false;
+            try
+            {
+                _tuKho = false;
+                if (Visible) Hide();
+                text_MatKhau.Clear();                         // không để mật khẩu nằm lại trong ô nhập
+                text_TenDangNhap.Clear();
+                if (check_HienMatKhau.Checked) check_HienMatKhau.Checked = false;
+                label_CapsLock.Visible = false;
+                btn_XacThuc.Enabled = true;
+                Cursor = Cursors.Default;
+                Owner = null;
+                DialogResult = DialogResult.None;
+                _sanSang = this;
+                return true;
+            }
+            catch { return false; }
+        }
+        protected override void OnVisibleChanged(EventArgs e)
+        {
+            base.OnVisibleChanged(e);
+            if (!Visible || IsDisposed) return;
+            if (!_daChayLoad) { _daChayLoad = true; return; }          // lần đầu: Load lo
+            // Lần hiện lại từ kho: tên Admin có thể đã đổi => nạp lại gợi ý + đặt con trỏ như lần đầu
+            _ = NapGoiYVaDatConTroAsync();
         }
         // 2. LÕI TỰ ĐỘNG GỢI Ý TÊN ĐĂNG NHẬP
         private async Task LoadGoiYTenTaiKhoanAsync()
