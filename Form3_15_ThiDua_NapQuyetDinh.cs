@@ -31,13 +31,13 @@
         private const int SoTepToiDaMotLan = 500;
         private readonly int _namMacDinh;
         private readonly List<MucTep> _cacTep = new();
+        private readonly HashSet<string> _duongDanDaCo = new(StringComparer.OrdinalIgnoreCase);   // tra trùng đường dẫn O(1) khi thêm hàng trăm tệp
         private readonly CancellationTokenSource _huy = new();
         private readonly SemaphoreSlim _gioiHanKiemTra = new(2);   // kiểm tra tệp nặng: tối đa 2 tệp cùng lúc, UI không bị tranh CPU/đĩa
         private readonly HashSet<int> _cacNamDaNap = new();
-        private ComboBox _cboNam = null!, _cboDoiNam = null!;
-        private OHienThiBoGoc _oNgayNap = null!;
+        private ComboBox _cboNam = null!;
         private ListView _lvTep = null!;
-        private NutBoGoc _btnNap = null!, _btnDong = null!, _btnChonTep = null!, _btnChonThuMuc = null!, _btnBo = null!, _btnDoiNam = null!;
+        private NutBoGoc _btnNap = null!, _btnDong = null!, _btnChonTep = null!, _btnChonThuMuc = null!, _btnBo = null!;
         private ThanhXanhQD _tienDo = null!;
         private Label _lblTomTat = null!, _lblGoiY = null!;
         private bool _dangNap;
@@ -56,7 +56,7 @@
                 if (_dangNap) { e.Cancel = true; return; }   // đang chép tệp: không cho đóng giữa chừng
                 _huy.Cancel();
             };
-            FormClosed += (s, e) => { _huy.Dispose(); _gioiHanKiemTra.Dispose(); };
+            FormClosed += (s, e) => { _huy.Dispose(); _gioiHanKiemTra.Dispose(); foreach (var h in _hinhMenu.Values) h.Dispose(); };
         }
         private int Px(float v) => Module_GiaoDienXanhLa.Px(this, v);
         // ===================== GIAO DIỆN =====================
@@ -80,7 +80,7 @@
             // Thẻ 1: thông tin lượt nạp
             var the1 = new KhungTheQD { Dock = DockStyle.Top, Height = Px(112), Padding = new Padding(Px(18), Px(10), Px(18), Px(8)) };
             the1.Controls.Add(BangThongTin());
-            the1.Controls.Add(TieuDeThe("1. Thông tin lượt nạp"));
+            the1.Controls.Add(TieuDeThe("1. Năm của các quyết định"));
             // Thẻ 2: tệp
             var the2 = new KhungTheQD { Dock = DockStyle.Fill, Padding = new Padding(Px(18), Px(12), Px(18), Px(12)) };
             DungTheTep(the2);
@@ -98,7 +98,7 @@
             chan.Controls.Add(_btnNap);
             // ---- Đầu trang xanh ----
             var dau = Module_GiaoDienXanhLa.TaoDauTrang(this, "Nạp quyết định thi đua",
-                "Chọn tệp PDF hoặc cả thư mục, phần mềm tự đoán năm, kiểm tra tệp và bỏ qua tệp trùng");
+                "Chọn năm, thêm tệp PDF (hoặc cả thư mục) rồi bấm Nạp. Tệp nào sai năm thì bấm chuột phải để đổi");
             dau.Dock = DockStyle.Top;
             dau.Height = Px(Module_GiaoDienXanhLa.CaoDauTrang);
             Controls.Add(than);
@@ -106,8 +106,7 @@
             Controls.Add(dau);
             ResumeLayout(true);
             Module_GiaoDienQuyetDinh.GanCombo(_cboNam);
-            Module_GiaoDienQuyetDinh.GanCombo(_cboDoiNam);
-            CapNhatTomTat();
+                        CapNhatTomTat();
         }
         private Label TieuDeThe(string chu) => new()
         {
@@ -121,21 +120,26 @@
         };
         private Control BangThongTin()
         {
-            var luoi = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 2, BackColor = Color.White };
-            luoi.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-            luoi.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-            luoi.RowStyles.Add(new RowStyle(SizeType.Percent, 42));
-            luoi.RowStyles.Add(new RowStyle(SizeType.Percent, 58));
-            _cboNam = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new Padding(0, 0, Px(14), 0), FlatStyle = FlatStyle.Standard };
+            var luoi = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, BackColor = Color.White };
+            luoi.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Px(260)));
+            luoi.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            luoi.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            var ben = new Panel { Dock = DockStyle.Fill, BackColor = Color.White };
+            var nhan = new Label { Text = "Các quyết định này thuộc năm:", Dock = DockStyle.Top, Height = Px(26), Font = Module_GiaoDienXanhLa.FontNhan, ForeColor = MauPhu, BackColor = Color.White, TextAlign = ContentAlignment.BottomLeft };
+            _cboNam = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Top, FlatStyle = FlatStyle.Standard };
             int namHt = Module_HeThong.LayNamHeThong();
             for (int n = namHt; n >= Module_HeThong.NAM_NHO_NHAT; n--) _cboNam.Items.Add(n);
             _cboNam.SelectedItem = _namMacDinh >= Module_HeThong.NAM_NHO_NHAT && _namMacDinh <= namHt ? _namMacDinh : Math.Max(Module_HeThong.NAM_NHO_NHAT, namHt - 1);
             _cboNam.SelectedIndexChanged += (s, e) => { CapNhatCotNam(); CapNhatTomTat(); };
-            _oNgayNap = new OHienThiBoGoc { Anchor = AnchorStyles.Left | AnchorStyles.Right, Height = _cboNam.Height, Text = DateTime.Now.ToString("dd/MM/yyyy HH:mm"), Font = Font };
-            luoi.Controls.Add(Nhan("Năm mặc định (cho tệp không đoán được năm)"), 0, 0);
-            luoi.Controls.Add(Nhan("Ngày nạp (tự động)"), 1, 0);
-            luoi.Controls.Add(_cboNam, 0, 1);
-            luoi.Controls.Add(_oNgayNap, 1, 1);
+            ben.Controls.Add(_cboNam);
+            ben.Controls.Add(nhan);
+            var goiY = new Label
+            {
+                Dock = DockStyle.Fill, ForeColor = MauPhu, BackColor = Color.White, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(Px(18), 0, 0, 0),
+                Text = "• Tệp có ghi năm trong tên (hoặc nằm trong thư mục có tên năm) sẽ tự nhận năm đó.\n• Tệp còn lại lấy năm ở ô bên trái.\n• Chọn tệp trong danh sách rồi bấm chuột phải để đổi năm riêng."
+            };
+            luoi.Controls.Add(ben, 0, 0);
+            luoi.Controls.Add(goiY, 1, 0);
             return luoi;
         }
         private void DungTheTep(KhungTheQD the)
@@ -149,18 +153,13 @@
             // Hàng nút
             var hang = new FlowLayoutPanel { Dock = DockStyle.Top, Height = Px(54), WrapContents = false, BackColor = Color.White, Padding = new Padding(0, Px(4), 0, 0) };
             int caoNut = _cboNam.Height + Px(10);   // nút cao hơn ô chọn năm cho dễ bấm
-            _btnChonTep = new NutBoGoc("Chọn tệp PDF...", true) { Size = new Size(Px(160), caoNut), Margin = new Padding(0, 0, Px(8), 0) };
-            _btnChonThuMuc = new NutBoGoc("Chọn thư mục...", false) { Size = new Size(Px(160), caoNut), Margin = new Padding(0, 0, Px(8), 0) };
-            _btnBo = new NutBoGoc("Bỏ tệp chọn", false) { Size = new Size(Px(130), caoNut), Margin = new Padding(0, 0, Px(18), 0) };
+            _btnChonTep = new NutBoGoc("Chọn tệp PDF", true) { Size = new Size(Px(160), caoNut), Margin = new Padding(0, 0, Px(8), 0) };
+            _btnChonThuMuc = new NutBoGoc("Chọn thư mục", false) { Size = new Size(Px(160), caoNut), Margin = new Padding(0, 0, Px(8), 0) };
+            _btnBo = new NutBoGoc("Bỏ khỏi danh sách", false) { Size = new Size(Px(190), caoNut), Margin = new Padding(0) };
             _btnChonTep.Click += (s, e) => ChonTep();
             _btnChonThuMuc.Click += (s, e) => ChonThuMuc();
             _btnBo.Click += (s, e) => BoTepChon();
-            _cboDoiNam = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = Px(84), Margin = new Padding(0, Px(5), Px(6), 0), FlatStyle = FlatStyle.Standard };
-            foreach (var n in _cboNam.Items) _cboDoiNam.Items.Add(n);
-            _cboDoiNam.SelectedItem = _cboNam.SelectedItem;
-            _btnDoiNam = new NutBoGoc("Đổi năm tệp chọn", false) { Size = new Size(Px(170), caoNut), Margin = new Padding(0) };
-            _btnDoiNam.Click += (s, e) => DoiNamTepChon();
-            hang.Controls.AddRange(new Control[] { _btnChonTep, _btnChonThuMuc, _btnBo, _cboDoiNam, _btnDoiNam });
+            hang.Controls.AddRange(new Control[] { _btnChonTep, _btnChonThuMuc, _btnBo });
             // Danh sách
             _lvTep = new ListView
             {
@@ -170,16 +169,20 @@
             };
             typeof(ListView).GetProperty("DoubleBuffered", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.SetValue(_lvTep, true);   // hết chớp khi cập nhật hàng loạt
             _lvTep.Columns.Add("Tên tệp", Px(250));
-            _lvTep.Columns.Add("Năm", Px(110));
+            _lvTep.Columns.Add("Năm", Px(150));
             _lvTep.Columns.Add("Dung lượng", Px(90), HorizontalAlignment.Right);
             _lvTep.Columns.Add("Kết quả kiểm tra", Px(250));
             _lvTep.KeyDown += (s, e) => { if (e.KeyCode == Keys.Delete) BoTepChon(); };
+            var menu = new ContextMenuStrip();
+            menu.Opening += (s, e) => DungMenuNam(menu, e);
+            Module_MenuChuotPhai.TichHopGiaoDien(menu);   // kiểu menu chung của phần mềm
+            _lvTep.ContextMenuStrip = menu;
             _lvTep.DragEnter += KeoVao;
             _lvTep.DragDrop += ThaVao;
             _lvTep.SizeChanged += (s, e) => CoGianCot();
             _lblGoiY = new Label
             {
-                Text = "Kéo-thả tệp PDF hoặc thư mục vào đây,\nhoặc bấm \"Chọn tệp PDF...\" / \"Chọn thư mục...\"",
+                Text = "Kéo-thả tệp PDF hoặc thư mục vào đây,\nhoặc bấm \"Chọn tệp PDF\" / \"Chọn thư mục\"",
                 ForeColor = MauPhu, TextAlign = ContentAlignment.MiddleCenter, Dock = DockStyle.Fill, BackColor = Color.White, AllowDrop = true
             };
             _lblGoiY.DragEnter += KeoVao;
@@ -190,7 +193,7 @@
             the.Controls.Add(khungDs);
             the.Controls.Add(day);
             the.Controls.Add(hang);
-            the.Controls.Add(TieuDeThe("2. Tên quyết định"));
+            the.Controls.Add(TieuDeThe("2. Danh sách tệp PDF"));
             CapNhatTomTat();
         }
         /// <summary>Cột "Kết quả" co giãn theo bề rộng danh sách, tên tệp lấy phần còn lại.</summary>
@@ -275,12 +278,12 @@
         private MucTep? TaoMuc(string duongDan)
         {
             string full = Path.GetFullPath(duongDan);
-            if (_cacTep.Any(t => string.Equals(t.DuongDan, full, StringComparison.OrdinalIgnoreCase))) return null;
+            if (!_duongDanDaCo.Add(full)) return null;
             long dl = 0;
             try { dl = new FileInfo(full).Length; } catch { }
             int? nam = Module_QuyetDinhThiDua.DoanNam(full);
             if (nam > Module_HeThong.LayNamHeThong()) nam = null;
-            var muc = new MucTep { DuongDan = full, DungLuong = dl, NamRieng = nam, NamTuNhan = nam != null, TrangThai = TrangThai.DangKiemTra, GhiChu = "Đang kiểm tra..." };
+            var muc = new MucTep { DuongDan = full, DungLuong = dl, NamRieng = nam, NamTuNhan = nam != null, TrangThai = TrangThai.DangKiemTra, GhiChu = "Đang kiểm tra" };
             muc.Dong = new ListViewItem(new[] { Path.GetFileName(full), "", Module_QuyetDinhThiDua.DinhDangDungLuong(dl), muc.GhiChu }) { Tag = muc, ForeColor = MauPhu };
             _cacTep.Add(muc);
             _lvTep.Items.Add(muc.Dong);
@@ -289,7 +292,7 @@
         }
         private int NamCuaMuc(MucTep m) => m.NamRieng ?? (_cboNam.SelectedItem is int n ? n : 0);
         private void CapNhatDongNam(MucTep m)
-            => m.Dong.SubItems[1].Text = m.NamRieng == null ? $"{NamCuaMuc(m)}  (mặc định)" : m.NamTuNhan ? $"{m.NamRieng}  (tự nhận)" : m.NamRieng.ToString();
+            => m.Dong.SubItems[1].Text = m.NamRieng == null ? $"{NamCuaMuc(m)}  (theo năm chung)" : m.NamTuNhan ? $"{m.NamRieng}  (tự nhận từ tên)" : $"{m.NamRieng}  (đã sửa)";
         private void CapNhatCotNam()
         {
             foreach (var m in _cacTep) if (m.NamRieng == null) CapNhatDongNam(m);
@@ -339,15 +342,40 @@
             if (_dangNap) return;
             foreach (ListViewItem it in _lvTep.SelectedItems.Cast<ListViewItem>().ToList())
             {
-                if (it.Tag is MucTep m) _cacTep.Remove(m);
+                if (it.Tag is MucTep m) { _cacTep.Remove(m); _duongDanDaCo.Remove(m.DuongDan); }
                 _lvTep.Items.Remove(it);
             }
             _lblGoiY.Visible = _cacTep.Count == 0;
             CapNhatTomTat();
         }
-        private void DoiNamTepChon()
+        /// <summary>Menu chuột phải: đổi năm cho các tệp đang chọn / bỏ khỏi danh sách.</summary>
+        private void DungMenuNam(ContextMenuStrip menu, System.ComponentModel.CancelEventArgs e)
         {
-            if (_dangNap || _cboDoiNam.SelectedItem is not int nam) return;
+            menu.Items.Clear();
+            if (_dangNap || _lvTep.SelectedItems.Count == 0) { e.Cancel = true; return; }
+            int soTep = _lvTep.SelectedItems.Count;
+            var nam = new ToolStripMenuItem(soTep == 1 ? "Đổi năm" : $"Đổi năm cho {soTep} tệp") { Image = Hinh("Lich", Color.FromArgb(22, 163, 74)) };
+            for (int n = Module_HeThong.LayNamHeThong(); n >= Module_HeThong.NAM_NHO_NHAT; n--)
+            {
+                int namChon = n;
+                nam.DropDownItems.Add($"Năm {n}", null, (a, b) => DatNamTepChon(namChon));
+            }
+            menu.Items.Add(nam);
+            menu.Items.Add($"Dùng năm chung ({_cboNam.SelectedItem})", Hinh("Lich", Color.FromArgb(100, 116, 139)), (a, b) => DatNamTepChon(null));
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add(new ToolStripMenuItem("Bỏ khỏi danh sách", Hinh("DongX", Color.FromArgb(220, 38, 38)), (a, b) => BoTepChon()) { ShortcutKeyDisplayString = "Del" });
+        }
+        private readonly Dictionary<string, Image> _hinhMenu = new();
+        /// <summary>Biểu tượng tự vẽ cho mục menu (cùng bộ với nút/menu khác), tạo một lần rồi dùng lại; thu hồi khi đóng form.</summary>
+        private Image Hinh(string loai, Color mau)
+        {
+            string khoa = loai + mau.ToArgb();
+            if (!_hinhMenu.TryGetValue(khoa, out var anh)) _hinhMenu[khoa] = anh = Module_BieuTuongNut.VeBieuTuong(loai, Px(18), mau);
+            return anh;
+        }
+        private void DatNamTepChon(int? nam)
+        {
+            if (_dangNap) return;
             foreach (ListViewItem it in _lvTep.SelectedItems)
                 if (it.Tag is MucTep m && m.TrangThai != TrangThai.DaNap) { m.NamRieng = nam; m.NamTuNhan = false; CapNhatDongNam(m); }
             CapNhatTomTat();
@@ -388,7 +416,6 @@
             _dangNap = true;
             SetDieuKhien(false);
             _tienDo.Visible = true; _tienDo.TyLe = 0;
-            _oNgayNap.Text = DateTime.Now.ToString("dd/MM/yyyy HH:mm");
             string may = Environment.MachineName, taiKhoan = Module_TaiKhoan.TenTaiKhoan_RAM ?? "";   // ghi vào chỉ mục + nhật ký, không cần ô nhập
             int xong = 0, hong = 0;
             var bamDaNap = new HashSet<string>();
@@ -435,8 +462,8 @@
         }
         private void SetDieuKhien(bool bat)
         {
-            _btnChonTep.Enabled = _btnChonThuMuc.Enabled = _btnBo.Enabled = _btnDoiNam.Enabled = _btnDong.Enabled = bat;
-            _cboNam.Enabled = _cboDoiNam.Enabled = _lvTep.Enabled = bat;
+            _btnChonTep.Enabled = _btnChonThuMuc.Enabled = _btnBo.Enabled = _btnDong.Enabled = bat;
+            _cboNam.Enabled = _lvTep.Enabled = bat;
             if (!bat) _btnNap.Enabled = false;
         }
     }

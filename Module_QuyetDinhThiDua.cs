@@ -286,6 +286,50 @@ namespace PhanMemThiDua2026
         {
             if (!Module_HeThong.LaNamHopLe(namMoi)) throw new ArgumentOutOfRangeException(nameof(namMoi));
             if (namMoi == qd.Nam) return qd;
+            string dich = ChuyenNamLoi(qd, namMoi);
+            Module_NhatKy.GhiNhatKy(taiKhoan, "Đổi năm quyết định thi đua", $"{qd.TenHienThi}: năm {qd.Nam} -> {namMoi}");
+            return LietKe().First(q => string.Equals(q.DuongDan, dich, StringComparison.OrdinalIgnoreCase));
+        }
+        /// <summary>Đổi cả một năm sang năm khác (sửa nhầm năm cho nguyên thư mục): chuyển mọi quyết định, STT cấp tiếp ở năm đích. Trả về số quyết định đã chuyển.</summary>
+        public static int DoiNamCaThuMuc(int namCu, int namMoi, string taiKhoan)
+        {
+            if (!Module_HeThong.LaNamHopLe(namMoi)) throw new ArgumentOutOfRangeException(nameof(namMoi));
+            if (namCu == namMoi) return 0;
+            int dem = 0;
+            foreach (var qd in LietKe().Where(q => q.Nam == namCu).OrderBy(q => q.Stt))
+            {
+                ChuyenNamLoi(qd, namMoi);
+                dem++;
+            }
+            if (dem > 0) Module_NhatKy.GhiNhatKy(taiKhoan, "Đổi năm cả thư mục quyết định thi đua", $"Năm {namCu} -> {namMoi}: {dem} quyết định");
+            return dem;
+        }
+        /// <summary>Xóa mọi quyết định của một năm (cả thư mục năm). Trả về số quyết định đã xóa.</summary>
+        public static int XoaCaNam(int nam, string taiKhoan)
+        {
+            int dem = 0;
+            foreach (var qd in LietKe().Where(q => q.Nam == nam)) { Xoa(qd, taiKhoan); dem++; }
+            return dem;
+        }
+        /// <summary>Sửa tên hiển thị của quyết định (ghi vào chỉ mục; tên tệp lưu giữ nguyên để cây thư mục luôn dựng lại được).</summary>
+        public static void DoiTen(QuyetDinhThiDua qd, string tenMoi, string taiKhoan)
+        {
+            tenMoi = tenMoi.Trim();
+            if (tenMoi.Length == 0) throw new ArgumentException("Tên không được để trống.");
+            if (tenMoi.Length > 150) tenMoi = tenMoi[..150];
+            lock (_khoa)
+            {
+                string ten = Path.GetFileName(qd.DuongDan);
+                var chiMuc = DocChiMuc();
+                if (!chiMuc.TryGetValue(ten, out BanGhiChiMuc? b))
+                    chiMuc[ten] = b = new BanGhiChiMuc { Tep = ten, MayNap = qd.MayNap, TaiKhoanNap = qd.TaiKhoanNap, GioNap = qd.GioNap, Bam = qd.Bam };
+                b.TenGoc = tenMoi;
+                GhiChiMuc(chiMuc);
+            }
+            Module_NhatKy.GhiNhatKy(taiKhoan, "Đổi tên quyết định thi đua", $"Năm {qd.Nam}: \"{qd.TenGoc}\" -> \"{tenMoi}\"");
+        }
+        private static string ChuyenNamLoi(QuyetDinhThiDua qd, int namMoi)
+        {
             string dich;
             lock (_khoa)
             {
@@ -316,8 +360,7 @@ namespace PhanMemThiDua2026
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
             }
-            Module_NhatKy.GhiNhatKy(taiKhoan, "Đổi năm quyết định thi đua", $"{qd.TenHienThi}: năm {qd.Nam} -> {namMoi}");
-            return LietKe().First(q => string.Equals(q.DuongDan, dich, StringComparison.OrdinalIgnoreCase));
+            return dich;
         }
         private static int LayTatCaStt(string thuMucNam)
         {

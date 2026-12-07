@@ -161,8 +161,10 @@
         {
             bool laCBCS = Module_HoTroLuuDataTheoNamCu.LaPhienBanCBCS();
             quanLyThiDuaTapThe_ToolStripMenuItem.Available = laCBCS;
-            // Đang mở trang tập thể (chỉ CBCS) mà đổi sang Tân binh / Học viên => đưa về trang thống kê cá nhân
-            if (!laCBCS && _activeSubForm is Form3_3_ThiDua_TapThe or Form3_5_ThiDua_TapTheNamCu)
+            toolStripMenuItem2.Available = laCBCS;                  // dấu "|" ngăn cách đứng trước menu Tra cứu
+            traCuuQuyetDinh_ToolStripMenuItem.Available = laCBCS;   // quyết định thi đua chỉ dùng cho CBCS
+            // Đang mở trang tập thể / tra cứu quyết định (chỉ CBCS) mà đổi sang Tân binh / Học viên => đưa về trang thống kê cá nhân
+            if (!laCBCS && _activeSubForm is Form3_3_ThiDua_TapThe or Form3_5_ThiDua_TapTheNamCu or Form3_14_ThiDua_QuanLyQuyetDinh)
                 _ = MoFormAsync<Form3_2_ThiDua_CaNhan>($"Thống kê kết quả phân loại thi đua \"VÌ ANTQ\" năm {_namHeThong}");
         }
         // ================= ĐÓNG FORM & DỌN RAM =================

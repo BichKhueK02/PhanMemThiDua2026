@@ -23,7 +23,9 @@ namespace PhanMemThiDua2026
         private static readonly Color MauPdf = Color.FromArgb(220, 38, 38);
         private List<QuyetDinhThiDua> _tatCa = new();
         private ComboBox _cboNam = null!;
-        private NutBoGoc _btnNap = null!, _btnXoa = null!, _btnDoiNam = null!;
+        private NutBoGoc _btnNap = null!;
+        private ContextMenuStrip _menu = null!;
+        private TreeNode? _nutMenu;   // dòng dưới con trỏ lúc bấm chuột phải
         private TreeView _cay = null!;
         private Panel _khungXem = null!;
         private Label _lblGoiY = null!, _lblDem = null!;
@@ -46,6 +48,7 @@ namespace PhanMemThiDua2026
             {
                 _trinhXem?.DisposePdf();
                 _fontNam.Dispose(); _fontNho.Dispose(); _fontPdf.Dispose();
+                foreach (var h in _hinhMenu.Values) h.Dispose();
             };
         }
         private int Px(float v) => Module_GiaoDienXanhLa.Px(this, v);
@@ -67,31 +70,23 @@ namespace PhanMemThiDua2026
             var tren = new Panel { Dock = DockStyle.Top, Height = Px(52), Padding = new Padding(Px(12), Px(6), Px(12), Px(6)), BackColor = Module_GiaoDienXanhLa.Nen };
             _thanhTren = tren;
             _lblDem = new Label { Dock = DockStyle.Fill, Margin = new Padding(Px(14), 0, 0, 0), ForeColor = MauPhu, Font = _fontNho, TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true };
-            var hang = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 6, RowCount = 1, BackColor = Module_GiaoDienXanhLa.Nen };
+            var hang = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 4, RowCount = 1, BackColor = Module_GiaoDienXanhLa.Nen };
             hang.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             hang.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Px(200)));
             hang.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            hang.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Px(170)));
-            hang.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Px(110)));
-            hang.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Px(90)));
+            hang.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Px(190)));
             hang.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             _cboNam = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Anchor = AnchorStyles.Left | AnchorStyles.Right, FlatStyle = FlatStyle.Standard };
             _cboNam.Items.Add(MucTatCa);
             _cboNam.SelectedIndex = 0;
             _cboNam.SelectedIndexChanged += (s, e) => { if (!_dangDungCay) DungCay(); };
-            int caoNut = _cboNam.Height + Px(10);   // 3 nút cao hơn ô chọn năm một chút cho dễ bấm
-            _btnNap = new NutBoGoc("+  Nạp quyết định", true) { Anchor = AnchorStyles.Left | AnchorStyles.Right, Height = caoNut, Margin = new Padding(Px(10), 0, 0, 0) };
+            int caoNut = _cboNam.Height + Px(10);   // nút cao hơn ô chọn năm một chút cho dễ bấm
+            _btnNap = new NutBoGoc("+ Nạp quyết định", true) { Anchor = AnchorStyles.Left | AnchorStyles.Right, Height = caoNut, Margin = new Padding(Px(10), 0, 0, 0) };
             _btnNap.Click += (s, e) => MoHopNap(null);
-            _btnDoiNam = new NutBoGoc("Đổi năm", false) { Anchor = AnchorStyles.Left | AnchorStyles.Right, Height = caoNut, Margin = new Padding(Px(8), 0, 0, 0), Enabled = false };
-            _btnDoiNam.Click += (s, e) => DoiNamQuyetDinh();
-            _btnXoa = new NutBoGoc("Xóa", false) { Anchor = AnchorStyles.Left | AnchorStyles.Right, Height = caoNut, Margin = new Padding(Px(8), 0, 0, 0), Enabled = false };
-            _btnXoa.Click += (s, e) => XoaQuyetDinh();
-            hang.Controls.Add(new Label { Text = "Chọn năm:", AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(0, 0, Px(8), 0), ForeColor = MauPhu }, 0, 0);
+            hang.Controls.Add(new Label { Text = "Xem năm:", AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(0, 0, Px(8), 0), ForeColor = MauPhu }, 0, 0);
             hang.Controls.Add(_cboNam, 1, 0);
             hang.Controls.Add(_lblDem, 2, 0);   // dòng đếm nằm ngay bên phải ô lọc năm
             hang.Controls.Add(_btnNap, 3, 0);
-            hang.Controls.Add(_btnDoiNam, 4, 0);
-            hang.Controls.Add(_btnXoa, 5, 0);
             tren.Controls.Add(hang);
             Module_GiaoDienQuyetDinh.GanCombo(_cboNam);   // bo góc, gắn sau khi đã nằm trong khung
             // ---- Thân: thẻ cây (trái) | thẻ trình xem (phải) ----
@@ -110,7 +105,7 @@ namespace PhanMemThiDua2026
             };
             _cay.HandleCreated += (s, e) => BatDemKep(_cay);
             _cay.DrawNode += VeNut;
-            _cay.AfterSelect += async (s, e) => await ChonNutAsync(e.Node);
+            _cay.AfterSelect += async (s, e) => await ChonSauKhiDungAsync(e.Node);
             _cay.NodeMouseClick += (s, e) => { if (e.Node.Nodes.Count > 0 && e.Button == MouseButtons.Left) { e.Node.Toggle(); _cay.SelectedNode = null; } };
             _cay.MouseMove += (s, e) =>
             {
@@ -121,7 +116,22 @@ namespace PhanMemThiDua2026
             _cay.MouseLeave += (s, e) => { var cu = _nutHover; _nutHover = null; VeLaiDong(cu); };
             _cay.AfterExpand += (s, e) => _cay.Invalidate();
             _cay.AfterCollapse += (s, e) => { _nutHover = null; _cay.Invalidate(); };
-            _cay.KeyDown += (s, e) => { if (e.KeyCode == Keys.Delete) XoaQuyetDinh(); };
+            _cay.KeyDown += (s, e) =>
+            {
+                if (_cay.SelectedNode?.Tag is not QuyetDinhThiDua qd) return;
+                if (e.KeyCode == Keys.Delete) XoaQuyetDinh(qd);
+                else if (e.KeyCode == Keys.F2) DoiTenQuyetDinh(qd);
+            };
+            _menu = new ContextMenuStrip();
+            _menu.Opening += MoMenu;
+            Module_MenuChuotPhai.TichHopGiaoDien(_menu);   // kiểu menu chung của phần mềm (đăng ký sau MoMenu: mục dựng xong mới áp kiểu)
+            _cay.ContextMenuStrip = _menu;
+            _cay.MouseDown += (s, e) =>
+            {
+                _nutMenu = _cay.GetNodeAt(e.Location);
+                // bấm chuột phải vào một quyết định thì chọn luôn nó (và mở xem); vào dòng năm thì chỉ nhớ dòng đó, không đổi trang xem
+                if (e.Button == MouseButtons.Right && _nutMenu?.Tag is QuyetDinhThiDua) _cay.SelectedNode = _nutMenu;
+            };
             _cay.DragEnter += KeoVao;
             _cay.DragDrop += ThaVao;
             // Cây nằm trong khung bo tròn riêng ngay dưới tiêu đề thẻ (viền xanh nhạt, lề trong 6 px để góc cây không đè viền)
@@ -139,7 +149,7 @@ namespace PhanMemThiDua2026
             _lblGoiY = new Label
             {
                 Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, ForeColor = MauPhu, AllowDrop = true,
-                Text = "Chọn một quyết định ở cây bên trái để xem.\n\nCó thể kéo-thả tệp PDF vào đây để nạp thêm."
+                Text = "Chọn một quyết định ở cây bên trái để xem.\n\nBấm chuột phải vào quyết định hoặc vào năm để đổi tên, đổi năm hay xóa.\nKéo-thả tệp PDF vào đây để nạp thêm."
             };
             _lblGoiY.DragEnter += KeoVao;
             _lblGoiY.DragDrop += ThaVao;
@@ -273,7 +283,12 @@ namespace PhanMemThiDua2026
             if (IsDisposed) return;
             int lan = ++_lanLamMoi;
             List<QuyetDinhThiDua> ds;
-            try { ds = await Task.Run(Module_QuyetDinhThiDua.LietKe); }
+            var tacVu = Task.Run(Module_QuyetDinhThiDua.LietKe);   // đọc thư mục ở nền...
+            try
+            {
+                if (_trinhXem == null && !IsDisposed) { await Task.Yield(); DamBaoTrinhXem(); }   // ...trong lúc luồng giao diện dựng sẵn trình xem PDF
+                ds = await tacVu;
+            }
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine("[Form3_14.LamMoiAsync] " + ex.Message);
@@ -366,7 +381,6 @@ namespace PhanMemThiDua2026
              + $"\nTài khoản: {(q.TaiKhoanNap.Length == 0 ? "-" : q.TaiKhoanNap)}   Máy: {(q.MayNap.Length == 0 ? "-" : q.MayNap)}\nDung lượng: {Module_QuyetDinhThiDua.DinhDangDungLuong(q.DungLuong)}";
         private void DatTrangThaiXem(QuyetDinhThiDua? qd)
         {
-            _btnXoa.Enabled = _btnDoiNam.Enabled = qd != null;
             if (qd == null)
             {
                 foreach (var l in _giaTri) l.Text = "";
@@ -382,6 +396,30 @@ namespace PhanMemThiDua2026
             for (int i = 0; i < v.Length; i++) _giaTri[i].Text = v[i];
         }
         // ===================== XEM PDF =====================
+        private int _lanChon;
+        /// <summary>Lướt nhanh qua nhiều quyết định (phím mũi tên): chỉ mở tệp dừng lại cuối cùng, không dựng PDF cho từng dòng lướt qua.</summary>
+        private async Task ChonSauKhiDungAsync(TreeNode? nut)
+        {
+            int lan = ++_lanChon;
+            if (_dangDungCay || IsDisposed) return;
+            if (nut?.Tag is QuyetDinhThiDua) { DatTrangThaiXem((QuyetDinhThiDua)nut.Tag); await Task.Delay(120); }
+            if (lan != _lanChon || IsDisposed) return;
+            await ChonNutAsync(nut);
+        }
+        /// <summary>Dựng trình xem PDF một lần (việc nặng nhất của lần mở đầu tiên).</summary>
+        private Form7_5_CongCu_HuongDanPDF DamBaoTrinhXem()
+        {
+            if (_trinhXem != null && !_trinhXem.IsDisposed) return _trinhXem;
+            _trinhXem = new Form7_5_CongCu_HuongDanPDF
+            {
+                TopLevel = false, FormBorderStyle = FormBorderStyle.None, Dock = DockStyle.Fill, NhungTrongTrang = true, AllowDrop = true, Visible = false
+            };
+            _trinhXem.DragEnter += KeoVao;
+            _trinhXem.DragDrop += ThaVao;
+            _khungXem.Controls.Add(_trinhXem);
+            _nutRong = _trinhXem.ThemNutThanhCongCu("⛶ Mở rộng", "Ẩn cây thư mục, dành toàn bộ chỗ cho trang PDF", () => DatCheDoRong(!_cheDoRong));
+            return _trinhXem;
+        }
         private async Task ChonNutAsync(TreeNode? nut)
         {
             if (_dangDungCay || IsDisposed) return;
@@ -389,19 +427,9 @@ namespace PhanMemThiDua2026
             DatTrangThaiXem(qd);
             try
             {
-                if (_trinhXem == null || _trinhXem.IsDisposed)
-                {
-                    _trinhXem = new Form7_5_CongCu_HuongDanPDF
-                    {
-                        TopLevel = false, FormBorderStyle = FormBorderStyle.None, Dock = DockStyle.Fill, NhungTrongTrang = true, AllowDrop = true
-                    };
-                    _trinhXem.DragEnter += KeoVao;
-                    _trinhXem.DragDrop += ThaVao;
-                    _khungXem.Controls.Add(_trinhXem);
-                    _nutRong = _trinhXem.ThemNutThanhCongCu("⛶ Mở rộng", "Ẩn cây thư mục, dành toàn bộ chỗ cho trang PDF", () => DatCheDoRong(!_cheDoRong));
-                }
+                DamBaoTrinhXem();
                 _lblGoiY.Visible = false;
-                if (!_trinhXem.Visible) _trinhXem.Show();
+                if (!_trinhXem!.Visible) _trinhXem.Show();
                 _trinhXem.BringToFront();
                 await _trinhXem.LoadPdfAsync(qd.DuongDan);
             }
@@ -419,10 +447,10 @@ namespace PhanMemThiDua2026
             if (e.Data?.GetData(DataFormats.FileDrop) is string[] ds && ds.Length > 0)
                 BeginInvoke(new Action(() => MoHopNap(ds)));   // thoát khỏi vòng kéo-thả trước khi mở hộp
         }
-        private async void MoHopNap(string[]? tepKeoVao)
+        private async void MoHopNap(string[]? tepKeoVao, int? namChon = null)
         {
-            int namMacDinh = int.TryParse(_cboNam.SelectedItem as string, out int n) ? n
-                           : (_cay.SelectedNode?.Tag as QuyetDinhThiDua)?.Nam ?? Module_HeThong.LayNamHeThong() - 1;
+            int namMacDinh = namChon ?? (int.TryParse(_cboNam.SelectedItem as string, out int n) ? n
+                           : (_cay.SelectedNode?.Tag as QuyetDinhThiDua)?.Nam ?? Module_HeThong.LayNamHeThong() - 1);
             int soNap; List<int> cacNam;
             using (var dlg = new Form3_15_ThiDua_NapQuyetDinh(namMacDinh))
             {
@@ -437,76 +465,152 @@ namespace PhanMemThiDua2026
             var moiNhat = _tatCa.Where(q => cacNam.Contains(q.Nam)).OrderByDescending(q => q.NgayNap).ThenByDescending(q => q.Stt).FirstOrDefault();
             if (moiNhat != null) { DungCay(moiNhat.DuongDan); await ChonNutAsync(_cay.SelectedNode); }
         }
-        private void DoiNamQuyetDinh()
+        // ===================== MENU CHUỘT PHẢI =====================
+        private static readonly Color XanhLa = Color.FromArgb(22, 163, 74), Do = Color.FromArgb(220, 38, 38);
+        private readonly Dictionary<string, Image> _hinhMenu = new();
+        /// <summary>Biểu tượng tự vẽ cho mục menu (cùng bộ với nút/menu khác), tạo một lần rồi dùng lại; thu hồi khi đóng form.</summary>
+        private Image Hinh(string loai, Color mau)
         {
-            if (_cay.SelectedNode?.Tag is not QuyetDinhThiDua qd) return;
-            int? namMoi = HoiNam(qd);
-            if (namMoi == null || namMoi == qd.Nam) return;
-            DialogResult kq;
-            using (var xm = new Form1_4_HeThong_XacMinhAdmin())
+            string khoa = loai + mau.ToArgb();
+            if (!_hinhMenu.TryGetValue(khoa, out var anh)) _hinhMenu[khoa] = anh = Module_BieuTuongNut.VeBieuTuong(loai, Px(18), mau);
+            return anh;
+        }
+        private void MoMenu(object? s, System.ComponentModel.CancelEventArgs e)
+        {
+            _menu.Items.Clear();
+            var nut = _nutMenu;
+            if (nut?.Tag is QuyetDinhThiDua qd)
             {
-                xm.TopMost = true;
-                xm.StartPosition = FormStartPosition.CenterScreen;
-                kq = xm.ShowDialog();
+                ThemMuc("Đổi tên", "ButChi", XanhLa, () => DoiTenQuyetDinh(qd), "F2");
+                ThemMuc("Đổi năm", "Lich", XanhLa, () => DoiNamQuyetDinh(qd));
+                _menu.Items.Add(new ToolStripSeparator());
+                ThemMuc("Xóa", "ThungRac", Do, () => XoaQuyetDinh(qd), "Del");
             }
-            if (kq != DialogResult.OK) return;
+            else if (nut != null && nut.Level == 0 && nut.Nodes.Count > 0 && nut.Nodes[0].Tag is QuyetDinhThiDua dau)
+            {
+                int nam = dau.Nam;
+                ThemMuc($"Nạp thêm vào năm {nam}", "Cong", XanhLa, () => MoHopNap(null, nam));
+                ThemMuc("Đổi sang năm khác", "Lich", XanhLa, () => DoiNamCaThuMuc(nam));
+                _menu.Items.Add(new ToolStripSeparator());
+                ThemMuc($"Xóa cả năm {nam}", "ThungRac", Do, () => XoaCaNam(nam));
+            }
+            else ThemMuc("Nạp quyết định", "Cong", XanhLa, () => MoHopNap(null));
+        }
+        private void ThemMuc(string chu, string hinh, Color mau, Action viec, string? phim = null)
+            => _menu.Items.Add(new ToolStripMenuItem(chu, Hinh(hinh, mau), (a, b) => viec()) { ShortcutKeyDisplayString = phim });
+        private bool XacMinhAdmin()
+        {
+            using var xm = new Form1_4_HeThong_XacMinhAdmin();
+            xm.TopMost = true;
+            xm.StartPosition = FormStartPosition.CenterScreen;
+            return xm.ShowDialog() == DialogResult.OK;
+        }
+        private static string TaiKhoan => Module_TaiKhoan.TenTaiKhoan_RAM ?? "";
+        private void BaoLoi(string viec, Exception ex)
+            => MessageBox.Show(this, viec + ":\n" + ex.Message, Module_HeThong.TieuDe_Loi, MessageBoxButtons.OK, MessageBoxIcon.Error);
+        private void DoiTenQuyetDinh(QuyetDinhThiDua qd)
+        {
+            string hienTai = qd.TenGoc.Length > 0 ? (qd.TenGoc.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) ? qd.TenGoc[..^4] : qd.TenGoc) : qd.TenHienThi;
+            string? ten = HoiTen("Đổi tên quyết định", "Tên mới của quyết định (chỉ đổi tên hiển thị, không đổi nội dung PDF)", hienTai);
+            if (ten == null || ten.Trim() == hienTai) return;
+            try
+            {
+                Module_QuyetDinhThiDua.DoiTen(qd, ten, TaiKhoan);
+                _ = LamMoiAsync(null, qd.DuongDan);
+            }
+            catch (Exception ex) { BaoLoi("Không đổi được tên", ex); }
+        }
+        private void DoiNamQuyetDinh(QuyetDinhThiDua qd)
+        {
+            int? namMoi = HoiNam("Gán lại năm cho quyết định", $"Quyết định \"{TenNut(qd)}\" đang ở năm {qd.Nam}.\nChọn năm ĐÚNG để chuyển nó sang (số thứ tự sẽ được cấp lại ở năm mới).", qd.Nam);
+            if (namMoi == null || namMoi == qd.Nam || !XacMinhAdmin()) return;
             try
             {
                 _trinhXem?.DisposePdf();   // nhả tệp đang mở trước khi di chuyển
-                var moi = Module_QuyetDinhThiDua.ChuyenNam(qd, namMoi.Value, Module_TaiKhoan.TenTaiKhoan_RAM ?? "");
-                _ = LamMoiAsync(null, moi.DuongDan);
+                var moi = Module_QuyetDinhThiDua.ChuyenNam(qd, namMoi.Value, TaiKhoan);
+                _ = LamMoiAsync(namMoi.Value, moi.DuongDan);
             }
-            catch (Exception ex)
+            catch (Exception ex) { BaoLoi("Không đổi được năm", ex); }
+        }
+        private void DoiNamCaThuMuc(int nam)
+        {
+            int soLuong = _tatCa.Count(q => q.Nam == nam);
+            int? namMoi = HoiNam($"Đổi cả năm {nam}", $"Chuyển toàn bộ {soLuong} quyết định của năm {nam} sang năm khác.\nNếu năm đích đã có quyết định, các quyết định này được xếp nối tiếp phía sau.", nam);
+            if (namMoi == null || namMoi == nam || !XacMinhAdmin()) return;
+            try
             {
-                MessageBox.Show(this, "Không đổi được năm:\n" + ex.Message, Module_HeThong.TieuDe_Loi, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                _trinhXem?.DisposePdf();
+                int dem = Module_QuyetDinhThiDua.DoiNamCaThuMuc(nam, namMoi.Value, TaiKhoan);
+                _ = LamMoiAsync(namMoi.Value, null);
+                MessageBox.Show(this, $"Đã chuyển {dem} quyết định từ năm {nam} sang năm {namMoi}.", "Đổi năm", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
+            catch (Exception ex) { BaoLoi("Không đổi được năm", ex); _ = LamMoiAsync(); }
+        }
+        private void XoaCaNam(int nam)
+        {
+            int soLuong = _tatCa.Count(q => q.Nam == nam);
+            if (MessageBox.Show(this, $"Xóa vĩnh viễn TOÀN BỘ {soLuong} quyết định của năm {nam}?\n\nThao tác này không thể khôi phục!",
+                    "Xác nhận xóa cả năm", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes || !XacMinhAdmin()) return;
+            try
+            {
+                _trinhXem?.DisposePdf();
+                Module_QuyetDinhThiDua.XoaCaNam(nam, TaiKhoan);
+            }
+            catch (Exception ex) { BaoLoi("Không xóa hết được", ex); }
+            _ = LamMoiAsync();
         }
         /// <summary>Hộp nhỏ tông xanh chọn năm đích.</summary>
-        private int? HoiNam(QuyetDinhThiDua qd)
+        private int? HoiNam(string tieuDe, string moTa, int namHienTai)
         {
             using var f = new Form
             {
-                Text = "Đổi năm quyết định", StartPosition = FormStartPosition.CenterParent, FormBorderStyle = FormBorderStyle.FixedDialog,
+                Text = tieuDe, StartPosition = FormStartPosition.CenterParent, FormBorderStyle = FormBorderStyle.FixedDialog,
                 MaximizeBox = false, MinimizeBox = false, ShowInTaskbar = false, AutoScaleMode = AutoScaleMode.None,
-                BackColor = Module_GiaoDienXanhLa.Nen, Font = Module_GiaoDienXanhLa.FontO, ClientSize = new Size(Px(430), Px(210))
+                BackColor = Module_GiaoDienXanhLa.Nen, Font = Module_GiaoDienXanhLa.FontO, ClientSize = new Size(Px(460), Px(230))
             };
-            var cbo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Location = new Point(Px(20), Px(86)), Width = Px(150) };
+            var cbo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Location = new Point(Px(20), Px(106)), Width = Px(150) };
             for (int n = Module_HeThong.LayNamHeThong(); n >= Module_HeThong.NAM_NHO_NHAT; n--) cbo.Items.Add(n);
-            cbo.SelectedItem = qd.Nam;
-            var ok = new NutBoGoc("Đổi năm", true) { Size = new Size(Px(120), Px(34)), Location = new Point(Px(170), Px(150)), DialogResult = DialogResult.OK };
-            var huy = new NutBoGoc("Hủy", false) { Size = new Size(Px(100), Px(34)), Location = new Point(Px(300), Px(150)), DialogResult = DialogResult.Cancel };
-            f.Controls.Add(new Label
-            {
-                Text = $"Chuyển \"{TenNut(qd)}\"\nsang năm khác (STT sẽ được cấp lại ở năm mới).", Location = new Point(Px(20), Px(16)), Size = new Size(Px(390), Px(56)), ForeColor = MauChu
-            });
-            f.Controls.Add(new Label { Text = "Năm đúng của quyết định", Location = new Point(Px(20), Px(66)), AutoSize = true, ForeColor = MauPhu, Font = Module_GiaoDienXanhLa.FontNhan });
+            cbo.SelectedItem = namHienTai;
+            var ok = new NutBoGoc("Chuyển", true) { Size = new Size(Px(120), Px(34)), Location = new Point(Px(200), Px(172)), DialogResult = DialogResult.OK };
+            var huy = new NutBoGoc("Hủy", false) { Size = new Size(Px(100), Px(34)), Location = new Point(Px(330), Px(172)), DialogResult = DialogResult.Cancel };
+            f.Controls.Add(new Label { Text = moTa, Location = new Point(Px(20), Px(14)), Size = new Size(Px(420), Px(70)), ForeColor = MauChu });
+            f.Controls.Add(new Label { Text = "Năm đúng:", Location = new Point(Px(20), Px(84)), AutoSize = true, ForeColor = MauPhu, Font = Module_GiaoDienXanhLa.FontNhan });
             f.Controls.Add(cbo); f.Controls.Add(ok); f.Controls.Add(huy);
             Module_GiaoDienQuyetDinh.GanCombo(cbo);
             f.AcceptButton = ok; f.CancelButton = huy;
             return f.ShowDialog(this) == DialogResult.OK && cbo.SelectedItem is int n2 ? n2 : null;
         }
-        private void XoaQuyetDinh()
+        /// <summary>Hộp nhỏ tông xanh nhập một dòng chữ; Hủy trả về null.</summary>
+        private string? HoiTen(string tieuDe, string moTa, string hienTai)
         {
-            if (_cay.SelectedNode?.Tag is not QuyetDinhThiDua qd) return;
-            if (MessageBox.Show(this,
-                    $"Xóa vĩnh viễn quyết định này?\n\n{qd.TenHienThi}\nTệp gốc: {(qd.TenGoc.Length == 0 ? "(không rõ)" : qd.TenGoc)}\n\nThao tác này không thể khôi phục!",
-                    "Xác nhận xóa quyết định", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
-            DialogResult kq;
-            using (var xm = new Form1_4_HeThong_XacMinhAdmin())
+            using var f = new Form
             {
-                xm.TopMost = true;
-                xm.StartPosition = FormStartPosition.CenterScreen;
-                kq = xm.ShowDialog();
-            }
-            if (kq != DialogResult.OK) return;
+                Text = tieuDe, StartPosition = FormStartPosition.CenterParent, FormBorderStyle = FormBorderStyle.FixedDialog,
+                MaximizeBox = false, MinimizeBox = false, ShowInTaskbar = false, AutoScaleMode = AutoScaleMode.None,
+                BackColor = Module_GiaoDienXanhLa.Nen, Font = Module_GiaoDienXanhLa.FontO, ClientSize = new Size(Px(560), Px(190))
+            };
+            var o = new TextBox { Location = new Point(Px(20), Px(66)), Width = Px(520), MaxLength = 150, Text = hienTai };
+            var ok = new NutBoGoc("Lưu tên", true) { Size = new Size(Px(120), Px(34)), Location = new Point(Px(300), Px(130)), DialogResult = DialogResult.OK };
+            var huy = new NutBoGoc("Hủy", false) { Size = new Size(Px(100), Px(34)), Location = new Point(Px(430), Px(130)), DialogResult = DialogResult.Cancel };
+            f.Controls.Add(new Label { Text = moTa, Location = new Point(Px(20), Px(16)), Size = new Size(Px(520), Px(44)), ForeColor = MauChu });
+            f.Controls.Add(o); f.Controls.Add(ok); f.Controls.Add(huy);
+            f.AcceptButton = ok; f.CancelButton = huy;
+            f.Shown += (s, e) => { o.Focus(); o.SelectAll(); };
+            return f.ShowDialog(this) == DialogResult.OK && o.Text.Trim().Length > 0 ? o.Text.Trim() : null;
+        }
+        private void XoaQuyetDinh(QuyetDinhThiDua qd)
+        {
+            if (MessageBox.Show(this,
+                    $"Xóa vĩnh viễn quyết định này?\n\n{TenNut(qd)}\nNăm: {qd.Nam}\n\nThao tác này không thể khôi phục!",
+                    "Xác nhận xóa quyết định", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes || !XacMinhAdmin()) return;
             try
             {
                 _trinhXem?.DisposePdf();   // nhả tệp đang mở trước khi xóa
-                Module_QuyetDinhThiDua.Xoa(qd, Module_TaiKhoan.TenTaiKhoan_RAM ?? "");
+                Module_QuyetDinhThiDua.Xoa(qd, TaiKhoan);
             }
             catch (Exception ex)
             {
-                MessageBox.Show(this, "Không xóa được quyết định:\n" + ex.Message, Module_HeThong.TieuDe_Loi, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                BaoLoi("Không xóa được quyết định", ex);
                 return;
             }
             _tatCa.RemoveAll(q => string.Equals(q.DuongDan, qd.DuongDan, StringComparison.OrdinalIgnoreCase));

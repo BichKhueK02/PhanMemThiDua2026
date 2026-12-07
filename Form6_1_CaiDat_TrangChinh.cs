@@ -1724,7 +1724,7 @@ PRAGMA busy_timeout=15000;
             if (_kieuGiaoDienDaHoi == kieuMoi) return;
             Module_NhatKy.GhiNhatKy(Module_TaiKhoan.TenTaiKhoan_RAM, "Đổi kiểu giao diện", $"{dangDung} -> {kieuMoi}");
             var traLoi = MessageBox.Show(this,
-                $"Đã lưu giao diện \"{kieuMoi}\".\nKhởi động lại để áp dụng ngay? (Chọn Không để áp dụng lần sau.)",
+                $"Đã lưu giao diện \"{kieuMoi}\". Khởi động lại để áp dụng ngay? (Chọn Không để áp dụng lần sau)",
                 "Áp dụng giao diện mới",
                 MessageBoxButtons.YesNo,
                 MessageBoxIcon.Question,
