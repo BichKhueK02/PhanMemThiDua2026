@@ -6,13 +6,13 @@ using System.Text;
 namespace PhanMemThiDua2026
 {
     /// <summary>
-    /// Phần dùng chung của các trang khen thưởng (Form4_2_KhenThuong_CaNhan, Form4_3_KhenThuong_TapThe, Form4_7_KhenThuong_CaNhanNamCu_KhongDung, Form4_5_KhenThuong_TapTheNamCu) — riêng BỘ LỌC KÉP nay dùng cho mọi trang có
+    /// Phần dùng chung của các trang khen thưởng (Form4_2_KhenThuong_CaNhan, Form4_3_KhenThuong_TapThe, Form4_4_KhenThuong_CaNhanNamCu, Form4_5_KhenThuong_TapTheNamCu) — riêng BỘ LỌC KÉP nay dùng cho mọi trang có
     /// nhiều ô lọc (Form2_2_PhanLoai_DanhSach, 10, 15, 29, 36, 42, 44, 46, 60): lõi <see cref="LocKep{T}"/> + cột ẩn tìm kiếm không dấu cho lưới RowFilter.
     ///  1. BỘ LỌC KÉP: mỗi combo chỉ liệt kê giá trị còn xuất hiện trong các dòng thỏa MỌI bộ lọc KHÁC (lọc theo đơn vị thì combo
     ///     hình thức/đơn vị khen chỉ còn những gì đơn vị đó có, và ngược lại) => không bao giờ chọn ra tổ hợp rỗng vô lý.
     ///     Giá trị đang chọn luôn được giữ trong danh sách (không tự đổi lựa chọn của người dùng). Danh sách không đổi thì không nạp lại.
     ///  2. Nút thao tác GỌN: bề ngang cố định theo DPI thay vì kéo giãn theo cả thẻ.
-    ///  3. Tín hiệu "kho CSDL năm cũ đã đổi" để Form4_7_KhenThuong_CaNhanNamCu_KhongDung (cá nhân) và Form4_5_KhenThuong_TapTheNamCu (tập thể) — cùng đọc tệp KhenThuong_CBCS_Nam*.db —
+    ///  3. Tín hiệu "kho CSDL năm cũ đã đổi" để Form4_5_KhenThuong_TapTheNamCu (tập thể; Form4_4_KhenThuong_CaNhanNamCu thì tự quét lại khi hiện trang) — cùng đọc tệp KhenThuong_CBCS_Nam*.db —
     ///     luôn khớp nhau khi một tệp/bảng năm cũ bị xóa hoặc ghi đè.
     /// </summary>
     internal static class Module_BoLocKhenThuong
@@ -354,7 +354,7 @@ namespace PhanMemThiDua2026
         }
         /// <summary>
         /// Tệp năm cũ còn bảng <paramref name="tenBang"/> và bảng đó còn ít nhất 1 dòng? Dùng để ẨN năm khỏi combo chọn CSDL khi dữ liệu
-        /// của trang đó đã bị xóa hết: Form4_7_KhenThuong_CaNhanNamCu_KhongDung xét bảng giấy khen, Form4_5_KhenThuong_TapTheNamCu xét bảng tập thể (ThongKe_GiayKhen_* / ThongKe_KhenThuongTapThe_*).
+        /// của trang đó đã bị xóa hết: Form4_4_KhenThuong_CaNhanNamCu xét bảng giấy khen, Form4_5_KhenThuong_TapTheNamCu xét bảng tập thể (ThongKe_GiayKhen_* / ThongKe_KhenThuongTapThe_*).
         /// Tệp của bản trước còn tên bảng cũ vẫn đọc được (TenBangCoTrongTep). Tệp lỗi / khóa = không có.
         /// </summary>
         public static bool CoDuLieuBang(string? duongDan, string tenBang)

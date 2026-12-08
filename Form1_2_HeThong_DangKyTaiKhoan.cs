@@ -120,8 +120,8 @@ namespace PhanMemThiDua2026
                     string cauHoiMaHoa = reader.IsDBNull(1) ? string.Empty : reader.GetString(1);
                     if (!string.IsNullOrWhiteSpace(cauHoiMaHoa))
                     {
-                        string cauHoiGiaiMa = Module_BaoMatAES.GiaiMa(cauHoiMaHoa);
-                        if (string.IsNullOrWhiteSpace(cauHoiGiaiMa))
+                        string cauHoiGiaiMa = Module_BaoMatAES.GiaiMa_CSDL1(cauHoiMaHoa, OCSDL1.CauHoi);
+                        if (string.IsNullOrWhiteSpace(cauHoiGiaiMa) && !Module_BaoMatAES.LaChuoiMa(cauHoiMaHoa))
                         {
                             cauHoiGiaiMa = cauHoiMaHoa;
                         }
@@ -200,9 +200,9 @@ namespace PhanMemThiDua2026
                 {
                     if (rd.Read())
                     {
-                        oldTk = Module_BaoMatAES.GiaiMa(rd.IsDBNull(0) ? "" : rd.GetString(0));
-                        oldMk = Module_BaoMatAES.GiaiMa(rd.IsDBNull(1) ? "" : rd.GetString(1));
-                        oldToken = Module_BaoMatAES.GiaiMa(rd.IsDBNull(2) ? "" : rd.GetString(2));
+                        oldTk = Module_BaoMatAES.GiaiMa_CSDL1(rd.IsDBNull(0) ? "" : rd.GetString(0), OCSDL1.TenTaiKhoan);
+                        oldMk = Module_BaoMatAES.GiaiMa_CSDL1(rd.IsDBNull(1) ? "" : rd.GetString(1), OCSDL1.MatKhau);
+                        oldToken = Module_BaoMatAES.GiaiMa_CSDL1(rd.IsDBNull(2) ? "" : rd.GetString(2), OCSDL1.Token);
                     }
                 }
                 // Truy vấn câu hỏi bảo mật
@@ -214,13 +214,13 @@ namespace PhanMemThiDua2026
                         int id = rd.GetInt32(0);
                         if (id == 1)
                         {
-                            oldCh1 = Module_BaoMatAES.GiaiMa(rd.IsDBNull(1) ? "" : rd.GetString(1));
-                            oldTl1 = Module_BaoMatAES.GiaiMa(rd.IsDBNull(2) ? "" : rd.GetString(2));
+                            oldCh1 = Module_BaoMatAES.GiaiMa_CSDL1(rd.IsDBNull(1) ? "" : rd.GetString(1), OCSDL1.CauHoi);
+                            oldTl1 = Module_BaoMatAES.GiaiMa_CSDL1(rd.IsDBNull(2) ? "" : rd.GetString(2), OCSDL1.CauTraLoi);
                         }
                         else
                         {
-                            oldCh2 = Module_BaoMatAES.GiaiMa(rd.IsDBNull(1) ? "" : rd.GetString(1));
-                            oldTl2 = Module_BaoMatAES.GiaiMa(rd.IsDBNull(2) ? "" : rd.GetString(2));
+                            oldCh2 = Module_BaoMatAES.GiaiMa_CSDL1(rd.IsDBNull(1) ? "" : rd.GetString(1), OCSDL1.CauHoi);
+                            oldTl2 = Module_BaoMatAES.GiaiMa_CSDL1(rd.IsDBNull(2) ? "" : rd.GetString(2), OCSDL1.CauTraLoi);
                         }
                     }
                 }
@@ -239,13 +239,17 @@ namespace PhanMemThiDua2026
                 // Thực hiện Update Admin
                 string sqlAdmin = @"UPDATE Admin SET TenTaiKhoan=@tk, MatKhau=@mk, Token=@token, ThoiGianDangNhap=@tg WHERE ID=1";
                 // MaHoa trả "" khi khóa chưa nạp: không được ghi rỗng đè tài khoản Admin (sẽ tự khóa người dùng)
-                string tkMa = Module_BaoMatAES.MaHoa(taiKhoanMoi), mkMa = Module_BaoMatAES.MaHoa(matKhauMoi), tokenMa = Module_BaoMatAES.MaHoa(token);
-                if (tkMa.Length == 0 || mkMa.Length == 0 || tokenMa.Length == 0)
+                string tkMa = Module_BaoMatAES.MaHoa_CSDL1(taiKhoanMoi, OCSDL1.TenTaiKhoan), mkMa = Module_BaoMatAES.MaHoa_CSDL1(matKhauMoi, OCSDL1.MatKhau), tokenMa = Module_BaoMatAES.MaHoa_CSDL1(token, OCSDL1.Token);
+                string ch1Ma = Module_BaoMatAES.MaHoa_CSDL1(cauHoi1, OCSDL1.CauHoi), tl1Ma = Module_BaoMatAES.MaHoa_CSDL1(traLoi1, OCSDL1.CauTraLoi);
+                string ch2Ma = Module_BaoMatAES.MaHoa_CSDL1(cauHoi2, OCSDL1.CauHoi), tl2Ma = Module_BaoMatAES.MaHoa_CSDL1(traLoi2, OCSDL1.CauTraLoi);
+                if (new[] { tkMa, mkMa, tokenMa, ch1Ma, tl1Ma, ch2Ma, tl2Ma }.Any(m => m.Length == 0))
                 {
                     MessageBox.Show("Không mã hóa được thông tin (khóa bảo mật chưa sẵn sàng).\nChưa lưu gì, vui lòng khởi động lại phần mềm.", "Cảnh báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
                 }
-                using var cmdAdmin = new SqliteCommand(sqlAdmin, conn);
+                // Một giao dịch: lỗi giữa chừng không để lại mật khẩu mới đi kèm câu hỏi bảo mật cũ
+                using var tran = conn.BeginTransaction();
+                using var cmdAdmin = new SqliteCommand(sqlAdmin, conn, tran);
                 cmdAdmin.Parameters.AddWithValue("@tk", tkMa);
                 cmdAdmin.Parameters.AddWithValue("@mk", mkMa);
                 cmdAdmin.Parameters.AddWithValue("@token", tokenMa);
@@ -253,22 +257,23 @@ namespace PhanMemThiDua2026
                 cmdAdmin.ExecuteNonQuery();
                 // Thực hiện Update Câu hỏi 1 & 2
                 string sqlCH = @"UPDATE CauHoiBaoMat SET CauHoi=@ch, CauTraLoi=@tl, ThoiGian=@tg WHERE ID=@id";
-                using (var cmdCH1 = new SqliteCommand(sqlCH, conn))
+                using (var cmdCH1 = new SqliteCommand(sqlCH, conn, tran))
                 {
-                    cmdCH1.Parameters.AddWithValue("@ch", Module_BaoMatAES.MaHoa(cauHoi1));
-                    cmdCH1.Parameters.AddWithValue("@tl", Module_BaoMatAES.MaHoa(traLoi1));
+                    cmdCH1.Parameters.AddWithValue("@ch", ch1Ma);
+                    cmdCH1.Parameters.AddWithValue("@tl", tl1Ma);
                     cmdCH1.Parameters.AddWithValue("@tg", thoiGianHienTai);
                     cmdCH1.Parameters.AddWithValue("@id", 1);
                     cmdCH1.ExecuteNonQuery();
                 }
-                using (var cmdCH2 = new SqliteCommand(sqlCH, conn))
+                using (var cmdCH2 = new SqliteCommand(sqlCH, conn, tran))
                 {
-                    cmdCH2.Parameters.AddWithValue("@ch", Module_BaoMatAES.MaHoa(cauHoi2));
-                    cmdCH2.Parameters.AddWithValue("@tl", Module_BaoMatAES.MaHoa(traLoi2));
+                    cmdCH2.Parameters.AddWithValue("@ch", ch2Ma);
+                    cmdCH2.Parameters.AddWithValue("@tl", tl2Ma);
                     cmdCH2.Parameters.AddWithValue("@tg", thoiGianHienTai);
                     cmdCH2.Parameters.AddWithValue("@id", 2);
                     cmdCH2.ExecuteNonQuery();
                 }
+                tran.Commit();
                 // Cập nhật Session và UI
                 SessionInfo.TenTaiKhoan = taiKhoanMoi;
                 SessionInfo.ThoiGianDangNhap = DateTime.Now;

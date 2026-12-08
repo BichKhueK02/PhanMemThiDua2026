@@ -25,7 +25,7 @@ namespace PhanMemThiDua2026
             object? v = cmd.ExecuteScalar();
             if (v == null || v == DBNull.Value) return string.Empty;
             // KHÔNG rơi về chuỗi thô khi giải mã lỗi: chuỗi mã của bộ khóa khác không phải Token hợp lệ.
-            return Module_BaoMatAES.GiaiMa(Convert.ToString(v) ?? string.Empty);
+            return Module_BaoMatAES.GiaiMa_CSDL1(Convert.ToString(v) ?? string.Empty, OCSDL1.Token);
         }
         /// <summary>
         /// Dấu vân tay ngắn của Token (dạng "A3F9-12C0") để hiển thị/hỗ trợ kỹ thuật, KHÔNG suy ngược ra Token.

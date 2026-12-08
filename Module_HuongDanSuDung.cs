@@ -18,11 +18,6 @@ namespace PhanMemThiDua2026
         private const string TenFileHtml = "HuongDanSuDung.html";
         private const string TenFileVersion = "version.txt";
         private const string TenFileNhatKy = "NhatKy_DonRac.txt";
-        /// <summary>
-        /// true = khi đóng hướng dẫn mà cửa sổ không tự đóng thì Kill cả cây tiến trình (hành vi cũ).
-        /// Mặc định false vì tiến trình đó thường chính là TRÌNH DUYỆT của người dùng: Kill sẽ tắt luôn mọi tab khác.
-        /// </summary>
-        private static readonly bool BuocDongTienTrinh = false;
         // Đường dẫn cố định -> tính 1 lần (trước đây tính lại mỗi lần truy cập, kể cả gọi Windows lấy thư mục AppData)
         public static string SrcBackupDir { get; } = Path.Combine(AppContext.BaseDirectory, "Database Backup", TenThuMuc);
         public static string SrcMainDir { get; } = Path.Combine(AppContext.BaseDirectory, "Database", TenThuMuc);
@@ -342,14 +337,8 @@ Status: Ready
                     _huongDanWebProcess = null;
                     try
                     {
-                        if (!p.HasExited)
-                        {
-                            p.CloseMainWindow();
-                            if (BuocDongTienTrinh && !p.WaitForExit(1000))
-                            {
-                                p.Kill(true);
-                            }
-                        }
+                        // Chỉ yêu cầu đóng, KHÔNG ép tắt: tiến trình này thường chính là trình duyệt của người dùng
+                        if (!p.HasExited) p.CloseMainWindow();
                     }
                     catch { }
                     p.Dispose();

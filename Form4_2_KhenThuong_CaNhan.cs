@@ -2197,29 +2197,6 @@ namespace PhanMemThiDua2026
             //{
                 //// Form hoặc Control đã bị giải phóng trong lúc chuyển giao diện.
                 //// Không để lỗi này làm sập toàn bộ phần mềm.
-            //// 1. Tìm Form cha (Form1_5_HeThong_KhungChinh) đang chạy để tương tác với PanelContainer
-            //var formCha = Application.OpenForms.OfType<Form1_5_HeThong_KhungChinh>().FirstOrDefault();
-            //if (formCha == null) return;
-            //// 2. Tìm vùng chứa PanelContainer trên Form cha
-            //var panel = formCha.Controls.Find("PanelContainer", true).FirstOrDefault() as Panel;
-            //if (panel == null) return;
-            //// ⭐ QUAN TRỌNG 1: Ẩn tất cả các Form con khác ĐANG HIỂN THỊ trong PanelContainer
-            //// Việc này giúp dọn dẹp không gian, tránh các Form đè lấn lên nhau gây lỗi đồ họa
-            //// 3. Kiểm tra xem Form4_7_KhenThuong_CaNhanNamCu_KhongDung đã được khởi tạo và tồn tại trong bộ nhớ RAM chưa
-            //var f50 = Application.OpenForms.OfType<Form4_7_KhenThuong_CaNhanNamCu_KhongDung>().FirstOrDefault();
-            //if (f50 == null || f50.IsDisposed)
-            //{
-                //// 👉 TRƯỜNG HỢP 1: CHƯA TỒN TẠI -> Khởi tạo mới hoàn toàn
-                //// Nạp Form4_7_KhenThuong_CaNhanNamCu_KhongDung vào panel
-                //panel.Controls.Add(f50);
-                //// Quản lý sự kiện khi Form 50 đóng lại thì hiện lại Form 34 (this)
-            //// 👉 DÙ LÀ TRƯỜNG HỢP 1 HAY 2 THÌ ĐỀU PHẢI GỌI KHỐI LỆNH NÀY:
-            //// ⭐ QUAN TRỌNG 2: Bắt buộc phải có Show() để Form hiện hình từ trạng thái Hide
-            //f50.BringToFront();
-            //f50.Show();
-            //f50.Focus(); // Ép hệ thống chuyển sự chú ý vào Form 50 ngay lập tức, chống đơ phím
-            //// 4. Truyền động tên Text của f50 lên thanh tiêu đề của Form Cha
-            //formCha.CapNhatTieuDe(f50.Text);
         //}
         private async void toolStripMenuItem_LuuKetQuaThiDuaTheoNam_Click(object? sender, EventArgs e)
         {
@@ -2248,8 +2225,7 @@ namespace PhanMemThiDua2026
                     return; // Thoát luồng ngay lập tức, không báo thành công, nhường chỗ cho khối finally chạy
                 }
                 // 4. CẬP NHẬT GIAO DIỆN KHI THÀNH CÔNG
-                // Tệp năm cũ vừa được tạo / ghi đè: Form4_7_KhenThuong_CaNhanNamCu_KhongDung (cá nhân) + Form4_5_KhenThuong_TapTheNamCu (tập thể) cùng quét lại danh sách năm và đọc lại tệp.
-                // Bản cũ chỉ báo Form4_7_KhenThuong_CaNhanNamCu_KhongDung (tìm qua Application.OpenForms) => Form4_5_KhenThuong_TapTheNamCu vẫn giữ dữ liệu của tệp đã bị xóa.
+                // Tệp năm cũ vừa được tạo / ghi đè: báo Form4_5_KhenThuong_TapTheNamCu (tập thể) đọc lại; Form4_4_KhenThuong_CaNhanNamCu (cá nhân) tự quét lại khi hiện trang.
                 Module_BoLocKhenThuong.BaoKhoNamCuThayDoi(duongDan);
                 Module_NhatKy.GhiNhatKy(
                     Module_TaiKhoan.TenTaiKhoan_RAM,

@@ -71,7 +71,7 @@ namespace PhanMemThiDua2026
                     tenRaw = rd.IsDBNull(0) ? null : rd.GetString(0);
                     matKhauRaw = rd.IsDBNull(1) ? null : rd.GetString(1);
                 }
-                return new TaiKhoan(GiaiMaHoacVanBan(tenRaw), GiaiMaHoacVanBan(matKhauRaw));
+                return new TaiKhoan(GiaiMaHoacVanBan(tenRaw, OCSDL1.TenTaiKhoan), GiaiMaHoacVanBan(matKhauRaw, OCSDL1.MatKhau));
             }
             catch (Exception ex)
             {
@@ -81,14 +81,14 @@ namespace PhanMemThiDua2026
         }
         /// <summary>
         /// Giải mã AES; CSDL cũ chưa mã hóa (văn bản thuần) thì dùng nguyên văn.
-        /// Chuỗi mang tiền tố "v2|"/"v5|" chắc chắn là bản mã: nếu giải mã hỏng thì trả null thay vì coi chính bản mã là mật khẩu
+        /// Chuỗi mang tiền tố "v2|"/"v5|"/"v6|" chắc chắn là bản mã: nếu giải mã hỏng thì trả null thay vì coi chính bản mã là mật khẩu
         /// (bản cũ cho phép gõ đúng chuỗi "v2|..." chép từ tệp .db để vượt qua xác thực).
         /// </summary>
-        private static string? GiaiMaHoacVanBan(string? raw)
+        private static string? GiaiMaHoacVanBan(string? raw, OCSDL1 o)
         {
             if (string.IsNullOrWhiteSpace(raw)) return null;
             raw = raw.Trim();
-            string giaiMa = Module_BaoMatAES.GiaiMa(raw);
+            string giaiMa = Module_BaoMatAES.GiaiMa_CSDL1(raw, o);
             if (!string.IsNullOrEmpty(giaiMa)) return giaiMa;
             return Module_BaoMatAES.LaChuoiMa(raw) ? null : raw;
         }

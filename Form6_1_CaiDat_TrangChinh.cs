@@ -1324,9 +1324,6 @@ PRAGMA busy_timeout=15000;
             catch (Exception ex)
             {
                 Debug.WriteLine($"[DECRYPT_ERROR] {ex}");
-                // optional: log file production
-                File.AppendAllText("crypto_error.log",
-                    $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} | {ex}\n");
                 return string.Empty;
             }
         }

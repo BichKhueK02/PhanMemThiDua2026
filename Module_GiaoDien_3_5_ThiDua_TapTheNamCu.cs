@@ -6,7 +6,7 @@ namespace PhanMemThiDua2026
 {
     // =====================================================================================
     //  GIAO DIỆN "KIỂU TRANG WEB" CHO Form3_5_ThiDua_TapTheNamCu — CHỈ TRÌNH BÀY, KHÔNG CÓ LOGIC NGHIỆP VỤ
-    //  Cùng ngôn ngữ thiết kế với Form1_6_HeThong_TrangChu / Form1_9_HeThong_NhatKy / Form3_2_ThiDua_CaNhan / Form4_2_KhenThuong_CaNhan / Form4_7_KhenThuong_CaNhanNamCu_KhongDung: nền trang xám nhạt, thẻ trắng bo góc + thanh nhấn xanh
+    //  Cùng ngôn ngữ thiết kế với Form1_6_HeThong_TrangChu / Form1_9_HeThong_NhatKy / Form3_2_ThiDua_CaNhan / Form4_2_KhenThuong_CaNhan: nền trang xám nhạt, thẻ trắng bo góc + thanh nhấn xanh
     //  ở tiêu đề, combo bo tròn, nút theme tím nhạt, bảng có khung bo tròn liền mạch + tiêu đề tím nhạt.
     //
     //  KHÔNG ĐỔI CODE GỐC: Form3_5_ThiDua_TapTheNamCu chỉ thêm đúng 1 dòng trong constructor (ngay sau InitializeComponent):

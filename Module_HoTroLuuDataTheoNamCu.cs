@@ -58,7 +58,7 @@ namespace PhanMemThiDua2026
             if (ten.StartsWith("KhenThuong_", StringComparison.OrdinalIgnoreCase) && ten.Contains("_Nam", StringComparison.OrdinalIgnoreCase))
             {
                 var c = Module_CheDoDoiTuong.TuTenTep(ten);   // KhenThuong_CBCS_ / _TanBinh_ / _HocVien_ : bảng theo chế độ của chính tệp
-                return new[] { Module_CheDoDoiTuong.GiayKhen(c), Module_CheDoDoiTuong.KhenThuongTapThe(c) };   // Form4_7_KhenThuong_CaNhanNamCu_KhongDung cá nhân + Form4_5_KhenThuong_TapTheNamCu tập thể
+                return new[] { Module_CheDoDoiTuong.GiayKhen(c), Module_CheDoDoiTuong.KhenThuongTapThe(c) };   // Form4_4_KhenThuong_CaNhanNamCu cá nhân + Form4_5_KhenThuong_TapTheNamCu tập thể
             }
             if (ten.StartsWith("ThiDua_CBCS_Nam", StringComparison.OrdinalIgnoreCase))
                 return new[] { Module_CheDoDoiTuong.ThiDuaThang(CheDoDoiTuong.CBCS), Module_CheDoDoiTuong.CBCS_PhanLoaiTapThe };   // Form3_4_ThiDua_CaNhanNamCu cá nhân + Form3_5_ThiDua_TapTheNamCu tập thể

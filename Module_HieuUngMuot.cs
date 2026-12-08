@@ -10,9 +10,8 @@ namespace PhanMemThiDua2026
     /// (đo 23/11: đổi rộng ~75 ms + vẽ ~80 ms) => chạy từng bước còn giật hơn đổi một phát. Cách làm (giống LopChuyenTrang):
     ///  1) chụp vùng menu + nội dung (ảnh TRƯỚC), phủ đúng chỗ bằng cửa sổ "layered" (DWM ghép hình, không nhận chuột/focus)
     ///     và cho luồng riêng bắt đầu trượt NGAY (phản hồi tức thì như web);
-    ///  2) cùng lúc luồng giao diện đổi bề rộng thật 1 lần DUY NHẤT + vẽ xong phía sau lớp phủ, rồi chụp lại màn hình (ảnh SAU).
-    ///     Lớp phủ đặt WDA_EXCLUDEFROMCAPTURE (Win10 2004+) => chụp màn hình bỏ qua nó, lấy được giao diện thật nằm dưới (vài ms).
-    ///     (Không kèm CAPTUREBLT vẫn chụp dính cửa sổ layered trên Win11 - đã thử.) Máy cũ: PrintWindow (~100 ms, vẽ lại cả cửa sổ);
+    ///  2) cùng lúc luồng giao diện đổi bề rộng thật 1 lần DUY NHẤT + vẽ xong phía sau lớp phủ, rồi chép lại bề mặt cửa sổ
+    ///     Form1_5_HeThong_KhungChinh (ảnh SAU, vài ms). Đọc từ chính cửa sổ đó nên không dính lớp phủ (xem ChupTuCuaSo);
     ///  3) mỗi khung (khớp nhịp màn hình bằng DwmFlush): dải menu rộng w(t) + nội dung đặt ngay sau mép menu, w chạy theo
     ///     đường cong Material. Chưa có ảnh SAU thì ghép từ ảnh TRƯỚC (kéo dài nền menu / mép phải nội dung); ảnh SAU về thì
     ///     nội dung dùng ngay bản đã dàn lại, dải menu HÒA DẦN sang (đổi phắt menu giữa chừng làm người dùng thấy "khựng");
@@ -29,7 +28,7 @@ namespace PhanMemThiDua2026
         internal static bool DangChay;
         /// <summary>Chẩn đoán (công cụ kiểm thử đọc): thời gian từng bước của lần chạy gần nhất.</summary>
         internal static string DoCuoi = "";
-        /// <summary>CHỈ để kiểm thử: khác null => lưu mọi khung ghép (ms kể từ lúc bấm, ảnh) - lớp phủ không có trong ảnh chụp màn hình.</summary>
+        /// <summary>CHỈ để kiểm thử: khác null => lưu mọi khung ghép (ms kể từ lúc bấm, ảnh).</summary>
         internal static List<(long ms, Bitmap anh)>? KiemThuKhung;
         private readonly Rectangle _vung;
         private readonly int _rongTruoc, _rongSau;
@@ -39,7 +38,6 @@ namespace PhanMemThiDua2026
         private IntPtr _dcTam, _bmpTam, _cuTam;         // khung tạm (ảnh sau) để hòa trộn
         private IntPtr _hwnd;
         private volatile bool _coAnhSau, _huyBo, _luongXong = true;
-        private bool _anKhoiChup;   // lớp phủ đã được loại khỏi ảnh chụp màn hình (WDA_EXCLUDEFROMCAPTURE)
         private readonly Stopwatch _tuLucBam = Stopwatch.StartNew();
         /// <summary>
         /// Đổi bề rộng menu (thành <paramref name="rongMoi"/>) có hiệu ứng trượt. <paramref name="doiRong"/> (đổi bề rộng thật)
@@ -60,7 +58,7 @@ namespace PhanMemThiDua2026
             long msDoi = sw.ElapsedMilliseconds;
             try { lop.ChupAnhSau(chu, menu); }
             catch (Exception ex) { Debug.WriteLine("[TruotMenu] chụp: " + ex.Message); lop._huyBo = true; }
-            DoCuoi = $"đổi rộng {msDoi} ms | vẽ + chụp {sw.ElapsedMilliseconds - msDoi} ms | có ảnh sau: {lop._coAnhSau} | loại khỏi chụp: {lop._anKhoiChup}";
+            DoCuoi = $"đổi rộng {msDoi} ms | vẽ + chụp {sw.ElapsedMilliseconds - msDoi} ms | có ảnh sau: {lop._coAnhSau}";
         }
         /// <summary>
         /// Biên dịch sẵn (JIT) mã hiệu ứng ở nền: lần bấm ĐẦU TIÊN không phải chờ biên dịch (cảm giác "nút không nhận").
@@ -134,18 +132,17 @@ namespace PhanMemThiDua2026
                 TaoDc(man, _vung.Width, _vung.Height, out _dcSau, out _bmpSau, out _cuSau);
                 TaoDc(man, _vung.Width, _vung.Height, out _dcKhung, out _bmpKhung, out _cuKhung);
                 TaoDc(man, _vung.Width, _vung.Height, out _dcTam, out _bmpTam, out _cuTam);
-                if (!BitBlt(_dcTruoc, 0, 0, _vung.Width, _vung.Height, man, _vung.X, _vung.Y, SRCCOPY)) return false;
+                if (!ChupTuCuaSo(_dcTruoc, Owner!, _vung)) return false;
             }
             finally { ReleaseDC(IntPtr.Zero, man); }
             BitBlt(_dcKhung, 0, 0, _vung.Width, _vung.Height, _dcTruoc, 0, 0, SRCCOPY);
             if (!CapNhat(255)) return false;                        // có hình TRƯỚC khi hiện => không chớp
-            try { _anKhoiChup = SetWindowDisplayAffinity(_hwnd, 0x11 /*WDA_EXCLUDEFROMCAPTURE*/); } catch { _anKhoiChup = false; }
             ShowWindow(_hwnd, 4 /*SW_SHOWNOACTIVATE*/);
             GetWindowRect(_hwnd, out var thuc);
             if (Rectangle.FromLTRB(thuc.L, thuc.T, thuc.R, thuc.B) != _vung) { ShowWindow(_hwnd, 0); return false; }
             return true;
         }
-        /// <summary>Bề rộng thật đã đổi xong phía sau lớp phủ: vẽ xong ngay rồi chụp màn hình (bỏ qua lớp phủ) làm ảnh SAU.</summary>
+        /// <summary>Bề rộng thật đã đổi xong phía sau lớp phủ: vẽ xong ngay rồi chép bề mặt cửa sổ (không dính lớp phủ) làm ảnh SAU.</summary>
         private void ChupAnhSau(Form chu, Control menu)
         {
             if (IsDisposed || chu.IsDisposed) { _huyBo = true; return; }
@@ -154,34 +151,24 @@ namespace PhanMemThiDua2026
             // Vẽ đồng bộ toàn bộ rồi chờ DWM ghép xong khung đó => màn hình (dưới lớp phủ) đã là giao diện mới
             RedrawWindow(chu.Handle, IntPtr.Zero, IntPtr.Zero, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_UPDATENOW);
             try { DwmFlush(); } catch { }
-            bool ok;
-            if (_anKhoiChup)
-            {
-                // Lớp phủ đã loại khỏi ảnh chụp => chụp màn hình ra đúng giao diện thật bên dưới
-                IntPtr man = GetDC(IntPtr.Zero);
-                try { ok = BitBlt(_dcSau, 0, 0, _vung.Width, _vung.Height, man, _vung.X, _vung.Y, SRCCOPY); }
-                finally { ReleaseDC(IntPtr.Zero, man); }
-            }
-            else ok = ChupBangPrintWindow(chu);
+            bool ok = ChupTuCuaSo(_dcSau, chu, _vung);
             GdiFlush();
             if (ok) _coAnhSau = true; else _huyBo = true;
         }
-        /// <summary>Máy không hỗ trợ WDA_EXCLUDEFROMCAPTURE: vẽ cả vùng khách của Form1_5_HeThong_KhungChinh qua DWM rồi cắt đúng vùng.</summary>
-        private bool ChupBangPrintWindow(Form chu)
+        /// <summary>
+        /// Chép vùng <paramref name="vung"/> (tọa độ màn hình) từ bề mặt của CHÍNH cửa sổ <paramref name="f"/>. DWM giữ bề mặt riêng cho từng
+        /// cửa sổ nên lớp phủ / cửa sổ khác đè lên không lọt vào ảnh. Cố ý KHÔNG chụp màn hình, không PrintWindow, không
+        /// SetWindowDisplayAffinity: đó là dấu hiệu phần mềm gián điệp mà trình diệt virus hay bắt.
+        /// </summary>
+        internal static bool ChupTuCuaSo(IntPtr dcDich, Form f, Rectangle vung)
         {
-            Size khach = chu.ClientSize;
-            Point goc = chu.PointToScreen(Point.Empty);
-            int lx = _vung.X - goc.X, ly = _vung.Y - goc.Y;
-            if (lx < 0 || ly < 0 || lx + _vung.Width > khach.Width || ly + _vung.Height > khach.Height) return false;
-            IntPtr man = GetDC(IntPtr.Zero);
-            IntPtr dc = IntPtr.Zero, bmp = IntPtr.Zero, cu = IntPtr.Zero;
-            try
-            {
-                TaoDc(man, khach.Width, khach.Height, out dc, out bmp, out cu);
-                if (!PrintWindow(chu.Handle, dc, 0x1 /*PW_CLIENTONLY*/ | 0x2 /*PW_RENDERFULLCONTENT*/)) return false;
-                return BitBlt(_dcSau, 0, 0, _vung.Width, _vung.Height, dc, lx, ly, SRCCOPY);
-            }
-            finally { XoaDc(ref dc, ref bmp, cu); ReleaseDC(IntPtr.Zero, man); }
+            Point goc = f.PointToScreen(Point.Empty);
+            int x = vung.X - goc.X, y = vung.Y - goc.Y;
+            if (x < 0 || y < 0 || x + vung.Width > f.ClientSize.Width || y + vung.Height > f.ClientSize.Height) return false;
+            IntPtr dc = GetDC(f.Handle);
+            if (dc == IntPtr.Zero) return false;
+            try { return BitBlt(dcDich, 0, 0, vung.Width, vung.Height, dc, x, y, SRCCOPY); }
+            finally { ReleaseDC(f.Handle, dc); }
         }
         private void LuuKhungKiemThu()
         {
@@ -383,8 +370,6 @@ namespace PhanMemThiDua2026
         [DllImport("user32.dll")] private static extern int ReleaseDC(IntPtr hWnd, IntPtr hdc);
         [DllImport("user32.dll")] private static extern bool RedrawWindow(IntPtr hWnd, IntPtr lprcUpdate, IntPtr hrgnUpdate, uint flags);
         [DllImport("dwmapi.dll")] private static extern int DwmFlush();
-        [DllImport("user32.dll")] private static extern bool SetWindowDisplayAffinity(IntPtr hWnd, uint affinity);
-        [DllImport("user32.dll")] private static extern bool PrintWindow(IntPtr hwnd, IntPtr hdc, uint flags);
         [DllImport("gdi32.dll")] private static extern IntPtr CreateCompatibleDC(IntPtr hdc);
         [DllImport("gdi32.dll")] private static extern IntPtr CreateCompatibleBitmap(IntPtr hdc, int w, int h);
         [DllImport("gdi32.dll")] private static extern bool DeleteDC(IntPtr hdc);
@@ -407,7 +392,7 @@ namespace PhanMemThiDua2026
     /// Hiệu ứng chuyển trang mờ dần kiểu web cho Form1_5_HeThong_KhungChinh (kiểu giao diện "Hiện đại").
     /// Vì sao cần: chuyển trang = ẩn trang cũ + hiện trang mới + vẽ lại cả trang (đo 23/11/2026: 50–125 ms, chủ yếu vẽ lưới
     /// Krypton) => người dùng thấy "đứng hình rồi nhảy cóc". Không làm nhanh hơn được nhiều, nhưng có thể CHE đi:
-    ///  1) BatDau: chụp vùng nội dung đang hiển thị (BitBlt màn hình ~vài ms) và phủ lên đúng chỗ bằng 1 cửa sổ "layered"
+    ///  1) BatDau: chép vùng nội dung đang hiển thị từ chính cửa sổ phần mềm (~vài ms) và phủ lên đúng chỗ bằng 1 cửa sổ "layered"
     ///     (không nhận chuột, không lấy focus, thuộc Form1_5_HeThong_KhungChinh);
     ///  2) trang mới dựng + vẽ PHÍA SAU lớp phủ (không thấy cảnh vẽ dở);
     ///  3) KetThuc: lớp phủ mờ dần ~160 ms (chỉ đổi độ trong suốt bằng UpdateLayeredWindow — DWM ghép hình, gần như không tốn CPU)
@@ -430,7 +415,7 @@ namespace PhanMemThiDua2026
         internal static long MsTonTaiCuoi;
         private Rectangle _vung;
         /// <summary>
-        /// Chụp vùng nội dung đang hiển thị (BitBlt màn hình, vài ms). Trả null nếu không nên/không thể
+        /// Chép vùng nội dung đang hiển thị từ chính cửa sổ phần mềm (vài ms, không chụp màn hình). Trả null nếu không nên/không thể
         /// (form ẩn, thu nhỏ, không phải cửa sổ đang được dùng...). Người gọi giữ và tự hủy ảnh.
         /// </summary>
         public static Bitmap? ChupVung(Control vungNoiDung, out Rectangle vungManHinh)
@@ -447,7 +432,14 @@ namespace PhanMemThiDua2026
                 r.Intersect(Screen.FromControl(f).Bounds);
                 if (r.Width < 40 || r.Height < 40) return null;
                 var anh = new Bitmap(r.Width, r.Height, PixelFormat.Format32bppRgb);
-                using (var g = Graphics.FromImage(anh)) g.CopyFromScreen(r.Location, Point.Empty, r.Size);
+                bool ok;
+                using (var g = Graphics.FromImage(anh))
+                {
+                    IntPtr dc = g.GetHdc();
+                    try { ok = LopTruotMenu.ChupTuCuaSo(dc, f, r); }
+                    finally { g.ReleaseHdc(dc); }
+                }
+                if (!ok) { anh.Dispose(); return null; }
                 vungManHinh = r;
                 return anh;
             }

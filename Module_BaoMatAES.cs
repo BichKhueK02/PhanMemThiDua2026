@@ -20,6 +20,7 @@ using System.Text;
 //    V3  : "v3|"     + Base64(Salt16 + IV16 + Cipher + HMAC32)
 //    V4  : "AES:v4|" + Base64(Nonce12 + Cipher + Tag16) — AES-GCM (nhật ký)
 //    V5  : "v5|"     + Base64(Nonce12 + Cipher + Tag16) — AES-256-GCM, KHÓA PHỤ RIÊNG (dữ liệu từng ô) — MẶC ĐỊNH KHI GHI
+//    V6  : "v6|"     + Base64(Nonce12 + Cipher + Tag16) — AES-256-GCM, khóa + cột RIÊNG cho csdl1 (MaHoa_CSDL1 / GiaiMa_CSDL1)
 //    CSDL: "PMTD" + 0x2026 + BaseNonce12 + TổngKhối8 + n x [Tag16 + Cipher<=64KB] — AES-GCM theo khối
 //  => dữ liệu cũ (v1/v2/v3/v4) đọc được như trước, KHÔNG cần chuyển đổi CSDL: ô nào được lưu lại sẽ tự lên v5.
 //  ⚠ Phần mềm bản CŨ (trước V5) KHÔNG đọc được ô v5. Còn máy nào chạy bản cũ dùng chung / nhận dữ liệu chuyển giao
@@ -38,6 +39,13 @@ using System.Text;
 //   6b) GiaiMaKhongLuuDem (quét 1 lượt không làm bẩn bộ đệm) và XoaBoDemGiaiMa (nhả RAM khi đổi kỳ/khôi phục dữ liệu).
 //   7) MaHoaCSDL/GiaiMaCSDL: 1 lần ghi/khối, bộ đệm ArrayPool, kiểm tra Header khớp dung lượng tệp
 //      (phát hiện tệp bị cắt/sửa Header), nguồn bị thu nhỏ giữa chừng => báo lỗi thay vì tạo tệp hỏng.
+/// <summary>Các ô được mã hóa của csdl1.db (mỗi giá trị = 1 cột). Dùng với Module_BaoMatAES.MaHoa_CSDL1 / GiaiMa_CSDL1.</summary>
+public enum OCSDL1
+{
+    TenTaiKhoan, MatKhau, Token,   // bảng Admin
+    CauHoi, CauTraLoi,             // bảng CauHoiBaoMat
+    HienMatKhau                    // bảng Check_KhoiDong
+}
 public static class Module_BaoMatAES
 {
     // ===================== 1. HẰNG SỐ & TRẠNG THÁI =====================
@@ -62,6 +70,8 @@ public static class Module_BaoMatAES
     private static readonly ConcurrentDictionary<string, string> _giaiMaCache =
         new(Math.Max(Environment.ProcessorCount, 4), CACHE_DUNG_LUONG_BAN_DAU, StringComparer.Ordinal);
     // KHÔNG có bộ đệm cho MaHoa: mỗi lần mã hóa phải sinh IV ngẫu nhiên mới.
+    // Mọi ThreadLocal ở lớp này KHÔNG bật trackAllValues: bật thì động cơ của luồng đã chết bị giữ tới hết phiên
+    // (đo 08/12: ~7-19 KB/luồng, luồng nền của .NET sinh/chết liên tục). Tắt => GC tự nhả kèm handle mật mã.
     private static readonly ThreadLocal<Aes> _aesLocal = new(() =>
     {
         // Nguyên liệu khóa/IV lấy từ GPS (nguồn chính). KHÔNG dùng khóa dự phòng cứng ở đường này.
@@ -102,7 +112,7 @@ public static class Module_BaoMatAES
             Debug.WriteLine($"[Lỗi] Khởi tạo AES thất bại: {ex.Message}");
             throw new CryptographicException("Hệ thống mã hóa không thể khởi tạo. Ứng dụng không thể hoạt động an toàn.", ex);
         }
-    }, trackAllValues: true);
+    });
     // ===================== 2. "ĐỘNG CƠ AES" CHO MaHoa / GiaiMa (V2) =====================
     //  Mỗi luồng tạo 1 lần bộ AES-ECB (không đệm) rồi tự ghép CBC bằng XOR.
     //  Aes.EncryptCbc/DecryptCbc (one-shot) phải dựng lại khóa + cấp phát handle CNG ở MỖI lần gọi;
@@ -164,7 +174,7 @@ public static class Module_BaoMatAES
     // Factory KHÔNG nuốt lỗi: nếu khóa chưa nạp, ngoại lệ nổi lên, ThreadLocal không lưu giá trị hỏng
     // và LayDongCo() chỉ trả null cho lần đó (lần sau thử lại). Trước đây lỗi này bật _dongCoHong vĩnh viễn.
     private static readonly ThreadLocal<DongCoAes> _dongCo =
-        new(() => new DongCoAes(_aesLocal.Value!), trackAllValues: true);
+        new(() => new DongCoAes(_aesLocal.Value!));
     private static DongCoAes? LayDongCo()
     {
         if (_dongCoHong || _tatDongCo) return null;
@@ -360,12 +370,13 @@ public static class Module_BaoMatAES
         catch { return string.Empty; }
     }
     /// <summary>
-    /// true nếu chuỗi mang tiền tố của bản mã dữ liệu ô ("v2|" hoặc "v5|"). Dùng thay cho StartsWith("v2|") ở nơi gọi:
+    /// true nếu chuỗi mang tiền tố của bản mã dữ liệu ô ("v2|", "v5|" hoặc "v6|" của csdl1). Dùng thay cho StartsWith("v2|") ở nơi gọi:
     /// giải mã thất bại mà chuỗi là bản mã => KHÔNG được coi chính bản mã là văn bản thường / mã hóa chồng lần nữa.
     /// </summary>
     public static bool LaChuoiMa(string? s) =>
         !string.IsNullOrEmpty(s) &&
-        (s.StartsWith(PREFIX_V5, StringComparison.Ordinal) || s.StartsWith(PREFIX_V2, StringComparison.Ordinal));
+        (s.StartsWith(PREFIX_V5, StringComparison.Ordinal) || s.StartsWith(PREFIX_V2, StringComparison.Ordinal) ||
+         s.StartsWith(PREFIX_V6, StringComparison.Ordinal));
     private static string? GiaiMaThat(string s)
     {
         if (s.StartsWith(PREFIX_V5, StringComparison.Ordinal)) return GiaiMaV5(s.AsSpan(PREFIX_V5.Length));
@@ -496,7 +507,7 @@ public static class Module_BaoMatAES
         }
     }
     // Factory không nuốt lỗi: thiếu khóa => ngoại lệ, ThreadLocal không lưu giá trị hỏng, lần sau thử lại.
-    private static readonly ThreadLocal<DongCoV5> _dongCoV5 = new(() => new DongCoV5(), trackAllValues: true);
+    private static readonly ThreadLocal<DongCoV5> _dongCoV5 = new(() => new DongCoV5());
     private static string MaHoaV5(string chuoiGoc)
     {
         DongCoV5 eng = _dongCoV5.Value!;
@@ -557,6 +568,153 @@ public static class Module_BaoMatAES
             else buf.Slice(0, Math.Min(need, STACK_BYTES)).Clear();
         }
     }
+    // ===================== 3c. V6 — MÃ HÓA RIÊNG CHO CSDL1 (TÀI KHOẢN, MẬT KHẨU, TOKEN, CÂU HỎI BẢO MẬT) =====================
+    //  Định dạng: "v6|" + Base64(Nonce 12 | Cipher n | Tag 16), AES-256-GCM. Khác v5 ở 4 điểm:
+    //   - Khóa phụ RIÊNG của csdl1 (suy ra từ cùng khóa hệ thống => không thêm tệp khóa, máy nào có khóa cũng đọc được).
+    //   - AAD gắn với đúng bảng.cột: chép bản mã v6 từ cột này sang cột khác (vd. TenTaiKhoan -> MatKhau) sẽ không giải được.
+    //   - Bản rõ được đệm lên bội số 32 byte: độ dài bản mã không còn cho biết mật khẩu dài bao nhiêu.
+    //   - KHÔNG đưa bản rõ vào bộ đệm giải mã dùng chung.
+    //  ĐỌC: GiaiMa_CSDL1 hiểu v6 và mọi định dạng cũ (v1/v2/v5). GHI: MaHoa_CSDL1. GiaiMa() thường KHÔNG đọc được v6.
+    //  ⚠ KHÔNG áp dụng cho Key_KhoiDong (LaySignatureHeThong dùng chính CHUỖI MÃ làm chữ ký => mã hóa lại là mất chữ ký)
+    //    và Admin_DefaultValue (chuỗi trộn độ dài cố định 47).
+    //  ⚠ Phần mềm bản CŨ không đọc được ô v6: còn máy chạy bản cũ nhận csdl1 của máy này thì đặt GhiCSDL1_V6 = false.
+    private const string PREFIX_V6 = "v6|";
+    private const string NHAN_KHOA_V6 = "PMTD2026|V6|AES-256-GCM|CSDL1";
+    private const int V6_KHOI_DEM = 32;
+    /// <summary>true (mặc định): ô csdl1 ghi v6 và ô cũ được nâng cấp nền. false: ghi như MaHoa(), không nâng cấp. Đọc luôn hiểu cả hai.</summary>
+    public static volatile bool GhiCSDL1_V6 = true;
+    // Bảng.cột là một phần của định dạng (AAD): KHÔNG đổi chuỗi trả về, đổi là không đọc được dữ liệu đã ghi.
+    private static (string Bang, string Cot) ViTriO(OCSDL1 o) => o switch
+    {
+        OCSDL1.TenTaiKhoan => ("Admin", "TenTaiKhoan"),
+        OCSDL1.MatKhau => ("Admin", "MatKhau"),
+        OCSDL1.Token => ("Admin", "Token"),
+        OCSDL1.CauHoi => ("CauHoiBaoMat", "CauHoi"),
+        OCSDL1.CauTraLoi => ("CauHoiBaoMat", "CauTraLoi"),
+        OCSDL1.HienMatKhau => ("Check_KhoiDong", "GiaTri_Luu"),
+        _ => throw new ArgumentOutOfRangeException(nameof(o))
+    };
+    private static byte[] AadV6(OCSDL1 o)
+    {
+        var (bang, cot) = ViTriO(o);
+        return Encoding.ASCII.GetBytes($"PMTD|v6|csdl1|{bang}.{cot}");
+    }
+    // csdl1 chỉ có vài ô: dựng AesGcm từng lần (vài chục micro giây), không giữ khóa thường trực trong RAM.
+    private static AesGcm TaoGcmV6()
+    {
+        byte[] k = TaoKhoaPhu(NHAN_KHOA_V6);
+        try { return new AesGcm(k, V5_TAG); }
+        finally { CryptographicOperations.ZeroMemory(k); }
+    }
+    /// <summary>Mã hóa 1 ô của csdl1. Trả "" khi chuỗi rỗng hoặc khóa chưa nạp (giống MaHoa): nơi gọi không được ghi đè "" lên tài khoản.</summary>
+    public static string MaHoa_CSDL1(string chuoiGoc, OCSDL1 o)
+    {
+        if (string.IsNullOrEmpty(chuoiGoc)) return string.Empty;
+        if (!GhiCSDL1_V6) return MaHoa(chuoiGoc);
+        try { return MaHoaV6(chuoiGoc, o); }
+        catch (InvalidOperationException) { return string.Empty; }   // khóa chưa nạp
+        catch (Exception ex)
+        {
+            Debug.WriteLine("Mã hóa v6 lỗi, dùng định dạng thường: " + ex.Message);
+            return MaHoa(chuoiGoc);
+        }
+    }
+    /// <summary>Giải mã 1 ô của csdl1 (v6 và mọi định dạng cũ). Hỏng / sai khóa / bản mã của cột khác => "".</summary>
+    public static string GiaiMa_CSDL1(string? chuoiMaHoa, OCSDL1 o)
+    {
+        if (string.IsNullOrEmpty(chuoiMaHoa)) return string.Empty;
+        if (!chuoiMaHoa.StartsWith(PREFIX_V6, StringComparison.Ordinal)) return GiaiMaKhongLuuDem(chuoiMaHoa);
+        try { return GiaiMaV6(chuoiMaHoa, o); }
+        catch (Exception ex)
+        {
+            Debug.WriteLine("Giải mã v6 lỗi: " + ex.Message);
+            return string.Empty;
+        }
+    }
+    private static string MaHoaV6(string chuoiGoc, OCSDL1 o)
+    {
+        int n = Encoding.UTF8.GetByteCount(chuoiGoc);
+        byte[] ro = new byte[(n / V6_KHOI_DEM + 1) * V6_KHOI_DEM];   // đệm: 0x80 rồi toàn 0 (luôn thêm ít nhất 1 byte)
+        try
+        {
+            Encoding.UTF8.GetBytes(chuoiGoc, 0, chuoiGoc.Length, ro, 0);
+            ro[n] = 0x80;
+            byte[] goi = new byte[V5_PHU + ro.Length];
+            Span<byte> nonce = goi.AsSpan(0, V5_NONCE);
+            RandomNumberGenerator.Fill(nonce);
+            using AesGcm gcm = TaoGcmV6();
+            gcm.Encrypt(nonce, ro, goi.AsSpan(V5_NONCE, ro.Length), goi.AsSpan(V5_NONCE + ro.Length, V5_TAG), AadV6(o));
+            return PREFIX_V6 + Convert.ToBase64String(goi);
+        }
+        finally { CryptographicOperations.ZeroMemory(ro); }
+    }
+    private static string GiaiMaV6(string s, OCSDL1 o)
+    {
+        byte[] goi = Convert.FromBase64String(s.Substring(PREFIX_V6.Length));
+        int n = goi.Length - V5_PHU;
+        if (n <= 0 || n % V6_KHOI_DEM != 0) return string.Empty;
+        byte[] ro = new byte[n];
+        try
+        {
+            using AesGcm gcm = TaoGcmV6();
+            gcm.Decrypt(goi.AsSpan(0, V5_NONCE), goi.AsSpan(V5_NONCE, n), goi.AsSpan(V5_NONCE + n, V5_TAG), ro, AadV6(o));
+            int cuoi = n - 1;
+            while (cuoi >= 0 && ro[cuoi] == 0) cuoi--;
+            if (cuoi < 0 || ro[cuoi] != 0x80) return string.Empty;
+            return Encoding.UTF8.GetString(ro, 0, cuoi).Trim('\0').Trim();   // chuẩn hóa giống v2/v5
+        }
+        finally { CryptographicOperations.ZeroMemory(ro); }
+    }
+    /// <summary>
+    /// Chuyển các ô v2/v5 của csdl1 sang v6, trong MỘT giao dịch: mất điện / lỗi giữa chừng => dữ liệu cũ còn nguyên, lần mở sau làm lại.
+    /// Chạy nhiều lần vô hại (không còn ô cũ thì không ghi gì). Ô không chắc chắn (văn bản thường, v1, BCrypt, giải không được)
+    /// được GIỮ NGUYÊN, vẫn đọc như trước. Gọi ở luồng nền. Trả về số ô đã chuyển.
+    /// </summary>
+    public static int NangCapCSDL1(string duongDan)
+    {
+        if (!GhiCSDL1_V6 || string.IsNullOrWhiteSpace(duongDan) || !File.Exists(duongDan)) return 0;
+        using var conn = Module_KetNoiCSDL.MoKetNoi(duongDan, khongTaoMoi: true, pooling: false, thoiGianCho: 5);
+        var oCu = new List<(OCSDL1 O, long Id, string Cu)>();
+        foreach (OCSDL1 o in Enum.GetValues<OCSDL1>())
+        {
+            var (bang, cot) = ViTriO(o);
+            try
+            {
+                using var doc = conn.CreateCommand();
+                doc.CommandText = $"SELECT ID, {cot} FROM {bang} WHERE substr({cot}, 1, 3) IN ('{PREFIX_V2}', '{PREFIX_V5}')";
+                using var rd = doc.ExecuteReader();
+                while (rd.Read()) oCu.Add((o, rd.GetInt64(0), rd.GetString(1)));
+            }
+            catch (SqliteException ex) when (ex.SqliteErrorCode == 1) { }   // CSDL cũ chưa có bảng/cột này
+        }
+        if (oCu.Count == 0) return 0;
+        using (var pragma = conn.CreateCommand())
+        {
+            pragma.CommandText = "PRAGMA secure_delete = ON;";   // ghi 0 lên bản mã cũ, không để sót trong trang trống
+            pragma.ExecuteNonQuery();
+        }
+        int so = 0;
+        using var tx = conn.BeginTransaction();
+        foreach (var (o, id, cu) in oCu)
+        {
+            string ro = GiaiMaKhongLuuDem(cu);
+            // v2 không có thẻ xác thực: sai khóa vẫn có thể ra chuỗi rác => có ký tự hỏng/điều khiển thì không đụng tới
+            if (ro.Length == 0 || ro.Any(c => c == '\uFFFD' || char.IsControl(c))) continue;
+            string moi = MaHoaV6(ro, o);
+            if (!string.Equals(GiaiMaV6(moi, o), ro, StringComparison.Ordinal)) continue;
+            var (bang, cot) = ViTriO(o);
+            using var ghi = conn.CreateCommand();
+            ghi.Transaction = tx;
+            // Kèm giá trị cũ trong WHERE: người dùng vừa đổi mật khẩu thì không ghi đè giá trị mới
+            ghi.CommandText = $"UPDATE {bang} SET {cot} = @moi WHERE ID = @id AND {cot} = @cu";
+            ghi.Parameters.AddWithValue("@moi", moi);
+            ghi.Parameters.AddWithValue("@id", id);
+            ghi.Parameters.AddWithValue("@cu", cu);
+            so += ghi.ExecuteNonQuery();
+        }
+        tx.Commit();
+        return so;
+    }
     // ===================== 5. MÃ HÓA XÁC ĐỊNH (TÙY CHỌN) CHO CỘT PHÂN LOẠI ÍT GIÁ TRỊ =====================
     //  Cùng bản rõ => cùng chuỗi mã (IV = 16 byte đầu của HMAC-SHA256(khóa phụ, bản rõ) thay cho IV ngẫu nhiên).
     //  Vẫn là "v2|" + Base64(IV + Cipher) nên GiaiMa()/GiaiMa_Goc() giải được y như cũ.
@@ -613,12 +771,13 @@ public static class Module_BaoMatAES
     {
         if (Interlocked.Exchange(ref _daDonDep, 1) != 0) return;
         _giaiMaCache.Clear();
-        try { foreach (var d in _dongCo.Values) d?.Dispose(); _dongCo.Dispose(); } catch { }
-        try { foreach (var v in _dongCoV5.Values) v?.Dispose(); _dongCoV5.Dispose(); } catch { }
-        try { foreach (var g in _gcmLocal.Values) g?.Dispose(); _gcmLocal.Dispose(); } catch { }
+        // Động cơ của các luồng khác do GC / Windows thu hồi khi tiến trình kết thúc
+        _dongCo.Dispose();
+        _dongCoV5.Dispose();
+        _gcmLocal.Dispose();
         while (_khoNK5.TryDequeue(out var nk)) { try { nk.Dispose(); } catch { } }
         _demNhatKy.Clear();
-        try { foreach (var a in _aesLocal.Values) a?.Dispose(); _aesLocal.Dispose(); } catch { }
+        _aesLocal.Dispose();
         if (_macKeyCoDinh.IsValueCreated) CryptographicOperations.ZeroMemory(_macKeyCoDinh.Value);
     }
     // ===================== 7. TIỆN ÍCH TẠO KHÓA 256-BIT (Module_KhoiTaoCSDL còn dùng) =====================
@@ -972,7 +1131,7 @@ public static class Module_BaoMatAES
         byte[] k = _aesLocal.Value!.Key;
         try { return new AesGcm(k, GCM_TAG_SIZE); }
         finally { CryptographicOperations.ZeroMemory(k); }
-    }, trackAllValues: true);
+    });
     private static string MaHoaNhatKyV4(string chuoiGoc)
     {
         if (string.IsNullOrEmpty(chuoiGoc)) return string.Empty;

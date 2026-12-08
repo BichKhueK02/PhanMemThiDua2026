@@ -341,7 +341,7 @@ public static class Module_BaNhat
         {
             try
             {
-                using var p = Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{filePath}\"") { UseShellExecute = true });
+                using var p = Process.Start(new ProcessStartInfo(Module_HeThong.DuongDanExplorer, $"/select,\"{filePath}\"") { UseShellExecute = true });
             }
             catch { }
         }

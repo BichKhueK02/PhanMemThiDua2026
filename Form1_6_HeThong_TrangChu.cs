@@ -2362,7 +2362,6 @@ WHERE ID = 1", conn);
                 // 2. RESET DỮ LIỆU RAM
                 await Progress_StepAsync(5);
                 Module_TaiKhoan.TenTaiKhoan_RAM = string.Empty;
-                Module_TaiKhoan.MatKhau_RAM = string.Empty;
                 // 3. RESET ĐƯỜNG DẪN CSDL RAM
                 await Progress_StepAsync(5);
                 string[] propNames = { "DuongDanCSDL1", "DuongDanCSDL2", "DuongDanCSDL3", "DuongDanCSDL4", "DuongDanCSDL4ex" };

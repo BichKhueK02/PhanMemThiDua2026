@@ -4,6 +4,9 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
+// Mọi DllImport của phần mềm đều là thư viện Windows: chỉ nạp từ System32, không nạp DLL trùng tên bị đặt cạnh exe.
+// (Không áp dụng cho SQLite/PDFium: chúng thuộc assembly khác.) Thêm DllImport tới DLL riêng thì phải ghi thuộc tính này tại hàm đó.
+[assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
 namespace PhanMemThiDua2026
 {
     internal static class Program
@@ -345,6 +348,9 @@ namespace PhanMemThiDua2026
                 // YÊU CẦU: Module_KhoiTaoCSDL phải có hàm public static void BaoTriSauKhoiDong().
                 RunBackgroundStep(ct, "Tuần tra & đồng bộ CSDL",
                     () => Module_KhoiTaoCSDL.BaoTriSauKhoiDong());
+                // Ô csdl1 còn định dạng cũ (nâng cấp phần mềm, vừa khôi phục/chuyển giao CSDL cũ) => chuyển sang v6; đã xong thì chỉ đọc
+                RunBackgroundStep(ct, "Nâng cấp mã hóa csdl1",
+                    () => Module_BaoMatAES.NangCapCSDL1(Module_DanduongGPS.DuongDanCSDL1));
                 // Sau bước phục hồi CSDL: lối tắt ngoài Desktop theo đúng chế độ + năm đang lưu
                 RunBackgroundStep(ct, "Tạo, đặt tên lối tắt Desktop", Module_LoiTatDesktop.CapNhatNgam);
                 RunBackgroundStep(ct, "Chính sách làm sạch",

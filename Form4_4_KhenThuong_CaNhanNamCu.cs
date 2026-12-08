@@ -19,7 +19,7 @@ namespace PhanMemThiDua2026
         private string _tenNam = "";
         internal string DuongDanNamCu => _duongDanNamCu;
         internal string TenNam => _tenNam;
-        /// <summary>true nếu đã thêm / sửa / xóa giấy khen trong phiên này (Form4_7_KhenThuong_CaNhanNamCu_KhongDung báo các trang khác đọc lại tệp).</summary>
+        /// <summary>true nếu đã thêm / sửa / xóa giấy khen trong phiên này (DonSauKhiSua báo các trang khác đọc lại tệp).</summary>
         internal bool DaThayDoi { get; set; }
         // Biến phục vụ chức năng lọc mượt mà (Debounce)
         private System.Windows.Forms.Timer timKiemTimer = null!;
@@ -1281,7 +1281,7 @@ namespace PhanMemThiDua2026
                 if (!cb.IsHandleCreated) cb.DrawMode = DrawMode.OwnerDrawFixed;
             comboBox_ChonCSDLNam.SelectedIndexChanged += ComboBox_ChonCSDLNam_SelectedIndexChanged;
         }
-        /// <summary>Quét lại danh sách tệp khen thưởng năm cũ của chế độ đang chạy (cùng nguồn Form4_7_KhenThuong_CaNhanNamCu_KhongDung cũ), giữ năm đang chọn nếu còn.
+        /// <summary>Quét lại danh sách tệp khen thưởng năm cũ của chế độ đang chạy, giữ năm đang chọn nếu còn.
         /// Trả true nếu tệp đang quản lý đã đổi (phải nạp lại lưới).</summary>
         private bool NapDanhSachNam()
         {

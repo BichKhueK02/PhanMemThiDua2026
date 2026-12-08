@@ -96,6 +96,9 @@ namespace PhanMemThiDua2026   // <-- đổi theo namespace thật của phần m
                     !string.Equals(thuMucExe, thuMucMe, StringComparison.OrdinalIgnoreCase))
                 { loi = "Chỉ được mở " + tenHopLe + " nằm cùng thư mục phần mềm chính."; return false; }
                 if (!File.Exists(full)) { loi = "Không tìm thấy tệp: " + tenHopLe; return false; }
+                // Cùng tên, cùng thư mục chưa đủ: tệp giả đặt đè lên sẽ nhận được khóa sao lưu => phải đúng chữ ký
+                using FileStream? giuTep = Module_KiemTraChuKy.KhoaVaKiemTraTepDiKem(full, out loi);
+                if (giuTep == null) return false;
                 khoaHT = Module_BaoMatAES.LayKhoaHeThongDungChung();
                 goi = TaoGoiKhoa(khoaHT, kemKhoaCu: laKhoiPhuc);
                 var psi = new ProcessStartInfo

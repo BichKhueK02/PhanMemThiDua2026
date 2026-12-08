@@ -63,7 +63,6 @@ Form mới: lấy số tiếp theo trong nhóm của nó.
 | `Form4_4_KhenThuong_CaNhanNamCu` | `Form64_ThongKeKhenThuongNamCu` | Khen thưởng cá nhân năm cũ | Vỏ Khen thưởng |
 | `Form4_5_KhenThuong_TapTheNamCu` | `Form51_QuanLyKhenThuongTapTheNamCu` | Khen thưởng tập thể năm cũ | Vỏ Khen thưởng |
 | `Form4_6_KhenThuong_ChiTiet` | `Form35_ChiTietKhenThuong` | Chi tiết khen thưởng | Khen thưởng cá nhân (cả năm cũ) |
-| `Form4_7_KhenThuong_CaNhanNamCu_KhongDung` | `Form50_QuanLyKhenThuongNamCu` | Bản cũ, không còn chỗ mở | Không dùng |
 
 ## Form5: Ba nhất
 

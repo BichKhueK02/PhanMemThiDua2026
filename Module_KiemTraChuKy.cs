@@ -42,6 +42,41 @@ namespace PhanMemThiDua2026
             }
         }
 
+        /// <summary>
+        /// Mở khóa đọc + kiểm tra chữ ký tệp .exe đi kèm (ServiceData, ServiceKey, trình gỡ) TRƯỚC khi chạy / trao khóa cho nó.
+        /// Bản phát hành (phần mềm chính mang chữ ký của nhà phát triển): tệp đi kèm cũng phải do nhà phát triển ký và chưa bị sửa.
+        /// Bản chưa ký (đang lập trình) thì bỏ qua. Trả null = từ chối, lý do ở <paramref name="loi"/>.
+        /// Nơi gọi giữ luồng trả về tới khi Process.Start xong: trong lúc đó không ai thay được tệp vừa kiểm tra.
+        /// </summary>
+        internal static FileStream? KhoaVaKiemTraTepDiKem(string tep, out string loi)
+            => KhoaVaKiemTraTepDiKem(tep, Environment.ProcessPath, out loi);
+
+        internal static FileStream? KhoaVaKiemTraTepDiKem(string tep, string? tepChinh, out string loi)
+        {
+            loi = "";
+            var khoa = new FileStream(tep, FileMode.Open, FileAccess.Read, FileShare.Read);
+            try
+            {
+                if (string.IsNullOrEmpty(tepChinh) || KiemTraChuoi(tepChinh) is not (TrangThai.HopLe or TrangThai.DaThuHoi)) return khoa;
+                TrangThai tt = KiemTra(tep);
+                // Hết hạn chứng thư: nội dung và người ký vẫn đã được đối chiếu => phần mềm còn dùng được sau nhiều năm
+                if (tt is TrangThai.HopLe or TrangThai.HetHan) return khoa;
+                // Windows không xét được chữ ký (vd máy cũ thiếu gốc của dấu thời gian): phần mềm chính cũng vậy thì là do máy, không phải do tệp
+                if (tt == TrangThai.KhongHopLe && KiemTraChuoi(tep) == TrangThai.HopLe && KiemTra(tepChinh) == TrangThai.KhongHopLe) return khoa;
+                loi = "Tệp " + Path.GetFileName(tep) + " " + tt switch
+                {
+                    TrangThai.BiSua => "đã bị thay đổi sau khi ký số",
+                    TrangThai.ChuaKy => "không có chữ ký số",
+                    TrangThai.DaThuHoi => "dùng chứng thư đã bị thu hồi",
+                    TrangThai.KhacNguoiPhatHanh => "không phải do nhà phát triển phần mềm ký",
+                    _ => "có chữ ký số không hợp lệ"
+                } + " nên không được chạy.\nHãy chép lại tệp này từ bộ cài gốc.";
+                khoa.Dispose();
+                return null;
+            }
+            catch { khoa.Dispose(); throw; }
+        }
+
         private const string OID_KY_MA = "1.3.6.1.5.5.7.3.3";
 
         private static TrangThai KiemTraChuoi(string tep)

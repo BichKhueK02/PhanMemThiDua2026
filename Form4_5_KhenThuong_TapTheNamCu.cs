@@ -32,7 +32,7 @@ namespace PhanMemThiDua2026
                           CanBoCapPhat = "", NguoiDaiDienNhan = "", GhiChu = "";
         }
         private List<DuLieuCache>? _globalCache = null;
-        private string _dauVetDaTai = "";                   // dấu vết tệp lúc đọc bộ đệm: tệp đổi (Form4_2_KhenThuong_CaNhan ghi đè, Form4_7_KhenThuong_CaNhanNamCu_KhongDung xóa...) thì đọc lại
+        private string _dauVetDaTai = "";                   // dấu vết tệp lúc đọc bộ đệm: tệp đổi (Form4_2_KhenThuong_CaNhan ghi đè, Form4_4_KhenThuong_CaNhanNamCu xóa...) thì đọc lại
         private Task<List<DuLieuCache>>? _dangDocCache;      // gộp các lần đọc chồng nhau của cùng 1 tệp
         private string _duongDanDangDoc = "";
         private bool _dangNapCombo;                         // đang nạp lại combo lọc -> bỏ qua TextChanged
@@ -47,7 +47,7 @@ namespace PhanMemThiDua2026
             Module_BieuTuongNut.ApDung(this);   // biểu tượng nút: Hiện đại = tự vẽ, Cổ điển = ảnh gốc nhúng trong exe
             Module_HeThong.BocBoTronGiaoDien(richTextBox1_NoiDungKhenThuong);
             Module_GiaoDien_4_5_KhenThuong_TapTheNamCu.ApDung(this);
-            // Tệp năm cũ bị xóa / ghi đè ở Form4_2_KhenThuong_CaNhan / Form4_7_KhenThuong_CaNhanNamCu_KhongDung: danh sách năm + lưới ở đây khớp theo
+            // Tệp năm cũ bị xóa / ghi đè ở Form4_2_KhenThuong_CaNhan / Form4_4_KhenThuong_CaNhanNamCu: danh sách năm + lưới ở đây khớp theo
             Module_BoLocKhenThuong.KhoNamCuThayDoi += KhiKhoNamCuThayDoi;
             VisibleChanged += (_, _) => { if (Visible && _isInitialized) _ = DongBoDanhSachNamAsync(); };
             Disposed += (_, _) => Module_BoLocKhenThuong.KhoNamCuThayDoi -= KhiKhoNamCuThayDoi;
@@ -119,7 +119,7 @@ namespace PhanMemThiDua2026
                         ResetInput();
                         KiemTraHienThiNutCoChu();
                         ApDungCoChuDaLuu();
-                        // 7 + 8. NẠP DANH SÁCH NĂM (cùng nguồn Form4_7_KhenThuong_CaNhanNamCu_KhongDung) + DỮ LIỆU NĂM ĐANG CHỌN
+                        // 7 + 8. NẠP DANH SÁCH NĂM (cùng nguồn Form4_4_KhenThuong_CaNhanNamCu) + DỮ LIỆU NĂM ĐANG CHỌN
                         await DongBoDanhSachNamAsync();
                         // 9. CẬP NHẬT TRẠNG THÁI CÁC NÚT
                         CapNhatTrangThaiNutThaoTac();
@@ -153,7 +153,7 @@ namespace PhanMemThiDua2026
         }
         public void LoadDanhSachFileLichSu() => _ = DongBoDanhSachNamAsync();
         /// <summary>
-        /// Quét lại danh sách năm — CÙNG nguồn, cùng thứ tự với Form4_7_KhenThuong_CaNhanNamCu_KhongDung (Module_HoTroLuuDataTheoNamCu; bản Tân binh: không có năm nào) —
+        /// Quét lại danh sách năm — CÙNG nguồn, cùng thứ tự với Form4_4_KhenThuong_CaNhanNamCu (Module_HoTroLuuDataTheoNamCu; bản Tân binh: không có năm nào) —
         /// giữ năm đang chọn nếu tệp còn. Tệp đang xem biến mất thì chuyển sang năm khác / dọn lưới; tệp còn nhưng đã bị ghi đè thì đọc lại.
         /// Sửa lỗi cũ: gọi lần 2 là Items.Clear() trên combo đã gắn DataSource => ném lỗi, danh sách năm không bao giờ được làm mới.
         /// </summary>
@@ -179,7 +179,7 @@ namespace PhanMemThiDua2026
         {
             var cb = comboBox1_ChonCscdKhenThuongTapTheNamCu;
             if (cb == null || IsDisposed) return;
-            // Chỉ liệt kê năm CÒN dữ liệu khen thưởng tập thể: xóa hết bảng của năm nào thì năm đó biến khỏi combo (Form4_7_KhenThuong_CaNhanNamCu_KhongDung làm
+            // Chỉ liệt kê năm CÒN dữ liệu khen thưởng tập thể: xóa hết bảng của năm nào thì năm đó biến khỏi combo (Form4_4_KhenThuong_CaNhanNamCu làm
             // tương tự với bảng giấy khen cá nhân).
             // Mở từng tệp năm cũ ở luồng nền: lần mở trang đầu không đứng chờ đọc đĩa
             var danhSach = await Task.Run(() => Module_HoTroLuuDataTheoNamCu.LayDanhSachFileLichSu_KhenThuongCaNhan()
@@ -594,8 +594,8 @@ namespace PhanMemThiDua2026
                 await LoadComboBoxHinhThucKTAsync();
                 await LoadDataToGridAsync();
                 ResetInput();
-                // Vừa xóa bản ghi cuối cùng của năm => năm đó phải biến khỏi combo chọn CSDL (Form4_7_KhenThuong_CaNhanNamCu_KhongDung cũng quét lại theo)
-                // Giấy khen cá nhân (Form4_7_KhenThuong_CaNhanNamCu_KhongDung) của năm đó cũng trống thì xóa hẳn tệp (không để rác)
+                // Vừa xóa bản ghi cuối cùng của năm => năm đó phải biến khỏi combo chọn CSDL (Form4_4_KhenThuong_CaNhanNamCu tự quét lại khi hiện trang)
+                // Giấy khen cá nhân (Form4_4_KhenThuong_CaNhanNamCu) của năm đó cũng trống thì xóa hẳn tệp (không để rác)
                 if (_globalCache is { Count: 0 })
                 {
                     Module_HoTroLuuDataTheoNamCu.XoaTepLichSuNeuRong(_currentDbPath);
@@ -865,7 +865,7 @@ namespace PhanMemThiDua2026
                 _ = ShowHanhDongStatusAsync("✔ Đã xóa sạch toàn bộ dữ liệu!", true);
                 ResetInput();
                 // Bảng của năm này đã trống => quét lại danh sách năm: năm vừa xóa biến khỏi combo chọn CSDL, tự chuyển sang
-                // năm khác còn dữ liệu (hoặc dọn trống lưới nếu không còn năm nào). Form4_7_KhenThuong_CaNhanNamCu_KhongDung nhận cùng tín hiệu.
+                // năm khác còn dữ liệu (hoặc dọn trống lưới nếu không còn năm nào). Form4_4_KhenThuong_CaNhanNamCu tự quét lại khi hiện trang.
                 _globalCache = null;
                 Module_HoTroLuuDataTheoNamCu.XoaTepLichSuNeuRong(_currentDbPath);   // cả giấy khen cá nhân cũng trống => xóa hẳn tệp
                 Module_BoLocKhenThuong.BaoKhoNamCuThayDoi(_currentDbPath);

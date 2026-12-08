@@ -5,8 +5,6 @@ using Microsoft.Data.Sqlite;
 using System.Collections.Concurrent;
 using System.Data;
 using System.Diagnostics;
-using System.Net;
-using System.Net.Sockets;
 using static PhanMemThiDua2026.Module_HamDungChung;
 namespace PhanMemThiDua2026
 {
@@ -51,8 +49,6 @@ namespace PhanMemThiDua2026
         private bool _dangLocDuLieu = false;
         private bool _isInit = false;
         private int _reloadDangChay = 0;
-        private string? _localIP;
-        private static readonly object _localIpLock = new();
         // THÊM
         private bool _reloadChoXuLy = false;
         // Pooling=false: đóng hẳn tệp khi Dispose (xem ghi chú ở Module_NhatKy.ConnectionString)
@@ -197,7 +193,6 @@ namespace PhanMemThiDua2026
         // Luồng nền: chuẩn bị bảng + đọc THÔ toàn bộ dòng (KHÔNG giải mã - việc nặng nhất của bản cũ)
         private List<NhatKyModel> DocThoTuNen()
         {
-            var tacIp = Task.Run(() => { try { GetLocalIP(); } catch { } });   // dò IP song song với việc đọc CSDL
             try { using var cnXoa = TaoKetNoiNhatKy(_csdl3Path); cnXoa.Open(); Module_NhatKy.DamBaoBangTuDongXoa(cnXoa); } catch (Exception ex) { Debug.WriteLine($"[Form1_9_HeThong_NhatKy] Bảng tự động xóa: {ex.Message}"); }
             try { Module_TaiKhoan.NapTaiKhoanTuCSDL(); } catch (Exception ex) { Debug.WriteLine($"[Form1_9_HeThong_NhatKy] Nạp tài khoản: {ex.Message}"); }
             List<NhatKyModel> ds;
@@ -211,7 +206,6 @@ namespace PhanMemThiDua2026
                 KiemTraVaTaoBangNhatKyAsync(_csdl3Path).GetAwaiter().GetResult();
                 ds = Module_NhatKy.DocNhatKyTho(0);
             }
-            tacIp.Wait();
             return ds;
         }
         // Đổ dữ liệu thô lên lưới NGAY (mặc định: mới nhất trước, chưa cần giải mã gì), rồi giải mã cột lọc ở nền
@@ -464,7 +458,6 @@ namespace PhanMemThiDua2026
                 if (!data.DaGiaiMa)
                 {
                     data.TenMay = GiaiMaAnToan(data.TenMayRaw);
-                    data.IP = GetLocalIP();
                     data.ID_CPU = GiaiMaAnToan(data.ID_CPURaw);
                     data.HanhDong = GiaiMaAnToan(data.HanhDongRaw);
                     data.GhiChu = GiaiMaAnToan(data.GhiChuRaw);
@@ -577,7 +570,6 @@ namespace PhanMemThiDua2026
                 ThemDong("ID", data.ID.ToString("N0"));
                 ThemDong("Thời gian", data.ThoiGian);
                 ThemDong("Tên máy", data.TenMay);
-                ThemDong("IP Address", data.IP);
                 ThemDong("ID My Computer", data.ID_CPU);
                 ThemDong("Tài khoản", data.TaiKhoan, Color.Green, _fontGridHeader);
                 ThemDong("Hành động", data.HanhDong, mauHanhDong, _fontGridHeader);
@@ -766,7 +758,6 @@ namespace PhanMemThiDua2026
             AddCol(dgv, "ID", "STT", 65);
             AddCol(dgv, "ThoiGian", "Thời gian", 12);
             AddCol(dgv, "TenMay", "Tên máy", 12);
-            AddCol(dgv, "IP", "IP Address", 10);
             AddCol(dgv, "ID_CPU", "ID My Computer", 18);
             AddCol(dgv, "TaiKhoan", "Tài khoản", 12);
             AddCol(dgv, "HanhDong", "Hành động", 17, DataGridViewContentAlignment.MiddleLeft);
@@ -793,7 +784,6 @@ namespace PhanMemThiDua2026
             // 5. GIỚI HẠN ĐỘ RỘNG MỘT SỐ CỘT
             DatagridSetWidth(dgv, "ThoiGian", 150, 180);   // đủ hiện trọn ngày giờ
             DatagridSetWidth(dgv, "TenMay", 100, 180);
-            DatagridSetWidth(dgv, "IP", 115, 160);
             DatagridSetWidth(dgv, "ID_CPU", 140, 260);
             DatagridSetWidth(dgv, "TaiKhoan", 100, 180);
             DatagridSetWidth(dgv, "HanhDong", 140, 280);
@@ -828,71 +818,6 @@ namespace PhanMemThiDua2026
                 //listRaw.AsParallel().WithDegreeOfParallelism(maxThreads).ForAll(item =>
                 //{
                     //// Chỉ giải mã Thời gian và Tài khoản
-        /// <summary>
-        /// Lấy địa chỉ IPv4 nội bộ (LAN) đang được hệ điều hành sử dụng để định tuyến ra mạng.
-        /// Ưu tiên kỹ thuật UDP-socket (chuẩn xác nhất), có fallback sang DNS nếu thất bại.
-        /// Kết quả được cache lại sau lần gọi đầu tiên thành công.
-        /// </summary>
-        private string GetLocalIP()
-        {
-            // Đọc nhanh nếu đã cache (double-checked locking, tránh race-condition khi đa luồng)
-            if (!string.IsNullOrEmpty(_localIP)) return _localIP;
-            lock (_localIpLock)
-            {
-                if (!string.IsNullOrEmpty(_localIP)) return _localIP;
-                _localIP = TryGetIPViaSocket()
-                           ?? TryGetIPViaDns()
-                           ?? "127.0.0.1";
-                return _localIP;
-            }
-        }
-        /// <summary>
-        /// Cách 1 (ưu tiên): Mở UDP socket "giả" tới một IP ngoài (không gửi gói tin thật,
-        /// không cần Internet) để hệ điều hành tự động chọn đúng NIC/IP dùng để định tuyến.
-        /// Đây là cách đáng tin cậy nhất, tránh nhầm với IP ảo (VPN, Hyper-V, VMware...).
-        /// </summary>
-        private string? TryGetIPViaSocket()
-        {
-            try
-            {
-                using var socket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
-                // 8.8.8.8:65530 chỉ dùng để "Connect" ảo (UDP không bắt tay thật),
-                // mục đích duy nhất là buộc OS chọn route/interface phù hợp.
-                socket.Connect("8.8.8.8", 65530);
-                if (socket.LocalEndPoint is IPEndPoint endPoint &&
-                    !IPAddress.IsLoopback(endPoint.Address))
-                {
-                    return endPoint.Address.ToString();
-                }
-            }
-            catch
-            {
-                // Không có mạng, bị chặn firewall, hoặc môi trường sandbox không cho mở socket.
-                // Bỏ qua để rơi xuống phương án dự phòng (fallback).
-            }
-            return null;
-        }
-        /// <summary>
-        /// Cách 2 (dự phòng): Duyệt danh sách IP từ tên máy qua DNS, loại bỏ các IP không
-        /// hợp lệ cho mạng LAN thực (loopback, APIPA 169.254.x.x).
-        /// </summary>
-        private string? TryGetIPViaDns()
-        {
-            try
-            {
-                var host = Dns.GetHostEntry(Dns.GetHostName());
-                return host.AddressList
-                    .Where(ip => ip.AddressFamily == AddressFamily.InterNetwork)
-                    .Where(ip => !IPAddress.IsLoopback(ip))
-                    .Select(ip => ip.ToString())
-                    .FirstOrDefault(ip => !ip.StartsWith("169.254."));
-            }
-            catch
-            {
-                // Không resolve được hostname (hiếm gặp, thường do cấu hình mạng bất thường).
-            }
-            return null;
-        }
         private void KryptonDataGridView1_CellValueNeeded(object? sender, DataGridViewCellValueEventArgs e)
         {
             if (_listCurrentPage == null || e.RowIndex < 0) return;
@@ -913,7 +838,6 @@ namespace PhanMemThiDua2026
             if (!item.DaGiaiMa)
             {
                 item.TenMay = GiaiMaAnToan(item.TenMayRaw);
-                item.IP = GetLocalIP();
                 item.ID_CPU = GiaiMaAnToan(item.ID_CPURaw);
                 item.HanhDong = GiaiMaAnToan(item.HanhDongRaw);
                 item.GhiChu = GiaiMaAnToan(item.GhiChuRaw);
@@ -933,12 +857,11 @@ namespace PhanMemThiDua2026
                 case 0: e.Value = item.ID; break;
                 case 1: e.Value = item.ThoiGian; break;
                 case 2: e.Value = item.TenMay; break;
-                case 3: e.Value = item.IP; break;
-                case 4: e.Value = item.ID_CPU; break;
-                case 5: e.Value = item.TaiKhoan; break;
-                case 6: e.Value = item.HanhDong; break;
-                case 7: e.Value = item.GhiChu; break;
-                case 8: e.Value = item.IconType; break;
+                case 3: e.Value = item.ID_CPU; break;
+                case 4: e.Value = item.TaiKhoan; break;
+                case 5: e.Value = item.HanhDong; break;
+                case 6: e.Value = item.GhiChu; break;
+                case 7: e.Value = item.IconType; break;
             }
         }
         private System.Windows.Forms.ToolTip? _toolTipPhanTrang;
@@ -1166,7 +1089,6 @@ namespace PhanMemThiDua2026
                 toolStripStatusLabel2.Text = "Đang xử lý dữ liệu xuất...";
                 // Copy list ra để tránh xung đột luồng UI
                 var listExport = _listFiltered.ToList();
-                string currentIP = GetLocalIP();
                 // 2. GIẢI MÃ ĐA LUỒNG BẢO VỆ MÁY YẾU (Khóa 50% CPU)
                 await Task.Run(() =>
                 {
@@ -1177,7 +1099,6 @@ namespace PhanMemThiDua2026
                         {
                             item.ThoiGian = GiaiMaAnToan(item.ThoiGianRaw);
                             item.TenMay = GiaiMaAnToan(item.TenMayRaw);
-                            item.IP = currentIP;
                             item.ID_CPU = GiaiMaAnToan(item.ID_CPURaw);
                             item.TaiKhoan = GiaiMaAnToan(item.TaiKhoanRaw);
                             item.HanhDong = GiaiMaAnToan(item.HanhDongRaw);
@@ -1194,11 +1115,11 @@ namespace PhanMemThiDua2026
                     var ws = wb.Worksheets.Add("Nhật ký phần mềm");
                     // --- Vẽ Header ---
                     ws.Cell(1, 1).Value = "THỐNG KÊ";
-                    ws.Range(1, 1, 1, 8).Merge().Style.Font.SetBold().Font.SetFontSize(14).Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
+                    ws.Range(1, 1, 1, 7).Merge().Style.Font.SetBold().Font.SetFontSize(14).Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
                     ws.Cell(2, 1).Value = $"NHẬT KÝ HOẠT ĐỘNG PHẦN MỀM THI ĐUA NĂM {Module_HeThong.LayNamHeThong()}";
-                    ws.Range(2, 1, 2, 8).Merge().Style.Font.SetBold().Font.SetFontSize(14).Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
+                    ws.Range(2, 1, 2, 7).Merge().Style.Font.SetBold().Font.SetFontSize(14).Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
                     // --- Vẽ Tiêu đề cột ---
-                    string[] headers = { "ID", "Thời gian", "Tên máy", "IP Address", "ID CPU", "Tài khoản", "Hành động", Module_HeThong.TieuDeCot.GhiChu };
+                    string[] headers = { "ID", "Thời gian", "Tên máy", "ID CPU", "Tài khoản", "Hành động", Module_HeThong.TieuDeCot.GhiChu };
                     for (int i = 0; i < headers.Length; i++)
                     {
                         var cell = ws.Cell(4, i + 1);
@@ -1208,20 +1129,20 @@ namespace PhanMemThiDua2026
                         cell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
                     }
                     // --- ĐỔ DỮ LIỆU 1 CHẠM (Không dùng vòng lặp for) ---
-                    var dataToInsert = listExport.Select(x => new object?[] { x.ID, x.ThoiGian, x.TenMay, x.IP, x.ID_CPU, x.TaiKhoan, x.HanhDong, x.GhiChu }).ToList();
+                    var dataToInsert = listExport.Select(x => new object?[] { x.ID, x.ThoiGian, x.TenMay, x.ID_CPU, x.TaiKhoan, x.HanhDong, x.GhiChu }).ToList();
                     ws.Cell(5, 1).InsertData(dataToInsert);
                     // --- ĐỊNH DẠNG KHUNG 1 LẦN DUY NHẤT CHO TOÀN BỘ BẢNG ---
-                    var tableRange = ws.Range(4, 1, listExport.Count + 4, 8);
+                    var tableRange = ws.Range(4, 1, listExport.Count + 4, 7);
                     tableRange.Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
                     tableRange.Style.Border.InsideBorder = XLBorderStyleValues.Thin;
                     tableRange.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
                     // Canh trái riêng cho các cột ID, Tài khoản, Hành động, Ghi chú
                     ws.Range(5, 1, listExport.Count + 4, 1).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
-                    ws.Range(5, 6, listExport.Count + 4, 8).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
+                    ws.Range(5, 5, listExport.Count + 4, 7).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
                     // --- Dòng Tổng cộng ---
                     int tongCongRow = listExport.Count + 5;
                     ws.Cell(tongCongRow, 1).Value = $"Tổng cộng: {listExport.Count} hành động./.";
-                    ws.Range(tongCongRow, 1, tongCongRow, 8).Merge().Style.Font.SetBold().Font.SetItalic().Alignment.SetHorizontal(XLAlignmentHorizontalValues.Left);
+                    ws.Range(tongCongRow, 1, tongCongRow, 7).Merge().Style.Font.SetBold().Font.SetItalic().Alignment.SetHorizontal(XLAlignmentHorizontalValues.Left);
                     // Căn chỉnh độ rộng cột
                     Module_ExcelAnToan.DatDoRongCot(ws, dataToInsert, 1, headers);   // tính từ RAM, thay AdjustToContents (rất chậm với nhật ký lớn)
                     Module_BanQuyen.DongDauExcel(wb);
@@ -2130,7 +2051,6 @@ namespace PhanMemThiDua2026
             public string GhiChuRaw { get; set; } = null!;
             public string ThoiGian { get; set; } = null!;
             public string TenMay { get; set; } = null!;
-            public string IP { get; set; } = null!;
             public string ID_CPU { get; set; } = null!;
             public string TaiKhoan { get; set; } = null!;
             public string HanhDong { get; set; } = null!;

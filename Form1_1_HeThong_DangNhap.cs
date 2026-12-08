@@ -323,7 +323,7 @@ namespace PhanMemThiDua2026
             // Checkbox hiện mật khẩu: bỏ qua nếu người dùng đã tự bấm trong lúc chờ nạp
             if (!_nguoiDungDaDoiCheck)
             {
-                bool hienMk = string.Equals(GiaiMaAnToan(cfg.HienMk), "TRUE", StringComparison.OrdinalIgnoreCase);
+                bool hienMk = string.Equals(Module_BaoMatAES.GiaiMa_CSDL1(cfg.HienMk, OCSDL1.HienMatKhau), "TRUE", StringComparison.OrdinalIgnoreCase);
                 if (Check_HienMatKhau.Checked != hienMk)
                 {
                     _dangApDungCauHinh = true;   // gán bằng code → KHÔNG ghi ngược vào CSDL
@@ -335,7 +335,7 @@ namespace PhanMemThiDua2026
             bool choPhepGoiY = string.Equals(GiaiMaAnToan(cfg.GoiY), "TRUE", StringComparison.OrdinalIgnoreCase);
             if (choPhepGoiY && string.IsNullOrEmpty(text_TenDangNhap.Text))
             {
-                string tenTK = GiaiMaAnToan(cfg.TenTk);
+                string tenTK = Module_BaoMatAES.GiaiMa_CSDL1(cfg.TenTk, OCSDL1.TenTaiKhoan);
                 if (tenTK.Length > 0)
                 {
                     text_TenDangNhap.Text = tenTK;
@@ -482,7 +482,7 @@ namespace PhanMemThiDua2026
                     if (!string.Equals(f, "TRUE", StringComparison.OrdinalIgnoreCase)) return (false, false, (string?)null);
                     if (string.IsNullOrWhiteSpace(passEncL)) return (true, false, (string?)null);
                     if (LaBcrypt(passEncL)) return (true, true, (string?)null);
-                    return (true, false, (string?)Module_BaoMatAES.GiaiMa(passEncL));
+                    return (true, false, (string?)Module_BaoMatAES.GiaiMa_CSDL1(passEncL, OCSDL1.MatKhau));
                 });
                 if (IsDisposed) return;
                 long msSauGiaiMa = sw.ElapsedMilliseconds;
@@ -537,7 +537,7 @@ namespace PhanMemThiDua2026
             await _khoaLuuCauHinh.WaitAsync().ConfigureAwait(false);
             try
             {
-                string encryptedValue = Module_BaoMatAES.MaHoa(_giaTriCanLuu ? "TRUE" : "FALSE");
+                string encryptedValue = Module_BaoMatAES.MaHoa_CSDL1(_giaTriCanLuu ? "TRUE" : "FALSE", OCSDL1.HienMatKhau);
                 string cs = _cs1Ghi;
                 await Task.Run(() => GhiCheckKhoiDong(cs, encryptedValue)).ConfigureAwait(false);
             }
@@ -764,7 +764,7 @@ namespace PhanMemThiDua2026
             foreach (var (userEnc, dbPassData) in taiKhoan)
             {
                 string userGiaiMa;
-                try { userGiaiMa = Module_BaoMatAES.GiaiMa(userEnc).Trim(); }
+                try { userGiaiMa = Module_BaoMatAES.GiaiMa_CSDL1(userEnc, OCSDL1.TenTaiKhoan).Trim(); }
                 catch { continue; } // Bỏ qua nếu lỗi giải mã Tên đăng nhập
                 if (!string.Equals(tenNhap, userGiaiMa, StringComparison.Ordinal)) continue;
                 if (LaBcrypt(dbPassData))
@@ -780,7 +780,7 @@ namespace PhanMemThiDua2026
                     // Fallback: AES cũ (cho tài khoản chưa nâng cấp BCrypt)
                     try
                     {
-                        string passGiaiMa = Module_BaoMatAES.GiaiMa(dbPassData).Trim();
+                        string passGiaiMa = Module_BaoMatAES.GiaiMa_CSDL1(dbPassData, OCSDL1.MatKhau).Trim();
                         if (string.Equals(mkNhap, passGiaiMa, StringComparison.Ordinal))
                             return (KetQuaXacThuc.ThanhVien, msBcrypt);
                     }

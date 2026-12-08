@@ -150,6 +150,10 @@ namespace PhanMemThiDua2026
                 };
                 psi.ArgumentList.Add(Module_DinhDangKhoa.THAM_SO_TU_DONG);
                 psi.ArgumentList.Add(AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar));
+                // Kiểm tra ở luồng nền (băm cả tệp exe), giữ tệp tới khi tiến trình đã mở
+                string loiChuKy = "";
+                using FileStream giuTep = await Task.Run(() => Module_KiemTraChuKy.KhoaVaKiemTraTepDiKem(DuongDanServiceKey, out loiChuKy))
+                    ?? throw new InvalidOperationException(loiChuKy);
                 using (var p = Process.Start(psi) ?? throw new InvalidOperationException("Không mở được " + Module_DinhDangKhoa.TEN_EXE_CAP_KEY + "."))
                     await p.WaitForExitAsync();
                 if (IsDisposed) return;

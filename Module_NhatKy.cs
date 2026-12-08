@@ -169,7 +169,7 @@ namespace PhanMemThiDua2026
                         result != DBNull.Value)
                     {
                         _cachedTaiKhoanAdmin =
-                            Module_BaoMatAES.GiaiMa(result.ToString() ?? "");
+                            Module_BaoMatAES.GiaiMa_CSDL1(result.ToString() ?? "", OCSDL1.TenTaiKhoan);
                         _lastTaiKhoanRefresh = DateTime.UtcNow;
                         return _cachedTaiKhoanAdmin;
                     }
@@ -574,7 +574,7 @@ WHERE ID <
         {
             string noiDung = string.Join("\n",
                 "1. XEM NHẬT KÝ",
-                "•  Trang ghi lại lịch sử thao tác trong phần mềm: thời gian, tên máy, địa chỉ IP, mã máy, tài khoản, hành động, ghi chú.",
+                "•  Trang ghi lại lịch sử thao tác trong phần mềm: thời gian, tên máy, mã máy, tài khoản, hành động, ghi chú.",
                 "•  Bấm đúp vào một dòng để xem đầy đủ chi tiết của dòng đó.",
                 "",
                 "2. BỘ LỌC",

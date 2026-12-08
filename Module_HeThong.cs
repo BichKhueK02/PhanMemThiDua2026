@@ -87,6 +87,8 @@ namespace PhanMemThiDua2026
         public static readonly object[] DanhSach_PhanLoai_TatCa = {
             "Tất cả", PL_CSTD, PL_CSTT, PL_HTNV, PL_KHTNV, PL_KHONG_PL
         };
+        /// <summary>Đường dẫn đầy đủ của Explorer: chỉ ghi "explorer.exe" thì Windows tìm trong thư mục phần mềm trước (có thể gặp tệp giả).</summary>
+        internal static string DuongDanExplorer => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
         // ⭐ WINDOWS SHELL API VÀ QUẢN LÝ GDI HANDLE
         [DllImport("shell32.dll", CharSet = CharSet.Auto, SetLastError = true)]
         private static extern void SHChangeNotify(int wEventId, uint uFlags, IntPtr dwItem1, IntPtr dwItem2);

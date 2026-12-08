@@ -93,7 +93,7 @@ namespace PhanMemThiDua2026
             try
             {
                 System.Diagnostics.Process.Start(
-                    new System.Diagnostics.ProcessStartInfo("explorer.exe", $"/select,\"{filePath}\"") { UseShellExecute = false });
+                    new System.Diagnostics.ProcessStartInfo(Module_HeThong.DuongDanExplorer, $"/select,\"{filePath}\"") { UseShellExecute = false });
             }
             catch (Exception ex)
             {

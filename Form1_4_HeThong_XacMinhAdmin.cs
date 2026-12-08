@@ -322,7 +322,7 @@ namespace PhanMemThiDua2026
             var val = cmd.ExecuteScalar();
             if (val == null || val == DBNull.Value) return null;
             // Giải mã AES
-            return Module_BaoMatAES.GiaiMa(val.ToString() ?? string.Empty);
+            return Module_BaoMatAES.GiaiMa_CSDL1(val.ToString() ?? string.Empty, OCSDL1.TenTaiKhoan);
         }
         // TÍNH NĂNG MỚI: KIỂM TRA ĐIỀU KIỆN VÀ GỢI Ý AUTO-FILL TÊN ĐĂNG NHẬP
         private bool CoChoPhepGoiYTenTaiKhoan()
@@ -396,13 +396,15 @@ namespace PhanMemThiDua2026
                     string userDecrypted, passDecrypted;
                     try
                     {
-                        userDecrypted = Module_BaoMatAES.GiaiMa(reader.GetString(0));
-                        passDecrypted = Module_BaoMatAES.GiaiMa(reader.GetString(1));
+                        userDecrypted = Module_BaoMatAES.GiaiMa_CSDL1(reader.GetString(0), OCSDL1.TenTaiKhoan);
+                        passDecrypted = Module_BaoMatAES.GiaiMa_CSDL1(reader.GetString(1), OCSDL1.MatKhau);
                     }
                     catch
                     {
                         continue; // 1 dòng hỏng không làm hỏng việc xác thực các dòng còn lại
                     }
+                    // Ô hỏng / sai khóa giải mã ra "": không được khớp với ô nhập để trống
+                    if (string.IsNullOrWhiteSpace(userDecrypted) || string.IsNullOrWhiteSpace(passDecrypted)) continue;
                     // So sánh theo thời gian cố định (không lộ thông tin qua độ trễ) và đánh giá cả hai vế
                     bool khopUser = SoSanhHangDinh(userDecrypted, tenDangNhap);
                     bool khopPass = SoSanhHangDinh(passDecrypted, matKhauNhap);

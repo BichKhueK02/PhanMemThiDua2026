@@ -69,6 +69,8 @@ namespace PhanMemThiDua2026
                           "Hãy cập nhật " + TEN_EXE_GO + " cùng lúc với phần mềm.";
                     return false;
                 }
+                using FileStream? giuTep = Module_KiemTraChuKy.KhoaVaKiemTraTepDiKem(exe, out loi);
+                if (giuTep == null) return false;
                 Module_LoiTatDesktop.TraVeTenGoc();   // trình gỡ cài đặt nhận ra lối tắt theo tên gốc
                 var psi = new ProcessStartInfo
                 {

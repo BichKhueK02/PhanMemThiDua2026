@@ -1448,7 +1448,7 @@ namespace PhanMemThiDua2026
                 // Process là đối tượng giữ handle hệ thống: phải Dispose
                 using Process? tienTrinh = Process.Start(new ProcessStartInfo
                 {
-                    FileName = "explorer.exe",
+                    FileName = Module_HeThong.DuongDanExplorer,
                     Arguments = $"\"{duongDanThuMuc}\"",
                     UseShellExecute = true,
                     ErrorDialog = false

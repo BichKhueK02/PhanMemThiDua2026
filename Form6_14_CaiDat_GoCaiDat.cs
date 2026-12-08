@@ -12,7 +12,7 @@ namespace PhanMemThiDua2026
         private readonly string _csdl1Path = Module_DanduongGPS.DuongDanCSDL1;
         // Pooling=False: đóng là nhả hẳn tệp .db; Mode=ReadWrite (không Create): thiếu tệp thì báo lỗi, không tự tạo tệp rỗng
         private string ConnectionString => Module_KetNoiCSDL.ChuoiKetNoi(_csdl1Path, khongTaoMoi: true, pooling: false);
-        private int _soLanSai = 0;
+        private static int _soLanSai = 0;   // static: đóng rồi mở lại cửa sổ không được thử lại từ đầu
         // 🌟 KHAI BÁO CẤU HÌNH VIỀN UI/UX (CHUẨN WINDOWS 11)       
         private static readonly Color FocusBorderColor = Module_GiaoDienCapKhoa.Xanh;
         private static readonly Color NormalBorderColor = Module_GiaoDienXanhLa.Vien;
@@ -112,8 +112,8 @@ namespace PhanMemThiDua2026
                 if (result == null)
                     return;
                 string encrypted = result.ToString() ?? "";
-                string decrypted = Module_BaoMatAES.GiaiMa(encrypted);
-                string adminName = string.IsNullOrWhiteSpace(decrypted) ? encrypted : decrypted;
+                string decrypted = Module_BaoMatAES.GiaiMa_CSDL1(encrypted, OCSDL1.TenTaiKhoan);
+                string adminName = string.IsNullOrWhiteSpace(decrypted) && !Module_BaoMatAES.LaChuoiMa(encrypted) ? encrypted : decrypted;
                 if (!string.IsNullOrEmpty(adminName))
                     Text_Admin.Text = adminName;
             }
@@ -141,9 +141,13 @@ namespace PhanMemThiDua2026
                     if (result != null)
                     {
                         string mkTrongCSDL = result.ToString() ?? "";
-                        string mkGiaiMa = Module_BaoMatAES.GiaiMa(mkTrongCSDL);
+                        string mkGiaiMa = Module_BaoMatAES.GiaiMa_CSDL1(mkTrongCSDL, OCSDL1.MatKhau);
                         if (string.IsNullOrWhiteSpace(mkGiaiMa))
-                            mkGiaiMa = mkTrongCSDL;
+                        {
+                            // Bản mã hỏng: từ chối, không để chính chuỗi mã trong tệp .db dùng được như mật khẩu
+                            if (Module_BaoMatAES.LaChuoiMa(mkTrongCSDL)) return false;
+                            mkGiaiMa = mkTrongCSDL;   // CSDL rất cũ lưu văn bản thường
+                        }
                         return SoSanhAnToan(matKhauNhap, mkGiaiMa);
                     }
                     return false;

@@ -365,7 +365,6 @@ namespace PhanMemThiDua2026
     internal static class Module_TaiKhoan
     {
         public static string TenTaiKhoan_RAM = string.Empty;
-        public static string MatKhau_RAM = string.Empty;
         /// <summary>Giải mã không bao giờ ném lỗi / không bao giờ trả null.</summary>
         private static string GiaiMaAnToan(string? giaTri)
         {
@@ -375,7 +374,7 @@ namespace PhanMemThiDua2026
         }
         public static bool NapTaiKhoanTuCSDL(int id = 1)
         {
-            string ten = string.Empty, matKhau = string.Empty;
+            string ten = string.Empty;
             try
             {
                 string dbPath = Module_DanduongGPS.DuongDanCSDL1;
@@ -383,27 +382,20 @@ namespace PhanMemThiDua2026
                 {
                     using var conn = Module_DanduongGPS.MoKetNoiDoc(dbPath);
                     using var cmd = conn.CreateCommand();
-                    cmd.CommandText = "SELECT TenTaiKhoan, MatKhau FROM Admin WHERE ID = @id LIMIT 1";
+                    cmd.CommandText = "SELECT TenTaiKhoan FROM Admin WHERE ID = @id LIMIT 1";
                     cmd.Parameters.Add("@id", SqliteType.Integer).Value = id;
                     using var rd = cmd.ExecuteReader(System.Data.CommandBehavior.SingleRow);
                     if (rd.Read())
-                    {
-                        ten = GiaiMaAnToan(rd.IsDBNull(0) ? null : rd.GetString(0));
-                        matKhau = GiaiMaAnToan(rd.IsDBNull(1) ? null : rd.GetString(1));
-                    }
+                        ten = Module_BaoMatAES.GiaiMa_CSDL1(rd.IsDBNull(0) ? null : rd.GetString(0), OCSDL1.TenTaiKhoan);
                 }
             }
             catch
             {
                 ten = string.Empty;
-                matKhau = string.Empty;
             }
-            // Giải mã thất bại (sai khóa/dữ liệu hỏng) làm GiaiMa trả "" → bản gốc vẫn trả true với tài khoản/mật khẩu rỗng,
-            // có thể khiến màn hình đăng nhập coi "rỗng == rỗng" là hợp lệ. Nay yêu cầu tên tài khoản phải có giá trị.
+            // Giải mã thất bại (sai khóa/dữ liệu hỏng) trả "" => coi là chưa nạp được. Mật khẩu KHÔNG nạp vào RAM: không nơi nào cần.
             bool ok = !string.IsNullOrWhiteSpace(ten);
-            // Gán cả hai cùng lúc từ biến cục bộ: luồng khác không thấy tên mới đi kèm mật khẩu cũ
             TenTaiKhoan_RAM = ok ? ten : string.Empty;
-            MatKhau_RAM = ok ? matKhau : string.Empty;
             return ok;
         }
         public static string LayThongTinPhienBanVaToken()

@@ -19,7 +19,7 @@ namespace PhanMemThiDua2026
         private const int CB_SETEDITSEL = 0x0142;
         //private const int PBM_SETSTATE = 0x0410;
         //private const int PBST_NORMAL = 0x0001;
-        private int soLanSai = 0;
+        private static int soLanSai = 0;   // static: đóng rồi mở lại cửa sổ không được thử lại từ đầu
         private const int MaxSoLanSai = 3;
         public Form1_3_HeThong_QuenMatKhau()
         {
@@ -267,8 +267,8 @@ namespace PhanMemThiDua2026
                         string cauHoiDB_Enc = reader.GetString(1);
                         string cauTraLoiDB_Enc = reader.GetString(2);
                         // ⭐ SỬA LỖI LOGIC: Phải Giải Mã CSDL rồi mới so sánh (Giống hệt cách Form1_1_HeThong_DangNhap làm)
-                        string cauHoiGiaiMa = Module_BaoMatAES.GiaiMa(cauHoiDB_Enc).Trim();
-                        string cauTraLoiGiaiMa = Module_BaoMatAES.GiaiMa(cauTraLoiDB_Enc).Trim();
+                        string cauHoiGiaiMa = Module_BaoMatAES.GiaiMa_CSDL1(cauHoiDB_Enc, OCSDL1.CauHoi).Trim();
+                        string cauTraLoiGiaiMa = Module_BaoMatAES.GiaiMa_CSDL1(cauTraLoiDB_Enc, OCSDL1.CauTraLoi).Trim();
                         if (id == 1)
                         {
                             // Dùng StringComparison.OrdinalIgnoreCase để cho phép người dùng lỡ gõ hoa/thường vẫn qua được (UX tốt hơn)
@@ -297,8 +297,8 @@ namespace PhanMemThiDua2026
                     using var readerAdmin = cmdAdmin.ExecuteReader();
                     if (readerAdmin.Read())
                     {
-                        string taiKhoan = Module_BaoMatAES.GiaiMa(readerAdmin.GetString(0));
-                        string matKhau = Module_BaoMatAES.GiaiMa(readerAdmin.GetString(1));
+                        string taiKhoan = Module_BaoMatAES.GiaiMa_CSDL1(readerAdmin.GetString(0), OCSDL1.TenTaiKhoan);
+                        string matKhau = Module_BaoMatAES.GiaiMa_CSDL1(readerAdmin.GetString(1), OCSDL1.MatKhau);
                         Text_TenTaiKhoan.Text = taiKhoan;
                         Text_MatKhauLayLai.Text = matKhau;
                         soLanSai = 0;
@@ -345,6 +345,15 @@ namespace PhanMemThiDua2026
                 else
                 {
                     soLanSai++;
+                    try
+                    {
+                        // Ghi đồng bộ: lần sai thứ 3 phần mềm thoát ngay. Không ghi câu trả lời đã nhập.
+                        Module_NhatKy.GhiNhatKy(
+                            taiKhoan: string.IsNullOrEmpty(SessionInfo.TenTaiKhoan) ? "Chưa đăng nhập" : SessionInfo.TenTaiKhoan,
+                            hanhDong: "Khôi phục mật khẩu thất bại",
+                            ghiChu: $"Trả lời sai câu hỏi bảo mật lần {soLanSai}/{MaxSoLanSai} vào lúc {DateTime.Now:dd-MM-yyyy HH:mm:ss}");
+                    }
+                    catch { }
                     if (soLanSai >= MaxSoLanSai)
                     {
                         MessageBox.Show("Bạn đã thử quá 3 lần! Hệ thống nghi ngờ truy cập trái phép, phần mềm sẽ khóa.", "Lỗi bảo mật",
@@ -410,7 +419,7 @@ namespace PhanMemThiDua2026
                     string cauHoiMaHoa = reader.IsDBNull(1) ? string.Empty : reader.GetString(1);
                     if (!string.IsNullOrWhiteSpace(cauHoiMaHoa))
                     {
-                        string cauHoiGiaiMa = Module_BaoMatAES.GiaiMa(cauHoiMaHoa);
+                        string cauHoiGiaiMa = Module_BaoMatAES.GiaiMa_CSDL1(cauHoiMaHoa, OCSDL1.CauHoi);
                         if (id == 1)
                         {
                             // Nếu câu hỏi nằm trong danh sách có sẵn -> Chọn Index
