@@ -109,6 +109,7 @@ namespace PhanMemThiDua2026
             Module_LichXet.LichThayDoi += khiLichDoi;
             Disposed += (_, _) => Module_LichXet.LichThayDoi -= khiLichDoi;
             Disposed += (_, _) => HuyTinhPhanLoaiThang();
+            Disposed += (_, _) => GoSuKienVaTimer();   // chỉ Dispose() (đổi chế độ) thì OnFormClosed không chạy
             this.KeyPreview = true;
             InitToolTips();
         }
@@ -164,7 +165,7 @@ namespace PhanMemThiDua2026
             }));
         }
         // Dọn dẹp khi đóng Form (hủy đăng ký sự kiện, giải phóng RAM)
-        protected override void OnFormClosed(FormClosedEventArgs e)
+        private void GoSuKienVaTimer()
         {
             Module_TaiKhoan.OnPhienBanThayDoi -= Module_TaiKhoan_OnPhienBanThayDoi;
             Interlocked.Increment(ref _locSeq); // hủy các lần lọc đang chờ
@@ -174,6 +175,10 @@ namespace PhanMemThiDua2026
                 _timKiemTimer.Dispose();
                 _timKiemTimer = null;
             }
+        }
+        protected override void OnFormClosed(FormClosedEventArgs e)
+        {
+            GoSuKienVaTimer();
             _filteredIndexes = new List<int>();
             _dataCacheCBCS.Clear();
             _dataCacheTanBinh.Clear();

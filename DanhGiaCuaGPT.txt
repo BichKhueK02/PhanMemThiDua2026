@@ -1,0 +1,1854 @@
+Lần 1
+
+Tôi sẽ đánh giá lại theo hướng **kiểm toán hiệu năng + an toàn + vòng đời tài nguyên**, lấy mã nguồn GitHub làm căn cứ chứ không suy luận từ số lượng Form hay Module.
+
+Với mục tiêu quản lý khoảng **10.000 hồ sơ**, tôi sẽ ưu tiên những lỗi có thể làm sai dữ liệu, mất dữ liệu hoặc khiến ứng dụng chậm rõ rệt trước; sau đó mới đến tối ưu RAM, tái sử dụng Form và dọn mã thừa. Một nguyên tắc quan trọng: **không nên nạp sẵn hàng loạt Form vào RAM chỉ để mở nhanh** — cần chọn đúng Form nhẹ để giữ lại, còn Form nặng nên nạp dữ liệu theo nhu cầu và giải phóng có kiểm soát.
+
+## **1. Kết luận kiểm toán sơ bộ**
+
+Tại snapshot mã nguồn đã đối chiếu, commit `6099c8d6da249ca240a45c1602b516715b52b22c`, dự án đặt mục tiêu .NET 8 WinForms và có cấu hình `ReadyToRun`, `TieredCompilation`, `TieredPGO`. Tôi thấy dự án đã có nhiều đầu tư tối ưu thực chất: nạp dữ liệu nền, giải mã song song, cache giải mã, `VirtualMode` ở một số bảng, JIT nền, tái sử dụng giao diện và giới hạn đồng thời khi kiểm tra PDF.
+
+Tuy nhiên, **điểm cần gia cố lớn nhất hiện nay không phải là thiếu kỹ thuật tối ưu, mà là cách các kỹ thuật đó phối hợp với nhau**: dữ liệu được giữ ở nhiều tầng RAM; nhiều Form được dựng sẵn; cache giải mã có thể tăng lớn; tác vụ nền có thể tranh CPU/đĩa; và một số đường xử lý bảo mật/backup có thể cho kết quả không an toàn.
+
+Tôi phân biệt ba mức trong phần dưới:
+
+- **Đã xác nhận từ mã nguồn:** có thể chỉ ra trực tiếp hành vi trong hàm/tệp.
+- **Rủi ro cần đo khi chạy:** mã có khả năng gây nghẽn, nhưng chưa thể kết luận là rò rỉ hoặc chậm trên mọi máy nếu chưa đo runtime.
+- **Việc cần kiểm thử:** cần benchmark hoặc thử lỗi có kiểm soát trước khi sửa.
+
+## **2. Danh sách ưu tiên gia cố**
+
+P0 – xử lý trước khi phát hành
+
+| Thứ tự | Điểm nghẽn / rủi ro                                                                               | Tác động                                                             |
+| ------ | ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| 1      | Cấu hình ghim chứng thư trong `Module_KiemTraChuKy` đang để mảng rỗng                             | Không có chứng thư gốc nào khớp pin; chữ ký hợp lệ có thể bị từ chối |
+| 2      | Chuẩn bị backup SQLite chưa xác nhận kết quả checkpoint WAL                                       | Có nguy cơ sao lưu thiếu dữ liệu mới                                 |
+| 3      | Luồng kiểm tra PDF có thể coi “không có PDFium” là không lỗi                                      | Tệp chưa được mở kiểm chứng vẫn có thể được chấp nhận                |
+| 4      | Nạp PDF có bước kiểm tra trước, sao chép sau nhưng chưa đối chiếu hash nguồn với hash đã kiểm tra | Có rủi ro TOCTOU: nội dung thay đổi giữa hai bước                    |
+
+**Căn cứ:** `Module_KiemTraChuKy.cs`, `Form6_1_CaiDat_TrangChinh.cs`, `Module_QuyetDinhThiDua.cs`, `Form3_15_ThiDua_NapQuyetDinh.cs`.
+
+P1 – ưu tiên cao cho mục tiêu 10.000 hồ sơ
+
+| Thứ tự | Điểm nghẽn                                                                                | Tác động chính                                        |
+| ------ | ----------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| 5      | `Module_DataLoader` giữ nhiều bản biểu diễn dữ liệu trong lúc nạp                         | RAM tăng đột biến khi khởi động/đăng nhập             |
+| 6      | `Module_DataCache.GetDanhSach()` trả về `DataTable.Copy()`                                | Sao chép toàn bộ bảng, tăng RAM và CPU                |
+| 7      | Cache giải mã AES có giới hạn theo số mục, không theo số byte                             | Có thể chiếm RAM lớn khi dữ liệu dài                  |
+| 8      | Nạp trước nhiều Form cùng lúc trong lúc người dùng còn ở màn hình đăng nhập               | Có thể làm đăng nhập chậm, tăng peak RAM              |
+| 9      | Form thống kê có nhiều bộ nhớ đệm dữ liệu thô và bảng hiển thị                            | Dễ giữ đồng thời nhiều bản dữ liệu của cùng hồ sơ     |
+| 10     | Tác vụ bảo trì, băm SHA-256, đồng bộ thư mục và nạp Form cùng tranh tài nguyên            | Máy HDD/RAM thấp có thể khựng dù từng tác vụ chạy nền |
+| 11     | Một số đường đọc bảng còn dùng `SELECT *`                                                 | Đọc thừa cột, tăng I/O, giải mã và cấp phát           |
+| 12     | Cần rà soát chỉ mục cho các truy vấn lọc theo `SoHieu`, `STT`, `DonVi`, năm và trạng thái | Có thể chậm khi dữ liệu tăng                          |
+
+P2 – tối ưu sau khi xử lý P0/P1
+
+| Thứ tự | Hạng mục                                                                          | Mục tiêu                                        |
+| ------ | --------------------------------------------------------------------------------- | ----------------------------------------------- |
+| 13     | Kiểm kê Timer, Event, CancellationTokenSource, SemaphoreSlim, Image, Font, PDFium | Tránh giữ tài nguyên sau khi Form đóng          |
+| 14     | Rà soát `GC.Collect`, `ClearAllPools`, dọn cache thủ công                         | Không làm chậm thao tác người dùng              |
+| 15     | Kiểm kê biến, hàm, module trùng hoặc không còn được gọi                           | Giảm độ phức tạp, tránh bảo trì nhầm            |
+| 16     | Chuẩn hóa đo thời gian mở Form và nạp dữ liệu                                     | Xác định đúng nút thắt thay vì tối ưu cảm tính  |
+| 17     | Kiểm thử tải 10.000 hồ sơ và chu kỳ mở/đóng Form dài                              | Đảm bảo hiệu năng ổn định sau nhiều giờ sử dụng |
+
+## **3. Phân tích sâu các nút thắt hiệu năng**
+
+### **3.1. Nạp 10.000 hồ sơ: nút thắt RAM nằm ở nhiều bản sao dữ liệu**
+
+Tệp cần ưu tiên xử lý là [`Module_DataLoader.cs`](https://github.com/BichKhueK02/PhanMemThiDua2026/blob/6099c8d6da249ca240a45c1602b516715b52b22c/Module_DataLoader.cs?utm_source=chatgpt.com).
+
+Trong `Module_NapDanhSach.Doc()` hiện có chuỗi xử lý:
+
+1. Đọc toàn bộ bản ghi SQLite vào `List<object[]>`.
+2. Giải mã các cột được chỉ định bằng `Parallel.For`.
+3. Đưa các dòng vào `DataTable`.
+4. `Module_DataLoader` tiếp tục sắp xếp bằng LINQ và `CopyToDataTable()`.
+5. Cuối cùng đưa bảng đã sắp xếp vào `Module_DataCache`.
+
+Cách làm này có ưu điểm là giải mã song song trước khi thêm dòng vào `DataTable`, tránh việc gán lại từng ô sau khi bảng đã nạp. Đây là hướng tối ưu đúng. Nhưng trong thời gian nạp, dữ liệu có thể tồn tại đồng thời dưới dạng mảng `object[]`, bảng ban đầu, bảng đã sắp xếp và các chuỗi đã giải mã.
+
+**Vấn đề:** peak RAM khi đăng nhập có thể cao hơn nhiều so với RAM cần để giữ bảng sau khi nạp xong. Với 10.000 người, số dòng không quá lớn, nhưng mỗi dòng có nhiều chuỗi, đặc biệt là `GhiChu`, `DonVi`, `QueQuan`, nên tổng dung lượng thực tế phụ thuộc độ dài dữ liệu.
+
+Tôi đề xuất sửa theo thứ tự:
+
+- Giữ cách đọc theo mảng và giải mã song song hiện tại.
+- Sắp xếp ngay danh sách mảng trước khi đưa vào `DataTable`, thay vì tạo bảng rồi tiếp tục `CopyToDataTable()`.
+- Chỉ tạo một `DataTable` cuối cùng.
+- Sau khi nạp thành công, giải phóng tham chiếu đến danh sách mảng trung gian.
+- Đo peak RAM trong toàn bộ quá trình nạp, không chỉ đo RAM sau khi nạp.
+
+**Một điểm cần sửa riêng:** `Module_DataCache.GetDanhSach()` đang trả về `_cacheDanhSach?.Copy()`. Đây là cách bảo vệ dữ liệu gốc khỏi bị Form sửa trực tiếp, nhưng mỗi lần gọi sẽ sao chép cả `DataTable`. Nếu nhiều Form cùng gọi, RAM và CPU sẽ tăng đáng kể.
+
+Nên chuyển sang một trong hai cách:
+
+- Các Form chỉ đọc dùng chung một snapshot bất biến, không sao chép toàn bảng.
+- Form nào cần chỉnh sửa thì tạo bản sao riêng đúng tại thời điểm chỉnh sửa, không phải mỗi lần chỉ muốn đọc.
+
+Không nên bỏ khóa `_lock` hoặc trả thẳng bảng cho mọi nơi mà không kiểm soát quyền sửa. Phải giữ nguyên tính an toàn dữ liệu.
+
+### **3.2. Cache giải mã AES: có lợi về tốc độ nhưng phải kiểm soát theo RAM**
+
+Tệp [`Module_BaoMatAES.cs`](https://github.com/BichKhueK02/PhanMemThiDua2026/blob/6099c8d6da249ca240a45c1602b516715b52b22c/Module_BaoMatAES.cs?utm_source=chatgpt.com) là một trong những module quan trọng nhất của dự án.
+
+Tôi ghi nhận các điểm tốt:
+
+- Có AES-GCM v5 cho dữ liệu ô, có xác thực toàn vẹn.
+- Có khả năng đọc định dạng cũ v1/v2.
+- Có động cơ AES tái sử dụng theo luồng.
+- Có `ArrayPool`, `Span`, `stackalloc` để giảm cấp phát.
+- Có `GiaiMaKhongLuuDem()` để quét một lượt mà không làm phình cache.
+- Có `XoaBoDemGiaiMa()` để xóa cache khi thay đổi dữ liệu.
+- Có giải mã theo lô và làm nóng AES.
+
+Đây là phần đã được tối ưu khá sâu, không nên viết lại toàn bộ.
+
+**Nhưng có ba vấn đề cần gia cố.**
+
+**A. Cache giới hạn theo số lượng, chưa theo dung lượng thực**
+
+Hiện có:
+
+```
+private const int MAX_CACHE_SIZE = 300000;
+private const int CACHE_DON_MOI_LAN = 2000;
+```
+
+Cache giữ cả chuỗi mã hóa làm khóa và chuỗi đã giải mã làm giá trị. Số lượng 300.000 mục có thể phù hợp với dữ liệu nhiều nghìn hồ sơ, nhưng 300.000 chuỗi ngắn và 300.000 chuỗi dài không có cùng mức tiêu thụ RAM.
+
+Phương án:
+
+- Theo dõi tổng số byte ước lượng của key và value.
+- Giới hạn cache theo ngân sách RAM, không chỉ theo số phần tử.
+- Chia cache thành nhóm: danh sách CBCS, dữ liệu thi đua, dữ liệu khen thưởng, dữ liệu phụ.
+- Khi người dùng chuyển kỳ hoặc khôi phục CSDL, xóa đúng nhóm cache liên quan.
+- Không để các lần quét báo cáo một lượt đẩy cache danh sách CBCS ra ngoài.
+
+**B. Giải mã lỗi đang bị biến thành chuỗi rỗng**
+
+`GiaiMa()` bắt lỗi và trả về `string.Empty`. `MaHoaV2()` cũng có đường trả về chuỗi rỗng khi gặp lỗi.
+
+Điều này giúp ứng dụng không bị văng vì một ô dữ liệu lỗi, nhưng có rủi ro nghiệp vụ: người gọi có thể hiểu chuỗi rỗng là dữ liệu thật rồi ghi đè lại, làm mất thông tin mà không biết nguyên nhân.
+
+Tôi đề nghị giữ nguyên các hàm hiện tại để tương thích, nhưng bổ sung hàm có kết quả rõ ràng, ví dụ:
+
+```
+internal readonly record struct KetQuaGiaiMa(
+    bool ThanhCong,
+    string GiaTri,
+    string? Loi);
+```
+
+Khi giải mã bảng, nếu gặp lỗi thì ghi nhận số ô lỗi, bảng, dòng và cột; không tự động biến lỗi giải mã thành dữ liệu trống để ghi ngược trở lại.
+
+**C. ThreadLocal giữ tài nguyên theo vòng đời luồng**
+
+Trong module có:
+
+```
+new ThreadLocal<Aes>(..., trackAllValues: true);
+new ThreadLocal<DongCoAes>(..., trackAllValues: true);
+```
+
+Đây không phải bằng chứng rò rỉ bộ nhớ, vì số luồng ThreadPool thường có giới hạn. Tuy nhiên, mỗi luồng đã sử dụng có thể giữ lại đối tượng AES, transform và các bộ đệm riêng trong thời gian dài.
+
+Cần kiểm tra đường dọn tài nguyên khi thoát ứng dụng và khi thay khóa. Không được Dispose các động cơ AES trong khi luồng khác còn đang sử dụng. Nên có cơ chế ngừng nhận việc, chờ các tác vụ mã hóa/giải mã hoàn tất, sau đó mới Dispose từng đối tượng đã tạo.
+
+### **3.3. Tái sử dụng Form: dự án có làm, nhưng đang cần một chính sách RAM rõ ràng**
+
+Tôi đã kiểm tra [`Module_GiaoDien_1_5_HeThong_KhungChinh.cs`](https://github.com/BichKhueK02/PhanMemThiDua2026/blob/6099c8d6da249ca240a45c1602b516715b52b22c/Module_GiaoDien_1_5_HeThong_KhungChinh.cs?utm_source=chatgpt.com).
+
+Dự án đã triển khai:
+
+- Dựng trước `Form1_5_HeThong_KhungChinh`.
+- Nạp trước danh sách dữ liệu ở luồng nền.
+- Dựng trước giao diện trang chủ.
+- Có `NapKhoAsync()` để nạp trước các trang như Phân loại, Thống kê, Khen thưởng, Nhật ký, Cài đặt.
+- Có cơ chế tăng tốc khi người dùng bấm đăng nhập.
+- Có cơ chế đổi thế hệ để lượt preload cũ dừng lại.
+
+Đây là ý tưởng tốt. Đặc biệt, việc không tạo Form trên luồng nền là đúng với WinForms.
+
+Tuy nhiên, tôi không khuyến nghị tiếp tục mở rộng preload theo kiểu “càng nhiều Form nằm trong RAM càng tốt”.
+
+Với ứng dụng 10.000 hồ sơ, một Form có thể giữ:
+
+- `DataTable` riêng;
+- danh sách đối tượng đã giải mã;
+- DataGridView và các dòng/cột;
+- ảnh, biểu đồ, Font, Bitmap;
+- Timer và các tác vụ bất đồng bộ;
+- dữ liệu cache phục vụ tìm kiếm.
+
+Giữ 5–7 Form như vậy có thể làm tăng RAM rất nhanh, dù người dùng chưa mở các trang đó.
+
+**Chính sách tôi đề xuất:**
+
+## **Mô hình giữ Form trong RAM**
+
+**Tầng 1 – luôn giữ**
+
+Giữ lâu
+
+`Form1_5_HeThong_KhungChinh` và các thành phần giao diện vỏ nhẹ. Không tạo lại sau mỗi lần chuyển trang.
+
+**Tầng 2 – giữ nóng có chọn lọc**
+
+1–2 Form
+
+Trang chủ và Form nghiệp vụ được mở thường xuyên nhất. Có thể giữ instance và dữ liệu đã nạp nếu mức RAM cho phép.
+
+**Tầng 3 – tạo khi cần**
+
+Nạp theo yêu cầu
+
+Form xuất Excel, báo cáo nặng, quản lý PDF, nhập dữ liệu, công cụ bảo trì. Đóng thì giải phóng dữ liệu và tài nguyên lớn.
+
+**Tầng 4 – cache có thời hạn**
+
+LRU / Idle
+
+Chỉ giữ tối đa một số trang vừa dùng; khi vượt ngân sách RAM hoặc không sử dụng một thời gian thì giải phóng.
+
+Cần phân biệt rõ:
+
+- `Hide()` giữ toàn bộ Form và các tài nguyên đang tham chiếu.
+- `Close()` thường dẫn tới Dispose đối với Form không phải Form chính hoặc Form MDI được giữ lại.
+- Tạo lại Form nhanh hay chậm phải đo cả thời gian `InitializeComponent`, nạp dữ liệu và dựng handle.
+
+**Phương án sửa:** tạo một `FormCacheManager` nhỏ, không thay kiến trúc hiện tại. Nó quản lý instance, thời gian truy cập cuối, dung lượng ước lượng, trạng thái đang chạy tác vụ và chính sách giữ/giải phóng. Không cần chuyển toàn bộ 135 tệp Form sang một kiến trúc mới.
+
+### **3.4. Tác vụ nền: không đồng nghĩa với không ảnh hưởng giao diện**
+
+Trong `Program.cs`, dự án đã đưa bảo trì sau khởi động sang nền, có `CancellationToken`, có hạ ưu tiên CPU/I/O và nhường đăng nhập. Đây là điểm tốt.
+
+Nhưng vẫn phải xem tổng tải cùng thời điểm:
+
+- `Module_DataLoader.PreloadDanhSach()` đọc và giải mã cả danh sách.
+- `Module_JitSong` biên dịch trước nhiều lớp.
+- `Module_GiaoDien_1_5_HeThong_KhungChinh` dựng giao diện và các trang.
+- `Module_ManifestCSDL` băm dữ liệu.
+- `Module_KhoiTaoCSDL.BaoTriSauKhoiDong()` đồng bộ, kiểm tra và dọn tệp.
+- Antivirus có thể quét các tệp vừa đọc/ghi.
+
+Trên SSD, người dùng có thể không nhận thấy. Trên HDD cũ, các tác vụ này có thể cùng tranh I/O.
+
+**Sửa theo hướng lập lịch tài nguyên:**
+
+1. Trong lúc đăng nhập, chỉ cho phép nạp danh sách và chuẩn bị Form chính.
+2. Sau khi vào màn hình chính, ưu tiên hiển thị trang chủ.
+3. Chỉ preload trang tiếp theo khi người dùng thực sự rảnh.
+4. Không chạy băm toàn bộ kho lưu trữ cùng lúc với việc mở báo cáo.
+5. Dùng một hàng đợi tác vụ nền có giới hạn đồng thời, không để mỗi Module tự tạo nhiều `Task.Run()` không liên quan.
+6. Khi người dùng thao tác, giảm hoặc tạm dừng tác vụ I/O nặng.
+
+## **4. Rà soát các điểm có thể gây rò rỉ hoặc giữ tài nguyên**
+
+Tôi không gọi mọi đối tượng còn sống là “memory leak”. Cần phân biệt rò rỉ thật, giữ tham chiếu có chủ đích và bộ nhớ tạm thời.
+
+| Khu vực                      | Điều đã thấy / cần kiểm tra                              | Hướng xử lý                                              |
+| ---------------------------- | -------------------------------------------------------- | -------------------------------------------------------- |
+| `Form1_5_HeThong_KhungChinh` | Giữ Form con và có kho preload                           | Có chính sách giải phóng Form nặng                       |
+| `Module_BaoMatAES`           | ThreadLocal giữ các động cơ AES theo luồng               | Có quy trình Dispose khi ngừng tác vụ                    |
+| `Module_DataCache`           | Giữ DataTable tĩnh                                       | Xóa đúng thời điểm khi đổi dữ liệu/kỳ                    |
+| `Form3_2_ThiDua_CaNhan`      | Có DataTable, danh sách dữ liệu thô và cache theo chế độ | Không giữ hai chế độ dữ liệu cùng lúc nếu không cần      |
+| Form dùng PDFium             | Tài liệu native và bộ đệm trang                          | Đóng document, stream, timer và hủy tác vụ khi đóng Form |
+| Form dùng Timer              | Có một số nơi cần kiểm tra Dispose Timer thực tế         | Đăng ký/hủy sự kiện và Dispose khi đóng                  |
+| `Module_DonBoNhoRanh`        | Timer và MessageFilter dùng toàn ứng dụng                | Dừng Timer và tháo MessageFilter khi ứng dụng thoát      |
+| Form tạo Bitmap/Icon         | Một số biểu tượng được cache trong Dictionary            | Dispose ảnh khi cache bị hủy, không chỉ xóa Dictionary   |
+
+Một ví dụ đáng lưu ý: `Module_DonBoNhoRanh` gọi `GC.Collect(2, GCCollectionMode.Forced, blocking: false)` khi người dùng ngừng thao tác và bộ nhớ quản lý tăng vượt ngưỡng. Ý tưởng tránh thu gom khi người dùng đang thao tác là hợp lý. Nhưng phải đo xem GC thế hệ 2 có xảy ra quá thường xuyên hay không, có làm tăng CPU nền hay không.
+
+Tôi cũng tìm thấy đường xử lý trong `Form3_2_ThiDua_CaNhan` có `SqliteConnection.ClearAllPools()`, `GC.Collect()` và `GC.WaitForPendingFinalizers()` ở một nhánh dọn dẹp. Cần kiểm tra chính xác thời điểm gọi. Nếu gọi khi người dùng vừa chuyển Form hoặc ngay sau mỗi lần đóng Form thì có thể làm chậm thao tác kế tiếp. Không nên dùng ép GC như giải pháp thay cho Dispose đúng cách.
+
+## **5. Mã hóa, giải mã và bảo mật dữ liệu**
+
+### **5.1. Chữ ký số: lỗi cấu hình nghiêm trọng**
+
+Tệp [`Module_KiemTraChuKy.cs`](https://github.com/BichKhueK02/PhanMemThiDua2026/blob/6099c8d6da249ca240a45c1602b516715b52b22c/Module_KiemTraChuKy.cs?utm_source=chatgpt.com) có:
+
+```
+private static readonly string[] GHIM_KHOA_GOC =
+{
+    // "DAN-GIA-TRI-HEX-64-KY-TU-VAO-DAY"
+};
+```
+
+Mảng pin hiện không có giá trị thực. Trong khi đó, `KiemTraChuoi()` yêu cầu tìm được chứng thư gốc có fingerprint khớp với danh sách này. Vì vậy, nếu chạy đúng đoạn mã tại snapshot này, không có chứng thư gốc nào được chấp nhận qua bước ghim khóa.
+
+Đây là lỗi cần xử lý trước phát hành, không phải tối ưu nhỏ.
+
+Ngoài ra, cần gia cố thêm:
+
+- Chứng thư gốc thường không nhất thiết được đính kèm trong chữ ký PKCS#7. Không nên chỉ tìm root trong danh sách chứng thư nhúng.
+- `X509Chain.Build()` cần được kiểm tra kết quả rõ ràng, không chỉ dựa vào việc duyệt `ChainStatus`.
+- `RevocationStatusUnknown` và `OfflineRevocation` đang được bỏ qua. Cách này phù hợp với môi trường không Internet ở một mức độ nhất định, nhưng không thể khẳng định chứng thư chưa bị thu hồi nếu máy không có dữ liệu thu hồi cập nhật.
+- Cần phân biệt rõ “đã xác minh hợp lệ” và “chưa đủ thông tin để xác minh thu hồi”.
+
+Phương án sửa:
+
+1. Nạp đúng fingerprint SHA-256 SPKI từ công cụ ký số.
+2. Hỗ trợ ít nhất hai pin trong giai đoạn luân chuyển chứng thư.
+3. Dựng chuỗi chứng thư bằng root tin cậy đã cấu hình, không phụ thuộc root có nằm trong PKCS#7 hay không.
+4. Có trạng thái riêng cho không thể xác minh thu hồi ngoại tuyến.
+5. Viết bộ kiểm thử: đúng người ký, sai người ký, tệp bị sửa, chứng thư hết hạn, chứng thư bị thu hồi, thiếu chứng thư trung gian và thiếu dữ liệu thu hồi.
+
+### **5.2. AES: giữ AES-GCM, không đổi bảo mật lấy tốc độ**
+
+Tôi không đề nghị quay về AES-CBC chỉ để tăng tốc. AES-GCM v5 có xác thực toàn vẹn và là hướng phù hợp hơn cho dữ liệu mới.
+
+Nên giữ tương thích đọc v1/v2, nhưng cần tách rõ ba nhiệm vụ:
+
+- **Mã hóa:** không được âm thầm lưu chuỗi rỗng khi mã hóa thất bại.
+- **Giải mã:** phân biệt dữ liệu rỗng hợp lệ với bản mã không giải mã được.
+- **Kiểm tra toàn vẹn:** dữ liệu sai tag hoặc bị sửa phải được ghi nhận là lỗi, không biến thành một ô trống bình thường.
+
+Một điểm quan trọng nữa: `GiaiMa()` hiện lưu kết quả đã giải mã vào cache. Điều này tăng tốc truy cập, nhưng cũng có nghĩa là dữ liệu nhạy cảm tồn tại dưới dạng chuỗi rõ trong bộ nhớ tiến trình. Đây là đánh đổi có chủ đích của cache, không phải lỗi AES. Cần hạn chế thời gian và dung lượng giữ cache, xóa khi đăng xuất/đổi tài khoản/khôi phục dữ liệu nếu các tình huống đó có thể xảy ra.
+
+### **5.3. Sao lưu SQLite: phải kiểm tra checkpoint WAL thật sự**
+
+Trong [`Form6_1_CaiDat_TrangChinh.cs`](https://github.com/BichKhueK02/PhanMemThiDua2026/blob/6099c8d6da249ca240a45c1602b516715b52b22c/Form6_1_CaiDat_TrangChinh.cs?utm_source=chatgpt.com), `ChuanBiTruocKhiGoiDichVu()` có gọi:
+
+```
+PRAGMA busy_timeout=5000;
+PRAGMA wal_checkpoint(TRUNCATE);
+```
+
+Nhưng đường hiện tại dùng `ExecuteNonQuery()` và không đọc bộ kết quả `busy`, `log`, `checkpointed`. Ngoại lệ cũng được ghi Debug rồi tiếp tục.
+
+Điều này nguy hiểm vì phần chú thích cho biết dịch vụ sao lưu chỉ sao chép tệp `.db`, không lấy các tệp `-wal`. Nếu checkpoint chưa hoàn tất, một phần dữ liệu mới có thể chưa được gộp vào `.db`.
+
+**Phương án sửa:**
+
+- Dùng `ExecuteReader()` đọc kết quả checkpoint.
+- Nếu `busy != 0` hoặc checkpoint không hoàn tất, không được tiếp tục sao lưu theo cách chép `.db` đơn thuần.
+- Không nuốt lỗi checkpoint.
+- Kiểm tra các kết nối đang hoạt động, không chỉ gọi `ClearAllPools()`.
+- Ưu tiên SQLite Backup API để chụp snapshot nhất quán, thay vì phụ thuộc vào việc đóng toàn bộ kết nối trước khi sao chép.
+
+Đây là việc cần kiểm thử bằng cách cố tình giữ một kết nối ghi mở trong lúc yêu cầu sao lưu.
+
+### **5.4. Kho quyết định PDF: có một số lỗi tích hợp và toàn vẹn**
+
+Các tệp liên quan:
+
+- [`Module_QuyetDinhThiDua.cs`](https://github.com/BichKhueK02/PhanMemThiDua2026/blob/6099c8d6da249ca240a45c1602b516715b52b22c/Module_QuyetDinhThiDua.cs?utm_source=chatgpt.com)
+- [`Form3_14_ThiDua_QuanLyQuyetDinh.cs`](https://github.com/BichKhueK02/PhanMemThiDua2026/blob/6099c8d6da249ca240a45c1602b516715b52b22c/Form3_14_ThiDua_QuanLyQuyetDinh.cs?utm_source=chatgpt.com)
+- [`Form3_15_ThiDua_NapQuyetDinh.cs`](https://github.com/BichKhueK02/PhanMemThiDua2026/blob/6099c8d6da249ca240a45c1602b516715b52b22c/Form3_15_ThiDua_NapQuyetDinh.cs?utm_source=chatgpt.com)
+
+Các điểm cần sửa:
+
+1. `KiemTraMoThuAsync()` trả `null` nếu không có PDFium. Phía gọi lại hiểu `null` là không lỗi. Cần tách trạng thái `Hợp lệ`, `Không hợp lệ`, `Chưa kiểm chứng`.
+2. `MoRongDuongDan()` quét và sắp xếp danh sách tệp trước rồi mới lấy tối đa 500 tệp. Giới hạn 500 hiện không giới hạn chi phí quét thư mục ban đầu.
+3. Quá trình nạp kiểm tra hash trước, sau đó sao chép và tính hash mới nhưng chưa đối chiếu hash mới với hash đã kiểm tra.
+4. Giới hạn dưới 100 MB đang là điều kiện từ chối cứng. Với kho quyết định có tệp lớn, nên chuyển thành cảnh báo hoặc cấu hình dung lượng, kết hợp kiểm tra dung lượng ổ đĩa và sao chép theo luồng.
+5. Đổi tên hiển thị đang ghi đè `TenGoc` trong chỉ mục. Nên tách tên tệp gốc, tên hiển thị và tên lưu trữ.
+6. Xóa hoặc chuyển cả năm có thể xảy ra trạng thái một phần nếu giữa chừng có lỗi. Cần nhật ký thao tác và cơ chế phục hồi/tiếp tục.
+
+Một vấn đề bảo mật cần nhấn mạnh: tệp PDF lưu với đuôi `.bak` **không đồng nghĩa với PDF đã được mã hóa**. Nếu yêu cầu là bảo vệ nội dung quyết định, cần mã hóa nội dung thực tế và quản lý khóa; đổi phần mở rộng chỉ làm thay đổi cách nhận diện tệp.
+
+Ngoài ra, [`Module_ChuyenGiaoThuMucLuuTru.cs`](https://github.com/BichKhueK02/PhanMemThiDua2026/blob/6099c8d6da249ca240a45c1602b516715b52b22c/Module_ChuyenGiaoThuMucLuuTru.cs?utm_source=chatgpt.com) đang định nghĩa nhóm lịch sử theo tệp `.db`. Cần xác nhận rõ mục tiêu chuyển giao: nếu phải mang theo cả kho quyết định PDF thì logic lọc hiện tại chưa thể hiện đầy đủ việc đóng gói các tệp PDF và `ChiMuc.json`.
+
+## **6. Tối ưu SQLite cho 10.000 người**
+
+Với 10.000 hồ sơ, SQLite không phải điểm yếu mặc định. Một CSDL SQLite được thiết kế đúng, truy vấn có chỉ mục và đọc dữ liệu hợp lý hoàn toàn có thể đáp ứng quy mô này trên máy tính cơ quan.
+
+Điều cần tránh là đọc toàn bộ bảng cho mọi thao tác, giải mã tất cả cột dù chỉ cần vài cột, rồi lọc/sắp xếp ở phía giao diện.
+
+Tôi đề xuất chia truy vấn thành ba nhóm:
+
+| Nghiệp vụ                     | Cách xử lý                                                                                              |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Mở danh sách CBCS             | Nạp một lần, giữ snapshot hợp lý, không sao chép DataTable vô cớ                                        |
+| Tìm kiếm, lọc, sắp xếp        | Dùng chỉ mục SQLite với cột phù hợp; nếu dữ liệu đã giải mã trong RAM thì xây chỉ mục từ điển trong RAM |
+| Báo cáo, xuất Excel, thống kê | Chỉ đọc các cột cần thiết; đọc theo lô; không đưa toàn bộ dữ liệu qua nhiều DataTable                   |
+
+### **Các chỉ mục cần kiểm tra**
+
+Tôi thấy dự án đã tạo chỉ mục cho một số bảng, ví dụ nhật ký và `SoHieu` trong bảng thi đua. Tuy nhiên, cần kiểm toán riêng bảng danh sách CBCS và các bảng nghiệp vụ thường xuyên truy vấn.
+
+Không nên tạo chỉ mục theo cảm tính. Cần lấy các truy vấn thực tế rồi chạy:
+
+```
+EXPLAIN QUERY PLAN
+SELECT ...
+```
+
+Các trường nên đưa vào danh sách kiểm tra:
+
+- `STT`, `ID` phục vụ sắp xếp và định vị.
+- `SoHieu` phục vụ tra cứu chính xác.
+- `DonVi` phục vụ lọc theo đơn vị.
+- Năm, kỳ thi đua, loại đối tượng.
+- Các khóa ngoại hoặc mã liên kết giữa bảng danh sách và bảng nghiệp vụ.
+
+**Lưu ý về mã hóa:** nếu cột đang lưu bản mã AES với IV ngẫu nhiên, không thể dùng chỉ mục trên bản mã đó để tìm theo nội dung rõ. Với tìm kiếm chính xác, có thể cân nhắc một cột chỉ mục tra cứu dạng HMAC có khóa riêng, thay vì mã hóa xác định trực tiếp dữ liệu nhạy cảm. Cách này vẫn cần đánh giá rò rỉ thông tin về sự trùng lặp.
+
+### **DataGridView**
+
+Dự án đã có `VirtualMode` ở một số Form, ví dụ `Form2_2_PhanLoai_DanhSach`. Tôi đề nghị áp dụng nhất quán cho các bảng thực sự có nhiều dòng.
+
+Nhưng không phải Form nào cũng cần `VirtualMode`. Với bảng nhỏ, `DataSource` thông thường dễ bảo trì hơn. Cần xác định ngưỡng dựa trên đo đạc, không bật mọi tối ưu ở mọi nơi.
+
+Đặc biệt nên rà soát:
+
+- `AutoSizeColumnsMode = AllCells` hoặc `AutoSizeRowsMode = AllCells`.
+- Sự kiện `CellFormatting` có giải mã AES hoặc truy vấn SQLite hay không.
+- Có gọi `DataTable.Copy()` trong mỗi lần chuyển trang không.
+- Có nạp lại toàn bộ dữ liệu khi chỉ thay đổi một dòng không.
+- Có tạo `List`, `Dictionary`, `DataView` mới liên tục trong sự kiện cuộn/tìm kiếm không.
+
+## **7. Kiểm kê biến, hàm thừa và mã khó bảo trì**
+
+Tôi không muốn kết luận một hàm là thừa chỉ vì không thấy lời gọi trực tiếp trong một đoạn mã. Dự án WinForms có thể gọi hàm qua Designer, EventHandler, reflection, tên lớp, hoặc cấu hình.
+
+Với snapshot này, quy mô tệp C# lớn nên cần thực hiện kiểm kê bằng Roslyn Analyzer và tham chiếu toàn dự án.
+
+Tôi đề nghị chia thành các nhóm:
+
+| Nhóm                          | Cách xác định                                        | Cách xử lý                          |
+| ----------------------------- | ---------------------------------------------------- | ----------------------------------- |
+| Biến private không đọc        | Roslyn IDE0052/IDE0051 và phân tích reference        | Xóa nếu không dùng qua reflection   |
+| Hàm private không gọi         | Phân tích call graph                                 | Xóa sau khi kiểm tra EventHandler   |
+| Hàm trùng chức năng           | So sánh chữ ký, nội dung và nơi gọi                  | Hợp nhất có kiểm soát               |
+| Biến cache không có giới hạn  | Kiểm tra Dictionary/List/ConcurrentDictionary static | Đặt ngân sách RAM và chính sách xóa |
+| Task không được await         | Phân tích async và các nhánh fire-and-forget         | Có quản lý lỗi, hủy và vòng đời     |
+| Timer không được Dispose      | Kiểm tra nơi khởi tạo và nơi đóng Form               | Dispose, tháo sự kiện               |
+| Event đăng ký nhưng không hủy | Kiểm tra `+=` và `-=`                                | Hủy khi Form/Module kết thúc        |
+| Font/Image/Bitmap native      | Theo dõi tạo và Dispose                              | Quản lý ownership rõ ràng           |
+
+Các công cụ nên chạy trong dự án:
+
+- Roslyn analyzers, bật cảnh báo cho biến/hàm không dùng.
+- `dotnet format` để kiểm tra quy tắc mã.
+- Visual Studio Code Analysis.
+- BenchmarkDotNet cho các hàm AES, giải mã lô, sắp xếp và chuyển đổi dữ liệu.
+- `dotnet-counters` hoặc công cụ profiler để theo dõi GC Heap, allocation rate, working set và số lượng handle.
+- Windows Performance Recorder/Analyzer nếu cần xác định nghẽn CPU, I/O và UI thread.
+
+Không nên xóa hàng loạt hàm chỉ để giảm số dòng code. Mục tiêu là giảm mã không còn giá trị, không làm mất các đường tương thích dữ liệu cũ.
+
+## **8. Thứ tự triển khai sửa chữa**
+
+Tôi đề nghị không sửa đồng loạt 139 Module và hơn 100 Form. Nên làm theo từng đợt, mỗi đợt có số liệu so sánh trước/sau.
+
+## **Đợt 1 – Khóa các lỗi an toàn dữ liệu**
+
+P0
+
+1. Điền và kiểm thử pin chứng thư số.
+2. Sửa checkpoint WAL và điều kiện cho phép sao lưu.
+3. Phân biệt PDF hợp lệ, PDF lỗi và PDF chưa kiểm chứng.
+4. Đối chiếu hash sau khi sao chép PDF.
+5. Kiểm tra khả năng phục hồi backup thực tế trên máy khác.
+
+**Kết quả cần đạt:** không chấp nhận nhầm chữ ký, không sao lưu thiếu dữ liệu, không đánh dấu tệp chưa kiểm chứng là hợp lệ.
+
+## **Đợt 2 – Giảm RAM và tăng tốc nạp 10.000 hồ sơ**
+
+P1
+
+1. Sửa `Module_NapDanhSach.Doc()` để giảm bản sao trung gian.
+2. Sửa `Module_DataCache.GetDanhSach()` theo hướng snapshot đọc chung.
+3. Đo và đặt ngân sách RAM cho cache AES.
+4. Rà soát các Form giữ đồng thời DataTable và danh sách dữ liệu thô.
+5. Rà soát truy vấn `SELECT *`, chỉ đọc cột cần dùng.
+6. Kiểm tra chỉ mục bằng `EXPLAIN QUERY PLAN`.
+
+**Kết quả cần đạt:** giảm peak RAM khi đăng nhập, không giải mã lại dữ liệu không cần thiết, hạn chế sao chép toàn bảng.
+
+## **Đợt 3 – Tối ưu cơ chế Form dựng sẵn**
+
+P1
+
+1. Giữ Form khung chính.
+2. Giữ trang chủ.
+3. Chọn tối đa 1–2 Form nghiệp vụ thường dùng để giữ nóng.
+4. Các Form nặng khác chỉ dựng khi người dùng yêu cầu.
+5. Thêm cơ chế giải phóng Form theo thời gian rảnh và ngân sách RAM.
+6. Kiểm tra việc hủy Task khi Form bị đóng.
+
+**Kết quả cần đạt:** mở Form nhanh nhưng không đánh đổi bằng việc giữ toàn bộ dữ liệu và control trong RAM.
+
+## **Đợt 4 – Dọn tài nguyên và mã thừa**
+
+P2
+
+1. Kiểm tra Timer và Event.
+2. Kiểm tra Bitmap, Image, Font, PDFium.
+3. Kiểm tra ThreadLocal AES.
+4. Kiểm tra `GC.Collect()` và `ClearAllPools()`.
+5. Chạy Roslyn Analyzer và call graph.
+6. Loại bỏ hàm, biến, Module trùng hoặc không còn sử dụng sau khi xác minh.
+
+**Kết quả cần đạt:** ứng dụng không tăng RAM vô hạn sau nhiều giờ làm việc, giảm mã khó bảo trì.
+
+## **9. Bộ kiểm thử bắt buộc trước khi kết luận đã tối ưu**
+
+Không nên chỉ mở ứng dụng một lần rồi đánh giá là mượt. Tôi đề nghị dùng dữ liệu giả lập 2.000, 5.000, 10.000 và 20.000 hồ sơ để nhìn xu hướng tăng tài nguyên.
+
+| Bài kiểm thử                      | Cần đo                                           |
+| --------------------------------- | ------------------------------------------------ |
+| Khởi động nguội                   | Thời gian từ mở EXE đến đăng nhập                |
+| Đăng nhập                         | Thời gian xác thực, dựng Form chính, nạp dữ liệu |
+| Mở danh sách 10.000 người         | Thời gian hiển thị dòng đầu và toàn bộ dữ liệu   |
+| Tìm kiếm                          | Độ trễ tìm chính xác và tìm gần đúng             |
+| Chuyển Form liên tục              | Thời gian mở lần đầu và lần thứ hai              |
+| Thống kê, khen thưởng             | CPU, RAM và thời gian giải mã                    |
+| Xuất Excel                        | Peak RAM và thời gian hoàn thành                 |
+| Mở PDF lớn                        | RAM, thời gian mở, tài nguyên native             |
+| Backup khi đang có kết nối SQLite | Tính toàn vẹn của bản sao                        |
+| Chạy liên tục 2–4 giờ             | Working Set, GC Heap, GDI Handles, số luồng      |
+
+Các số liệu phải ghi vào log theo từng giai đoạn. Đặc biệt, cần tách thời gian:
+
+- Dựng Form (`InitializeComponent`).
+- Tạo handle và layout.
+- Đọc SQLite.
+- Giải mã AES.
+- Sắp xếp và lọc.
+- Đổ dữ liệu vào Grid.
+- Vẽ khung hình đầu tiên.
+
+Nếu chỉ ghi tổng thời gian mở Form thì sẽ không biết phải sửa ở đâu.
+
+### **Những ngưỡng tôi đề nghị dùng làm mục tiêu ban đầu**
+
+Đây là mục tiêu kiểm thử đề xuất, không phải kết quả đo hiện tại:
+
+- Thao tác UI thông thường không nên khóa luồng giao diện quá 100 ms.
+- Form đã được giữ nóng nên hiện gần như tức thời, không nạp lại toàn bộ dữ liệu.
+- Không có xu hướng RAM tăng liên tục sau mỗi chu kỳ mở/đóng Form.
+- Không có lỗi giải mã bị biến thành dữ liệu trống mà không có cảnh báo.
+- Backup và khôi phục phải vượt qua kiểm tra toàn vẹn sau khi thực hiện.
+- Thời gian xử lý dữ liệu phải tăng tương đối tuyến tính khi số hồ sơ tăng, không tăng đột biến do sao chép dữ liệu nhiều lần.
+
+## **10. Đánh giá cuối cùng**
+
+Theo tôi, dự án hiện tại có nền tảng tốt hơn một ứng dụng WinForms thông thường ở các phần:
+
+- Mã hóa dữ liệu có nhiều phiên bản và tương thích ngược.
+- Có AES-GCM cho dữ liệu mới.
+- Có cache giải mã, giải mã song song và làm nóng AES.
+- Có preload Form, JIT nền và đo hiệu năng.
+- Có `VirtualMode` ở một số bảng.
+- Có cơ chế quản lý SQLite WAL, backup, manifest và kiểm tra toàn vẹn.
+- Có xử lý PDF theo luồng và giới hạn đồng thời.
+
+Nhưng dự án đang có nguy cơ **tối ưu quá nhiều lớp cùng lúc**: preload Form, preload dữ liệu, cache giải mã, cache dữ liệu thô, cache DataTable, JIT nền và bảo trì nền. Từng kỹ thuật có thể đúng, nhưng khi ghép lại phải có một bộ điều phối tài nguyên thống nhất.
+
+Tôi sẽ không đề nghị viết lại toàn bộ phần mềm, không chuyển sang kiến trúc mới, không bỏ AES-GCM và không xóa preload một cách cực đoan. Hướng phù hợp là giữ cấu trúc hiện có, giảm các bản sao dữ liệu, kiểm soát ngân sách RAM và chỉ giữ nóng những Form thật sự có giá trị.
+
+**Giới hạn phạm vi:** các kết luận trên được gắn với snapshot commit nêu ở đầu bài và những tệp/hàm đã đối chiếu. Tôi chưa thể xác nhận mọi biến và mọi hàm trong toàn bộ repository đều thừa hay không thừa nếu chưa chạy phân tích tham chiếu toàn dự án và kiểm thử runtime. Tôi không muốn ghi tên một hàm là “rò rỉ bộ nhớ” khi chưa có bằng chứng về vòng đời đối tượng.
+
+Bước tiếp theo hợp lý nhất là xử lý **Đợt 2 trước ở&#x20;**`Module_DataLoader.cs`**,&#x20;**`Module_DataCache`**&#x20;và&#x20;**`Module_BaoMatAES.cs`. Đây là ba vị trí có ảnh hưởng trực tiếp đến RAM, giải mã và thời gian nạp dữ liệu 10.000 hồ sơ; tôi có thể đi sâu từng hàm và đưa ra phương án thay thế giữ nguyên tên hàm, chữ ký và kiến trúc hiện tại.
+
+Lần 2
+Tôi sẽ kiểm toán theo hướng hiệu năng + quản lý tài nguyên + an toàn dữ liệu, lấy mục tiêu 10.000 hồ sơ CBCS làm tải chuẩn. Tôi sẽ không chỉ đếm Form/Module rồi suy đoán; cần lần theo luồng chạy thực tế: khởi động → đăng nhập → mở Form → truy vấn SQLite → giải mã → hiển thị lưới → lưu/đóng Form.
+
+Một điểm cần nói rõ: “đọc 32 lần” không phải tiêu chí kiểm toán có thể chứng minh. Điều quan trọng là xác định được tệp, hàm, luồng gọi, điều kiện gây nghẽn và mức độ ảnh hưởng. Tôi sẽ phân biệt lỗi thấy trực tiếp trong mã, nguy cơ cần kiểm thử, và đề xuất tối ưu, không gán lỗi rò rỉ bộ nhớ nếu chưa có bằng chứng profiling.
+
+Tôi đã xác nhận nhánh master hiện có commit mới nhất 28e952ecb4349ed964b83ab7f3ccfa7520793e79; repository vừa được cập nhật ngày 08/12/2026. Cấu trúc cho thấy một số Form nghiệp vụ rất lớn: Form2_2_PhanLoai_DanhSach.cs khoảng 289 KB, Form1_6_HeThong_TrangChu.cs khoảng 198 KB, Form1_5_HeThong_KhungChinh.cs khoảng 120 KB. Đây là điểm cần soi sâu về độ phức tạp và vòng đời tài nguyên, chưa đủ căn cứ để kết luận chúng đang rò RAM hay chậm. Tôi đang ưu tiên lần theo các Form này cùng lớp dữ liệu, SQLite, mã hóa/giải mã và luồng mở Form.
+1. Những điểm nghẽn đáng ưu tiên nhất
+Từ các đoạn mã đã kiểm tra, tôi thấy vấn đề lớn nhất không nằm ở một câu lệnh AES hay một Form riêng lẻ. Nó nằm ở cách dữ liệu được nhân bản và giữ sống trong RAM, cộng với việc nạp trước quá nhiều giao diện và giải mã quá nhiều ô cùng lúc.
+P0 — Phải xử lý trước khi nâng quy mô lên 10.000 người
+Điểm nghẽn	Bằng chứng trong mã	Tác động
+Nhân bản DataTable	Module_DataCache.GetDanhSach() trả về _cacheDanhSach?.Copy(); Module_DataLoader lại tạo DataTable, danh sách List<object[]>, rồi sắp xếp bằng CopyToDataTable()	Tăng RAM đỉnh, cấp phát nhiều object, tăng áp lực GC
+Hai tầng cache giải mã	Module_BaoMatAES._giaiMaCache và Form2_2_PhanLoai_DanhSach._aesCache cùng giữ chuỗi mã → chuỗi rõ	Có nguy cơ lưu trùng dữ liệu rõ; cache Form2 có thể sống đến hết tiến trình
+Cache AES có trần lớn	_giaiMaCache tối đa 300.000 mục; Form2 khai báo TRAN_CACHE_AES = 150_000 nhưng đoạn GiaiMaSafeCoCache() đang xem không áp dụng giới hạn này	10.000 hồ sơ có thể tạo lượng chuỗi cache rất lớn; cần đo RAM thực tế thay vì chỉ nhìn số dòng
+Dựng trước giao diện	Module_KhoGiaoDien giữ Form trong cửa sổ ẩn; Form được dựng, chạy Load, nạp dữ liệu và vẽ trước	Mở Form nhanh hơn, nhưng đổi lại giữ nhiều cây Control, DataTable, ảnh, Font và handle cùng lúc
+Đọc toàn bộ danh sách	Module_NapDanhSach.Doc() dùng SELECT *, đọc mọi dòng vào List<object[]>, giải mã song song, sau đó mới đưa vào DataTable	Khi tăng từ 5.000 lên 10.000, chi phí đọc, giải mã, sắp xếp và bộ nhớ đều tăng theo
+
+P0.1 — Nhân bản dữ liệu ở tầng cache
+Trong Module_DataLoader.cs:
+- Doc() giữ dữ liệu trong List<object[]>.
+- Sau khi đọc xong, giải mã và sắp xếp, nó đưa dữ liệu vào DataTable.
+- SetDanhSach(sorted) giữ một DataTable toàn cục.
+- GetDanhSach() lại trả về một bản .Copy().
+Đây là thiết kế an toàn hơn cho việc tránh nơi gọi sửa trực tiếp cache, nhưng rất tốn tài nguyên khi bảng lớn. Chưa kể Form nghiệp vụ còn có dtDanhSachGoc và các mảng chỉ mục lọc riêng.
+
+Phương án sửa: không nên xóa cơ chế bảo vệ dữ liệu của cache một cách vội vàng. Tôi đề xuất chuyển sang mô hình:
+1. Một nguồn dữ liệu chuẩn duy nhất được quản lý tập trung.
+2. Form chỉ đọc qua API hoặc snapshot có kiểm soát.
+3. Nếu cần chỉnh sửa, tạo bản làm việc riêng chỉ cho nghiệp vụ đó, không Copy toàn bảng ở mọi lần truy cập.
+4. Sau khi lưu thành công, đánh dấu phiên bản dữ liệu thay đổi và cập nhật cache theo phiên bản.
+Mục tiêu là giảm số bản sao toàn bảng từ nhiều bản xuống còn một bản chuẩn và tối đa một bản làm việc khi thật sự cần.
+P0.2 — Lỗi hạ cấp mã hóa khi AES-GCM gặp sự cố
+Trong Module_BaoMatAES.cs, hàm MaHoa() có luồng:
+- Thử MaHoaV5() — AES-256-GCM có xác thực.
+- Nếu phát sinh ngoại lệ khác InvalidOperationException, đặt _v5Hong = true.
+- Sau đó chuyển sang MaHoaV2() — AES-CBC.
+Đây là vấn đề bảo mật đáng ưu tiên sửa. Lỗi GCM không đồng nghĩa với việc được phép ghi dữ liệu bằng CBC. Nếu có lỗi nền tảng, lỗi cấu hình hoặc lỗi lập trình, ứng dụng có thể âm thầm chuyển sang định dạng cũ không có xác thực mật mã.
+
+Phương án sửa:
+- Giữ khả năng đọc V1/V2/V3/V4 để tương thích dữ liệu cũ.
+- Dữ liệu mới chỉ được ghi V5.
+- Nếu GCM không hoạt động, báo lỗi và không ghi dữ liệu.
+- Chỉ cho phép ghi V2 bằng chế độ tương thích được bật rõ ràng, có cảnh báo và nhật ký.
+- Không tự động bật chế độ tương thích sau một ngoại lệ.
+Tôi không đề xuất thay đổi định dạng dữ liệu cũ ngay lập tức. Chỉ cần sửa chính sách ghi dữ liệu mới trước.
+P0.3 — Giải mã thất bại nhưng có thể trả lại bản mã như văn bản thường
+Trong Form2_2_PhanLoai_DanhSach.cs, hàm GiaiMaSafeCoCache() có logic:
+string result = Module_BaoMatAES.GiaiMa(key);
+return string.IsNullOrWhiteSpace(result) ? key : result;
+
+
+Cách này có lợi khi dữ liệu cũ đang lưu dạng văn bản thường. Nhưng có một tình huống nguy hiểm:
+1. Chuỗi bắt đầu bằng v5| hoặc v2|.
+2. Dữ liệu bị sửa, sai khóa hoặc lỗi xác thực.
+3. GiaiMa() trả chuỗi rỗng.
+4. GiaiMaSafeCoCache() trả lại nguyên chuỗi bản mã.
+Kết quả là dữ liệu hỏng có thể bị hiển thị như dữ liệu bình thường. Điều này còn khiến người dùng khó nhận biết lỗi giải mã.
+
+Nên phân biệt ba trường hợp:
+Trạng thái	Cách xử lý
+Văn bản thường	Trả nguyên văn
+Bản mã hợp lệ	Trả dữ liệu giải mã
+Có tiền tố bản mã nhưng giải mã thất bại	Báo lỗi dữ liệu, không trả bản mã như văn bản thường
+
+Tốt hơn nữa, xây dựng kiểu kết quả DecryptResult gồm Success, PlainText, InvalidCiphertext, WrongKey, UnsupportedVersion. Không dùng chuỗi rỗng để biểu diễn tất cả các loại lỗi.
+
+2. Những điểm nghẽn về AES, RAM và tài nguyên
+P1 — ThreadLocal giữ nhiều bộ máy mã hóa trong suốt phiên
+Trong Module_BaoMatAES.cs, có nhiều ThreadLocal được tạo với trackAllValues: true, chẳng hạn:
+- _aesLocal
+- _dongCo
+- _dongCoV5
+- _gcmLocal
+Các bộ máy này giữ đối tượng AES, AES-GCM, transform và các vùng đệm. Hàm DonDeprRacTraiTaiNguyenHeThong() chỉ giải phóng chúng khi thoát chương trình.
+
+Đặc biệt, trackAllValues: true cho phép ThreadLocal.Values giữ cả giá trị của những luồng đã kết thúc. Microsoft xác nhận hành vi này trong tài liệu ThreadLocal.Values. 
+
+Microsoft Learn+1
+
+Tác động: nếu ứng dụng tạo nhiều luồng ThreadPool trong quá trình nạp dữ liệu, làm nóng cache và chạy nghiệp vụ, số bộ máy mật mã được giữ lại có thể tăng theo số luồng từng truy cập.
+
+Đây chưa phải bằng chứng rò rỉ bộ nhớ vô hạn, nhưng là nguy cơ giữ tài nguyên lâu hơn cần thiết.
+
+Phương án sửa:
+1. Đo số lượng đối tượng AES được tạo trong một phiên.
+2. Đo số luồng đã truy cập từng ThreadLocal.
+3. Không tạo thêm bộ máy mã hóa cho mọi tác vụ ngắn.
+4. Xem xét thay một số ThreadLocal bằng pool có giới hạn số lượng.
+5. Khi trả bộ máy về pool phải bảo đảm không có hai tác vụ dùng cùng một đối tượng đồng thời.
+6. Có giới hạn số bộ máy, cơ chế loại bỏ và dọn dẹp rõ ràng.
+Không nên đổi đồng loạt sang một AesGcm dùng chung nếu chưa chứng minh được cách sử dụng đa luồng an toàn.
+P1 — Cache giải mã bị trùng và chưa có cơ chế giới hạn thống nhất
+Hiện có hai tầng:
+Bộ nhớ đệm	Vị trí	Đặc điểm
+_giaiMaCache	Module_BaoMatAES.cs	Tối đa 300.000 mục
+_aesCache	Form2_2_PhanLoai_DanhSach.cs	ConcurrentDictionary tĩnh, không thấy áp dụng giới hạn trong hàm thêm dữ liệu
+
+Trong Form2 còn có:
+private const int TRAN_CACHE_AES = 150_000;
+
+
+Nhưng trong phần GiaiMaSafeCoCache() đã kiểm tra, hằng số này không được sử dụng.
+
+Điều này cần xử lý. Nếu một chuỗi bản mã được giải mã ở cả hai tầng thì chuỗi rõ có thể được giữ hai lần. Khi nạp nóng, Form2 còn quét toàn bộ các dòng để tạo HashSet<string> rồi tạo thêm List<string> trước khi chạy Parallel.ForEach.
+
+Phương án sửa:
+- Dùng một cache giải mã tập trung.
+- Cache có giới hạn thực sự, không chỉ khai báo hằng số.
+- Ưu tiên giữ các giá trị thường xuyên xuất hiện trên Form đang hoạt động.
+- Có chính sách xóa cache khi đổi kỳ, khôi phục dữ liệu hoặc thay khóa.
+- Nạp nóng theo từng nhóm, có giới hạn số lượng và khả năng hủy.
+- Không tạo đồng thời nhiều bản sao HashSet/List chứa toàn bộ bản mã.
+Tôi đề xuất thử giới hạn cache ở khoảng 50.000–100.000 mục trước, sau đó đo tỷ lệ cache hit và RAM. Không nên mặc định tăng lên 300.000 chỉ vì mục tiêu tăng số hồ sơ.
+P1 — Công việc giải mã song song có thể tranh CPU
+Module_NapDanhSach.Doc() dùng Parallel.For() để giải mã các cột dữ liệu, với số luồng tối đa được truyền vào từ Module_DataLoader.PreloadDanhSach().
+
+Cách này hợp lý khi nạp danh sách lớn. Tuy nhiên, trong cùng giai đoạn ứng dụng còn có:
+- Làm nóng AES.
+- Làm nóng SQLite và Krypton.
+- Dựng Form.
+- Nạp nóng cache.
+- Các tác vụ nền của hệ thống.
+Do đó, giới hạn một nửa số nhân CPU trong một tác vụ không bảo đảm toàn bộ ứng dụng chỉ sử dụng một nửa CPU.
+
+Phương án sửa: xây dựng một bộ điều phối tác vụ nặng dùng chung, có giới hạn đồng thời. Khi đăng nhập, ưu tiên giao diện; khi người dùng đã vào hệ thống và rảnh, mới cho phép nạp nóng hoặc giải mã bổ sung.
+
+3. Các điểm nghẽn về Form và cách tận dụng Form dựng sẵn
+P1 — Kho giao diện là ưu điểm lớn, nhưng phải quản lý ngân sách RAM
+Tôi đánh giá Module_KhoGiaoDien và Module_NhuongUI là một trong những phần đáng giữ lại của dự án.
+
+Cách làm hiện tại có nhiều điểm tốt:
+- Dựng Form trước.
+- Tạo handle trước.
+- Chạy Load trước.
+- Vẽ nóng trước.
+- Khi người dùng mở thì chuyển Form từ kho sang vùng hiển thị.
+- Chỉ dựng các trang nặng khi người dùng rảnh.
+- Có SemaphoreSlim điều phối lượt dựng nặng.
+Đây là giải pháp có chủ đích, không phải cách preload Form tùy tiện.
+
+Tuy nhiên, cần phân biệt hai việc:
+
+Dựng Form sẵn không đồng nghĩa với việc Form đó nhẹ. Một Form đã được dựng và nạp dữ liệu có thể đang giữ cả DataTable, cache, ảnh, Font, Timer, các control con và handle Windows.
+
+Trong Form1_5_HeThong_KhungChinh.cs, _forms giữ các Form theo kiểu; kho giao diện cũng giữ các trang chưa được đưa ra vùng hiển thị. Đây là cơ chế có lợi về tốc độ mở, nhưng phải có chính sách giới hạn.
+
+Phương án tôi đề xuất:
+Chính sách giữ Form trong RAM
+Nhóm 1 — Luôn ưu tiên
+Giữ sẵn
+
+- Form khung chính
+- Trang chủ
+- Trang nghiệp vụ người dùng mở thường xuyên
+
+Nhóm 2 — Nạp sau đăng nhập
+Có điều kiện
+
+- Phân loại
+- Thống kê
+- Khen thưởng
+- Nhật ký
+- Cài đặt
+
+Nhóm 3 — Chỉ dựng khi cần
+Lazy load
+
+- Form ít dùng
+- Form nhập liệu chuyên biệt
+- Form chi tiết, tra cứu phụ
+- Form xuất báo cáo và công cụ
+
+Trên máy yếu, nên tắt hoặc giảm preload nhóm 2. Với nhóm 3, chỉ giữ lại nếu người dùng thực sự thường xuyên quay lại.
+P1 — Cần kiểm tra kỹ các Form đang được giữ ẩn
+Form2_2_PhanLoai_DanhSach.cs có kích thước hơn 5.200 dòng. Trong đó có nhiều trách nhiệm:
+- Quản lý DataGridView.
+- Nạp dữ liệu.
+- Lọc dữ liệu.
+- Thống kê.
+- Gán phân loại hàng loạt.
+- Mở Form nhập liệu.
+- Quản lý cache giải mã.
+- Quản lý tiến trình làm mới.
+- Điều khiển các Form con.
+Không nên vội tách toàn bộ Form này thành nhiều Form mới. Tôi khuyên giữ nguyên giao diện và hành vi, nhưng chuyển dần các phần nghiệp vụ không cần truy cập Control sang lớp xử lý riêng.
+
+Ưu tiên tách:
+1. Bộ lọc và tìm kiếm.
+2. Thống kê.
+3. Quản lý cache.
+4. Nạp dữ liệu.
+5. Ghi và cập nhật dữ liệu.
+Lợi ích không phải chỉ giảm số dòng code. Quan trọng hơn là giảm số nơi có thể vô tình nạp lại dữ liệu, tạo cache hoặc giữ tham chiếu đến Form.
+
+4. Form2_2: VirtualMode tốt nhưng chưa phải nạp dữ liệu theo trang
+Một điểm cần đánh giá công bằng: Form2_2 đã bật VirtualMode = true và xử lý CellValueNeeded. Đây là hướng đúng.
+
+Nhưng Module_DataLoader vẫn đọc toàn bộ bảng bằng:
+SELECT * FROM {bang}
+
+
+Sau đó tạo danh sách các dòng, giải mã, sắp xếp và đưa vào DataTable.
+
+Như vậy, VirtualMode hiện giúp giảm chi phí lưu trữ dữ liệu trong các cell của DataGridView, nhưng không loại bỏ việc giữ toàn bộ dữ liệu nghiệp vụ trong RAM.
+
+Microsoft cũng phân biệt VirtualMode với Just-In-Time Loading: VirtualMode cho phép tự quản lý nguồn dữ liệu; Just-In-Time Loading mới là hướng chỉ lấy dữ liệu cần hiển thị và thay đổi cache theo vùng đang xem. 
+
+Microsoft Learn+3
+
+Phương án cho 10.000 hồ sơ
+Tôi không khuyên lập tức chuyển toàn bộ ứng dụng sang phân trang SQLite vì có thể ảnh hưởng bộ lọc, thống kê và thao tác nhiều dòng hiện tại.
+
+Nên chia thành hai bước:
+
+Bước 1 — Giữ toàn bộ 10.000 hồ sơ trong RAM nhưng giảm cấu trúc dữ liệu
+- Không giữ nhiều DataTable sao chép.
+- Dùng model nhẹ hoặc mảng dữ liệu có kiểu rõ ràng.
+- Tách dữ liệu hiển thị khỏi dữ liệu chi tiết.
+- Chỉ giải mã những cột cần thiết cho thao tác hiện tại.
+- Tạo chỉ mục STT → vị trí dòng, không tìm tuyến tính mỗi lần.
+Bước 2 — Khi đã đo được RAM, mới thử phân trang
+- Nạp 200–500 dòng một trang.
+- Giữ một số trang gần nhất.
+- Khi cuộn đến vùng mới, nạp trang tiếp theo.
+- Khi người dùng tìm kiếm hoặc thống kê, dùng truy vấn chuyên biệt thay vì ép lưới phải giữ toàn bộ chi tiết.
+Với quy mô 10.000 người, bước 1 có thể đã mang lại cải thiện đáng kể mà không phải thay đổi kiến trúc lớn.
+
+5. Những vấn đề về vòng đời, Timer và sự kiện
+Đây là nhóm dễ bị bỏ qua khi chỉ nhìn vào tốc độ mở Form.
+P1 — Timer của Form2 cần được giải phóng
+Form2_2_PhanLoai_DanhSach tự tạo:
+timerLocDuLieu = new System.Windows.Forms.Timer
+{
+    Interval = 200
+};
+
+
+Timer này không được tạo thông qua components trong Designer. Trong phần mã đã kiểm tra, tôi thấy nhiều chỗ Stop() nhưng chưa thấy đường giải phóng Dispose() tương ứng.
+
+Nếu Form bị Dispose trong lúc Timer còn tồn tại, Timer và delegate có thể tiếp tục giữ tham chiếu đến Form.
+
+Cần bổ sung xử lý vòng đời: khi Form đóng, dừng Timer, tháo sự kiện Tick và Dispose Timer. Đồng thời hủy các tác vụ nạp nóng hoặc làm mới đang chạy.
+P1 — Sự kiện static có nguy cơ giữ Form đã đóng
+Trong KhoiTaoMotLan() có:
+Module_HeThong.SuKienThayDoiCheDoXetThiDua += OnCheDoThayDoi;
+Module_HeThong.SuKienThayDoiThoiGianHeThong += OnCheDoThayDoi;
+
+
+Tôi chưa tìm thấy thao tác -= tương ứng trong phần mã Form2 đã kiểm tra.
+
+Nếu Form bị Dispose nhưng vẫn còn đăng ký với static event, đối tượng Form có thể tiếp tục được giữ bởi publisher. Đây là dạng giữ tham chiếu gây rò bộ nhớ rất phổ biến trong WinForms.
+
+Cần tháo đăng ký khi đóng Form, hoặc dùng một cơ chế quản lý subscription có vòng đời rõ ràng.
+P2 — Có các phép tìm tuyến tính không cần thiết
+Ví dụ trong HienThiPhanLoaiCuaDongDangXem(), Form2 duyệt dt.Rows để tìm người có STT tương ứng.
+
+Với 10.000 người, một lần tìm không phải vấn đề lớn. Nhưng nếu xảy ra nhiều lần khi chọn dòng, cập nhật hoặc thao tác hàng loạt, nên thay bằng:
+Dictionary<long, int> // STT -> vị trí dòng
+
+
+Chỉ xây dựng lại khi danh sách thay đổi.
+
+6. Dọn RAM: không nên coi GC.Collect là giải pháp chính
+Module_DonBoNhoRanh.cs có cơ chế:
+- Kiểm tra định kỳ 15 giây.
+- Chờ người dùng rảnh 20 giây.
+- Nếu bộ nhớ quản lý tăng hơn 150 MB thì gọi GC thế hệ 2.
+- Gọi GC.Collect(..., blocking: false).
+Tôi đánh giá ý tưởng có điều kiện, không thu gom liên tục là tốt hơn việc gọi GC sau mỗi thao tác.
+
+Nhưng cần hiểu giới hạn:
+- GC.GetTotalMemory() đo bộ nhớ managed heap, không đại diện toàn bộ RAM tiến trình.
+- GC không thể giải phóng DataTable còn được cache giữ tham chiếu.
+- GC không giải phóng Form còn nằm trong _forms.
+- GC không tự Dispose Timer, Font, Image, Bitmap hay các đối tượng native.
+- GC không giải quyết việc ThreadLocal còn giữ bộ máy mã hóa.
+Phương án: ưu tiên dọn tham chiếu, Dispose tài nguyên và giới hạn cache. Chỉ giữ cơ chế GC có điều kiện nếu kiểm thử chứng minh nó giảm RAM thực sự mà không làm tăng độ trễ.
+
+Cần đo tối thiểu:
+- Working Set.
+- Private Bytes.
+- Managed Heap.
+- Gen 0/1/2 collection.
+- Số GDI Objects.
+- Số USER Objects.
+- Số handle.
+- Số Form đang sống và Form đang nằm trong kho.
+
+7. Một số điểm bảo mật và dữ liệu cần gia cố thêm
+Thành phần	Nhận xét	Hướng gia cố
+Module_KiemTraChuKy.cs	Hiện đã có giá trị GHIM_KHOA_GOC khác rỗng; đây là điểm tốt so với cấu hình placeholder trước đây	Bổ sung kiểm thử chứng thư hết hạn, bị thu hồi, không có CRL và chứng thư sai gốc
+Xác minh thu hồi offline	Bỏ qua RevocationStatusUnknown và OfflineRevocation là phù hợp môi trường không Internet, nhưng không đồng nghĩa đã xác minh được trạng thái thu hồi	Hiển thị trạng thái “không xác minh được thu hồi”, không gộp với “đã xác minh đầy đủ”
+Module_DinhDangKhoa.cs	Có KhoaUngDung được nhúng trong mã nguồn	Xem đây là một lớp rào cản, không coi là bí mật không thể trích xuất từ EXE
+Module_MaMay.cs	Vân tay dựa vào tên máy và serial ổ hệ thống, có PBKDF2	Phù hợp chống sao chép thông thường, nhưng không phải phần cứng bảo mật chống giả mạo
+MaHoaCSDL()	Dùng AES-GCM theo từng khối, có kiểm tra Tag	Tốt về xác thực từng khối; cần kiểm tra snapshot SQLite trước khi mã hóa backup
+Module_ThoatAnToan.cs	Có đường thoát dứt khoát dùng Environment.Exit()	Cần bảo đảm tác vụ ghi dữ liệu đã hoàn tất trước khi ép thoát
+
+Riêng backup SQLite, cần kiểm tra lại luồng sao lưu có đọc trực tiếp file DB khi SQLite đang bật WAL hay không. MaHoaCSDL() đang mở file nguồn với FileShare.ReadWrite; mã hóa từng khối có xác thực không tự tạo ra một snapshot SQLite nhất quán. Nên tạo snapshot bằng SQLite Backup API trước, sau đó mới mã hóa snapshot. Đây là việc cần ưu tiên vì sai sót có thể khiến backup thiếu giao dịch đã commit.
+
+8. Danh sách sửa theo thứ tự ưu tiên
+LỘ TRÌNH GIA CỐ — KHÔNG THAY ĐỔI KIẾN TRÚC LỚN NGAY TỪ ĐẦU
+Thứ tự	Công việc	Mức độ
+1	Ngăn AES-GCM tự động hạ cấp sang CBC	P0
+2	Phân biệt giải mã lỗi với văn bản thường	P0
+3	Sửa cache DataTable: bỏ các bản sao toàn bảng không cần thiết	P0
+4	Hợp nhất cache AES, giới hạn dung lượng thực tế	P0
+5	Giới hạn và quản lý vòng đời các bộ máy ThreadLocal	P1
+6	Sửa Timer và static event của Form2	P1
+7	Quản lý ngân sách RAM của kho giao diện	P1
+8	Giảm cấp phát trong Module_NapDanhSach.Doc()	P1
+9	Bổ sung chỉ mục STT và tối ưu lọc	P1
+10	Kiểm tra snapshot SQLite trước khi mã hóa backup	P1
+11	Đánh giá lại GC có điều kiện bằng số đo thực tế	P2
+12	Rà soát biến, hàm, nhánh code không dùng bằng phân tích tĩnh	P2
+
+
+9. Bộ kiểm thử bắt buộc cho mục tiêu 10.000 CBCS
+Tôi đề xuất dùng đúng một bộ dữ liệu kiểm thử 10.000 người, có dữ liệu mã hóa thực tế, nhiều đơn vị, nhiều cấp bậc, ghi chú dài/ngắn và các trường rỗng.
+Ngưỡng mục tiêu ban đầu
+
+Đây là ngưỡng đề xuất để nghiệm thu, không phải kết quả đo hiện tại của phần mềm.
+Chỉ tiêu	Mục tiêu
+Mở Form đã dựng sẵn	≤ 200 ms
+Mở Form chưa dựng sẵn	≤ 1.000 ms
+Lọc 10.000 hồ sơ	≤ 300 ms
+Chọn một CBCS và hiện chi tiết	≤ 100 ms
+RAM sau khi vào hệ thống	Đo và đặt trần theo máy thử
+RAM sau 100 lần mở/đóng Form	Không tăng liên tục
+RAM sau 2 giờ thao tác	Không tăng liên tục
+Lỗi giải mã dữ liệu đã xác thực	0 trường hợp bị trả về như văn bản thường
+
+
+Các bài kiểm thử cần chạy:
+1. Khởi động lạnh 10 lần.
+2. Đăng nhập 10 lần.
+3. Mở/đóng Form2_2 100 lần.
+4. Lọc theo tên, đơn vị, phân loại và ghi chú với 10.000 người.
+5. Chọn 100 người liên tiếp, mở chi tiết và quay lại.
+6. Giải mã toàn bộ dữ liệu ở trạng thái cache rỗng.
+7. Giải mã lại khi cache đã nóng.
+8. Ghi, đọc, sửa và khôi phục dữ liệu.
+9. Thử dữ liệu mã hóa sai Tag, sai khóa, bị cắt cụt và phiên bản không hỗ trợ.
+10. Theo dõi RAM, GDI, USER Objects, handle và số Form còn sống sau mỗi vòng.
+
+10. Kết luận kỹ thuật
+Dự án đã có một số hướng tối ưu đáng giữ:
+- Kho giao diện trong RAM.
+- Điều phối dựng Form theo mức độ rảnh của người dùng.
+- VirtualMode cho lưới dữ liệu lớn.
+- Giải mã song song theo lô.
+- AES-GCM cho dữ liệu mới.
+- Cache giải mã.
+- Làm nóng JIT và SQLite.
+- Đo hiệu năng từng giai đoạn khởi động.
+Tuy nhiên, điểm nghẽn lớn nhất hiện tại là dữ liệu bị giữ ở nhiều tầng RAM, cache giải mã trùng nhau và các bộ máy mã hóa được giữ theo luồng. Khi tăng từ 5.000 lên 10.000 người, những vấn đề này có thể gây áp lực bộ nhớ và GC lớn hơn nhiều so với bản thân thao tác AES.
+
+Tôi cũng không khuyên bạn tăng số lượng Form dựng sẵn để đạt tốc độ mở nhanh hơn. Cần giảm RAM của mỗi Form trước, sau đó mới quyết định Form nào đáng giữ trong kho.
+
+Phạm vi kiểm toán: tôi đã kiểm tra cây mã nguồn nhánh master và đi sâu vào các luồng lõi gồm Program, Module_BaoMatAES, Module_DataLoader, Module_KhoiTaoCSDL, Module_KetNoiCSDL, Module_HieuNangGiaoDien, Form1_5, Form2_2, quản lý khóa và chữ ký số. Đây chưa phải xác nhận đã đọc và kiểm thử 100% mọi tệp trong repository; đặc biệt các kết luận về rò rỉ tài nguyên cần được xác minh bằng profiling và kiểm thử vòng đời.
+
+Các tệp nên mở đầu tiên để sửa:
+- Module_BaoMatAES.cs
+- Module_DataLoader.cs
+- Module_HieuNangGiaoDien.cs
+- Form2_2_PhanLoai_DanhSach.cs
+- Form1_5_HeThong_KhungChinh.cs
+Bước tiếp theo tôi khuyên làm: xử lý trước Module_DataLoader + Module_DataCache + hai cache AES, vì đây là cụm có khả năng đem lại hiệu quả RAM rõ nhất khi nâng lên 10.000 người, đồng thời ít phải thay đổi giao diện và nghiệp vụ hiện tại.
+
+
+Lần 3
+
+Bạn nhận xét đúng. Phần phân tích trước của tôi mới dừng ở mức nhận diện một số kỹ thuật và lỗi nhìn thấy trong các đoạn mã. Chưa đạt mức **kiểm toán kỹ thuật toàn dự án**, đặc biệt là chưa truy tìm các vấn đề nằm sâu trong quan hệ giữa những module, vòng đời dữ liệu và các tình huống lỗi thực tế.
+
+Tôi muốn thay đổi cách đánh giá: không chỉ hỏi một đoạn code có viết đúng hay không, mà phải hỏi:
+
+- Khi 2–3 Form cùng thao tác một CSDL, điều gì xảy ra?
+- Khi người dùng đóng ứng dụng giữa lúc ghi, mã hóa, sao lưu hoặc phục hồi, dữ liệu có còn nguyên vẹn không?
+- Khi đường dẫn thay đổi, tệp bị khóa hoặc bị xóa, các module còn lại phản ứng thế nào?
+- Khi một tác vụ nền thất bại, nó có để lại tài nguyên, khóa hoặc trạng thái sai không?
+- Khi chạy liên tục nhiều ngày trên máy cấu hình thấp, ứng dụng có suy giảm hiệu năng không?
+- Khi nâng cấp phiên bản, dữ liệu cũ, khóa cũ và tài liệu lưu trữ có còn tương thích không?
+
+Đó mới là những câu hỏi cần dùng để kiểm toán PhanMemThiDua2026.
+
+## **1. Các hạn chế sâu hơn phát hiện được**
+
+Tôi đã đối chiếu thêm mã nguồn ở các nhánh bảo mật, quản lý khóa, lưu trữ dữ liệu năm cũ, bảo trì và thoát ứng dụng. Có một số vấn đề đáng chú ý hơn nhiều so với nhận xét ban đầu.
+
+### **1.1. Chữ ký số: vấn đề không chỉ nằm ở mảng ghim khóa**
+
+Tệp: `Module_KiemTraChuKy.cs`.
+
+Có ba điểm cần xem xét:
+
+**Vấn đề A – Phụ thuộc chứng thư gốc được đính kèm trong tệp EXE.**
+
+Mã hiện tại tìm chứng thư gốc trong tập chứng thư lấy trực tiếp từ chữ ký:
+
+```
+X509Certificate2Collection dinhKem = DocChungThuDinhKem(tep);
+
+foreach (X509Certificate2 c in dinhKem)
+{
+    // Tìm chứng thư tự ký và đối chiếu khóa gốc
+}
+```
+
+Trong thực tế, chữ ký Authenticode thường đính kèm chứng thư người ký và chứng thư trung gian, nhưng không nhất thiết đính kèm chứng thư gốc.
+
+Do đó, việc chỉ tìm gốc trong `dinhKem` có thể khiến chứng thư hợp lệ không được nhận diện.
+
+Hướng sửa: lấy chuỗi chứng thư từ người ký, bổ sung chứng thư gốc đã ghim vào `CustomTrustStore`, sau đó xây dựng và xác minh chuỗi theo chính sách riêng. Không nên bắt buộc chứng thư gốc phải được nhúng trong EXE.
+
+**Vấn đề B – Bỏ qua kết quả trả về của&#x20;**`X509Chain.Build()`**.**
+
+Hiện tại:
+
+```
+chuoi.Build(nguoiKy);
+
+foreach (X509ChainStatus tt in chuoi.ChainStatus)
+{
+    // Phân loại lỗi
+}
+```
+
+Mã không kiểm tra trực tiếp kết quả Boolean của `Build()`.
+
+Việc kiểm tra `ChainStatus` sau đó có thể xử lý một số tình huống, nhưng cách viết này không thể hiện rõ điều kiện xác minh bắt buộc. Nên kiểm tra đồng thời:
+
+- Kết quả `Build()`.
+- Chuỗi kết thúc đúng gốc đã ghim.
+- Enhanced Key Usage.
+- Thời hạn và dấu thời gian.
+- Trạng thái thu hồi.
+- Thuật toán và chính sách ký.
+
+**Vấn đề C – Quy định chuỗi phải có ít nhất ba chứng thư.**
+
+```
+return dem >= 3 &&
+       chuoi.ChainElements[dem - 1].Certificate.Thumbprint == goc.Thumbprint
+```
+
+Điều này giả định luôn có cấu trúc:
+
+Người ký → Trung gian → Gốc.
+
+Nhưng một hệ thống chứng thư có thể có cấu trúc hai tầng:
+
+Người ký → Gốc.
+
+Hoặc có nhiều tầng trung gian. Điều kiện `dem >= 3` không phải quy tắc xác minh chữ ký tổng quát.
+
+**Kết luận:** Phần xác minh chữ ký số đang có rủi ro tương thích chứng thư thực tế, cần sửa trước khi coi đây là một lớp xác thực đáng tin cậy.
+
+### **1.2. Quy trình thoát ứng dụng có nguy cơ làm gián đoạn ghi dữ liệu**
+
+Tệp: `Module_ThoatAnToan.cs`.
+
+Đây là vấn đề tôi muốn đặc biệt lưu ý vì có liên quan trực tiếp đến SQLite và AES.
+
+Mã có cơ chế tạo một luồng phụ:
+
+```
+new Thread(() =>
+{
+    Thread.Sleep(mili);
+
+    using var p = Process.GetCurrentProcess();
+    p.Kill();
+})
+{
+    IsBackground = true
+}.Start();
+```
+
+Mục tiêu là không để ứng dụng treo vĩnh viễn khi thoát.
+
+Ý tưởng có chốt thời gian là tốt. Tuy nhiên, `Process.Kill()` là kết thúc tiến trình cưỡng bức, không chờ các thao tác ghi hoàn tất.
+
+Có thể xảy ra:
+
+1. Form đang lưu kết quả thi đua.
+2. SQLite đang thực hiện giao dịch.
+3. Người dùng thoát ứng dụng.
+4. Bộ đếm thời gian hết hạn.
+5. Tiến trình bị kết thúc trước khi tác vụ ghi hoàn thành.
+
+SQLite thường có khả năng phục hồi giao dịch nhờ journal/WAL, nhưng điều đó không bảo đảm nghiệp vụ được lưu đầy đủ. Một thao tác có nhiều bước có thể mới hoàn thành một phần.
+
+Đặc biệt, `ProcessExit` không thể được xem là một cơ chế bảo đảm hoàn tất mọi thao tác.
+
+**Hướng sửa:**
+
+- Có trạng thái Shutdown chung.
+- Ngừng nhận thao tác ghi mới.
+- Hủy các tác vụ đọc/tính toán có thể hủy.
+- Chờ các giao dịch ghi đang hoạt động hoàn thành.
+- Đóng các kết nối và tài nguyên.
+- Xả nhật ký trong giới hạn thời gian.
+- Chỉ cưỡng bức kết thúc nếu thực sự gặp trạng thái treo nghiêm trọng, đồng thời ghi nhận rằng lần thoát không sạch.
+
+Không nên để một bộ đếm thời gian chung cưỡng bức kết thúc trong khi không phân biệt ứng dụng đang ở giai đoạn ghi hay chỉ đang chờ một tác vụ giao diện.
+
+### **1.3. Hệ thống khóa: khóa dữ liệu bên ngoài EXE nhưng chưa chống được phân tích ngược**
+
+Tệp: `Module_DinhDangKhoa.cs`.
+
+Tôi phát hiện một chi tiết mà nhận xét trước đã bỏ sót:
+
+```
+private static readonly byte[] KhoaUngDung =
+    Convert.FromBase64String("GexYDH+zDgLLc7yXDjNZIRqvzHnr/dwhdwxAVh1XfF0=");
+```
+
+Bạn đã chuyển khóa dữ liệu chính ra khỏi EXE, đó là một cải tiến thực sự. Nhưng vẫn còn khóa đối xứng cố định trong mã nguồn.
+
+Khóa này được dùng để bảo vệ lớp ngoài của tệp yêu cầu cấp khóa và tệp khóa máy.
+
+Điều đó có nghĩa:
+
+- Người có mã nguồn có thể biết khóa lớp ngoài.
+- Người phân tích được EXE có thể trích xuất khóa.
+- Có thể tự viết công cụ đọc lớp ngoài và tạo các gói dữ liệu tương ứng.
+
+Điều này không đồng nghĩa họ lập tức giải mã được dữ liệu nghiệp vụ: lớp khóa bên trong còn phụ thuộc dấu vân tay máy và khóa gốc. Nhưng nó làm giảm đáng kể khả năng chống phân tích ngược của cơ chế cấp khóa.
+
+**Hướng khắc phục:** xem khóa trong EXE là khóa công khai về mặt bảo mật, không phải bí mật. Nếu muốn xác thực gói cấp khóa, nên dùng chữ ký bất đối xứng:
+
+- Công cụ cấp khóa giữ private key.
+- Phần mềm chính chỉ nhúng public key.
+- Tệp cấp khóa được xác minh chữ ký trước khi chấp nhận.
+- Khóa dữ liệu vẫn được bảo vệ bằng cơ chế riêng.
+
+Đây là thiết kế phù hợp hơn với hệ thống cấp khóa bản quyền lâu dài.
+
+### **1.4. Ghi tệp khóa chưa bảo đảm độ bền dữ liệu khi mất điện**
+
+Tệp: `Module_DinhDangKhoa.cs`, phương thức `GhiNguyenTu()`.
+
+Hiện tại:
+
+```
+File.WriteAllText(tam, noiDung, new UTF8Encoding(false));
+BoChiDoc(dich);
+File.Move(tam, dich, true);
+```
+
+Cách này tốt hơn ghi đè trực tiếp, nhưng chưa đạt mức bảo đảm độ bền dữ liệu cao.
+
+Thiếu bước flush dữ liệu xuống thiết bị lưu trữ bằng `FileStream.Flush(true)` trước khi thay thế.
+
+Cần phân biệt:
+
+- Tính nguyên tử của thao tác thay thế.
+- Tính bền vững của dữ liệu sau khi mất điện.
+
+Hai yếu tố này không giống nhau.
+
+Tôi đề xuất:
+
+1. Ghi tệp tạm bằng `FileStream`.
+2. Gọi `Flush(true)`.
+3. Đọc lại và xác minh nội dung.
+4. Thay thế tệp đích.
+5. Giữ bản cũ cho đến khi bản mới được xác minh.
+
+Ngoài ra, hai bản khóa hiện đặt trong `Database` và `Database Backup`, nhưng vẫn có thể nằm trên cùng một ổ cứng vật lý. Đây là bản dự phòng logic, chưa phải dự phòng thảm họa.
+
+### **1.5. Sao lưu và khôi phục: có một khoảng trống giữa các giao dịch**
+
+Tệp: `Module_HoTroLuuDataTheoNamCu.cs`.
+
+Đây là một lỗi thiết kế giao dịch mà tôi đánh giá cần ưu tiên.
+
+Phương thức `LuuTruDuLieuThiDuaNam()` thực hiện:
+
+1. Sao chép cấu trúc bảng.
+2. Sao chép dữ liệu.
+3. Commit giao dịch.
+4. Gọi `GhiCotGhiChuTuDanhSachGoc()` để bổ sung ghi chú.
+
+Vấn đề là bước 4 nằm ngoài giao dịch sao chép bảng.
+
+Giả sử người dùng cập nhật tệp lưu trữ năm cũ:
+
+- Bảng cũ được xóa và thay thế thành công.
+- Giao dịch đã Commit.
+- Quá trình bổ sung ghi chú thất bại.
+- Phần mềm ném ngoại lệ.
+
+Nhưng vì tệp đích đã tồn tại từ trước, nhánh xử lý lỗi không xóa tệp đó.
+
+Kết quả: tệp lưu trữ cũ đã bị thay đổi mặc dù thao tác cập nhật báo thất bại.
+
+Đây là trường hợp không phù hợp với cam kết giữ nguyên dữ liệu cũ khi cập nhật thất bại.
+
+**Cách sửa:** đưa cả ba công đoạn vào một quy trình giao dịch thống nhất, hoặc tạo tệp lưu trữ mới hoàn chỉnh, kiểm tra toàn bộ rồi mới thay thế tệp cũ.
+
+Mã nguồn: [Module_HoTroLuuDataTheoNamCu.cs](https://github.com/BichKhueK02/PhanMemThiDua2026/blob/6099c8d6da249ca240a45c1602b516715b52b22c/Module_HoTroLuuDataTheoNamCu.cs?utm_source=chatgpt.com)
+
+### **1.6. Clone cấu trúc SQLite chưa phải sao chép toàn bộ cấu trúc CSDL**
+
+Trong `SaoChepBangVaDuLieuChuanXac()` có:
+
+```
+SELECT sql
+FROM sqlite_master
+WHERE tbl_name = @TenBang
+```
+
+Và:
+
+```
+INSERT INTO main.[...]
+SELECT * FROM DBNguon.[...];
+```
+
+Tác giả đã làm khá tốt việc giữ nguyên DDL, index và trigger của các bảng được chọn.
+
+Nhưng có các giới hạn:
+
+- View không được sao chép vì truy vấn không lấy đối tượng view.
+- Trigger có thể phụ thuộc những bảng không nằm trong danh sách sao lưu.
+- Foreign key có thể tham chiếu bảng không được đưa sang tệp đích.
+- Bảng có generated column có thể không tương thích với `INSERT ... SELECT *`.
+- Những thay đổi cấu trúc bảng ở phiên bản tương lai có thể khiến quá trình sao lưu không còn tương thích.
+
+Đặc biệt, việc giữ nguyên DDL không đồng nghĩa giữ nguyên toàn bộ trạng thái logic của một CSDL.
+
+Tôi đề xuất có một bộ kiểm tra schema trước và sau khi lưu trữ, gồm:
+
+- Table.
+- Index.
+- Trigger.
+- View.
+- Foreign key.
+- Generated column.
+- AUTOINCREMENT.
+- `user_version` và `application_id`.
+
+Không nên chỉ kiểm tra số dòng.
+
+### **1.7. Tự động phục hồi CSDL có thể đưa người dùng về dữ liệu cũ**
+
+Tệp: `Module_KhoiTaoCSDL.cs`.
+
+Trong nhánh phục hồi, mã ghi rõ:
+
+```
+GhiCanhBaoKhoiPhuc(
+    $"{res.Db}: bị mất/hỏng, đã tạo lại từ bản dự phòng gốc..."
+);
+```
+
+Và chú thích xác định đây là dữ liệu gốc, không phải dữ liệu đang làm việc gần nhất.
+
+Đây là điểm yếu về nghiệp vụ, không đơn thuần là vấn đề kỹ thuật.
+
+Ví dụ:
+
+- Người dùng nhập và chỉnh sửa dữ liệu suốt ba tháng.
+- CSDL làm việc bị hỏng.
+- Bản sao lưu gốc vẫn tồn tại.
+- Ứng dụng tự phục hồi từ bản gốc.
+
+Phần dữ liệu phát sinh trong ba tháng có thể biến mất khỏi CSDL đang sử dụng.
+
+Tệp hỏng được giữ lại là một điểm tốt, nhưng cơ chế phục hồi tự động vẫn chưa giải quyết triệt để bài toán mất dữ liệu gần nhất.
+
+Tôi đề xuất phân biệt ba cấp:
+
+1. Bản gốc triển khai.
+2. Bản sao lưu nghiệp vụ gần nhất.
+3. Bản CSDL đang làm việc.
+
+Khi CSDL làm việc hỏng, nên ưu tiên cho người dùng chọn bản sao lưu nghiệp vụ gần nhất đã được kiểm tra, không tự động coi bản gốc là bản phục hồi tốt nhất.
+
+### **1.8. Giải mã AES đang che giấu quá nhiều loại lỗi**
+
+Tệp: `Module_BaoMatAES.cs`.
+
+Đây là một vấn đề dễ bị bỏ qua vì nó không làm chương trình báo lỗi ngay lập tức.
+
+Trong `GiaiMa()`:
+
+```
+try
+{
+    kq = GiaiMaThat(chuoiMaHoa);
+}
+catch
+{
+    return string.Empty;
+}
+```
+
+Hệ thống đang gom nhiều trường hợp khác nhau thành một kết quả:
+
+- Dữ liệu bị sửa.
+- Sai khóa.
+- Sai định dạng.
+- Lỗi phần cứng hoặc thư viện mật mã.
+- Thiếu tài nguyên.
+- Lỗi lập trình.
+
+Tất cả đều có thể trở thành chuỗi rỗng.
+
+Điều này tạo ra nguy cơ mất khả năng phân biệt dữ liệu rỗng hợp lệ với dữ liệu bị lỗi giải mã.
+
+Ví dụ, một cột `GhiChu` thực sự rỗng và một cột `GhiChu` có bản mã AES-GCM bị sửa có thể cùng xuất hiện trên giao diện như dữ liệu rỗng.
+
+Tôi đề xuất tạo kiểu kết quả giải mã riêng:
+
+| Trạng thái    | Ý nghĩa                |
+| ------------- | ---------------------- |
+| Success       | Giải mã thành công     |
+| Empty         | Dữ liệu thực sự rỗng   |
+| InvalidTag    | Sai authentication tag |
+| WrongKey      | Không đúng khóa        |
+| InvalidFormat | Không đúng định dạng   |
+| InternalError | Lỗi hệ thống           |
+
+Không nhất thiết phải thay đổi tất cả các hàm công khai ngay lập tức. Có thể tạo một API giải mã có trạng thái, sau đó chuyển đổi dần những nơi xử lý dữ liệu quan trọng.
+
+## **2. Những điểm nghẽn hiệu năng có thể chưa lộ ra khi thử nghiệm thông thường**
+
+Đây là nhóm tôi muốn bạn quan tâm hơn cả, bởi ứng dụng có nhiều Form, module và tác vụ nền.
+
+### **2.1. Khởi động vẫn có điểm chặn đồng bộ**
+
+Trong `Program.Main()`:
+
+```
+var tacVuSong = new[]
+{
+    Task.Run(...),
+    Task.Run(...),
+    Task.Run(...)
+};
+
+// ...
+
+Task.WaitAll(tacVuSong);
+Application.Run(form1);
+```
+
+Mặc dù đã chuyển một số công việc sang ThreadPool, ứng dụng vẫn phải đợi tất cả tác vụ hoàn thành trước khi vào vòng lặp giao diện.
+
+Nếu một tác vụ bị chậm bởi SQLite, ổ cứng hoặc phần mềm diệt virus, màn hình đăng nhập vẫn phải chờ.
+
+Điểm đáng chú ý là đây không chỉ là vấn đề JIT.
+
+**Đề xuất:** phân loại tác vụ thành ba nhóm:
+
+- Bắt buộc trước khi đăng nhập.
+- Có thể chạy sau khi đăng nhập.
+- Chỉ chạy khi người dùng mở chức năng tương ứng.
+
+Không nên giữ `Task.WaitAll()` cho những công việc không ảnh hưởng đến khả năng đăng nhập.
+
+### **2.2. Cache AES có thể gây áp lực RAM**
+
+`MAX_CACHE_SIZE = 300000` là giới hạn tương đối lớn.
+
+Đối với máy có RAM 4 GB hoặc 8 GB, không nên chỉ tính dung lượng chuỗi mà bỏ qua:
+
+- Overhead của ConcurrentDictionary.
+- Đối tượng string.
+- Entry và bucket.
+- Bộ nhớ của các Form.
+- Bitmap và GDI.
+- DataTable.
+- Các danh sách kết quả thống kê.
+
+Ngoài ra, `ThreadLocal` của AES, AES-GCM và các động cơ mã hóa được đặt `trackAllValues: true`.
+
+Đây là lựa chọn có lý do vì phần mềm cần giải phóng các đối tượng mật mã khi đóng. Nhưng nó cũng khiến các instance được tạo trên các luồng khác nhau được giữ tham chiếu đến lúc dọn dẹp.
+
+Cần đo số lượng ThreadLocal instance thực tế khi chạy lâu, không chỉ đo lúc vừa mở ứng dụng.
+
+Tôi đề xuất thử nghiệm:
+
+| Tình huống           | Nội dung cần đo                |
+| -------------------- | ------------------------------ |
+| Mở 10 Form liên tục  | RAM tăng bao nhiêu             |
+| Mở lại Form 100 lần  | Có tăng RAM tích lũy không     |
+| Giải mã 10.000 hồ sơ | Cache tăng bao nhiêu           |
+| Đổi năm liên tục     | Cache có được xóa đúng không   |
+| Chạy 8 giờ           | Handle và RAM có ổn định không |
+
+### **2.3. Thiếu một hàng rào Shutdown chung cho các tác vụ nghiệp vụ**
+
+`Program.cs` có `ShutdownCts`, `Module_BaoVeDuLieu` có `_ctsThoat`, `Module_NhatKy` có `_cts`.
+
+Việc mỗi module có bộ hủy riêng giúp độc lập, nhưng lại phát sinh nguy cơ không đồng bộ vòng đời.
+
+Ví dụ:
+
+- Module A đang đọc dữ liệu.
+- Module B đang ghi CSDL.
+- Module C đang giải mã AES.
+- Người dùng thoát.
+- Một module bị hủy, một module vẫn chạy, module khác bắt đầu giải phóng tài nguyên.
+
+Nếu các thao tác này phụ thuộc nhau, ứng dụng có thể gặp lỗi trong quá trình kết thúc.
+
+Tôi khuyến nghị có một quy trình Shutdown điều phối tập trung, quy định thứ tự:
+
+1. Ngừng nhận yêu cầu mới.
+2. Hủy tác vụ đọc và tính toán.
+3. Chờ tác vụ ghi kết thúc.
+4. Đóng Form.
+5. Đóng kết nối.
+6. Xả nhật ký.
+7. Giải phóng AES và tài nguyên native.
+
+Đặc biệt, không nên gọi `DonDeprRacTraLaiTaiNguyenHeThong()` khi vẫn còn tác vụ sử dụng các động cơ mật mã.
+
+### **2.4. Nguy cơ quét và ghi đĩa quá nhiều trong bảo trì nền**
+
+`Program.cs` và `Module_KhoiTaoCSDL.cs` có cơ chế tuần tra, đồng bộ, SHA-256, kiểm tra thư mục và làm sạch.
+
+Đây là hệ thống có chủ đích, nhưng có một đánh đổi:
+
+- Quét file nhiều lần.
+- Băm file dung lượng lớn.
+- Kiểm tra thuộc tính.
+- So sánh bản sao.
+- Phần mềm diệt virus tiếp tục quét những tệp vừa được tạo hoặc thay thế.
+
+Trên SSD, vấn đề chủ yếu có thể là độ trễ và CPU. Trên HDD, ảnh hưởng dễ nhận thấy hơn.
+
+Cần đo tổng I/O và thời gian bảo trì trong điều kiện máy đang mở Form6, Form15 và xử lý danh sách lớn.
+
+Không nên chỉ đo thời gian khởi động khi máy đang rảnh.
+
+## **3. Các hạn chế kiến trúc và bảo trì lâu dài**
+
+Đây là những điểm không gây lỗi ngay hôm nay nhưng có thể gây khó khăn khi dự án tiếp tục mở rộng.
+
+| Hạn chế                            | Hậu quả lâu dài                           | Hướng khắc phục                        |
+| ---------------------------------- | ----------------------------------------- | -------------------------------------- |
+| Nhiều Module static                | Khó thay thế và kiểm thử độc lập          | Tách dịch vụ nghiệp vụ                 |
+| Trạng thái toàn cục                | Dễ phát sinh lỗi khi nhiều Form hoạt động | Quản lý vòng đời và dependency         |
+| Form xử lý cả UI, SQL và nghiệp vụ | Khó bảo trì, khó tái sử dụng              | Tách lớp xử lý dữ liệu                 |
+| Nhiều định dạng AES cũ và mới      | Khó kiểm soát tương thích                 | Có bảng quản lý phiên bản định dạng    |
+| Cấu trúc DB thay đổi theo năm      | Khó nâng cấp và di chuyển                 | Schema version và migration            |
+| Xử lý ngoại lệ bằng `catch {}`     | Có thể che lỗi dữ liệu                    | Phân loại lỗi và log có cấu trúc       |
+| Nhiều cơ chế cache                 | Khó xác định cache nào lỗi thời           | Một chính sách invalidation thống nhất |
+
+Tôi không đề xuất viết lại toàn bộ kiến trúc. Với dự án đã phát triển lớn, thay đổi quá mạnh có thể tạo ra nhiều rủi ro hơn lợi ích.
+
+Nên tách từng nhóm có ranh giới rõ ràng, bắt đầu từ bảo mật, dữ liệu và các Form nặng.
+
+## **4. Bảng tổng hợp những vấn đề tôi muốn ưu tiên sửa**
+
+Đây là mức độ ưu tiên kỹ thuật, không phải xác suất xảy ra lỗi.
+
+| Mức | Vấn đề                                               | Tác động                                   |
+| --- | ---------------------------------------------------- | ------------------------------------------ |
+| P0  | Ghim chứng thư số và xây dựng chain                  | Xác minh sai hoặc từ chối chữ ký           |
+| P0  | Ghi dữ liệu AES tự hạ cấp CBC                        | Giảm mức bảo vệ dữ liệu                    |
+| P0  | Giao dịch lưu trữ năm cũ không bao trùm bước ghi chú | Tệp cũ có thể bị thay đổi khi báo thất bại |
+| P0  | Cưỡng bức Kill khi thoát                             | Nguy cơ gián đoạn nghiệp vụ                |
+| P1  | Khóa đối xứng cố định trong EXE                      | Có thể phân tích ngược                     |
+| P1  | Phục hồi từ bản gốc thay vì bản gần nhất             | Mất dữ liệu phát sinh                      |
+| P1  | Ghi khóa chưa Flush(true)                            | Chưa bảo đảm độ bền khi mất điện           |
+| P1  | Giải mã gom lỗi thành chuỗi rỗng                     | Che giấu dữ liệu hỏng                      |
+| P1  | Clone SQLite không đầy đủ các đối tượng              | Có thể mất tính tương thích                |
+| P2  | Task.WaitAll trước Application.Run                   | Chậm hiển thị đăng nhập                    |
+| P2  | Cache và ThreadLocal                                 | Áp lực RAM, tài nguyên                     |
+| P2  | Nhiều cơ chế Shutdown                                | Rủi ro race condition                      |
+| P2  | Tuần tra và băm file                                 | I/O nền tăng                               |
+| P3  | Module static và phụ thuộc chéo                      | Khó mở rộng, khó kiểm thử                  |
+
+## **5. Nhận định cuối cùng**
+
+Tôi không cho rằng PhanMemThiDua2026 là một dự án viết sơ sài. Ngược lại, nhiều đoạn code cho thấy bạn đã chủ động xử lý những vấn đề mà ứng dụng WinForms thông thường ít quan tâm: AES-GCM, nonce pool, ArrayPool, SQLite VACUUM INTO, kiểm tra WAL, quản lý handle, Mutex, hàng đợi nhật ký và phục hồi dữ liệu.
+
+Nhưng có một điểm tôi muốn nhấn mạnh:
+
+**Một ứng dụng có nhiều lớp bảo vệ chưa chắc đã an toàn nếu các lớp đó không phối hợp đúng với nhau.**
+
+Ví dụ:
+
+- AES tốt nhưng lỗi ghi dữ liệu bị nuốt.
+- Backup tốt nhưng bước hoàn thiện dữ liệu nằm ngoài giao dịch.
+- Có khóa dự phòng nhưng cả hai bản cùng mất khi hỏng ổ cứng.
+- Có Shutdown nhưng lại cưỡng bức kết thúc khi tác vụ ghi chưa xong.
+- Có chữ ký số nhưng thuật toán xác minh chain chưa phù hợp với chứng thư thực tế.
+
+Đây mới là những rủi ro cần tập trung xử lý.
+
+**Tôi cũng cần giữ rõ giới hạn:** các phát hiện trên được đối chiếu với những tệp và đoạn mã truy xuất được ở snapshot GitHub có commit `6099c8d6da249ca240a45c1602b516715b52b22c`. Tôi chưa kiểm toán hết toàn bộ repository, chưa chạy build/test và chưa kiểm thử phá hoại dữ liệu. Vì vậy, đây là kiểm toán sâu theo các nhóm mã đã đọc, chưa phải chứng nhận toàn bộ dự án.
+
+## **6. Bước tiếp theo tôi đề xuất**
+
+Thay vì tiếp tục đưa ra một danh sách nhận xét chung, tôi muốn đi sâu vào một hạng mục có rủi ro lớn nhất: **kiểm toán toàn bộ chuỗi dữ liệu từ lúc ghi SQLite → mã hóa AES → sao lưu → phục hồi → xác minh manifest → mở lại ứng dụng**.
+
+## **Kiểm toán vòng đời dữ liệu**
+
+1. Truy vết mọi điểm ghi và đọc của 4 CSDL.
+2. Đối chiếu mọi lời gọi AES và cách xử lý lỗi.
+3. Kiểm tra khóa, bản dự phòng và khả năng chuyển máy.
+4. Kiểm tra sao lưu, phục hồi và tính toàn vẹn sau mất điện.
+5. Đánh giá các tình huống chạy đồng thời và đóng ứng dụng.
+6. Đưa ra vị trí mã, nguyên nhân, hậu quả và phương án sửa cụ thể.
+
+Đây là phần có thể quyết định phần mềm của bạn có thực sự bảo vệ được dữ liệu nghiệp vụ trong 5–10 năm hay không.
+
+Lần 4
+Tôi sẽ đánh giá theo hướng **kiểm toán hiệu năng kết hợp kiểm toán bảo mật**, lấy mục tiêu 10.000 hồ sơ làm tải thiết kế, không lấy số lượng Form hay Module làm thước đo chất lượng.
+
+Có một nguyên tắc quan trọng: **không nên tạo sẵn hàng loạt Form trong RAM chỉ để mở nhanh**. Với ứng dụng WinForms nhiều màn hình, cách đó có thể làm thời gian khởi động, RAM và áp lực GC tăng lên, thậm chí khiến toàn bộ ứng dụng chậm hơn. Cần phân loại Form theo tần suất sử dụng, chi phí khởi tạo và dung lượng dữ liệu; chỉ giữ nóng những màn hình thực sự đáng giữ.
+
+Tôi cũng sẽ phân biệt rõ ba mức: lỗi nhìn thấy trong mã nguồn, rủi ro cần kiểm chứng bằng chạy thử và đề xuất tối ưu. Không thể khẳng định đã đọc 100% hoặc “32 lần” nếu chưa có bằng chứng rà soát toàn bộ tệp.
+
+## **1. Phạm vi mã nguồn hiện tại**
+
+Tôi đã truy cập lại nhánh `master` và lấy danh mục cây tệp mới nhất. Snapshot tôi đang rà có **423 tệp, trong đó 302 tệp C#; 139 tệp tên&#x20;**`Module_...`. Đây là quy mô lớn hơn các con số cũ từng được nhắc trong cuộc trò chuyện, nên tôi sẽ lấy mã nguồn hiện tại làm căn cứ, không lấy số liệu cũ làm chuẩn.
+
+Tôi đã đọc sâu các luồng khởi động, kho Form, nạp danh sách CBCS, SQLite, AES và cơ chế thu hồi RAM. Một số điểm đáng chú ý đã hiện rõ:
+
+- Dự án đã có nhiều tối ưu thực chất: nạp dữ liệu ở luồng nền, `DataGridView.VirtualMode`, chia lát tạo handle, cache dữ liệu, AES-GCM, giới hạn hàng đợi và cơ chế đo thời gian.
+- Nhưng có hiện tượng **tối ưu chồng lớp**: cùng một dữ liệu có thể đi qua nhiều tầng cache và nhiều bản sao `DataTable`; cùng lúc đó nhiều Form được dựng sẵn, tạo handle, nạp dữ liệu và vẽ thử.
+- Vì vậy, vấn đề cần giải quyết không phải đơn giản là “thêm `Task.Run`” hay “tăng cache”, mà là kiểm soát tổng chi phí CPU, RAM, số đối tượng GDI/handle và số lần đọc/giải mã dữ liệu trong toàn bộ vòng đời ứng dụng.
+
+## **2. Các điểm nghẽn cần ưu tiên gia cố**
+
+### **P0 – Cần xử lý trước khi tăng quy mô dữ liệu**
+
+**1. Nhiều tầng cache giải mã có nguy cơ giữ trùng dữ liệu**
+
+Trong `Module_BaoMatAES.cs`, cache `_giaiMaCache` có giới hạn tối đa 300.000 mục. Trong `Form2_2_PhanLoai_DanhSach.cs` lại có `_aesCache` riêng, đồng thời `GiaiMaSafeCoCache()` gọi tiếp `Module_BaoMatAES.GiaiMa()`.
+
+Điều này tạo ít nhất hai tầng lưu kết quả giải mã. Đặc biệt, danh sách CBCS còn được giữ trong `Module_DataCache` và `DataTable` của Form. Khi dữ liệu tăng, RAM có thể bị tiêu thụ bởi nhiều bản biểu diễn của cùng một thông tin.
+
+**Phương án:** đo dung lượng thực tế của từng cache; thống nhất một tầng cache dùng chung có giới hạn theo byte, không chỉ theo số lượng mục; đặt chính sách loại bỏ dữ liệu theo phiên và theo mức độ sử dụng. Không xóa cache toàn bộ sau mỗi lần tải nếu người dùng đang thao tác, nhưng cũng không để cache tăng đến hàng trăm nghìn chuỗi mà không có ngân sách RAM.
+
+**2. Sao chép&#x20;**`DataTable`**&#x20;nhiều lần trên đường nạp 10.000 người**
+
+`Module_NapDanhSach.Doc()` đọc từng dòng thành `object[]`, giải mã song song, rồi đưa vào `DataTable`. `Module_DataLoader` sắp xếp và lưu bảng. `Module_DataCache.GetDanhSach()` lại trả về `_cacheDanhSach?.Copy()`. Sau đó `Form2_2_PhanLoai_DanhSach.ReloadDuLieuNoiBo()` tiếp tục tạo snapshot và bộ lọc.
+
+Cách làm này có ưu điểm là tránh sửa trực tiếp dữ liệu cache, nhưng đổi lại có thể tạo nhiều bản sao dữ liệu cùng tồn tại trong RAM. Với 10.000 người, số dòng chưa quá lớn, nhưng số cột chuỗi, bản mã, bản rõ, chỉ mục và snapshot mới là chi phí đáng kể.
+
+**Phương án:** chuyển sang mô hình dữ liệu bất biến hoặc snapshot có quyền sở hữu rõ ràng. Chỉ sao chép khi thực sự cần chỉnh sửa; bộ lọc và lưới đọc từ snapshot, không tạo thêm bản `DataTable` đầy đủ chỉ để sắp xếp hoặc hiển thị. Cần giữ nguyên hành vi nghiệp vụ và kiểm tra mọi nơi đang sửa trực tiếp `DataTable` trước khi thay đổi.
+
+**3. Cache Form đang có nguy cơ làm tăng RAM nền**
+
+Trong `Form1_5_HeThong_KhungChinh.cs`, các cờ hiện tại cho phép dựng trước Trang chủ, Phân loại, Cài đặt và Thống kê; Khen thưởng và Nhật ký cũng được dựng trước nếu máy không thuộc nhóm máy yếu. Mỗi Form trong kho có thể được tạo handle, `Show` trong kho ẩn, chờ nạp dữ liệu, vẽ thật rồi ẩn đi.
+
+Đây là chiến lược có lý để giảm thời gian mở Form, nhưng có một đánh đổi: Form đã ẩn không đồng nghĩa với Form đã giải phóng tài nguyên. Những Form giữ `DataTable`, ảnh, timer, event, control handle và cache riêng vẫn tiếp tục chiếm RAM.
+
+**Phương án:** không bỏ kho Form, mà chia ba cấp:
+
+- Giữ nóng: Trang chủ và màn hình được mở liên tục.
+- Giữ Form nhưng chưa nạp dữ liệu nặng: các màn hình dùng thường xuyên nhưng dữ liệu lớn.
+- Tạo khi cần: màn hình hiếm dùng, màn hình báo cáo lớn, trình xem tài liệu.
+
+Chỉ giữ nóng Form khi lợi ích đo được lớn hơn chi phí RAM. Bổ sung cơ chế “hết hạn trong kho”: Form không được sử dụng sau một khoảng thời gian sẽ giải phóng dữ liệu lớn hoặc bị Dispose, nhưng phải giữ lại trạng thái nghiệp vụ cần thiết.
+
+### **P0 – Các điểm nghẽn đã xác định rõ trong mã**
+
+**4. Bộ nhớ cache AES chưa được giới hạn đúng cách**
+
+`Form2_2_PhanLoai_DanhSach.cs` khai báo `_aesCache` là `static ConcurrentDictionary<string,string>`. Hằng số `TRAN_CACHE_AES = 150_000` không tạo ra giới hạn cứng: mã chỉ kiểm tra số mục khi bắt đầu một lần `ReloadDuLieuNoiBo()`, rồi mới `Clear()` nếu đã vượt ngưỡng. Trong lúc chạy bình thường, `NapNongCacheGiaiMaNen()` vẫn có thể thêm nhiều mục mà không kiểm tra giới hạn.
+
+Trong khi đó, `Module_BaoMatAES.cs` còn có cache giải mã riêng, giới hạn 300.000 mục. Hai cache có thể cùng giữ bản rõ của những chuỗi giống nhau. Cách dọn hiện tại cũng có nhược điểm: xóa cả cache Form khi vượt ngưỡng khiến lần cuộn hoặc hiển thị sau đó phải giải mã lại hàng loạt.
+
+**Phương án:** bỏ cache trùng; giữ một cache dùng chung, có giới hạn theo tổng dung lượng ước tính bằng byte; loại bỏ từng nhóm ít dùng thay vì xóa sạch. Chỉ làm nóng các cột và nhóm dữ liệu sắp hiển thị, theo từng lô nhỏ. Cần lưu ý cache chuỗi đã giải mã vẫn giữ dữ liệu nhạy cảm trong bộ nhớ; `Clear()` không bảo đảm xóa được nội dung của các đối tượng `string` khỏi RAM.
+
+**5. Có nguy cơ giữ Form đã Dispose qua sự kiện tĩnh**
+
+`Form2_2_PhanLoai_DanhSach` đăng ký:
+
+- `Module_HeThong.SuKienThayDoiCheDoXetThiDua += OnCheDoThayDoi`
+- `Module_HeThong.SuKienThayDoiThoiGianHeThong += OnCheDoThayDoi`
+
+Tôi thấy đoạn hủy đăng ký khi đóng Form đang bị comment, còn thao tác `-=` trước `+=` trong lúc reload chỉ chống đăng ký trùng, không thay thế việc tháo sự kiện khi Form thực sự bị Dispose. Vì đây là sự kiện tĩnh, nếu Form bị hủy trong khi ứng dụng vẫn chạy, đối tượng Form có thể tiếp tục bị giữ tham chiếu và nhận callback không còn cần thiết.
+
+**Phương án:** thêm một đường dọn dẹp duy nhất, chạy đúng một lần khi Form đóng/Dispose: dừng timer, hủy `CancellationTokenSource`, tháo toàn bộ sự kiện tĩnh, giải phóng các tài nguyên riêng. Phải kiểm tra trường hợp Form được giữ trong kho và chỉ ẩn, vì không được tháo sự kiện khi Form vẫn còn được tái sử dụng.
+
+**6. Cơ chế thu hồi RAM hiện tại chưa đo đúng toàn bộ RAM của ứng dụng**
+
+`Module_DonBoNhoRanh.cs` dùng `GC.GetTotalMemory(false)` và gọi `GC.Collect(2, GCCollectionMode.Forced, blocking:false)` khi mức tăng bộ nhớ quản lý vượt 150 MB và người dùng đã ngừng thao tác 20 giây.
+
+Cách này có thể dọn rác managed heap, nhưng không phản ánh đầy đủ bộ nhớ native của PDFium, GDI/GDI+, SQLite, handle cửa sổ và các thư viện khác. Nó cũng không bảo đảm Windows trả ngay phần RAM đã thu hồi về hệ điều hành. Vì vậy, ứng dụng có thể nhìn như đã GC nhưng Working Set vẫn cao, hoặc ngược lại có rò rỉ native mà bộ theo dõi không phát hiện.
+
+**Phương án:** đo riêng managed heap, Working Set/Private Bytes, số GDI handle, số USER handle, số Form còn sống và số tài liệu PDF đang mở. GC chỉ là biện pháp cuối khi có bằng chứng rác managed lớn; biện pháp chính phải là Dispose đúng vòng đời.
+
+### **P1 – Các điểm làm chậm mở Form và thao tác dữ liệu**
+
+**7. Tạo handle đã được chia lát, nhưng khâu dựng Form vẫn có đoạn không thể chia nhỏ**
+
+`Module_HieuNangGiaoDien.cs` đã có `TaoHandleTheoLatAsync()` để tạo handle theo từng control, nhường vòng lặp thông điệp khoảng 8 ms/lát. Đây là cách làm tốt hơn nhiều so với tạo toàn bộ cây control trong một lần.
+
+Tuy nhiên, `new T()` vẫn gọi `InitializeComponent()` đồng bộ. Chính mã nguồn kho Form cũng ghi nhận khối `new Form2_2_PhanLoai_DanhSach` có thể chặn khoảng 450 ms trong một tình huống đo trước đây. Tạo handle theo lát không loại bỏ được chi phí khởi tạo này. Ngoài ra, `Module_KhoGiaoDien.ShowTrongKho()` dựa vào reflection để gọi phương thức nội bộ `Control.CreateControl(bool)`, nên cần có kiểm tra tương thích và đường dự phòng nếu phương thức nội bộ không còn được tìm thấy.
+
+**Phương án:** ưu tiên giảm số control phải tạo trong constructor; trì hoãn các tab, biểu đồ, PDF viewer và control nặng đến khi người dùng thực sự mở. Tách phần dựng giao diện cơ bản khỏi phần dựng chi tiết, nhưng không chuyển việc tạo WinForms Control sang luồng nền vì WinForms yêu cầu thao tác UI đúng luồng.
+
+**8. Kho Form cần có chính sách loại bỏ theo áp lực bộ nhớ**
+
+`Form1_5_HeThong_KhungChinh` lưu Form trong `_forms`, còn `Module_KhoGiaoDien` giữ các Form đã dựng trong cửa sổ kho. Khi thoát, mã có duyệt và Dispose các Form trong `_forms`, sau đó xóa dictionary; đây là điểm tốt. Nhưng trong thời gian ứng dụng chạy, Form đã mở có thể được giữ suốt phiên để tăng tốc chuyển trang.
+
+**Phương án:** thêm chính sách giữ nóng theo nhóm và ngân sách RAM. Ví dụ, khi RAM còn dư thì giữ các Form thường dùng; khi áp lực bộ nhớ tăng, giải phóng dữ liệu nặng của Form ẩn trước, rồi mới Dispose Form ít dùng. Không nên Dispose tất cả Form ẩn ngay lập tức vì sẽ làm mất lợi ích cache và khiến người dùng phải chờ dựng lại.
+
+**9. Cần kiểm soát chi phí vẽ đồng bộ khi làm nóng giao diện**
+
+`Module_KhoGiaoDien.VeNong()` gọi `RedrawWindow(...RDW_UPDATENOW)` để vẽ thật cây control ngay. Mã nguồn ghi nhận phép đo A/B trước đây khoảng 100–150 ms cho một trang có vùng hiển thị lớn. Nếu nhiều trang đều được làm nóng, tổng thời gian vẽ có thể đáng kể; mỗi lần vẽ vẫn là một đoạn đồng bộ trên luồng UI.
+
+**Phương án:** chỉ vẽ nóng trang chủ và trang có tần suất sử dụng cao. Với các trang còn lại, chỉ dựng khung cơ bản, không bắt buộc vẽ toàn bộ lưới và biểu đồ khi người dùng chưa mở. Khi chuyển trang, dùng trạng thái đang tải hoặc khung chờ nhẹ thay vì cố làm nóng mọi thứ từ đầu phiên.
+
+**10. Đường nạp danh sách có một số bước tốn RAM và CPU có thể giảm**
+
+`Module_DataLoader` hiện đọc `SELECT *`, chuyển toàn bộ dòng thành `object[]`, giải mã song song, sắp xếp rồi mới nạp vào `DataTable`. Sau đó Form có thể sao chép và dựng snapshot. Cách này tránh việc sửa từng ô sau khi `DataTable.Load()` — một tối ưu đúng — nhưng vẫn còn chi phí đọc các cột không cần thiết và tạo nhiều đối tượng trung gian.
+
+**Phương án:** xác định bộ cột thực sự cần cho Form; đọc đúng các cột đó, giữ nguyên những cột nghiệp vụ bắt buộc cho lưu/xuất; dùng mảng dữ liệu hoặc DTO gọn cho đường đọc và tìm kiếm. Chỉ dựng `DataTable` khi một thành phần thực sự cần `DataTable`. Giữ `VirtualMode` và `CellValueNeeded` của lưới hiện tại, vì đây là lựa chọn phù hợp với danh sách 10.000 người.
+
+### **P0 – Gia cố bảo mật mã hóa trước khi tối ưu sâu**
+
+**11. Đường mã hóa AES-GCM có cơ chế tự hạ cấp xuống AES-CBC**
+
+Trong `Module_BaoMatAES.MaHoa()`:
+
+- Mặc định ghi định dạng V5 AES-256-GCM.
+- Nếu V5 phát sinh ngoại lệ không phải `InvalidOperationException`, chương trình đặt `_v5Hong = true`.
+- Sau đó chuyển sang `MaHoaV2()` để tiếp tục ghi dữ liệu.
+
+Đây là điểm tôi đánh giá nghiêm trọng nhất về bảo mật. AES-CBC V2 không có cơ chế xác thực toàn vẹn tích hợp như GCM. Nếu lỗi V5 xuất phát từ lỗi lập trình, lỗi dữ liệu hoặc trạng thái bất thường, ứng dụng vẫn có thể ghi dữ liệu mới bằng định dạng yếu hơn mà người dùng không biết.
+
+**Phương án sửa:**
+
+1. Không tự động chuyển sang V2 khi V5 gặp lỗi bất thường.
+2. Chỉ cho phép V2 trong chế độ tương thích được cấu hình rõ ràng, chẳng hạn khi xuất dữ liệu dành cho phiên bản cũ.
+3. Nếu không mã hóa được bằng thuật toán được yêu cầu, dừng thao tác lưu và thông báo lỗi.
+4. Không xóa hỗ trợ giải mã V2 ngay lập tức: vẫn phải đọc được dữ liệu cũ trong giai đoạn chuyển đổi.
+
+**12. Hàm mã hóa và giải mã đang che giấu lỗi bằng chuỗi rỗng**
+
+`MaHoaV2()` có nhánh `catch { return string.Empty; }`. `GiaiMa()` cũng trả về chuỗi rỗng khi giải mã thất bại.
+
+Cách làm này tiện cho giao diện, nhưng không phân biệt được:
+
+- Dữ liệu thực sự rỗng.
+- Sai khóa.
+- Chuỗi mã hóa bị hỏng.
+- Không đúng định dạng.
+- Lỗi thuật toán hoặc lỗi nền tảng.
+
+Trong ứng dụng quản lý hồ sơ, việc này có thể khiến người dùng tưởng dữ liệu đã lưu hoặc giải mã bình thường, trong khi thực tế thao tác thất bại.
+
+**Phương án sửa:** bổ sung kết quả có trạng thái rõ ràng, ví dụ `Success`, `InvalidFormat`, `WrongKey`, `AuthenticationFailed`, `InternalError`. Chỉ ghi dữ liệu khi mã hóa thành công. Nếu giải mã thất bại, phải báo lỗi hoặc đánh dấu dữ liệu bất thường, không tự coi chuỗi rỗng là kết quả hợp lệ.
+
+### **P1 – Điểm nghẽn bổ sung trong đường xử lý 10.000 hồ sơ**
+
+**13. Đang sắp xếp và dựng bảng dữ liệu nhiều lần**
+
+Đây là điểm tôi muốn ưu tiên cao hơn việc thêm chỉ mục SQLite.
+
+Luồng hiện tại:
+
+**Module_NapDanhSach.Doc()**
+
+Đọc `SELECT *` → tạo `List<object[]>` → giải mã song song → sắp xếp STT/ID → dựng `DataTable` lần thứ nhất.
+
+**Module_DataLoader.NapDanhSachKhongKhoa()**
+
+Sắp xếp lại theo thứ tự đơn vị và STT → `CopyToDataTable()` → tạo `DataTable` lần thứ hai.
+
+**Module_DataCache.GetDanhSach()**
+
+Gọi `.Copy()` để tạo thêm bản sao cho Form sử dụng.
+
+**Form2_2_PhanLoai_DanhSach**
+
+Nhận dữ liệu, dựng snapshot, bộ lọc và cấu trúc hiển thị.
+
+Đây không phải lỗi dữ liệu, mà là chi phí tạo đối tượng và cấp phát bộ nhớ không cần thiết.
+
+Với 10.000 người, mỗi dòng có nhiều cột chuỗi, phần dữ liệu trung gian có thể chiếm RAM đáng kể. Đặc biệt, trong lúc tạo bảng thứ hai, bảng thứ nhất và danh sách mảng vẫn còn tồn tại.
+
+**Phương án sửa tốt nhất:**
+
+- Giải mã dữ liệu trên mảng như hiện tại.
+- Tính khóa sắp xếp đơn vị, STT, ID ngay trên mảng.
+- Sắp xếp đúng một lần.
+- Dựng một `DataTable` duy nhất.
+- Chuyển quyền sở hữu bảng cho cache thay vì tạo bản sao không cần thiết.
+- Chỉ tạo snapshot riêng khi thực sự cần một phiên dữ liệu độc lập.
+
+Không nên thay `DataTable` bằng `List<T>` một cách máy móc. Cần kiểm tra các Form đang truy cập dữ liệu theo tên cột, `DataView`, `DataRow`, `DataTable` và các hàm xuất Excel trước khi thay đổi.
+
+**14. Có ba tầng cache giải mã cần rà soát lại**
+
+Ngoài hai cache đã nêu, tôi thấy `Form1_6_HeThong_TrangChu` còn có `_uiDecryptCache`, giới hạn 3.000 mục và xóa toàn bộ khi đầy.
+
+Như vậy có các tầng:
+
+| Vị trí                      | Cơ chế                              |
+| --------------------------- | ----------------------------------- |
+| `Module_BaoMatAES`          | `_giaiMaCache`, tối đa 300.000 mục  |
+| `Form2_2_PhanLoai_DanhSach` | `_aesCache`, ngưỡng 150.000 mục     |
+| `Form1_6_HeThong_TrangChu`  | `_uiDecryptCache`, ngưỡng 3.000 mục |
+
+Một số cache này phục vụ các luồng dữ liệu khác nhau, nhưng cùng có thể giữ chuỗi mã hóa và bản rõ. Cần xác định cache nào thực sự đem lại lợi ích, cache nào chỉ lặp lại công việc của cache phía dưới.
+
+Đặc biệt, `Module_BaoMatAES` đã có `GiaiMaKhongLuuDem()`. Đây là hướng đáng tận dụng cho những lượt quét chỉ cần giải mã một lần, không cần đưa mọi giá trị vào cache toàn cục.
+
+**Phương án:**
+
+- Dùng cache chung cho các dữ liệu thực sự được truy cập lặp lại.
+- Dùng giải mã không lưu cache cho những lượt quét một lần.
+- Không lưu mọi giá trị duy nhất của danh sách 10.000 người vào cache chỉ vì đã giải mã chúng.
+- Hạn chế làm nóng toàn bộ cột chưa hiển thị; chia thành các lô nhỏ.
+- Chuyển giới hạn cache từ số mục sang ngân sách byte ước tính.
+
+**15. Cần kiểm tra lại chính sách nạp Form trên máy cấu hình thấp**
+
+`Module_CauHinhMay` hiện đánh giá máy yếu khi số CPU logic không quá 2 hoặc mức bộ nhớ khả dụng cho GC dưới khoảng 4.608 MB.
+
+Khi máy được xếp loại yếu, phần mềm bỏ nạp trước Khen thưởng và Nhật ký. Tuy nhiên, Trang chủ, Phân loại, Cài đặt và Thống kê vẫn được nạp.
+
+Điều này có thể chưa đủ nhẹ với máy 4 GB RAM, HDD cũ hoặc máy đang chạy nhiều phần mềm khác.
+
+**Phương án:** chia thành ba cấp cấu hình:
+
+| Cấp máy            | Chiến lược                                                         |
+| ------------------ | ------------------------------------------------------------------ |
+| RAM thấp / CPU yếu | Chỉ giữ Trang chủ; Phân loại dựng khung trước, nạp dữ liệu khi cần |
+| Máy phổ thông      | Giữ Trang chủ và Phân loại; nạp Cài đặt/Thống kê khi rảnh          |
+| Máy khá            | Cho phép làm nóng thêm các Form thường dùng                        |
+
+Không chỉ dựa vào cấu hình lúc khởi động. Cần theo dõi áp lực bộ nhớ trong phiên chạy và giảm mức preload khi cần.
+
+**16.&#x20;**`Form2_2`**&#x20;còn một điểm cần gia cố trong vòng đời tác vụ bất đồng bộ**
+
+Tôi kiểm tra lại kỹ hơn `OnFormClosed()` của Form này và cần đính chính nhận định trước: **Form2_2 đã tháo hai sự kiện tĩnh trong&#x20;**`OnFormClosed`**, đồng thời dừng và Dispose timer lọc, timer resize. Vì vậy không xếp đây là lỗi rò rỉ sự kiện tĩnh.**
+
+Tuy nhiên, `_refreshCts` và `_reloadGate` cần được đưa vào quy trình dọn dẹp khi Form đóng. Hiện tôi thấy `_refreshCts` được hủy và Dispose khi bắt đầu một lượt làm mới mới, nhưng chưa thấy chúng được xử lý tương ứng trong `OnFormClosed()`.
+
+**Phương án:** khi đóng Form, đánh dấu đang đóng, hủy tác vụ làm mới, ngăn callback quay lại cập nhật UI và chỉ Dispose semaphore/CTS sau khi tác vụ đang chạy đã kết thúc. Không Dispose semaphore khi vẫn còn tác vụ đang chờ hoặc đang sử dụng nó.
+
+### **P1 – SQLite và truy vấn**
+
+**17. Chính sách SQLite chưa được thống nhất tại một điểm trung tâm**
+
+`Module_KetNoiCSDL` đã làm tốt việc xây dựng chuỗi kết nối an toàn bằng `SqliteConnectionStringBuilder`, hỗ trợ `ReadOnly`, `ReadWrite`, `Pooling` và timeout.
+
+Nhưng cấu hình PRAGMA đang nằm rải rác:
+
+- `Module_NhatKy` cấu hình WAL, synchronous, temp store và busy timeout.
+- `Form6_1_CaiDat_TrangChinh` có cấu hình WAL và timeout riêng.
+- `Form1_6_HeThong_TrangChu` bật WAL cho CSDL2.
+- Các Form và Module khác sử dụng timeout mặc định hoặc tự đặt 5, 10, 15 giây.
+
+Trong khi đó, timeout mặc định của `Module_KetNoiCSDL` là 30 giây.
+
+Điều này có thể khiến một thao tác SQLite đồng bộ trên luồng UI chờ rất lâu khi có khóa ghi hoặc một tác vụ bảo trì đang chạy.
+
+**Phương án:**
+
+1. Tạo chính sách kết nối theo từng loại tác vụ: đọc, ghi tương tác, ghi nền, bảo trì.
+2. Thống nhất timeout và chính sách retry.
+3. Đưa cấu hình PRAGMA theo kết nối vào một nơi kiểm soát chung.
+4. Thiết lập WAL có chủ đích cho từng CSDL, không bật lại tùy tiện mỗi lần mở kết nối.
+5. Khi sao lưu/khôi phục, phải kiểm soát WAL, SHM và checkpoint trước khi tráo tệp.
+
+Không nên đặt `busy_timeout` 30 giây cho mọi thao tác giao diện. Với tác vụ ghi lâu, nên chuyển xử lý sang nền và có trạng thái chờ rõ ràng.
+
+**18. Không nên thêm chỉ mục SQLite theo cảm tính**
+
+`Module_CheDoDoiTuong.DdlDanhSach()` hiện tạo khóa chính theo `ID`; không thấy chỉ mục phụ tương ứng cho các cột `STT`, `SoHieu`, `DonVi` trong định nghĩa bảng danh sách.
+
+Tuy nhiên, phần mềm đang tải dữ liệu lên RAM và lọc bằng `BoLocDanhSach`, nên không phải truy vấn nào cũng cần chỉ mục SQLite.
+
+Một điểm cần sửa ở `Module_DamBaoCauTruc.DamBaoCSDL4()` là chỉ mục `idx_SoHieu_ThiDua` được tạo trong nhánh tạo bảng mới. Nếu bảng đã tồn tại từ trước, nhánh này không bảo đảm chỉ mục được bổ sung cho CSDL cũ.
+
+**Phương án:** tạo chỉ mục độc lập với nhánh tạo bảng, sau đó dùng `EXPLAIN QUERY PLAN` kiểm tra từng truy vấn thực tế. Không thêm chỉ mục lên cột mã hóa ngẫu nhiên nếu câu truy vấn không thể sử dụng giá trị mã hóa để tìm kiếm. Với danh sách 10.000 người, lọc trong RAM có thể vẫn là lựa chọn tốt hơn.
+
+### **P2 – Rò rỉ tài nguyên, hàm thừa và bảo trì**
+
+**19. Cơ chế ép GC không nên là công cụ quản lý RAM chính**
+
+`Module_DonBoNhoRanh` hiện gọi GC thế hệ 2 khi bộ nhớ quản lý tăng vượt ngưỡng. Đây có thể là biện pháp hỗ trợ, nhưng không thay thế được việc Dispose đúng cách.
+
+Cũng cần rà soát các chỗ gọi `GC.Collect()` và `GC.WaitForPendingFinalizers()` trong các Form xử lý tệp lịch sử, xuất Office và chuyển giao dữ liệu. Nếu gọi đồng bộ trên UI thread, chúng có thể gây đứng giao diện.
+
+Tôi đề xuất:
+
+- Đóng `SqliteDataReader`, `SqliteConnection`, `FileStream` và tài liệu PDF đúng vòng đời.
+- Dùng `Pooling=false` cho những thao tác cần nhả hẳn tệp.
+- Chỉ `ClearAllPools()` khi thật sự cần thay thế hoặc xóa tệp.
+- Không ép GC sau mỗi lần xóa hoặc làm mới dữ liệu.
+- Đo GDI/USER handles và Private Bytes để phát hiện rò rỉ native.
+
+Điểm tốt là `Form7_5_CongCu_HuongDanPDF` đã có cơ chế giải phóng tài liệu sau 3 phút ẩn, đồng thời Dispose viewer và timer khi đóng Form. `Module_HoSoThiDua` cũng có `Huy()` để giải phóng hai Form hồ sơ được giữ nóng.
+
+**20. Không nên xóa hàng loạt hàm và biến chỉ dựa vào việc không thấy tham chiếu trực tiếp**
+
+Dự án có 69 Form, nhiều partial class, event handler, Designer, reflection và gọi hàm thông qua tên chuỗi. Vì vậy, tìm kiếm văn bản đơn giản không đủ để kết luận một hàm là thừa.
+
+Tôi thấy có một số đoạn code cũ đã comment, chẳng hạn handler `Form2_2_PhanLoai_DanhSach_FormClosing` cũ, trong khi `OnFormClosed()` hiện tại đã xử lý phần dọn dẹp tương ứng. Có thể dọn các đoạn comment trùng lặp này để tránh gây hiểu nhầm.
+
+Đối với biến và hàm thực sự không dùng, nên thực hiện theo quy trình:
+
+- Bật cảnh báo phân tích mã.
+- Dùng Roslyn/Visual Studio Code Analysis để tìm trường, hàm và biến không được tham chiếu.
+- Kiểm tra riêng các hàm được gọi bằng reflection, Designer hoặc event.
+- Chỉ xóa sau khi chạy đầy đủ unit test và kiểm thử thao tác thực tế.
+
+Không nên xóa các hàm giải mã định dạng cũ chỉ vì chúng không còn được dùng để mã hóa mới. Chúng có thể vẫn cần để đọc dữ liệu của nhiều năm trước.
+
+## **3. Thứ tự triển khai tôi đề xuất**
+
+Đây là thứ tự nên làm, không phải danh sách các việc cần sửa đồng thời.
+
+| Thứ tự | Hạng mục                                            | Mức ưu tiên        | Kết quả mong muốn                         |
+| ------ | --------------------------------------------------- | ------------------ | ----------------------------------------- |
+| 1      | Sửa AES V5 không tự hạ cấp xuống CBC                | P0                 | Không âm thầm giảm mức bảo mật            |
+| 2      | Phân biệt lỗi mã hóa/giải mã với dữ liệu rỗng       | P0                 | Không lưu sai dữ liệu khi lỗi crypto      |
+| 3      | Gộp luồng nạp danh sách, bỏ sort và DataTable trùng | P0                 | Giảm CPU, RAM và thời gian nạp            |
+| 4      | Thống nhất cache AES, giới hạn theo byte            | P0                 | Ngăn RAM tăng theo thời gian              |
+| 5      | Hoàn thiện hủy tác vụ và Dispose Form               | P1                 | Không còn tác vụ nền bám vào Form đã đóng |
+| 6      | Thiết kế lại chiến lược preload theo cấu hình máy   | P1                 | Mở nhanh nhưng không giữ quá nhiều RAM    |
+| 7      | Chuẩn hóa SQLite connection và timeout              | P1                 | Giảm chờ khóa, giảm đứng UI               |
+| 8      | Kiểm tra chỉ mục và query plan                      | P1                 | Tăng tốc truy vấn thực sự cần thiết       |
+| 9      | Rà soát GDI/USER handles, PDF, GC                   | P2                 | Giảm rò rỉ native và RAM dài hạn          |
+| 10     | Dọn hàm/biến thừa bằng Roslyn                       | P2                 | Giảm độ phức tạp, dễ bảo trì              |
+| 11     | Thêm kiểm thử tải 10.000 người                      | P0 trước phát hành | Có bằng chứng hiệu năng thực tế           |
+
+## **4. Cần đo gì để chứng minh phần mềm đã đáp ứng 10.000 người?**
+
+Tôi không muốn chỉ sửa code rồi kết luận phần mềm nhanh hơn. Cần một bộ kiểm thử cố định, chạy trên cùng một bản Release.
+
+**Bộ kiểm thử tải đề xuất**
+
+Quy mô dữ liệu
+
+**1.000 / 5.000 / 10.000 / 20.000 hồ sơ**
+
+Cấu hình máy
+
+**4 GB / 8 GB / 16 GB RAM**
+
+Ổ lưu trữ
+
+**HDD và SSD**
+
+Tình trạng cache
+
+**Cold start và warm start**
+
+**Các thao tác phải đo**
+
+- Khởi động và đăng nhập.
+- Mở Trang chủ, Phân loại, Cài đặt, Thống kê.
+- Tìm theo họ tên, số hiệu, đơn vị.
+- Cuộn lưới và đổi bộ lọc liên tục.
+- Sửa, lưu, làm mới danh sách.
+- Mở hồ sơ cá nhân và quay lại.
+- Giải mã AES hàng loạt.
+- Sao lưu, khôi phục và đóng ứng dụng.
+
+  **Chỉ số phải ghi lại**
+- Thời gian mở Form lần đầu và lần tiếp theo.
+- P50/P95 thời gian tìm kiếm, lọc và chuyển trang.
+- CPU và thời gian chờ SQLite.
+- Managed Heap, Working Set, Private Bytes.
+- Số Gen 2 GC, số GDI handles và USER handles.
+- Số lượng Form đang sống, số Form nằm trong kho.
+- Số lượng mục và dung lượng ước tính của từng cache.
+
+Mục tiêu quan trọng nhất là **sau 10–20 lần chuyển trang, làm mới và mở hồ sơ, RAM phải ổn định**, không tăng liên tục theo số lần thao tác.
+
+Một số ngưỡng nghiệm thu có thể đặt sau khi có kết quả đo máy chuẩn: UI không bị khóa lâu khi gõ/tìm kiếm; Form đã làm nóng mở nhanh và ổn định; danh sách 10.000 người không tạo ra các đợt cấp phát RAM lớn lặp đi lặp lại. Chưa nên đặt chỉ tiêu thời gian tuyệt đối trước khi đo trên máy HDD và máy RAM thấp.
+
+## **5. Những phần tôi khuyên giữ nguyên, không nên tối ưu quá tay**
+
+Dự án đã có nhiều thiết kế đúng, không nên phá bỏ để viết lại:
+
+- `DataGridView.VirtualMode` và cơ chế lấy dữ liệu theo ô: phù hợp với danh sách lớn.
+- `BoLocDanhSach`: tiền xử lý tên không dấu và lọc trong RAM là hướng tốt cho 10.000 người.
+- `Module_NhuongUI.TaoHandleTheoLatAsync`: chia lát tạo handle và nhường vòng lặp thông điệp là giải pháp đúng cho WinForms.
+- `Module_HoSoThiDua`: giữ nóng hai Form hồ sơ có tần suất mở cao là hợp lý.
+- `Form7_5_CongCu_HuongDanPDF`: giải phóng tài liệu PDF khi ẩn lâu là cách quản lý tài nguyên tốt.
+- `Module_BaoVeDuLieu`: hàng đợi log có giới hạn 2.000 mục và worker riêng, tránh để log làm nghẽn UI.
+- `Module_ThuGonCSDL`: có kiểm tra dữ liệu, xử lý tệp tạm và xác thực trước khi thay thế; không nên viết lại nếu chưa có lỗi đo được.
+
+## **6. Các tệp cần tập trung sửa trước**
+
+Tôi ghim các đường dẫn theo commit mới nhất tôi đã đọc, `28e952ecb4349ed964b83ab7f3ccfa7520793e79` (ngày 08/12/2026).
+
+| Tệp                                                                                                                                                                                  | Trọng tâm                                        |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------ |
+| [Module_BaoMatAES.cs](https://github.com/BichKhueK02/PhanMemThiDua2026/blob/28e952ecb4349ed964b83ab7f3ccfa7520793e79/Module_BaoMatAES.cs?utm_source=chatgpt.com)                     | Hạ cấp AES, lỗi trả chuỗi rỗng, cache            |
+| [Module_DataLoader.cs](https://github.com/BichKhueK02/PhanMemThiDua2026/blob/28e952ecb4349ed964b83ab7f3ccfa7520793e79/Module_DataLoader.cs?utm_source=chatgpt.com)                   | Đọc, giải mã, sắp xếp, sao chép dữ liệu          |
+| [Form2_2_PhanLoai_DanhSach.cs](https://github.com/BichKhueK02/PhanMemThiDua2026/blob/28e952ecb4349ed964b83ab7f3ccfa7520793e79/Form2_2_PhanLoai_DanhSach.cs?utm_source=chatgpt.com)   | Cache phụ, VirtualMode, snapshot, refresh        |
+| [Form1_5_HeThong_KhungChinh.cs](https://github.com/BichKhueK02/PhanMemThiDua2026/blob/28e952ecb4349ed964b83ab7f3ccfa7520793e79/Form1_5_HeThong_KhungChinh.cs?utm_source=chatgpt.com) | Kho Form, preload, mở và Dispose Form            |
+| [Module_HieuNangGiaoDien.cs](https://github.com/BichKhueK02/PhanMemThiDua2026/blob/28e952ecb4349ed964b83ab7f3ccfa7520793e79/Module_HieuNangGiaoDien.cs?utm_source=chatgpt.com)       | Chia lát tạo handle, kho giao diện, cấu hình máy |
+| [Form1_6_HeThong_TrangChu.cs](https://github.com/BichKhueK02/PhanMemThiDua2026/blob/28e952ecb4349ed964b83ab7f3ccfa7520793e79/Form1_6_HeThong_TrangChu.cs?utm_source=chatgpt.com)     | Quét danh sách, giải mã, tính toán bảng          |
+| [Module_KetNoiCSDL.cs](https://github.com/BichKhueK02/PhanMemThiDua2026/blob/28e952ecb4349ed964b83ab7f3ccfa7520793e79/Module_KetNoiCSDL.cs?utm_source=chatgpt.com)                   | Chính sách kết nối SQLite                        |
+| [Module_DonBoNhoRanh.cs](https://github.com/BichKhueK02/PhanMemThiDua2026/blob/28e952ecb4349ed964b83ab7f3ccfa7520793e79/Module_DonBoNhoRanh.cs?utm_source=chatgpt.com)               | Theo dõi và thu hồi RAM                          |
+
+**Kết luận của tôi:** với mục tiêu 10.000 hồ sơ, tôi không khuyên bạn tăng số lượng Form dựng sẵn hoặc tăng giới hạn cache. Việc nên làm đầu tiên là giảm bản sao dữ liệu, thống nhất cache AES, loại bỏ đường hạ cấp mã hóa tự động và thiết kế ngân sách RAM cho kho giao diện. Những việc này có khả năng đem lại cải thiện thực tế hơn nhiều so với việc tối ưu vài vòng lặp nhỏ.
+
+Một giới hạn cần nói rõ: đây là rà soát tĩnh theo snapshot mã nguồn và các luồng trọng yếu; tôi chưa build hoặc chạy benchmark trực tiếp trên máy của bạn, cũng chưa kiểm từng dòng của toàn bộ 302 tệp C#. Repo có 26 tệp kiểm thử C#, nhưng chưa có bằng chứng từ bộ stress test WinForms/SQLite/AES ở tải 10.000 hồ sơ. Vì thế, các điểm trên là cơ sở lập kế hoạch sửa và kiểm chứng, không phải tuyên bố phần mềm đã được kiểm thử tải thành công.
+
+**Bước tiếp theo hợp lý nhất là xử lý trọn luồng&#x20;**`Module_NapDanhSach → Module_DataLoader → Module_DataCache → Form2_2`**, giữ nguyên tên Form và nghiệp vụ, nhưng giảm số lần sắp xếp, số bản sao&#x20;**`DataTable`**&#x20;và số tầng cache.**

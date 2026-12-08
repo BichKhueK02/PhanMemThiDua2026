@@ -70,6 +70,8 @@ namespace PhanMemThiDua2026
             {
                 Module_HeThong.OnThoiGianChanged -= Module_HeThong_OnThoiGianChanged;
             };
+            // Vỏ Ba Nhất bị Dispose() thẳng (đổi chế độ) thì FormClosed không chạy
+            Disposed += (_, _) => Module_HeThong.OnThoiGianChanged -= Module_HeThong_OnThoiGianChanged;
         }
         private void ApDungGiaoDienTapThe()
         {

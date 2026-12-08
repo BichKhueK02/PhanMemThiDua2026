@@ -89,7 +89,8 @@ namespace PhanMemThiDua2026
             // (Load đã được đăng ký trong Designer -> bỏ đăng ký trùng)
             // ⭐ Trước đây 2 handler này được viết nhưng KHÔNG được nối -> reload khi hiện lại & dọn dẹp không bao giờ chạy
             VisibleChanged += Form1_6_HeThong_TrangChu_VisibleChanged;
-            FormClosed += Form1_6_HeThong_TrangChu_FormClosing_DonDep;
+            FormClosed += (_, _) => DonDep();
+            Disposed += (_, _) => DonDep();   // chỉ Dispose() thì FormClosed không chạy
             InitToolTips();
             com_DeNghi.SelectedIndexChanged += Com_DeNghi_SelectedIndexChanged;
             comboBox1_ChonLoaiBaoCao.SelectedIndexChanged -= comboBox1_ChonLoaiBaoCao_SelectedIndexChanged;
@@ -1805,8 +1806,8 @@ WHERE ID = 1", conn);
                 System.Diagnostics.Debug.WriteLine($"[Lỗi nghiêm trọng tại InitToolTips]: {ex.Message}");
             }
         }
-        // Chạy ở FormClosed (không phải FormClosing: tránh giải phóng tài nguyên khi việc đóng bị hủy).
-        private void Form1_6_HeThong_TrangChu_FormClosing_DonDep(object? sender, FormClosedEventArgs e)
+        // Chạy ở FormClosed/Disposed (không phải FormClosing: tránh giải phóng tài nguyên khi việc đóng bị hủy).
+        private void DonDep()
         {
             Module_DanduongGPS.OnDatabaseChanged -= SuKien_DatabaseChanged;
             Module_TaiKhoan.OnPhienBanThayDoi -= SuKien_PhienBanThayDoi;

@@ -260,6 +260,7 @@ namespace PhanMemThiDua2026
             kryptonDataGridView1.Resize += kryptonDataGridView1_Resize;
             Module_HeThong.SuKienThayDoiCheDoXetThiDua += OnCheDoThayDoi;
             Module_HeThong.SuKienThayDoiThoiGianHeThong += OnCheDoThayDoi;
+            Disposed += (_, _) => DonDep();   // đổi chế độ chỉ gọi Dispose(), OnFormClosed không chạy
             textBox_STT.TextChanged += (s, ev) => KiemTraVaCapNhatThongTin();
             // 8. BẮT ĐẦU NẠP DỮ LIỆU CHÍNH (1 lần duy nhất; lần mở trang chỉ chờ tác vụ này chứ không nạp thêm)
             _tacVuNapDau = NapDauAsync();
@@ -4326,14 +4327,12 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
                 // 2. LẤY DỮ LIỆU & ĐỌC CẤU HÌNH
                 if (Module_DataCache.IsLoaded)
                 {
-                    // Đọc cấu hình chạy song song với việc Copy() bảng
+                    // Đọc cấu hình chạy song song với việc chép bảng
                     var taskCheDo = Task.Run(() => KiemTraCheDoXetThiDuaNam());
-                    // Module_DataCache.GetDanhSach() ĐÃ trả bản sao (Copy trong khóa) => sửa/sắp xếp thoải mái, không làm bẩn bộ đệm.
-                    // Bản trước gọi thêm .Copy() lần 2 => chép trùng cả bảng ~6.000 dòng mỗi lần nạp Form2_2_PhanLoai_DanhSach. Bộ đệm bị xóa giữa chừng => báo lỗi rõ ràng (bản trước: NullReferenceException), không hiện nhầm lưới trống.
-                    // ★ Luôn sắp theo STT: cache có thể không theo thứ tự STT -> đây là nguyên nhân Form2_2_PhanLoai_DanhSach "load sai"
-                    // Copy + sắp xếp chạy ở luồng nền (trước đây chạy ngay trên luồng giao diện -> khựng khi dữ liệu lớn)
-                    var bangCache = Module_DataCache.GetDanhSach() ?? throw new InvalidOperationException("Bộ đệm danh sách vừa được làm mới, vui lòng tải lại.");
-                    dtKetQua = await Task.Run(() => SapXepTheoSTT(bangCache));
+                    // Bảng trong bộ đệm chỉ đọc và đã theo STT, ID (Module_NapDanhSach.Doc) => chép đúng 1 lần ở luồng nền.
+                    // Bộ đệm bị xóa giữa chừng => báo lỗi rõ ràng, không hiện nhầm lưới trống.
+                    var bangCache = Module_DataCache.LayDanhSachChiDoc() ?? throw new InvalidOperationException("Bộ đệm danh sách vừa được làm mới, vui lòng tải lại.");
+                    dtKetQua = await Task.Run(() => bangCache.Copy());
                     isCheDoNam = await taskCheDo;
                 }
                 else
@@ -4426,30 +4425,6 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
                     }
                 });
             }
-        }
-        /// <summary>
-        /// Sắp xếp thống nhất theo STT ASC, ID ASC (khớp đúng "STT ASC, ID ASC" của Form2_3_PhanLoai_NhapCBCS).
-        /// Dùng cho cả đường đọc DB lẫn đường lấy từ Module_DataCache.
-        /// </summary>
-        private static DataTable SapXepTheoSTT(DataTable? dt)
-        {
-            if (dt == null) return new DataTable();
-            if (dt.Rows.Count < 2) return dt;
-            int oStt = dt.Columns.IndexOf("STT");
-            if (oStt < 0) return dt;
-            int oId = dt.Columns.IndexOf("ID");
-            static long DocSo(DataRow r, int ord)
-            {
-                if (ord < 0) return 0;
-                object v = r[ord];
-                if (v == DBNull.Value) return 0;
-                string s = Convert.ToString(v, CultureInfo.InvariantCulture) ?? "";
-                return long.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out long n) ? n : 0;
-            }
-            return dt.AsEnumerable()
-                .OrderBy(r => DocSo(r, oStt))
-                .ThenBy(r => DocSo(r, oId))
-                .CopyToDataTable();
         }
         private DataTable XuLyDuLieuNgam(string csdlPath)
         {
@@ -4873,6 +4848,12 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
         // ===== Giảm chớp: bật DoubleBuffered cho container (không đụng TabControl/Krypton) =====
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
+            DonDep();
+            base.OnFormClosed(e);
+        }
+        /// <summary>Gỡ sự kiện tĩnh, timer, ToolTip. Gọi lại nhiều lần vẫn an toàn (Close rồi Dispose).</summary>
+        private void DonDep()
+        {
             Module_HeThong.SuKienThayDoiCheDoXetThiDua -= OnCheDoThayDoi;
             Module_HeThong.SuKienThayDoiThoiGianHeThong -= OnCheDoThayDoi;
             if (timerLocDuLieu != null)
@@ -4887,8 +4868,10 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
                 _timerResize.Dispose();
                 _timerResize = null;
             }
-            Instance = null;
-            base.OnFormClosed(e);
+            // ToolTip móc vào cửa sổ chính (sống suốt phiên): không hủy thì giữ cả trang này cùng dữ liệu trong RAM
+            _toolTipMain?.Dispose();
+            _toolTipMain = null!;
+            if (ReferenceEquals(Instance, this)) Instance = null;   // trang mới có thể đã thay chỗ
         }
         // ===== BỘ LỌC =====
         // ApplyFilter: vỏ ngoài (tắt vẽ lưới + bắt lỗi). Phần việc thật nằm ở ApDungBoLoc.

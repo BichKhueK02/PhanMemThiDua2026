@@ -42,28 +42,15 @@ public static class Module_DataLoader
             DataTable dt = Module_NapDanhSach.Doc(conn, Module_TaiKhoan.BangDanhSach,
                 new[] { "HoVaTen", "SoHieu", "NamSinh", "QueQuan", "NgayVaoCAND", "CapBac", "ChucVu", "DonVi", "PhanLoai", "GhiChu" },
                 s => Module_BaoMatAES.GiaiMa(s), soLuong: Math.Max(1, Environment.ProcessorCount / 2));
-            // 🔥 SORT SẴN
-            string[] thuTuUuTien = Module_DonVi
-                .LayDanhSachDonViUuTienArray()
-                .Where(s => !string.IsNullOrWhiteSpace(s))
-                .ToArray();
-            // Đơn vị trùng tên trong cấu hình: giữ thứ tự xuất hiện đầu tiên (ToDictionary bản trước ném lỗi khi trùng khóa)
-            var map = new Dictionary<string, int>(thuTuUuTien.Length, Module_DonVi.SoSanhBang);   // khớp mọi cách viết của đơn vị
-            for (int i = 0; i < thuTuUuTien.Length; i++)
-                map.TryAdd(thuTuUuTien[i], i);
-            // Bảng rỗng: CopyToDataTable() ném InvalidOperationException => bản trước hiện nhầm lỗi "Bảng hoặc cột không tồn tại".
-            // Giữ hành vi cũ là KHÔNG lưu bộ đệm (lần sau đọc lại CSDL), chỉ bỏ thông báo lỗi sai.
+            // Bảng rỗng: KHÔNG lưu bộ đệm (lần sau đọc lại CSDL)
             if (dt.Rows.Count == 0)
             {
                 Debug.WriteLine("[OK] Danh sách trống: chưa có bản ghi, không lưu bộ đệm.");
                 return;
             }
-            DataTable sorted = dt.AsEnumerable()
-                .OrderBy(r => map.TryGetValue(r["DonVi"] as string ?? "", out int thuTu) ? thuTu : int.MaxValue)
-                .ThenBy(r => LaySttDeSapXep(r["STT"]))
-                .CopyToDataTable();
-            Module_DataCache.SetDanhSach(sorted);
-            Debug.WriteLine($"[OK] Tải danh sách thành công: {sorted.Rows.Count} bản ghi.");
+            // Doc đã sắp theo STT, ID: đúng thứ tự nơi dùng cần, không sắp/chép thêm lần nữa
+            Module_DataCache.SetDanhSach(dt);
+            Debug.WriteLine($"[OK] Tải danh sách thành công: {dt.Rows.Count} bản ghi.");
         }
         catch (FileNotFoundException fileEx)
         {
@@ -89,25 +76,6 @@ public static class Module_DataLoader
             Module_ThongBao.Loi($"Lỗi hệ thống: {ex.Message}");
         }
     }
-    /// <summary>
-    /// Khóa sắp xếp theo STT, chịu được NULL / kiểu chữ (bản trước dùng Field&lt;long&gt; => 1 dòng STT rỗng làm hỏng cả lần nạp).
-    /// STT không hợp lệ xếp cuối, giữ nguyên thứ tự tương đối (OrderBy của LINQ là sắp xếp ổn định).
-    /// </summary>
-    internal static long LaySttDeSapXep(object? giaTri) => giaTri switch
-    {
-        long l => l,
-        int i => i,
-        string s when long.TryParse(s.Trim(), System.Globalization.NumberStyles.Integer,
-                                    System.Globalization.CultureInfo.InvariantCulture, out long kq) => kq,
-        null or DBNull => long.MaxValue,
-        IConvertible c => TryChuyenLong(c),
-        _ => long.MaxValue
-    };
-    private static long TryChuyenLong(IConvertible c)
-    {
-        try { return c.ToInt64(System.Globalization.CultureInfo.InvariantCulture); }
-        catch (Exception ex) when (ex is FormatException or InvalidCastException or OverflowException) { return long.MaxValue; }
-    }
 }
 
 // ════════════════════ Phần gộp từ Module_DataCache.cs (2026-11-30) ════════════════════
@@ -123,12 +91,14 @@ public static class Module_DataCache
                 return _cacheDanhSach != null;
         }
     }
-    public static DataTable? GetDanhSach()
+    /// <summary>
+    /// Trả THẲNG bảng trong bộ đệm (không chép). Chỉ được đọc; cần sửa thì tự Copy() ở luồng nền.
+    /// Không ai sửa bảng này sau SetDanhSach nên nhiều luồng đọc cùng lúc vẫn an toàn.
+    /// </summary>
+    public static DataTable? LayDanhSachChiDoc()
     {
         lock (_lock)
-        {
-            return _cacheDanhSach?.Copy(); // tránh sửa trực tiếp
-        }
+            return _cacheDanhSach;
     }
     public static void SetDanhSach(DataTable dt)
     {

@@ -276,7 +276,8 @@ namespace PhanMemThiDua2026
         }
         // LÕI HỆ THỐNG: HÀM REVERSE ATTACH & CLONE DDL
         // GIÚP COPY 100% CẤU TRÚC (PRIMARY KEY, AUTOINCREMENT, INDEX) TỪ DB GỐC
-        private static void SaoChepBangVaDuLieuChuanXac(string sourceDbPath, string targetDbPath, string[] tableNames, bool thayBangCu = false)
+        internal static void SaoChepBangVaDuLieuChuanXac(string sourceDbPath, string targetDbPath, string[] tableNames, bool thayBangCu = false,
+            Action<SqliteConnection, SqliteTransaction>? truocKhiChot = null)
         {
             // Tệp đích/nguồn của bản trước còn tên bảng cũ (ThiDuaThang...) => đổi tên trước, tránh bảng cũ sót lại giữ chỉ mục trùng tên
             Module_TenCotKhongDau.ChuanHoaTepNamCu(targetDbPath);
@@ -344,6 +345,7 @@ namespace PhanMemThiDua2026
                     foreach (string sqlCreate in schemaStatements) Chay(sqlCreate);
                     // Bơm toàn bộ dữ liệu
                     foreach (string tbl in cacBangThucTeCo) Chay($"INSERT INTO main.[{tbl}] SELECT * FROM DBNguon.[{tbl}];");
+                    truocKhiChot?.Invoke(cnTarget, tran);   // việc phải xong cùng lúc với dữ liệu (lỗi => hoàn tác tất cả)
                     tran.Commit();
                 }
                 finally
@@ -401,12 +403,14 @@ namespace PhanMemThiDua2026
                 : new[] { bangThiDua, Module_CheDoDoiTuong.CBCS_PhanLoaiTapThe };
             try
             {
+                // Đọc Ghi chú TRƯỚC khi đụng tới tệp đích, rồi ghi trong CÙNG giao dịch với dữ liệu thi đua
+                var ghiChu = DocGhiChuTheoSoHieu(Module_DanduongGPS.DuongDanCSDL2);
                 SaoChepBangVaDuLieuChuanXac(
                     sourcePath,
                     targetPath,
                     tablesToBackup,
-                    thayBangCu: tepDaCo);
-                GhiCotGhiChuTuDanhSachGoc(Module_DanduongGPS.DuongDanCSDL2, targetPath, bangThiDua);
+                    thayBangCu: tepDaCo,
+                    truocKhiChot: (cn, tran) => GhiCotGhiChu(cn, tran, bangThiDua, ghiChu));
                 return targetPath;
             }
             catch
@@ -434,10 +438,51 @@ namespace PhanMemThiDua2026
         /// như trong csdl2), lúc đọc mới giải mã. Số hiệu trùng trong danh sách gốc => lấy dòng đầu (giống Form3_2_ThiDua_CaNhan).
         /// Ô đã có Ghi chú (bảng nguồn sau này có cột GhiChu riêng) thì giữ nguyên, chỉ điền ô trống.
         /// </summary>
-        public static void GhiCotGhiChuTuDanhSachGoc(string pathCsdl2, string pathCsdlNamCu, string tenBang)
+        internal static void GhiCotGhiChu(SqliteConnection cn, SqliteTransaction tran, string tenBang, IReadOnlyDictionary<string, string> ghiChuTheoSoHieu)
         {
-            if (!File.Exists(pathCsdlNamCu)) return;
-            // 1. Ghi chú của danh sách gốc: Số hiệu (đã giải mã, Trim) -> Ghi chú (nguyên bản)
+            // Luôn chỉ rõ main: kết nối này đang đính kèm cả CSDL nguồn có bảng trùng tên
+            bool CoCot(string cot)
+            {
+                using var cmd = new SqliteCommand("SELECT 1 FROM pragma_table_info(@b, 'main') WHERE name = @c COLLATE NOCASE LIMIT 1", cn, tran);
+                cmd.Parameters.AddWithValue("@b", tenBang);
+                cmd.Parameters.AddWithValue("@c", cot);
+                return cmd.ExecuteScalar() != null;
+            }
+            if (!CoCot("SoHieu")) return;
+            var canGhi = new List<(long id, string gc)>();
+            bool daCoCot = CoCot("GhiChu");
+            using (var cmd = new SqliteCommand(daCoCot
+                       ? $"SELECT rowid, SoHieu FROM main.[{tenBang}] WHERE GhiChu IS NULL OR TRIM(GhiChu) = ''"
+                       : $"SELECT rowid, SoHieu FROM main.[{tenBang}]", cn, tran))
+            using (var rd = cmd.ExecuteReader())
+            {
+                var tho = new List<(long id, string sh)>();
+                while (rd.Read()) tho.Add((rd.GetInt64(0), rd.IsDBNull(1) ? "" : rd.GetValue(1)?.ToString() ?? ""));
+                var sh = new string[tho.Count];
+                Parallel.For(0, tho.Count, i => sh[i] = SafeDecrypt(tho[i].sh).Trim());
+                for (int i = 0; i < tho.Count; i++)
+                    if (sh[i].Length > 0 && ghiChuTheoSoHieu.TryGetValue(sh[i], out string? gc) && !string.IsNullOrWhiteSpace(gc))
+                        canGhi.Add((tho[i].id, gc));
+            }
+            if (!daCoCot)
+                using (var cmd = new SqliteCommand($"ALTER TABLE main.[{tenBang}] ADD COLUMN GhiChu TEXT", cn, tran)) cmd.ExecuteNonQuery();
+            if (canGhi.Count > 0)
+            {
+                using var upd = new SqliteCommand($"UPDATE main.[{tenBang}] SET GhiChu = @gc WHERE rowid = @id", cn, tran);
+                var pGc = upd.Parameters.Add("@gc", SqliteType.Text);
+                var pId = upd.Parameters.Add("@id", SqliteType.Integer);
+                upd.Prepare();
+                foreach (var (id, gc) in canGhi)
+                {
+                    pGc.Value = gc;
+                    pId.Value = id;
+                    upd.ExecuteNonQuery();
+                }
+            }
+        }
+        /// <summary>Ghi chú của danh sách gốc: Số hiệu (đã giải mã, Trim) -> Ghi chú (nguyên bản, còn mã hóa).</summary>
+        private static Dictionary<string, string> DocGhiChuTheoSoHieu(string pathCsdl2)
+        {
             var ghiChuTheoSoHieu = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             if (File.Exists(pathCsdl2))
             {
@@ -460,43 +505,7 @@ namespace PhanMemThiDua2026
                 for (int i = 0; i < tho.Count; i++)
                     if (shGiaiMa[i].Length > 0) ghiChuTheoSoHieu.TryAdd(shGiaiMa[i], tho[i].gc);
             }
-            // 2. Thêm cột (nếu chưa có) + điền Ghi chú cho từng dòng của tệp năm cũ, trong 1 giao dịch
-            using var cn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(pathCsdlNamCu, pooling: false));
-            cn.Open();
-            using (var cmd = new SqliteCommand("PRAGMA busy_timeout=5000;", cn)) cmd.ExecuteNonQuery();
-            if (!Module_HeThong.CoCot(cn, tenBang, "SoHieu")) return;
-            var canGhi = new List<(long id, string gc)>();
-            bool daCoCot = Module_HeThong.CoCot(cn, tenBang, "GhiChu");
-            using (var cmd = new SqliteCommand(daCoCot
-                       ? $"SELECT rowid, SoHieu FROM [{tenBang}] WHERE GhiChu IS NULL OR TRIM(GhiChu) = ''"
-                       : $"SELECT rowid, SoHieu FROM [{tenBang}]", cn))
-            using (var rd = cmd.ExecuteReader())
-            {
-                var tho = new List<(long id, string sh)>();
-                while (rd.Read()) tho.Add((rd.GetInt64(0), rd.IsDBNull(1) ? "" : rd.GetValue(1)?.ToString() ?? ""));
-                var sh = new string[tho.Count];
-                Parallel.For(0, tho.Count, i => sh[i] = SafeDecrypt(tho[i].sh).Trim());
-                for (int i = 0; i < tho.Count; i++)
-                    if (sh[i].Length > 0 && ghiChuTheoSoHieu.TryGetValue(sh[i], out string? gc) && !string.IsNullOrWhiteSpace(gc))
-                        canGhi.Add((tho[i].id, gc));
-            }
-            using var tran = cn.BeginTransaction();
-            if (!daCoCot)
-                using (var cmd = new SqliteCommand($"ALTER TABLE [{tenBang}] ADD COLUMN GhiChu TEXT", cn, tran)) cmd.ExecuteNonQuery();
-            if (canGhi.Count > 0)
-            {
-                using var upd = new SqliteCommand($"UPDATE [{tenBang}] SET GhiChu = @gc WHERE rowid = @id", cn, tran);
-                var pGc = upd.Parameters.Add("@gc", SqliteType.Text);
-                var pId = upd.Parameters.Add("@id", SqliteType.Integer);
-                upd.Prepare();
-                foreach (var (id, gc) in canGhi)
-                {
-                    pGc.Value = gc;
-                    pId.Value = id;
-                    upd.ExecuteNonQuery();
-                }
-            }
-            tran.Commit();
+            return ghiChuTheoSoHieu;
         }
         public static string LuuTruDuLieuKhenThuongToanDienNam()
         {

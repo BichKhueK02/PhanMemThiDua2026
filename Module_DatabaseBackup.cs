@@ -22,8 +22,18 @@ namespace PhanMemThiDua2026
             DateTime? HieuLucTu = null,
             DateTime? HieuLucDen = null);
         // ===== HÀM HIỂN THỊ CHÍNH =====
-        public static void HienThiThongTinChungThu(IWin32Window? chuSoHuu = null)
-            => HienThi(DocChungThu(Application.ExecutablePath), chuSoHuu);
+        /// <summary>
+        /// Xác minh chữ ký ở luồng nền (phải băm cả tệp .exe, ~1 giây) rồi mới mở hộp thoại.
+        /// Trả false nếu trong lúc chờ cửa sổ đã đóng/ẩn hoặc đang có hộp thoại khác: không mở chen vào.
+        /// </summary>
+        public static async Task<bool> HienThiThongTinChungThuAsync(Form chuSoHuu)
+        {
+            string exePath = Application.ExecutablePath;
+            KetQuaXacThuc ketQua = await Task.Run(() => DocChungThu(exePath));
+            if (chuSoHuu.IsDisposed || !chuSoHuu.CanFocus) return false;
+            HienThi(ketQua, chuSoHuu);
+            return true;
+        }
         public static void HienThiLoi(string noiDungLoi, IWin32Window? chuSoHuu = null)
             => HienThi(new KetQuaXacThuc(MucXacThuc.Loi, "Lỗi hệ thống", "Hệ thống không thể khởi chạy",
                 Array.Empty<DongThongTin>(), new[] { noiDungLoi }), chuSoHuu);

@@ -1180,7 +1180,7 @@ namespace PhanMemThiDua2026
             }
         }
         private int _isProcessing = 0; // Thêm biến này vào Form1_5_HeThong_KhungChinh
-        private void pictureBox3_Click(object? sender, EventArgs e)
+        private async void pictureBox3_Click(object? sender, EventArgs e)
         {
             // Kiểm tra nhanh: Nếu đang xử lý hoặc đã mở rồi thì thoát
             if (Interlocked.CompareExchange(ref _isProcessing, 1, 0) != 0)
@@ -1192,15 +1192,17 @@ namespace PhanMemThiDua2026
             }
             try
             {
-                Module_DatabaseBackup.HienThiThongTinChungThu(this);
-                _daMoThongTinChungThu = true;
+                pictureBox3.UseWaitCursor = true;
+                if (await Module_DatabaseBackup.HienThiThongTinChungThuAsync(this))
+                    _daMoThongTinChungThu = true;
             }
             catch (Exception ex)
             {
-                Module_DatabaseBackup.HienThiLoi(ex.Message, this);
+                if (!IsDisposed) Module_DatabaseBackup.HienThiLoi(ex.Message, this);
             }
             finally
             {
+                if (!IsDisposed) pictureBox3.UseWaitCursor = false;
                 // Reset lại sau khi xong
                 Interlocked.Exchange(ref _isProcessing, 0);
             }
