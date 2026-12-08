@@ -21,7 +21,7 @@ namespace PhanMemThiDua2026
         /// </summary>
         private static readonly string[] GHIM_KHOA_GOC =
         {
-            // "DAN-GIA-TRI-HEX-64-KY-TU-VAO-DAY"
+            "E27A1B0CF4C63FE43F2871CA35D48EEEA3764EB8860FD4BA7593285CB9F0A69B"
         };
 
         internal static TrangThai KiemTra(string tep)
