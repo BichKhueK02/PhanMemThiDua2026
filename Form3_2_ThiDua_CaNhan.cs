@@ -72,7 +72,8 @@ namespace PhanMemThiDua2026
         // Các cột tháng dùng để đếm Tổng loại 1..4
         private static readonly string[] CotThangCBCS = { "Thang_12_Nam_Cu", "Thang_1", "Thang_2", "Thang_3", "Thang_4", "Thang_5", "Thang_6", "Thang_7", "Thang_8", "Thang_9", "Thang_10", "Thang_11" };
         // Nhóm tuần: đếm Tổng loại trên các cột KẾT QUẢ THÁNG của lịch đang dùng
-        private static string[] CotThangTanBinh => Module_LichXet.CotKetQua(Module_CheDoDoiTuong.Hien).Select(c => $"[{c}]").ToArray();
+        private static string[] CotThangNhomTuan(CheDoDoiTuong cheDo) => Module_LichXet.CotKetQua(cheDo).Select(c => $"[{c}]").ToArray();
+        private static string[] CotThangTanBinh => CotThangNhomTuan(Module_CheDoDoiTuong.Hien);
         private class RawCBCS
         {
             public string ID = "", HoTenE = "", SoHieuE = "", DonViE = "", TinhTrang = "", KQ_TD = "", KQ_XL_CB = "", KQ_XL_DV = "", T12 = "";
@@ -1656,25 +1657,29 @@ namespace PhanMemThiDua2026
             _dongBoLoi = false;
             try
             {
-                bool laTanBinh = LaTanBinhHienTai();
-                string tableDich = (laTanBinh ? Module_CheDoDoiTuong.BangThiDuaThang : Module_CheDoDoiTuong.ThiDuaThang(CheDoDoiTuong.CBCS));
+                // Chụp chế độ 1 lần: bảng gốc, bảng đích và cột tháng phải cùng một chế độ dù người dùng đổi chế độ giữa chừng
+                var cheDo = Module_CheDoDoiTuong.Hien;
+                string tableDich = Module_CheDoDoiTuong.ThiDuaThang(cheDo);
                 string ttDang = Module_HeThong.TT_DANG_CONG_TAC, ttChuyen = Module_HeThong.TT_CHUYEN_CONG_TAC;
-                string[] cotThang = laTanBinh ? CotThangTanBinh : CotThangCBCS;
+                string[] cotThang = Module_CheDoDoiTuong.LaNhomTuan(cheDo) ? CotThangNhomTuan(cheDo) : CotThangCBCS;
                 // BƯỚC 1 + 2 đọc song song: CSDL2 (gốc) và CSDL4 (đích), cả hai theo thứ tự ID
                 var docDich = Task.Run(() => DocDichDongBo(tableDich, cotThang));
                 // BƯỚC 1: gốc. KHÔNG gộp người trùng Số hiệu: gốc có 6.000 dòng thì thống kê phải có 6.000 dòng
                 var gocMa = new List<(string encHt, string encSh, string encDv)>();
                 using (var cn2 = Module_DanduongGPS.MoKetNoiDoc(_csdl2Path))
                 {
-                    using var cmd = new SqliteCommand($"SELECT HoVaTen, SoHieu, DonVi FROM {Module_TaiKhoan.BangDanhSach} ORDER BY ID", cn2);
+                    using var cmd = new SqliteCommand($"SELECT HoVaTen, SoHieu, DonVi FROM {Module_CheDoDoiTuong.DanhSach(cheDo)} ORDER BY ID", cn2);
                     using var rd = cmd.ExecuteReader();
                     while (rd.Read()) gocMa.Add((Doc(rd, 0), Doc(rd, 1), Doc(rd, 2)));
                 }
                 var gocRo = GiaiMaDongBo(gocMa);
                 var goc = new List<Module_DongBoThiDua.Nguoi>(gocMa.Count);
                 var gocMaHoa = new List<(string encHt, string encSh, string encDv)>(gocMa.Count);
+                int soLoiGiaiMa = 0;
                 for (int i = 0; i < gocRo.Length; i++)
                 {
+                    // Có Số hiệu nhưng không giải mã được: không biết là ai => không thêm dòng mới cho người này
+                    if (gocRo[i].Sh.Length == 0 && Module_BaoMatAES.LaChuoiMa(gocMa[i].encSh.TrimStart())) { soLoiGiaiMa++; continue; }
                     if (Module_DongBoThiDua.BoQua(gocRo[i].Ht, gocRo[i].Sh)) continue;
                     goc.Add(gocRo[i]);
                     gocMaHoa.Add(gocMa[i]);
@@ -1697,7 +1702,9 @@ namespace PhanMemThiDua2026
                     if (!string.Equals(dich[j].Ht, goc[i].Ht, StringComparison.Ordinal) || !string.Equals(dich[j].Dv, goc[i].Dv, StringComparison.Ordinal))
                         idCanDongBoThongTin.Add((id, gocMaHoa[i].encHt, gocMaHoa[i].encDv));
                 }
-                for (int j = 0; j < dich.Length; j++)
+                // Danh sách gốc có người không đọc được Số hiệu thì chưa kết luận ai đã chuyển công tác (cùng luật với trang Khen thưởng)
+                if (soLoiGiaiMa > 0) NK($"CapNhatThongKe: {soLoiGiaiMa} người ở danh sách gốc không giải mã được Số hiệu, bỏ qua bước chuyển công tác");
+                else for (int j = 0; j < dich.Length; j++)
                     if (!daGhep[j] && dichInfo[j].tt != ttChuyen) idChuyenCongTac.Add(dichInfo[j].id); // không còn trong danh sách gốc
                 // Không có gì phải ghi (trường hợp thường gặp) -> không mở giao dịch ghi, không đọc lại bảng
                 if (canThem.Count == 0 && idChuyenCongTac.Count == 0 && idDangCongTac.Count == 0 && idCanDongBoThongTin.Count == 0 && !lechTong)
@@ -2837,6 +2844,7 @@ namespace PhanMemThiDua2026
                     doc[c] = ten.Equals("ID", StringComparison.OrdinalIgnoreCase) ? layId : boDoc(ten);
                 }
                 var giaTri = new object[soCot];
+                bang.MinimumCapacity = Math.Max(bang.MinimumCapacity, laTanBinh ? _dataCacheTanBinh.Count : _dataCacheCBCS.Count);   // cấp chỗ 1 lần
                 bang.BeginLoadData();
                 foreach (var x in ds)
                 {
@@ -3874,10 +3882,15 @@ namespace PhanMemThiDua2026
                     try
                     {
                         SqliteConnection.ClearAllPools();   // xóa mọi kết nối SQLite đang giữ trong Pool
-                        GC.Collect();
-                        GC.WaitForPendingFinalizers();
-                        await Task.Delay(200);              // chờ Windows nhả hẳn tiến trình giữ file
-                        File.Delete(tepCu);
+                        try { File.Delete(tepCu); }
+                        catch (IOException)
+                        {
+                            // Tệp còn bị giữ: lúc này mới dọn kết nối bị bỏ quên, chờ Windows nhả tệp rồi thử lại 1 lần
+                            GC.Collect();
+                            GC.WaitForPendingFinalizers();
+                            await Task.Delay(200);
+                            File.Delete(tepCu);
+                        }
                     }
                     catch (IOException)
                     {

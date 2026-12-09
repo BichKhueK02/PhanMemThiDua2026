@@ -118,7 +118,11 @@ namespace PhanMemThiDua2026
             if (!dt.Columns.Contains("GhiChu")) return;
             foreach (DataRow r in dt.Rows)
                 if (r.RowState != DataRowState.Deleted)
-                    r[COT_GHICHU_LOC] = BoLocDanhSach.ChuanGhiChu(r["GhiChu"] as string);
+                {
+                    string moi = BoLocDanhSach.ChuanGhiChu(r["GhiChu"] as string);
+                    // Không đổi thì không ghi: mỗi lần ghi, DataTable tạo thêm 1 bản ghi đủ mọi cột cho dòng đó
+                    if (!string.Equals(r[COT_GHICHU_LOC] as string, moi, StringComparison.Ordinal)) r[COT_GHICHU_LOC] = moi;
+                }
         }
         // Các cột chỉ Form3_9_ThiDua_TinhPhanLoaiThang dùng: kết quả tính + cột ẩn phục vụ lọc. Gọi trước khi tạo DataView / gắn lưới.
         private static void ThemCotXuLy(DataTable dt)
@@ -427,45 +431,59 @@ namespace PhanMemThiDua2026
                 e.CellStyle!.SelectionForeColor = foreColor;
             }
         }
+        /// <summary>
+        /// Ghi hàng loạt vào _dtXuLy khi lưới đã tháo khỏi bảng: lưới đang hiện phản ứng với TỪNG ô vừa ghi (đo 6.000 dòng: ~12 giây đơ, tháo ra ~0,1 giây).
+        /// Gắn lại xong trả về đúng vị trí cuộn và các dòng đang chọn.
+        /// </summary>
+        private void GhiKhiThaoLuoi(Action ghi)
+        {
+            var g = kryptonDataGridView1;
+            if (g.IsDisposed || g.DataSource == null) { ghi(); return; }
+            int dongDau = g.FirstDisplayedScrollingRowIndex;
+            int dongHienTai = g.CurrentCell?.RowIndex ?? -1, cotHienTai = g.CurrentCell?.ColumnIndex ?? -1;
+            DataRow? Dong(int i) => i >= 0 && i < _dvHienThi.Count ? _dvHienThi[i].Row : null;
+            DataRow? rowHienTai = Dong(dongHienTai);
+            var dangChon = new HashSet<DataRow>();
+            foreach (DataGridViewRow r in g.SelectedRows)
+                if (Dong(r.Index) is DataRow d) dangChon.Add(d);
+            g.DataSource = null;
+            try { ghi(); }
+            finally
+            {
+                g.DataSource = _dvHienThi;
+                // Bộ lọc có thể làm danh sách hiển thị đổi sau khi ghi => tìm lại theo chính dòng dữ liệu, không theo số thứ tự cũ
+                if (rowHienTai != null && !ReferenceEquals(Dong(dongHienTai), rowHienTai)) dongHienTai = -1;
+                if (dongHienTai >= 0 && cotHienTai >= 0 && g.Columns[cotHienTai].Visible) g.CurrentCell = g[cotHienTai, dongHienTai];
+                g.ClearSelection();
+                if (dangChon.Count > 0)
+                    for (int i = 0; i < _dvHienThi.Count && i < g.Rows.Count; i++)
+                        if (dangChon.Contains(_dvHienThi[i].Row)) g.Rows[i].Selected = true;
+                if (dongDau >= 0 && dongDau < g.Rows.Count) g.FirstDisplayedScrollingRowIndex = dongDau;
+            }
+        }
         private void GhiDuLieuGhiChuVaoBang(string[] resultGhiChu)
         {
             if (_dtXuLy == null || IsDisposed)
                 return;
-            bool coThayDoi = false;
             lock (_dataLock)
             {
-                try
+                int idxGhiChu = _dtXuLy.Columns["GhiChu"]!.Ordinal;
+                int rowCount = Math.Min(_dtXuLy.Rows.Count, resultGhiChu.Length);
+                var canGhi = new List<int>();
+                for (int i = 0; i < rowCount; i++)
+                {
+                    DataRow row = _dtXuLy.Rows[i];
+                    if (row.RowState == DataRowState.Deleted) continue;
+                    if (!string.Equals(row[idxGhiChu]?.ToString() ?? "", resultGhiChu[i] ?? "", StringComparison.Ordinal)) canGhi.Add(i);
+                }
+                if (canGhi.Count == 0) return;   // ghi chú đã đúng (thường gặp): khỏi tháo lưới, lọc + vẽ lại
+                GhiKhiThaoLuoi(() =>
                 {
                     _dtXuLy.BeginLoadData();
-                    int idxGhiChu =
-                        _dtXuLy.Columns["GhiChu"]!.Ordinal;
-                    int rowCount =
-                        Math.Min(_dtXuLy.Rows.Count,
-                                 resultGhiChu.Length);
-                    for (int i = 0; i < rowCount; i++)
-                    {
-                        DataRow row = _dtXuLy.Rows[i];
-                        if (row.RowState == DataRowState.Deleted)
-                            continue;
-                        string current =
-                            row[idxGhiChu]?.ToString() ?? "";
-                        string newVal =
-                            resultGhiChu[i] ?? "";
-                        if (!string.Equals(current,
-                                           newVal,
-                                           StringComparison.Ordinal))
-                        {
-                            row[idxGhiChu] = newVal;
-                            coThayDoi = true;
-                        }
-                    }
-                }
-                finally
-                {
-                    _dtXuLy.EndLoadData();
-                }
+                    try { foreach (int i in canGhi) _dtXuLy.Rows[i][idxGhiChu] = resultGhiChu[i] ?? ""; }
+                    finally { _dtXuLy.EndLoadData(); }
+                });
             }
-            if (!coThayDoi) return;   // ghi chú đã đúng (thường gặp): khỏi lọc + vẽ lại
             kryptonDataGridView1.Refresh();
             ApDungBoLoc();   // Ghi chú vừa đổi: nạp lại danh sách lọc + thanh trạng thái
         }
@@ -511,7 +529,8 @@ namespace PhanMemThiDua2026
                 MessageBox.Show("Vui lòng chọn đủ 4 giá trị thời gian!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
-            if (_dtXuLy == null || _dtXuLy.Rows.Count == 0) return;
+            DataTable bang = _dtXuLy;   // cố định bảng của lượt tính: dữ liệu có thể được thay trong lúc chờ luồng nền
+            if (bang == null || bang.Rows.Count == 0) return;
             if (_isCalculating) return;
             string textBanDau = kryptonButton1_TinhToan.Values.Text;
             Image? anhBanDau = kryptonButton1_TinhToan.Values.Image;
@@ -521,14 +540,13 @@ namespace PhanMemThiDua2026
                 kryptonButton1_TinhToan.Enabled = false;
                 kryptonButton1_TinhToan.Values.Text = "Đang xử lý...";
                 kryptonButton1_TinhToan.Values.Image = null;
-                // kryptonDataGridView1.DataSource = null;
-                int rowCount = _dtXuLy.Rows.Count;
+                int rowCount = bang.Rows.Count;
                 string[] dbCols = combos.Select(v => _mapCotThoiGian[v]).ToArray();
-                int idxC1 = _dtXuLy.Columns[dbCols[0]]!.Ordinal;
-                int idxC2 = _dtXuLy.Columns[dbCols[1]]!.Ordinal;
-                int idxC3 = _dtXuLy.Columns[dbCols[2]]!.Ordinal;
-                int idxC4 = _dtXuLy.Columns[dbCols[3]]!.Ordinal;
-                int idxHoTen = _dtXuLy.Columns["HoVaTen"]!.Ordinal;
+                int idxC1 = bang.Columns[dbCols[0]]!.Ordinal;
+                int idxC2 = bang.Columns[dbCols[1]]!.Ordinal;
+                int idxC3 = bang.Columns[dbCols[2]]!.Ordinal;
+                int idxC4 = bang.Columns[dbCols[3]]!.Ordinal;
+                int idxHoTen = bang.Columns["HoVaTen"]!.Ordinal;
                 string[] resultKetQua = new string[rowCount];
                 bool[] resultIsLoai1 = new bool[rowCount];
                 await Task.Run(() =>
@@ -538,7 +556,7 @@ namespace PhanMemThiDua2026
                     {
                         for (int i = range.Item1; i < range.Item2; i++)
                         {
-                            DataRow row = _dtXuLy.Rows[i];
+                            DataRow row = bang.Rows[i];
                             if (row.RowState == DataRowState.Deleted || string.IsNullOrWhiteSpace(row[idxHoTen] as string))
                                 continue;
                             string? t1 = row[idxC1] as string;
@@ -551,24 +569,28 @@ namespace PhanMemThiDua2026
                         }
                     });
                 });
-                try
+                // Form đã đóng hoặc dữ liệu vừa được thay: kết quả này thuộc bảng cũ, không ghi vào bảng mới
+                if (IsDisposed || !ReferenceEquals(bang, _dtXuLy)) return;
+                GhiKhiThaoLuoi(() =>
                 {
-                    _dtXuLy.BeginLoadData();
-                    for (int i = 0; i < rowCount; i++)
+                    try
                     {
-                        if (resultKetQua[i] != null)
+                        bang.BeginLoadData();
+                        for (int i = 0; i < rowCount; i++)
                         {
-                            DataRow row = _dtXuLy.Rows[i];
-                            row["KetQuaTinhToan"] = resultKetQua[i];
-                            row["IsLoai1"] = resultIsLoai1[i];
+                            if (resultKetQua[i] != null)
+                            {
+                                DataRow row = bang.Rows[i];
+                                row["KetQuaTinhToan"] = resultKetQua[i];
+                                row["IsLoai1"] = resultIsLoai1[i];
+                            }
                         }
                     }
-                }
-                finally
-                {
-                    _dtXuLy.EndLoadData();
-                }
-                //kryptonDataGridView1.DataSource = _dvHienThi;
+                    finally
+                    {
+                        bang.EndLoadData();
+                    }
+                });
                 CapNhatThongKeStatus();
                 _ = Task.Run(() =>
                 {

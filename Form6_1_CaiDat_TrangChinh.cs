@@ -1188,6 +1188,7 @@ PRAGMA busy_timeout=15000;
             Module_TaiKhoan.ThongBaoPhienBanThayDoi();
             var result = MessageBox.Show("Đã đổi đối tượng phần mềm thành công.\nBạn có muốn cập nhật danh sách đơn vị trực thuộc ngay không?", "Cập nhật danh sách", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
             if (result == DialogResult.Yes) FormManager.OpenModal<Form6_2_CaiDat_DanhSachDonVi>(this);
+            if (formCha != null) _ = formCha.NapLaiKhoSauDoiCheDoAsync();
         }
         private async void kryptonButton_LuuCauHinh_Click(object? sender, EventArgs e)
         {

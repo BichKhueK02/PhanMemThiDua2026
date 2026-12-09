@@ -395,3 +395,581 @@ namespace PhanMemThiDua2026
         }
     }
 }
+
+// ════════════════════ Phần gộp từ Module_GiaoDien_1_1_HeThong_DangNhapWeb.cs (2026-12-09) ════════════════════
+namespace PhanMemThiDua2026
+{
+    /// <summary>
+    /// Màn hình đăng nhập (Form1_1_HeThong_DangNhap) kiểu "Hiện đại", bố cục như trang đăng nhập web:
+    ///  - Bên phải (nền trắng): nút thu nhỏ / đóng, tên phần mềm (xanh lá đậm), 2 ô nhập viền mảnh, "Quên mật khẩu?" cùng hàng nhãn Mật khẩu, hàng nút Thoát + Đăng nhập bằng nhau, liên kết đăng ký.
+    ///  - Bên trái: tranh bo góc tự vẽ (các ngôi sao đồng tâm tỏa ra từ logo), lời chào, chế độ + phiên bản phần mềm.
+    ///  - Viền + quầng sáng ô nhập và màu nút chuyển dần khi rê chuột / chọn; lỗi nhập hiện ngay dưới ô, không bật hộp thoại.
+    ///  - Vòng quay trên nút lúc đang đăng nhập vẽ ở LUỒNG RIÊNG nên vẫn quay đều khi luồng giao diện bận dựng khung chính.
+    /// Kiểu "Cổ điển" dùng Module_GiaoDien_1_1_HeThong_DangNhap.
+    /// CHỈ TRÌNH BÀY: không đổi tên / sự kiện / logic đăng nhập; mọi phần có try/catch riêng.
+    /// Tranh nền chỉ dựng 1 lần rồi giữ ảnh; không có bộ đếm nào chạy khi người dùng không thao tác.
+    /// </summary>
+    internal sealed class Module_GiaoDien_1_1_HeThong_DangNhapWeb
+    {
+        // Đơn vị thiết kế (96 DPI)
+        private const int RongForm = 880, CaoForm = 540;
+        private const int RongTranh = 330, LeTranh = 12;
+        private const int XCot = LeTranh + RongTranh + 59, RongCot = 420;
+        private const int CaoO = 46, LeQuang = 4;          // ô nhập cao 46, chừa 4 quanh ô cho quầng sáng khi chọn
+        private static readonly Color MauTenPhanMem = Color.FromArgb(22, 101, 52);   // xanh lá cây đậm
+        private static readonly Color MauTieuDe = Color.FromArgb(15, 23, 42);
+        internal static readonly Color MauPhu = Color.FromArgb(100, 116, 139);
+        internal static readonly Color MauNhan = Color.FromArgb(51, 65, 85);
+        private static readonly Color MauVien = Color.FromArgb(203, 213, 225);
+        private static readonly Color MauVienRe = Color.FromArgb(148, 163, 184);
+        private static readonly Color MauLoi = Color.FromArgb(220, 38, 38);
+
+        private readonly TranhNen _tranh;
+        private readonly KhungO _khungTen, _khungMk;
+        private readonly NutChuyenMau _nutChinh;
+        private readonly KryptonButton _dangNhap;
+        private readonly Label _loi;
+        private readonly LinkLabel[] _lienKet;
+        private readonly VongQuay _vongQuay;
+
+        public Module_GiaoDien_1_1_HeThong_DangNhapWeb(Form f, Control trai, PictureBox logo, Label chaoMung, Label moTa,
+            Panel nen, Label tieuDe, Label phuDe, Label nhanTen, KryptonTextBox oTen, Label nhanMk, KryptonTextBox oMk,
+            CheckBox hienMk, LinkLabel quenMk, KryptonButton dangNhap, KryptonButton thoat, LinkLabel dangKy,
+            Label thongBaoPhienBan, Label phienBan, Label dong, Label thuNho, MouseEventHandler keoForm)
+        {
+            float k = f.DeviceDpi / 96f;
+            int P(float v) => (int)Math.Round(v * k);
+            Rectangle O(float x, float y, float w, float h) => new(P(x), P(y), P(w), P(h));
+            _dangNhap = dangNhap;
+            _lienKet = new[] { quenMk, dangKy };
+            _tranh = new TranhNen(chaoMung.Text, moTa.Text);
+            _khungTen = new KhungO(oTen, "NguoiDung") { TabIndex = oTen.TabIndex };
+            _khungMk = new KhungO(oMk, "KhoaMK") { TabIndex = oMk.TabIndex };
+            _nutChinh = new NutChuyenMau(dangNhap);
+            _vongQuay = new VongQuay { Visible = false };
+            _loi = new Label { Visible = false };
+            f.SuspendLayout();
+            nen.SuspendLayout();
+            try
+            {
+                Chay("khung", () =>
+                {
+                    f.Padding = new Padding(0);
+                    f.BackColor = Color.White;
+                    nen.BackColor = Color.White;
+                    trai.Visible = false;                    // khung trang trí của kiểu Cổ điển: không dùng
+                    f.ClientSize = new Size(P(RongForm), P(CaoForm));
+                });
+                Chay("tranh", () =>
+                {
+                    _tranh.Bounds = O(LeTranh, LeTranh, RongTranh, CaoForm - 2 * LeTranh);
+                    _tranh.MouseDown += keoForm;
+                    nen.Controls.Add(_tranh);
+                    _tranh.Controls.Add(logo);
+                    logo.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+                    logo.BackColor = Color.Transparent;
+                    logo.Bounds = O(TranhNen.XSao - 92, TranhNen.YSao - 62, 184, 124);
+                });
+                Chay("nut cua so", () =>
+                {
+                    NutCuaSo(dong, true);
+                    NutCuaSo(thuNho, false);
+                    dong.Bounds = O(RongForm - 12 - 34, 12, 34, 30);
+                    thuNho.Bounds = O(RongForm - 12 - 34 - 4 - 34, 12, 34, 30);
+                });
+                Chay("chu", () =>
+                {
+                    Chu(tieuDe, 17F, true, MauTenPhanMem, ContentAlignment.MiddleLeft, O(XCot - 5, 88, RongCot + 26, 36));
+                    Chu(phuDe, 10F, false, MauPhu, ContentAlignment.MiddleLeft, O(XCot - 2, 126, RongCot, 22));
+                    Chu(nhanTen, 9.5F, true, MauNhan, ContentAlignment.MiddleLeft, O(XCot - 2, 176, RongCot, 22));
+                    Chu(nhanMk, 9.5F, true, MauNhan, ContentAlignment.MiddleLeft, O(XCot - 2, 262, RongCot / 2f, 22));
+                    Chu(_loi, 9F, false, MauLoi, ContentAlignment.MiddleLeft, O(XCot - 2, 340, RongCot + 4, 24));
+                    nen.Controls.Add(_loi);
+                });
+                Chay("o nhap", () =>
+                {
+                    nen.Controls.Add(_khungTen);
+                    nen.Controls.Add(_khungMk);
+                    _khungTen.Bounds = O(XCot - LeQuang, 202 - LeQuang, RongCot + 2 * LeQuang, CaoO + 2 * LeQuang);
+                    _khungMk.Bounds = O(XCot - LeQuang, 288 - LeQuang, RongCot + 2 * LeQuang, CaoO + 2 * LeQuang);
+                    hienMk.Visible = false;   // thay bằng nút con mắt trong ô mật khẩu (vẫn bật/tắt chính ô tick này)
+                    Module_GiaoDien_1_1_HeThong_DangNhap.GanNutMat(oMk, hienMk, k);
+                    oTen.TextChanged += (s, e) => XoaLoi();
+                    oMk.TextChanged += (s, e) => XoaLoi();
+                });
+                Chay("lien ket", () =>
+                {
+                    Chu(quenMk, 9.5F, false, MauPhu, ContentAlignment.MiddleRight, O(XCot + RongCot / 2f, 262, RongCot / 2f + 3, 22));
+                    Chu(dangKy, 9.5F, true, MauPhu, ContentAlignment.MiddleCenter, O(XCot, 430, RongCot, 24));
+                });
+                Chay("nut", () =>
+                {
+                    const int khe = 16, rongNut = (RongCot - khe) / 2;
+                    thoat.Bounds = O(XCot, 370, rongNut, 46);
+                    dangNhap.Bounds = O(XCot + rongNut + khe, 370, rongNut, 46);
+                    new NutChuyenMau(thoat).DatMau(Color.FromArgb(241, 245, 249), Color.FromArgb(226, 232, 240), MauVien, MauNhan, MauVienRe);
+                    int co = P(18);
+                    _vongQuay.Bounds = new Rectangle(dangNhap.Left + P(10), dangNhap.Top + (dangNhap.Height - co) / 2, co, co);
+                    nen.Controls.Add(_vongQuay);
+                    _vongQuay.BringToFront();
+                });
+                Chay("phien ban", () =>
+                {
+                    int y = CaoForm - 2 * LeTranh;      // đáy tranh
+                    Chu(thongBaoPhienBan, 9F, true, Color.White, ContentAlignment.MiddleLeft, O(TranhNen.XChu - 3, y - 62, RongTranh - 2 * TranhNen.XChu, 20));
+                    Chu(phienBan, 9F, false, TranhNen.MauChuPhu, ContentAlignment.MiddleLeft, O(TranhNen.XChu - 3, y - 41, RongTranh - 2 * TranhNen.XChu, 20));
+                    foreach (var lb in new[] { thongBaoPhienBan, phienBan })
+                    {
+                        _tranh.Controls.Add(lb);
+                        lb.BackColor = Color.Transparent;
+                    }
+                });
+                Chay("mau", () => DatTanBinh(false));
+            }
+            finally
+            {
+                nen.ResumeLayout(true);
+                f.ResumeLayout(true);
+            }
+        }
+        private static void Chay(string ten, Action a)
+        {
+            try { a(); }
+            catch (Exception ex) { Debug.WriteLine("[GiaoDienDangNhapWeb] " + ten + ": " + ex.Message); }
+        }
+        private static void Chu(Label lb, float co, bool dam, Color mau, ContentAlignment can, Rectangle o)
+        {
+            lb.AutoSize = false;
+            lb.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+            lb.BackColor = Color.White;
+            lb.Font = new Font(dam ? Module_HeThong.TenFontHeThongDam : Module_HeThong.TenFontHeThong, co, FontStyle.Regular);
+            lb.ForeColor = mau;
+            lb.TextAlign = can;
+            lb.Bounds = o;
+        }
+        // ---------------- Form gọi ----------------
+        /// <summary>Tân binh / Học viên: tông xanh lá; CBCS: tông xanh dương.</summary>
+        public void DatTanBinh(bool tanBinh)
+        {
+            Color chinh = tanBinh ? Color.FromArgb(4, 120, 87) : Color.FromArgb(37, 99, 235);
+            Color re = tanBinh ? Color.FromArgb(6, 95, 70) : Color.FromArgb(29, 78, 216);
+            Color nhan = tanBinh ? Color.FromArgb(6, 78, 59) : Color.FromArgb(30, 64, 175);
+            _tranh.DatTanBinh(tanBinh);
+            _khungTen.DatMauChinh(chinh);
+            _khungMk.DatMauChinh(chinh);
+            _nutChinh.DatMau(chinh, re, nhan, Color.White, MauTieuDe);
+            _vongQuay.BackColor = re;                 // nút bị khóa lúc đang đăng nhập dùng đúng màu này
+            foreach (var lk in _lienKet) { lk.LinkColor = chinh; lk.VisitedLinkColor = chinh; lk.ActiveLinkColor = nhan; }
+        }
+        /// <summary>Hiện lỗi ngay dưới ô mật khẩu và viền đỏ các ô liên quan; tự mất khi người dùng gõ tiếp.</summary>
+        public void BaoLoi(string noiDung, bool oTen, bool oMk)
+        {
+            _khungTen.DatLoi(oTen);
+            _khungMk.DatLoi(oMk);
+            _loi.Text = noiDung;
+            _loi.Visible = true;
+        }
+        public void XoaLoi()
+        {
+            _loi.Visible = false;
+            _khungTen.DatLoi(false);
+            _khungMk.DatLoi(false);
+        }
+        /// <summary>Bật / tắt vòng quay trên nút Đăng nhập (gọi sau khi đã đổi chữ nút).</summary>
+        public void DangXuLy(bool bat)
+        {
+            try
+            {
+                if (bat)
+                {
+                    int rongChu = TextRenderer.MeasureText(_dangNhap.Values.Text, _dangNhap.StateCommon.Content.ShortText.Font).Width;
+                    _vongQuay.Left = _dangNhap.Left + (_dangNhap.Width - rongChu) / 2 - _vongQuay.Width * 3 / 2;
+                }
+                _vongQuay.Visible = bat;
+            }
+            catch (Exception ex) { Debug.WriteLine("[GiaoDienDangNhapWeb] vong quay: " + ex.Message); }
+        }
+        // ---------------- Chuyển động ----------------
+        private static Color Tron(Color a, Color b, float t) => Color.FromArgb(
+            (int)(a.R + (b.R - a.R) * t), (int)(a.G + (b.G - a.G) * t), (int)(a.B + (b.B - a.B) * t));
+        /// <summary>
+        /// Giá trị 0..1 chạy dần về đích. Tính theo đồng hồ nên luồng giao diện bận thì bỏ khung hình chứ không kéo dài;
+        /// tới đích là dừng bộ đếm. Windows tắt hiệu ứng / Remote Desktop => nhảy thẳng tới đích.
+        /// </summary>
+        private sealed class ChuyenDong : IDisposable
+        {
+            private const float ThoiGianMs = 150f;
+            private readonly System.Windows.Forms.Timer _dem = new() { Interval = 15 };
+            private readonly Action _ve;
+            private float _tu, _den;
+            private long _batDau;
+            public float GiaTri { get; private set; }
+            public ChuyenDong(Action ve)
+            {
+                _ve = ve;
+                _dem.Tick += (s, e) => Buoc();
+            }
+            public void DenDich(bool bat)
+            {
+                float den = bat ? 1f : 0f;
+                if (den == _den) return;
+                _tu = GiaTri; _den = den;
+                _batDau = Stopwatch.GetTimestamp();
+                if (SystemInformation.UIEffectsEnabled && !SystemInformation.TerminalServerSession) { _dem.Start(); return; }
+                GiaTri = den;
+                _ve();
+            }
+            private void Buoc()
+            {
+                float t = Math.Min(1f, (float)Stopwatch.GetElapsedTime(_batDau).TotalMilliseconds / ThoiGianMs);
+                if (t >= 1f) _dem.Stop();
+                GiaTri = _tu + (_den - _tu) * (1f - (1f - t) * (1f - t) * (1f - t));
+                _ve();
+            }
+            public void Dispose() => _dem.Dispose();
+        }
+        // ---------------- Ô nhập ----------------
+        /// <summary>Khung ô nhập tự vẽ: viền mảnh + biểu tượng, quầng sáng hiện dần khi chọn. Ô Krypton bên trong không viền.</summary>
+        [System.ComponentModel.DesignerCategory("Code")]
+        private sealed class KhungO : Panel
+        {
+            private readonly KryptonTextBox _o;
+            private readonly string _bieuTuong;
+            private readonly ChuyenDong _chon, _re;
+            private Color _mauChinh = Color.RoyalBlue;
+            private Bitmap? _anhThuong, _anhChon;
+            private bool _loi;
+            public KhungO(KryptonTextBox o, string bieuTuong)
+            {
+                _o = o; _bieuTuong = bieuTuong;
+                _chon = new ChuyenDong(Invalidate);
+                _re = new ChuyenDong(Invalidate);
+                SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
+                BackColor = Color.White;
+                Cursor = Cursors.IBeam;
+                o.StateCommon.Back.Color1 = Color.White;
+                o.StateCommon.Border.DrawBorders = PaletteDrawBorders.None;
+                o.StateCommon.Border.Rounding = 0F;
+                o.StateCommon.Content.Font = new Font(Module_HeThong.TenFontHeThong, 11F, FontStyle.Regular);
+                o.StateCommon.Content.Color1 = MauTieuDe;
+                o.StateCommon.Content.Padding = new Padding(0);
+                o.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+                Controls.Add(o);
+                o.Enter += (s, e) => _chon.DenDich(true);
+                o.Leave += (s, e) => _chon.DenDich(false);
+                o.SizeChanged += (s, e) => XepO();
+                MouseEnter += (s, e) => _re.DenDich(true);
+                MouseLeave += (s, e) => _re.DenDich(ClientRectangle.Contains(PointToClient(MousePosition)));   // sang ô chữ bên trong vẫn tính là đang rê
+                MouseDown += (s, e) => _o.Focus();
+                o.MouseLeave += (s, e) => _re.DenDich(ClientRectangle.Contains(PointToClient(MousePosition)));
+            }
+            private float K => Height / (float)(CaoO + 2 * LeQuang);
+            public void DatMauChinh(Color mau) { _mauChinh = mau; BoAnh(); Invalidate(); }
+            public void DatLoi(bool loi) { if (_loi == loi) return; _loi = loi; Invalidate(); }
+            protected override void OnSizeChanged(EventArgs e) { base.OnSizeChanged(e); BoAnh(); XepO(); }
+            private void XepO()
+            {
+                int trai = (int)Math.Round((LeQuang + 44) * K), phai = (int)Math.Round((LeQuang + 6) * K);
+                _o.SetBounds(trai, (Height - _o.Height) / 2, Math.Max(10, Width - trai - phai), 0, BoundsSpecified.Location | BoundsSpecified.Width);
+            }
+            private void BoAnh()
+            {
+                _anhThuong?.Dispose(); _anhChon?.Dispose();
+                _anhThuong = _anhChon = null;
+            }
+            protected override void OnPaint(PaintEventArgs e)
+            {
+                var g = e.Graphics;
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                float k = K, t = _chon.GiaTri, le = LeQuang * k;
+                Color nhan = _loi ? MauLoi : _mauChinh;
+                var o = new RectangleF(le, le, Width - 2 * le - 1, Height - 2 * le - 1);
+                if (t > 0.01f)
+                {
+                    var q = RectangleF.Inflate(o, le * 0.8f * t, le * 0.8f * t);
+                    using var duongQ = Module_HinhVe.BoGocBanKinhThuc(q, (10 + 3 * t) * k);
+                    using var coQ = new SolidBrush(Color.FromArgb((int)(42 * t), nhan));
+                    g.FillPath(coQ, duongQ);
+                }
+                using (var duong = Module_HinhVe.BoGocBanKinhThuc(o, 10 * k))
+                using (var co = new SolidBrush(Color.White))
+                using (var but = new Pen(_loi ? MauLoi : Tron(Tron(MauVien, MauVienRe, _re.GiaTri), nhan, t), k * (1f + 0.4f * t)))
+                {
+                    g.FillPath(co, duong);
+                    g.DrawPath(but, duong);
+                }
+                int coAnh = (int)Math.Round(18 * k);
+                _anhThuong ??= Module_BieuTuongMenu.Ve(_bieuTuong, coAnh, MauVienRe);
+                _anhChon ??= Module_BieuTuongMenu.Ve(_bieuTuong, coAnh, _mauChinh);
+                g.DrawImage(t > 0.5f ? _anhChon : _anhThuong, (int)Math.Round(le + 15 * k), (Height - coAnh) / 2, coAnh, coAnh);
+            }
+            protected override void Dispose(bool disposing)
+            {
+                if (disposing) { _chon.Dispose(); _re.Dispose(); BoAnh(); }
+                base.Dispose(disposing);
+            }
+        }
+        // ---------------- Nút ----------------
+        /// <summary>Nút Krypton phẳng bo góc, màu nền chuyển dần khi rê chuột.</summary>
+        private sealed class NutChuyenMau
+        {
+            private readonly KryptonButton _b;
+            private readonly ChuyenDong _re;
+            private readonly Font _font = new(Module_HeThong.TenFontHeThongDam, 11F, FontStyle.Regular);
+            private Color _thuong, _mauRe, _vienChon;
+            public NutChuyenMau(KryptonButton b)
+            {
+                _b = b;
+                _re = new ChuyenDong(ToMau);
+                b.MouseEnter += (s, e) => _re.DenDich(true);
+                b.MouseLeave += (s, e) => _re.DenDich(false);
+                b.GotFocus += (s, e) => ToMau();
+                b.LostFocus += (s, e) => ToMau();
+                b.Disposed += (s, e) => _re.Dispose();
+            }
+            public void DatMau(Color thuong, Color re, Color nhan, Color chu, Color vienChon)
+            {
+                _thuong = thuong; _mauRe = re; _vienChon = vienChon;
+                void Kieu(PaletteBack nen, PaletteBorder vien, PaletteContent nd)
+                {
+                    nen.ColorStyle = PaletteColorStyle.Solid;
+                    vien.DrawBorders = PaletteDrawBorders.All;
+                    vien.Width = vien == _b.OverrideDefault.Border || vien == _b.OverrideFocus.Border ? 2 : 1;
+                    vien.Rounding = 10F;
+                    nd.ShortText.Color1 = chu; nd.ShortText.Color2 = chu;
+                    nd.ShortText.Font = _font;
+                }
+                Kieu(_b.StateCommon.Back, _b.StateCommon.Border, _b.StateCommon.Content);
+                Kieu(_b.StateNormal.Back, _b.StateNormal.Border, _b.StateNormal.Content);
+                Kieu(_b.StateTracking.Back, _b.StateTracking.Border, _b.StateTracking.Content);
+                Kieu(_b.StatePressed.Back, _b.StatePressed.Border, _b.StatePressed.Content);
+                Kieu(_b.StateDisabled.Back, _b.StateDisabled.Border, _b.StateDisabled.Content);
+                Kieu(_b.OverrideDefault.Back, _b.OverrideDefault.Border, _b.OverrideDefault.Content);
+                Kieu(_b.OverrideFocus.Back, _b.OverrideFocus.Border, _b.OverrideFocus.Content);
+                Dat(_b.StatePressed.Back, _b.StatePressed.Border, nhan);
+                Dat(_b.StateDisabled.Back, _b.StateDisabled.Border, re);
+                ToMau();
+            }
+            private void ToMau()
+            {
+                if (_b.IsDisposed) return;
+                Color m = Tron(_thuong, _mauRe, _re.GiaTri);
+                Dat(_b.StateCommon.Back, _b.StateCommon.Border, m);
+                Dat(_b.StateNormal.Back, _b.StateNormal.Border, m);
+                Dat(_b.StateTracking.Back, _b.StateTracking.Border, m);
+                Dat(_b.OverrideDefault.Back, _b.OverrideDefault.Border, m);
+                Dat(_b.OverrideFocus.Back, _b.OverrideFocus.Border, m);
+                if (!_b.Focused) return;
+                // Đi bằng phím Tab vẫn thấy nút đang chọn. Nút được chọn cũng thành nút mặc định nên OverrideDefault đè lên OverrideFocus => đặt cả hai
+                foreach (var vien in new[] { _b.OverrideDefault.Border, _b.OverrideFocus.Border }) { vien.Color1 = _vienChon; vien.Color2 = _vienChon; }
+            }
+            private static void Dat(PaletteBack nen, PaletteBorder vien, Color m)
+            {
+                nen.Color1 = m; nen.Color2 = m;
+                vien.Color1 = m; vien.Color2 = m;
+            }
+        }
+        /// <summary>Nút đóng / thu nhỏ: chữ của nhãn được thay bằng nét tự vẽ, rê chuột hiện nền bo góc.</summary>
+        private static void NutCuaSo(Label lb, bool dong)
+        {
+            lb.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+            lb.BackColor = Color.White;
+            lb.Text = "";
+            lb.AccessibleName = dong ? "Đóng" : "Thu nhỏ";
+            var re = new ChuyenDong(lb.Invalidate);
+            lb.MouseEnter += (s, e) => re.DenDich(true);
+            lb.MouseLeave += (s, e) => re.DenDich(false);
+            lb.Disposed += (s, e) => re.Dispose();
+            lb.Paint += (s, e) =>
+            {
+                var g = e.Graphics;
+                float k = lb.Height / 30f, cx = lb.Width / 2f, cy = lb.Height / 2f, r = 4.5f * k;
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                using (var duong = Module_HinhVe.BoGocBanKinhThuc(new RectangleF(0, 0, lb.Width - 1, lb.Height - 1), 8 * k))
+                using (var co = new SolidBrush(Tron(Color.White, dong ? MauLoi : Color.FromArgb(226, 232, 240), re.GiaTri)))
+                    g.FillPath(co, duong);
+                using var but = new Pen(dong ? Tron(MauPhu, Color.White, re.GiaTri) : MauPhu, 1.4f * k) { StartCap = LineCap.Round, EndCap = LineCap.Round };
+                if (!dong) { g.DrawLine(but, cx - r, cy, cx + r, cy); return; }
+                g.DrawLine(but, cx - r, cy - r, cx + r, cy + r);
+                g.DrawLine(but, cx - r, cy + r, cx + r, cy - r);
+            };
+        }
+        // ---------------- Tranh nền ----------------
+        /// <summary>Tranh bo góc bên phải. Dựng 1 lần thành ảnh theo kích thước + tông màu, các lần vẽ sau chỉ chép ảnh.</summary>
+        [System.ComponentModel.DesignerCategory("Code")]
+        private sealed class TranhNen : Panel
+        {
+            public const int XSao = RongTranh / 2, YSao = 178;     // tâm các ngôi sao = tâm logo
+            public const int XChu = 28;
+            public static readonly Color MauChuPhu = Color.FromArgb(226, 236, 250);
+            private readonly string _chaoMung, _moTa;
+            private bool _tanBinh;
+            private Bitmap? _anh;
+            public TranhNen(string chaoMung, string moTa)
+            {
+                _chaoMung = chaoMung; _moTa = moTa;
+                SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint, true);
+                AccessibleName = chaoMung;
+            }
+            public void DatTanBinh(bool tanBinh)
+            {
+                if (_tanBinh == tanBinh) return;
+                _tanBinh = tanBinh;
+                BoAnh();
+                Invalidate(true);
+            }
+            private void BoAnh() { _anh?.Dispose(); _anh = null; }
+            protected override void OnSizeChanged(EventArgs e) { base.OnSizeChanged(e); BoAnh(); Invalidate(true); }
+            // Đăng nhập xong form chỉ ẩn chứ không đóng => trả ảnh nền (~1 MB ở 125%); hiện lại thì dựng lại
+            protected override void OnVisibleChanged(EventArgs e) { base.OnVisibleChanged(e); if (!Visible) BoAnh(); }
+            // Logo và 2 nhãn trong suốt cũng gọi hàm này để lấy nền phía sau chúng
+            protected override void OnPaintBackground(PaintEventArgs e)
+            {
+                if (Width < 2 || Height < 2) return;
+                _anh ??= Dung();
+                e.Graphics.DrawImage(_anh, 0, 0, _anh.Width, _anh.Height);
+            }
+            private Bitmap Dung()
+            {
+                int w = Width, h = Height;
+                float k = w / (float)RongTranh;
+                using var mau = new Bitmap(w, h, PixelFormat.Format32bppPArgb);
+                using (var g = Graphics.FromImage(mau)) VeTranh(g, w, h, k);
+                var kq = new Bitmap(w, h, PixelFormat.Format32bppPArgb);
+                using (var g = Graphics.FromImage(kq))
+                {
+                    g.Clear(Color.White);
+                    g.SmoothingMode = SmoothingMode.AntiAlias;
+                    g.PixelOffsetMode = PixelOffsetMode.Half;
+                    using var duong = Module_HinhVe.BoGocBanKinhThuc(new RectangleF(0, 0, w, h), 18 * k);
+                    using var co = new TextureBrush(mau);
+                    g.FillPath(co, duong);
+                }
+                return kq;
+            }
+            private void VeTranh(Graphics g, int w, int h, float k)
+            {
+                Color tren = _tanBinh ? Color.FromArgb(5, 150, 105) : Color.FromArgb(37, 99, 235);
+                Color duoi = _tanBinh ? Color.FromArgb(6, 60, 48) : Color.FromArgb(20, 40, 120);
+                Color sang = _tanBinh ? Color.FromArgb(110, 231, 183) : Color.FromArgb(125, 211, 252);
+                using (var co = new LinearGradientBrush(new Rectangle(-1, -1, w + 2, h + 2), tren, duoi, 75f)) g.FillRectangle(co, 0, 0, w, h);
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                float cx = XSao * k, cy = YSao * k;
+                // Sao đồng tâm: khoảng cách giãn dần, nhạt dần ra ngoài
+                float bk = 128 * k, buoc = 24 * k;
+                for (int i = 0; i < 15; i++)
+                {
+                    using var but = new Pen(Color.FromArgb(Math.Max(10, 92 - i * 7), sang), 1.25f * k) { LineJoin = LineJoin.Round };
+                    g.DrawPolygon(but, Module_HinhVe.Sao(cx, cy, bk, bk * 0.5f));
+                    bk += buoc; buoc *= 1.1f;
+                }
+                // Quầng sáng sau logo
+                using (var duong = new GraphicsPath())
+                {
+                    float q = 170 * k;
+                    duong.AddEllipse(cx - q, cy - q, 2 * q, 2 * q);
+                    using var co = new PathGradientBrush(duong) { CenterColor = Color.FromArgb(150, sang), SurroundColors = new[] { Color.FromArgb(0, sang) } };
+                    g.FillPath(co, duong);
+                }
+                // Nền tối dần phía dưới để chữ dễ đọc
+                var day = new Rectangle(0, (int)(h - 270 * k), w, (int)(270 * k) + 1);
+                using (var co = new LinearGradientBrush(new Rectangle(day.X, day.Y - 1, day.Width, day.Height + 2), Color.FromArgb(0, duoi), Color.FromArgb(235, duoi), 90f))
+                    g.FillRectangle(co, day);
+                int x = (int)(XChu * k), rong = w - 2 * x;
+                const TextFormatFlags cach = TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix;
+                using var fLon = new Font(Module_HeThong.TenFontHeThongDam, 26 * k, FontStyle.Regular, GraphicsUnit.Pixel);
+                using var fNho = new Font(Module_HeThong.TenFontHeThong, 14 * k, FontStyle.Regular, GraphicsUnit.Pixel);
+                TextRenderer.DrawText(g, _chaoMung, fLon, new Rectangle(x, (int)(h - 182 * k), rong, (int)(40 * k)), Color.White, cach);
+                TextRenderer.DrawText(g, _moTa, fNho, new Rectangle(x, (int)(h - 140 * k), rong, (int)(48 * k)), MauChuPhu, cach);
+                // Kẻ mảnh ngăn lời chào với chế độ / phiên bản
+                using var ke = new Pen(Color.FromArgb(60, Color.White), k);
+                g.DrawLine(ke, x, h - 78 * k, w - x, h - 78 * k);
+            }
+            protected override void Dispose(bool disposing)
+            {
+                if (disposing) BoAnh();
+                base.Dispose(disposing);
+            }
+        }
+        // ---------------- Vòng quay ----------------
+        /// <summary>
+        /// Vòng quay nhỏ lúc đang đăng nhập. Luồng giao diện khi đó bận dựng khung chính (bộ đếm WinForms sẽ giật),
+        /// nên một luồng nền chép các khung hình dựng sẵn thẳng lên cửa sổ của control. Ẩn / hủy control => luồng dừng hẳn trước.
+        /// </summary>
+        [System.ComponentModel.DesignerCategory("Code")]
+        private sealed class VongQuay : Control
+        {
+            private const int SoKhung = 45, NhipMs = 16;
+            private Thread? _luong;
+            private ManualResetEventSlim? _dung;
+            public VongQuay()
+            {
+                SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.Opaque, true);
+                SetStyle(ControlStyles.Selectable, false);
+                TabStop = false;
+            }
+            protected override void OnVisibleChanged(EventArgs e)
+            {
+                base.OnVisibleChanged(e);
+                if (Visible && IsHandleCreated) BatDau(); else Dung();
+            }
+            protected override void OnHandleDestroyed(EventArgs e) { Dung(); base.OnHandleDestroyed(e); }
+            protected override void OnPaint(PaintEventArgs e)
+            {
+                if (_luong == null) VeKhung(e.Graphics, Width, BackColor, 0);   // đang quay: luồng kia tự vẽ lại trong 16 ms
+            }
+            private void BatDau()
+            {
+                if (_luong != null) return;
+                IntPtr cuaSo = Handle;
+                int co = Width;
+                Color nen = BackColor;
+                var dung = _dung = new ManualResetEventSlim(false);
+                _luong = new Thread(() => Quay(cuaSo, co, nen, dung)) { IsBackground = true, Name = "VongQuayDangNhap", Priority = ThreadPriority.AboveNormal };
+                _luong.Start();
+            }
+            private void Dung()
+            {
+                if (_luong == null) return;
+                _dung!.Set();
+                _luong.Join();           // luồng kia không gọi về luồng giao diện nên không thể chờ lẫn nhau
+                _dung.Dispose();
+                _luong = null; _dung = null;
+            }
+            private static void Quay(IntPtr cuaSo, int co, Color nen, ManualResetEventSlim dung)
+            {
+                var khung = new Bitmap?[SoKhung];
+                try
+                {
+                    using var g = Graphics.FromHwnd(cuaSo);
+                    long batDau = Stopwatch.GetTimestamp();
+                    do
+                    {
+                        int i = (int)(Stopwatch.GetElapsedTime(batDau).TotalMilliseconds / NhipMs) % SoKhung;
+                        if (khung[i] == null)
+                        {
+                            khung[i] = new Bitmap(co, co, PixelFormat.Format32bppPArgb);
+                            using var gk = Graphics.FromImage(khung[i]!);
+                            VeKhung(gk, co, nen, i * 360f / SoKhung);
+                        }
+                        g.DrawImage(khung[i]!, 0, 0, co, co);
+                        g.Flush(FlushIntention.Sync);
+                    }
+                    while (!dung.Wait(NhipMs));
+                }
+                catch (Exception ex) { Debug.WriteLine("[VongQuayDangNhap] " + ex.Message); }
+                finally { foreach (var b in khung) b?.Dispose(); }
+            }
+            private static void VeKhung(Graphics g, int co, Color nen, float goc)
+            {
+                g.Clear(nen);
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                float net = co / 8f;
+                var o = new RectangleF(net, net, co - 2 * net - 1, co - 2 * net - 1);
+                using (var mo = new Pen(Color.FromArgb(80, Color.White), net)) g.DrawEllipse(mo, o);
+                using var but = new Pen(Color.White, net) { StartCap = LineCap.Round, EndCap = LineCap.Round };
+                g.DrawArc(but, o, goc - 90f, 100f);
+            }
+        }
+    }
+}

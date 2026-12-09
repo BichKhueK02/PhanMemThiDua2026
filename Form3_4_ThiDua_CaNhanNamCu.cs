@@ -1308,6 +1308,8 @@ namespace PhanMemThiDua2026
                         if (dc.ColumnName == "SortPriority" || dc.ColumnName == "HoVaTen_Search") continue;
                         cot.Add(new DataGridViewTextBoxColumn { Name = dc.ColumnName, HeaderText = dc.ColumnName, SortMode = DataGridViewColumnSortMode.NotSortable });
                     }
+                    // Khóa chiều cao tiêu đề TRƯỚC khi thêm cột và đặt tên cột: còn tự co thì mỗi tiêu đề đều đo lại toàn bộ hàng tiêu đề
+                    grid.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
                     grid.Columns.AddRange(cot.ToArray());   // thêm 1 lần thay vì từng cột (mỗi lần Add lưới tính lại bố cục)
                     ApDungDinhDangGridThongKe(goi.LaTanBinh);
                     _colIndexMap.Clear();
@@ -1542,10 +1544,9 @@ namespace PhanMemThiDua2026
                     _dtHienTai = null;
                 }
                 kryptonDataGridView1.ResumeLayout();
-                // 4.4. ⭐ THÁO KHÓA SQLITE: Xóa toàn bộ Pool kết nối và ép Garbage Collector thu hồi bộ nhớ ngầm
+                // 4.4. ⭐ THÁO KHÓA SQLITE: đóng mọi kết nối còn giữ trong Pool. Mọi nơi đọc tệp đều tự đóng kết nối (using) nên
+                //      không cần ép dọn rác (việc đó làm giao diện đứng khoảng 0,3 giây).
                 SqliteConnection.ClearAllPools();
-                GC.Collect();
-                GC.WaitForPendingFinalizers();
                 // 5. CHỈ XÓA BẢNG THI ĐUA CÁ NHÂN (giống Form3_5_ThiDua_TapTheNamCu chỉ xóa bảng tập thể). Bảng còn lại cũng trống/không còn
                 //    => XoaTepLichSuNeuRong mới xóa hẳn tệp (kèm -wal/-shm).
                 using (var cn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(fileToDelete, pooling: false)))

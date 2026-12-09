@@ -877,6 +877,9 @@ namespace PhanMemThiDua2026
             // Form2_2_PhanLoai_DanhSach là gốc duy nhất: Số hiệu có trong DanhSach = Đang công tác, không có = Chuyển công tác.
             string chuKy = Module_ChuKyCSDL.Lay();   // chụp TRƯỚC khi đọc: có ai ghi trong lúc đọc thì chữ ký sẽ lệch -> Form4_6_KhenThuong_ChiTiet tự quét lại
             long soLanThayDoi = Module_ChuKyCSDL.SoLanThayDoi;
+            // Chụp chế độ 1 lần cho cả lượt đọc + đồng bộ (chạy nền, người dùng có thể đổi chế độ giữa chừng)
+            var cheDo = Module_CheDoDoiTuong.Hien;
+            string bangGoc = Module_CheDoDoiTuong.DanhSach(cheDo), bangGiayKhen = Module_CheDoDoiTuong.GiayKhen(cheDo);
             // 1. Danh sách gốc (CSDL2). Số hiệu là khóa duy nhất: nếu dữ liệu lỗi có 2 dòng cùng số hiệu thì lấy dòng đầu.
             var dictDanhSach = new Dictionary<string, Module_DongBoKhenThuong.NguoiPhanLoai>(Module_DongBoKhenThuong.SoSanhSoHieu);
             bool coPhanLoai = File.Exists(_csdl2Path);
@@ -886,10 +889,10 @@ namespace PhanMemThiDua2026
                 using var cn2 = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(_csdl2Path));
                 cn2.Open();
                 // Bảng DanhSach cũ chưa có cột STT thì vẫn nạp bình thường (STT = lớn nhất, xếp theo ID như trước)
-                bool coCotSTT = Module_HeThong.CoCot(cn2, Module_TaiKhoan.BangDanhSach, "STT");
+                bool coCotSTT = Module_HeThong.CoCot(cn2, bangGoc, "STT");
                 using var cmd = new SqliteCommand(coCotSTT
-                    ? $"SELECT SoHieu, HoVaTen, DonVi, GhiChu, STT FROM {Module_TaiKhoan.BangDanhSach}"
-                    : $"SELECT SoHieu, HoVaTen, DonVi, GhiChu FROM {Module_TaiKhoan.BangDanhSach}", cn2);
+                    ? $"SELECT SoHieu, HoVaTen, DonVi, GhiChu, STT FROM {bangGoc}"
+                    : $"SELECT SoHieu, HoVaTen, DonVi, GhiChu FROM {bangGoc}", cn2);
                 using var rd = cmd.ExecuteReader();
                 while (rd.Read())
                 {
@@ -913,15 +916,15 @@ namespace PhanMemThiDua2026
             //    sao lưu/khôi phục). Trước đây mỗi nơi tự tạo với bộ cột khác nhau -> lỗi "no such column".
             using var cn4 = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(_csdl4Path));
             cn4.Open();
-            try { Module_BangKhenThuong.DamBao(cn4); }
+            try { Module_BangKhenThuong.DamBao(cn4, null, cheDo); }
             catch (SqliteException ex) { Debug.WriteLine("[Form4_2_KhenThuong_CaNhan] Không tạo/bổ sung được bảng khen thưởng: " + ex.Message); } // CSDL đang khóa: vẫn đọc như cũ
             // Không phân biệt hoa/thường: đúng cách Form4_6_KhenThuong_ChiTiet so Số hiệu khi lọc giấy khen của 1 người
             var dictDVKhen = new Dictionary<string, HashSet<string>>(Module_DongBoKhenThuong.SoSanhSoHieu);
             var dictIdGK = new Dictionary<string, List<long>>(Module_DongBoKhenThuong.SoSanhSoHieu);
             var tomGiayKhen = new Dictionary<string, Module_DongBoKhenThuong.GiayKhenTom>(Module_DongBoKhenThuong.SoSanhSoHieu);
-            if (BangTonTai(cn4, Module_CheDoDoiTuong.BangGiayKhen))
+            if (BangTonTai(cn4, bangGiayKhen))
             {
-                using var cmd = new SqliteCommand($"SELECT SoHieu, DonVi_Khen, ID, HoVaTen, DonVi FROM {Module_CheDoDoiTuong.BangGiayKhen}", cn4);
+                using var cmd = new SqliteCommand($"SELECT SoHieu, DonVi_Khen, ID, HoVaTen, DonVi FROM {bangGiayKhen}", cn4);
                 using var rd = cmd.ExecuteReader();
                 while (rd.Read())
                 {
@@ -949,14 +952,14 @@ namespace PhanMemThiDua2026
             }
             // 3. Đối chiếu với Form2_2_PhanLoai_DanhSach (danh sách gốc CỦA CHẾ ĐỘ ĐANG CHẠY) rồi lấy danh sách chính. Không có csdl2 thì KHÔNG ghi:
             //    tránh chuyển nhầm cả danh sách sang "Chuyển công tác". Cả 3 chế độ đều có khen thưởng (bảng riêng từng chế độ).
-            var dongBo = Module_DongBoKhenThuong.DongBo(cn4, dictDanhSach, tomGiayKhen, choPhepGhi: coPhanLoai && soLoiGiaiMaPhanLoai == 0, ct);   // Form2_2_PhanLoai_DanhSach đọc lỗi thì không ghi: tránh chuyển nhầm người sang "Chuyển công tác"
+            var dongBo = Module_DongBoKhenThuong.DongBo(cn4, cheDo, dictDanhSach, tomGiayKhen, choPhepGhi: coPhanLoai && soLoiGiaiMaPhanLoai == 0, ct);   // Form2_2_PhanLoai_DanhSach đọc lỗi thì không ghi: tránh chuyển nhầm người sang "Chuyển công tác"
             if (dongBo.DaGhi)
             {
                 Module_ChuKyCSDL.DanhDauThayDoi();
                 chuKy = Module_ChuKyCSDL.Lay();   // chính lần đồng bộ này đã ghi CSDL: chữ ký mới mới khớp dữ liệu đang hiển thị
                 soLanThayDoi = Module_ChuKyCSDL.SoLanThayDoi;
                 Debug.WriteLine($"[Form4_2_KhenThuong_CaNhan] Đồng bộ Form2_2_PhanLoai_DanhSach: thêm {dongBo.Them}, cập nhật {dongBo.CapNhat}, gộp dòng trùng {dongBo.GopTrung}");
-                Module_NhatKy.GhiNhatKy(Module_TaiKhoan.TenTaiKhoan_RAM, $"Tự động đồng bộ danh sách {Module_CheDoDoiTuong.TenDoiTuongHienTai} sang khen thưởng",
+                Module_NhatKy.GhiNhatKy(Module_TaiKhoan.TenTaiKhoan_RAM, $"Tự động đồng bộ danh sách {Module_CheDoDoiTuong.TenDoiTuong(cheDo)} sang khen thưởng",
                     $"Thêm {dongBo.Them}, cập nhật {dongBo.CapNhat}, gộp dòng trùng {dongBo.GopTrung}");
             }
             var list = new List<ThongTinKhenThuongCBCS>(Math.Max(dongBo.DanhSach.Count, 256));

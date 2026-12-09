@@ -246,7 +246,8 @@ namespace PhanMemThiDua2026
             try
             {
                 string decrypted = Module_BaoMatAES.GiaiMa(s);
-                return string.IsNullOrEmpty(decrypted) ? "[Lỗi giải mã]" : decrypted;
+                if (!string.IsNullOrEmpty(decrypted)) return decrypted;
+                return Module_BaoMatAES.LaChuoiMa(s) ? "[Lỗi giải mã]" : s;   // dữ liệu cũ chưa mã hóa: dùng nguyên văn
             }
             catch (Exception ex)
             {

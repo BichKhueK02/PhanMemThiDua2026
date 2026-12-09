@@ -448,6 +448,7 @@ VALUES(@hvt,@sh,@dv,@tt,'0','0','0','0',@gt)", cn4, tran);
                     return;
                 string? rawLoaiDeNghi = rawLoaiDeNghiObj.ToString();
                 // 2. Giải mã dữ liệu CSDL2
+                if (Module_BaoMatAES.LaOHong(rawLoaiDeNghi)) return;   // không đọc được đề nghị: giữ kết quả đã thống kê
                 string loaiGiaiMa = TryDec(rawLoaiDeNghi);
                 // 3. Ánh xạ sang ký hiệu thi đua tập thể (truyền tenCot vào để xử lý riêng TongKet_Nam)
                 string giatriAnhXa = AnhXaLoaiDeNghiTapThe(loaiGiaiMa, tenCot);

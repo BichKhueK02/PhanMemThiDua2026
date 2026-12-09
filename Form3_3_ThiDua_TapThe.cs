@@ -349,6 +349,7 @@ namespace PhanMemThiDua2026
             luoi.AllowUserToResizeRows = false;
             luoi.MultiSelect = false;
             luoi.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            luoi.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;   // khóa trước khi sinh cột: khỏi đo lại tiêu đề từng cột
             luoi.DataSource = dt;
             if (luoi.Columns.Contains(CotKhoaDonVi)) luoi.Columns[CotKhoaDonVi]!.Visible = false;
             if (dongDau >= 0 && dongDau < luoi.Rows.Count) luoi.FirstDisplayedScrollingRowIndex = dongDau;

@@ -802,24 +802,66 @@ namespace PhanMemThiDua2026
         // ==================== HIỂN THỊ LÊN RICHTEXTBOX ====================
         // Lưu ý: tạm ngừng VẼ bằng WM_SETREDRAW (SuspendLayout không chặn việc vẽ lại sau mỗi lần AppendText).
         private const string DUONG_KE = "--------------------------------------------------------------------------------\n";
+        /// <summary>
+        /// Ghép mọi đoạn chữ thành MỘT văn bản RTF để nạp vào ô một lần. Trước đây mỗi đoạn là 4 lệnh chọn/tô/nối riêng
+        /// (3 đoạn cho mỗi bảng dữ liệu) nên CSDL nhiều bảng làm giao diện đứng tới hơn 1 giây.
+        /// Đoạn thường dùng đúng kiểu chữ của ô; đoạn đậm là chữ đậm, không nghiêng.
+        /// </summary>
+        internal static string TaoRtf(Font font, IReadOnlyList<(string Chu, Color Mau, bool Dam)> doan)
+        {
+            var bangMau = new List<int>();
+            var than = new System.Text.StringBuilder(doan.Count * 64);
+            foreach (var (chu, mau, dam) in doan)
+            {
+                int argb = mau.ToArgb();
+                int viTri = bangMau.IndexOf(argb);
+                if (viTri < 0) { viTri = bangMau.Count; bangMau.Add(argb); }
+                than.Append("\\plain\\f0\\fs").Append((int)Math.Round(font.SizeInPoints * 2)).Append("\\cf").Append(viTri + 1);
+                if (dam) than.Append("\\b");
+                else
+                {
+                    if (font.Bold) than.Append("\\b");
+                    if (font.Italic) than.Append("\\i");
+                    if (font.Underline) than.Append("\\ul");
+                }
+                than.Append(' ');
+                ThemChuRtf(than, chu);
+            }
+            var kq = new System.Text.StringBuilder(than.Length + 512);
+            kq.Append("{\\rtf1\\ansi\\ansicpg1252\\deff0\\uc1{\\fonttbl{\\f0\\fnil ");
+            ThemChuRtf(kq, font.Name);
+            kq.Append(";}}{\\colortbl ;");
+            foreach (int argb in bangMau)
+            {
+                var m = Color.FromArgb(argb);
+                kq.Append("\\red").Append(m.R).Append("\\green").Append(m.G).Append("\\blue").Append(m.B).Append(';');
+            }
+            // RichEdit bỏ dấu xuống dòng cuối cùng của văn bản nạp vào => thêm 1 dấu để giữ đúng nội dung
+            if (doan.Count > 0 && doan[^1].Chu.EndsWith('\n')) than.Append("\\par");
+            return kq.Append("}\\pard ").Append(than).Append('}').ToString();
+        }
+        // Tên bảng / đường dẫn / thông báo lỗi là chữ tự do: phải thoát \ { } và ghi ký tự ngoài ASCII bằng \uN
+        private static void ThemChuRtf(System.Text.StringBuilder sb, string? chu)
+        {
+            foreach (char c in chu ?? "")
+            {
+                if (c is '\\' or '{' or '}') sb.Append('\\').Append(c);
+                else if (c == '\n') sb.Append("\\par\r\n");
+                else if (c == '\t') sb.Append("\\tab ");
+                else if (c < 32) continue;
+                else if (c < 127) sb.Append(c);
+                else sb.Append("\\u").Append((short)c).Append('?');
+            }
+        }
         public static void InThongTinDatabaseLenRichTextBox(RichTextBox rtb, string duongDanFile, string thongBaoLoi)
         {
             if (rtb == null || rtb.IsDisposed || rtb.Disposing) return;
-            Font? fontBold = null;
             Module_HeThong.TamDungVe(rtb);
             try
             {
                 rtb.Clear();
-                fontBold = new Font(rtb.Font, FontStyle.Bold);
-                void Ghi(string text, Color mau, bool dam = false)
-                {
-                    if (rtb.IsDisposed || rtb.Disposing) return;
-                    rtb.SelectionStart = rtb.TextLength;
-                    rtb.SelectionLength = 0;
-                    rtb.SelectionColor = mau;
-                    rtb.SelectionFont = dam ? fontBold : rtb.Font;
-                    rtb.AppendText(text);
-                }
+                var doan = new List<(string Chu, Color Mau, bool Dam)>();
+                void Ghi(string text, Color mau, bool dam = false) => doan.Add((text, mau, dam));
                 Ghi("❌ LỖI HỆ THỐNG: KHÔNG THỂ TRUY CẬP PHÂN VÙNG DỮ LIỆU\n", MauLoi, true);
                 Ghi(DUONG_KE, MauSeparator);
                 Ghi(" [THÔNG TIN TIẾN TRÌNH]\n", MauPhu, true);
@@ -830,6 +872,7 @@ namespace PhanMemThiDua2026
                 Ghi(DUONG_KE, MauSeparator);
                 Ghi(" [CHI TIẾT NGUYÊN NHÂN BÁO VỀ]\n", MauLoi, true);
                 Ghi($"  {thongBaoLoi}\n", Color.DarkRed);
+                rtb.Rtf = TaoRtf(rtb.Font, doan);
             }
             catch (Exception ex)
             {
@@ -837,7 +880,6 @@ namespace PhanMemThiDua2026
             }
             finally
             {
-                fontBold?.Dispose();
                 if (!rtb.IsDisposed && !rtb.Disposing) Module_HeThong.TiepTucVe(rtb);
             }
         }
@@ -850,12 +892,10 @@ namespace PhanMemThiDua2026
         {
             if (rtb == null || rtb.IsDisposed || rtb.Disposing) return;
             danhSachBang ??= new List<string>();
-            Font? fontBold = null;
             Module_HeThong.TamDungVe(rtb);
             try
             {
                 rtb.Clear();
-                fontBold = new Font(rtb.Font, FontStyle.Bold);
                 List<string> thongTinGoc = thongTinChiTiet ?? LayThongTinChiTietCSDL(duongDanFile);
                 var dictMeta = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
                 bool coLoi = false;
@@ -866,15 +906,8 @@ namespace PhanMemThiDua2026
                     if (pos <= 0) continue;
                     dictMeta[line[..pos].Trim()] = line[(pos + 1)..].Trim();
                 }
-                void Ghi(string text, Color mau, bool dam = false)
-                {
-                    if (rtb.IsDisposed || rtb.Disposing) return;
-                    rtb.SelectionStart = rtb.TextLength;
-                    rtb.SelectionLength = 0;
-                    rtb.SelectionColor = mau;
-                    rtb.SelectionFont = dam ? fontBold : rtb.Font;
-                    rtb.AppendText(text);
-                }
+                var doan = new List<(string Chu, Color Mau, bool Dam)>();
+                void Ghi(string text, Color mau, bool dam = false) => doan.Add((text, mau, dam));
                 string tenFile = Path.GetFileName(duongDanFile);
                 string dungLuongPhysical = dictMeta.GetValueOrDefault("Dung lượng vật lý", "Không rõ");
                 string dungLuongSqlite = dictMeta.GetValueOrDefault("Dung lượng thực SQLite", "Không rõ");
@@ -920,6 +953,7 @@ namespace PhanMemThiDua2026
                     Ghi(danhSachBang[i], Color.Black, true);
                     Ghi(" ➜ Sẵn sàng xuất bản\n", Color.MediumSeaGreen);
                 }
+                rtb.Rtf = TaoRtf(rtb.Font, doan);
                 rtb.SelectionStart = 0;
                 rtb.SelectionLength = 0;
             }
@@ -934,7 +968,6 @@ namespace PhanMemThiDua2026
             }
             finally
             {
-                fontBold?.Dispose();
                 if (!rtb.IsDisposed && !rtb.Disposing) Module_HeThong.TiepTucVe(rtb);
             }
         }

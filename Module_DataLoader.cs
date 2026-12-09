@@ -23,6 +23,7 @@ public static class Module_DataLoader
         if (Module_DataCache.IsLoaded) return;
         if (string.IsNullOrWhiteSpace(csdlPath) || !File.Exists(csdlPath))
             return;
+        int phien = Module_DataCache.Phien;   // chụp TRƯỚC khi đọc
         try
         {
             using var conn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(csdlPath));
@@ -49,8 +50,9 @@ public static class Module_DataLoader
                 return;
             }
             // Doc đã sắp theo STT, ID: đúng thứ tự nơi dùng cần, không sắp/chép thêm lần nữa
-            Module_DataCache.SetDanhSach(dt);
-            Debug.WriteLine($"[OK] Tải danh sách thành công: {dt.Rows.Count} bản ghi.");
+            bool daLuu = Module_DataCache.SetDanhSach(dt, phien);
+            Debug.WriteLine(daLuu ? $"[OK] Tải danh sách thành công: {dt.Rows.Count} bản ghi."
+                                  : "[OK] Dữ liệu / chế độ đã đổi trong lúc tải: bỏ bản vừa đọc.");
         }
         catch (FileNotFoundException fileEx)
         {
@@ -83,6 +85,9 @@ public static class Module_DataCache
 {
     private static DataTable? _cacheDanhSach;
     private static readonly object _lock = new object();
+    private static int _phien;
+    /// <summary>Tăng mỗi lần <see cref="Clear"/> (dữ liệu hoặc chế độ vừa đổi).</summary>
+    public static int Phien => Volatile.Read(ref _phien);
     public static bool IsLoaded
     {
         get
@@ -100,11 +105,17 @@ public static class Module_DataCache
         lock (_lock)
             return _cacheDanhSach;
     }
-    public static void SetDanhSach(DataTable dt)
+    /// <summary>
+    /// Lưu bảng vừa đọc. <paramref name="phienLucDoc"/> = <see cref="Phien"/> chụp trước khi đọc: đã có Clear() từ lúc đó thì bỏ
+    /// (trả false), nếu không bản cũ - hoặc danh sách của chế độ cũ - sẽ nằm lại trong bộ đệm.
+    /// </summary>
+    public static bool SetDanhSach(DataTable dt, int phienLucDoc)
     {
         lock (_lock)
         {
+            if (phienLucDoc != _phien) return false;
             _cacheDanhSach = dt;
+            return true;
         }
     }
     public static void Clear()
@@ -112,6 +123,7 @@ public static class Module_DataCache
         lock (_lock)
         {
             _cacheDanhSach = null;
+            _phien++;
         }
         // Dữ liệu vừa đổi -> các trang đã nạp sẵn (Trang chủ, Thống kê, Khen thưởng) sẽ nạp lại ở lần mở kế tiếp
         PhanMemThiDua2026.Module_ChuKyCSDL.DanhDauThayDoi();

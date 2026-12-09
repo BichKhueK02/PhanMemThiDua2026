@@ -132,7 +132,7 @@ namespace PhanMemThiDua2026
                         giaTri[i] = cu;
                         if (string.Equals(cu, ma, StringComparison.Ordinal)) continue;
                         string roMoi = Module_DongBoThiDua.GiaiMaAnToan(ma);
-                        if (roMoi.Length == 0 && KhongGhiDeBangRong(cot[i])) continue;
+                        if (roMoi.Length == 0 && (KhongGhiDeBangRong(cot[i]) || Module_BaoMatAES.LaChuoiMa(ma.TrimStart()))) continue;   // trống / ô nguồn hỏng
                         // Khác bản mã nhưng cùng nội dung (chỉ khác IV) thì không ghi
                         if (string.Equals(Module_DongBoThiDua.GiaiMaAnToan(cu), roMoi, StringComparison.Ordinal)) continue;
                         giaTri[i] = ma;   // chép nguyên bản mã của Form2_2_PhanLoai_DanhSach
@@ -325,39 +325,42 @@ namespace PhanMemThiDua2026
         private static string Doc(SqliteDataReader rd, int i) => rd.IsDBNull(i) ? "" : (Convert.ToString(rd.GetValue(i), CultureInfo.InvariantCulture) ?? "");
         /// <summary>
         /// Đối chiếu danh sách khen thưởng với Form2_2_PhanLoai_DanhSach và trả về danh sách cuối cùng.
+        /// <paramref name="cheDo"/>: chế độ của <paramref name="form6"/> và <paramref name="giayKhen"/>, nơi gọi chụp 1 lần trước khi đọc. Không hỏi lại
+        /// chế độ đang chạy ở đây: người dùng đổi chế độ giữa chừng thì người của chế độ này bị ghi sang bảng của chế độ kia.
         /// <paramref name="choPhepGhi"/> = false (hoặc ghi lỗi do CSDL đang khóa): chỉ tính trên RAM, không ghi gì.
         /// </summary>
-        public static KetQua DongBo(SqliteConnection cn4, IReadOnlyDictionary<string, NguoiPhanLoai> form6,
+        public static KetQua DongBo(SqliteConnection cn4, CheDoDoiTuong cheDo, IReadOnlyDictionary<string, NguoiPhanLoai> form6,
             IReadOnlyDictionary<string, GiayKhenTom> giayKhen, bool choPhepGhi, CancellationToken ct = default)
         {
             if (choPhepGhi)
             {
-                try { return ChayMotLan(cn4, form6, giayKhen, ghi: true, ct); }
+                try { return ChayMotLan(cn4, cheDo, form6, giayKhen, ghi: true, ct); }
                 catch (SqliteException ex)
                 {
                     System.Diagnostics.Debug.WriteLine("[DongBoKhenThuong] Không ghi được, chỉ đối chiếu trên RAM: " + ex.Message);
                 }
             }
-            return ChayMotLan(cn4, form6, giayKhen, ghi: false, ct);
+            return ChayMotLan(cn4, cheDo, form6, giayKhen, ghi: false, ct);
         }
-        private static KetQua ChayMotLan(SqliteConnection cn4, IReadOnlyDictionary<string, NguoiPhanLoai> form6,
+        private static KetQua ChayMotLan(SqliteConnection cn4, CheDoDoiTuong cheDo, IReadOnlyDictionary<string, NguoiPhanLoai> form6,
             IReadOnlyDictionary<string, GiayKhenTom> giayKhen, bool ghi, CancellationToken ct)
         {
             string ttDang = Module_HeThong.TT_DANG_CONG_TAC, ttChuyen = Module_HeThong.TT_CHUYEN_CONG_TAC;
+            string bang = Module_CheDoDoiTuong.KhenThuongNguoi(cheDo);
             using var tran = ghi ? cn4.BeginTransaction() : null;
             try
             {
-                if (ghi) Module_BangKhenThuong.DamBao(cn4, tran);
+                if (ghi) Module_BangKhenThuong.DamBao(cn4, tran, cheDo);
                 // 1. Đọc bảng hiện có, gộp dòng trùng Số hiệu (giữ dòng có rowid nhỏ nhất)
                 var theoSoHieu = new Dictionary<string, DongCu>(SoSanhSoHieu);
                 var thuTu = new List<DongCu>();
                 var rowIdCanXoa = new List<long>();
                 var ghiChuCanGop = new List<DongCu>();
                 bool coBang;
-                using (var cmdCo = new SqliteCommand($"SELECT 1 FROM sqlite_master WHERE type='table' AND name='{Module_CheDoDoiTuong.BangKhenThuongNguoi}' LIMIT 1", cn4, tran))
+                using (var cmdCo = new SqliteCommand($"SELECT 1 FROM sqlite_master WHERE type='table' AND name='{bang}' LIMIT 1", cn4, tran))
                     coBang = cmdCo.ExecuteScalar() != null;
                 if (coBang)
-                using (var cmd = new SqliteCommand($"SELECT rowid, HoVaTen, SoHieu, DonVi, TinhTrang, SoLuong_Khen, GhiChu_Khen FROM {Module_CheDoDoiTuong.BangKhenThuongNguoi} ORDER BY rowid", cn4, tran))
+                using (var cmd = new SqliteCommand($"SELECT rowid, HoVaTen, SoHieu, DonVi, TinhTrang, SoLuong_Khen, GhiChu_Khen FROM {bang} ORDER BY rowid", cn4, tran))
                 using (var rd = cmd.ExecuteReader())
                 {
                     while (rd.Read())
@@ -387,17 +390,17 @@ namespace PhanMemThiDua2026
                 SqliteCommand? cmdCapNhat = null, cmdThem = null;
                 if (ghi)
                 {
-                    cmdCapNhat = new SqliteCommand($"UPDATE {Module_CheDoDoiTuong.BangKhenThuongNguoi} SET HoVaTen=@ht, DonVi=@dv, TinhTrang=@tt, SoLuong_Khen=@sl, GhiChu_Khen=@gc WHERE rowid=@id", cn4, tran);
+                    cmdCapNhat = new SqliteCommand($"UPDATE {bang} SET HoVaTen=IFNULL(@ht, HoVaTen), DonVi=IFNULL(@dv, DonVi), TinhTrang=@tt, SoLuong_Khen=@sl, GhiChu_Khen=@gc WHERE rowid=@id", cn4, tran);
                     foreach (var p in new[] { "@ht", "@dv", "@tt", "@sl", "@gc" }) cmdCapNhat.Parameters.Add(p, SqliteType.Text);
                     cmdCapNhat.Parameters.Add("@id", SqliteType.Integer);
-                    cmdThem = new SqliteCommand($"INSERT INTO {Module_CheDoDoiTuong.BangKhenThuongNguoi} (HoVaTen, SoHieu, DonVi, TinhTrang, SoLuong_Khen) VALUES (@ht, @sh, @dv, @tt, @sl); SELECT last_insert_rowid();", cn4, tran);
+                    cmdThem = new SqliteCommand($"INSERT INTO {bang} (HoVaTen, SoHieu, DonVi, TinhTrang, SoLuong_Khen) VALUES (@ht, @sh, @dv, @tt, @sl); SELECT last_insert_rowid();", cn4, tran);
                     foreach (var p in new[] { "@ht", "@sh", "@dv", "@tt", "@sl" }) cmdThem.Parameters.Add(p, SqliteType.Text);
                 }
                 try
                 {
                     if (ghi)
                     {
-                        using var cmdXoa = new SqliteCommand($"DELETE FROM {Module_CheDoDoiTuong.BangKhenThuongNguoi} WHERE rowid=@id", cn4, tran);
+                        using var cmdXoa = new SqliteCommand($"DELETE FROM {bang} WHERE rowid=@id", cn4, tran);
                         var pId = cmdXoa.Parameters.Add("@id", SqliteType.Integer);
                         foreach (long id in rowIdCanXoa) { pId.Value = id; cmdXoa.ExecuteNonQuery(); }
                     }
@@ -420,8 +423,9 @@ namespace PhanMemThiDua2026
                             kq.CapNhat++;
                             if (cmdCapNhat != null)
                             {
-                                cmdCapNhat.Parameters["@ht"].Value = Module_BaoMatAES.MaHoa(ht);
-                                cmdCapNhat.Parameters["@dv"].Value = Module_BaoMatAES.MaHoa(dv);
+                                // NULL = giữ nguyên ô: không đổi thì không mã hóa lại, ô hỏng (giải ra rỗng) không bị ghi rỗng đè lên
+                                cmdCapNhat.Parameters["@ht"].Value = doiTen ? Module_BaoMatAES.MaHoa(ht) : DBNull.Value;
+                                cmdCapNhat.Parameters["@dv"].Value = doiDv ? Module_BaoMatAES.MaHoa(dv) : DBNull.Value;
                                 cmdCapNhat.Parameters["@tt"].Value = tt;
                                 cmdCapNhat.Parameters["@sl"].Value = sl.ToString(CultureInfo.InvariantCulture);
                                 cmdCapNhat.Parameters["@gc"].Value = string.IsNullOrEmpty(d.RawGhiChu) ? DBNull.Value : d.RawGhiChu;

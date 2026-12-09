@@ -50,8 +50,8 @@ namespace PhanMemThiDua2026
             { "$HoVaTen", "$SoHieu", "$NamSinh", "$QueQuan", "$NgayVaoCAND", "$CapBac", "$ChucVu", "$DonVi", "$PhanLoai", "$GhiChu" };
         private static string SqlDocDanhSach(string bang) =>
             $"SELECT STT, HoVaTen, SoHieu, NamSinh, QueQuan, NgayVaoCAND, CapBac, ChucVu, DonVi, PhanLoai, GhiChu FROM [{bang}] ORDER BY STT ASC";
-        private static string SqlChenDanhSach =>
-            $"INSERT INTO {Module_TaiKhoan.BangDanhSach} (STT, HoVaTen, SoHieu, NamSinh, QueQuan, NgayVaoCAND, CapBac, ChucVu, DonVi, PhanLoai, GhiChu) " +
+        private static string SqlChenDanhSach(string bang) =>
+            $"INSERT INTO {bang} (STT, HoVaTen, SoHieu, NamSinh, QueQuan, NgayVaoCAND, CapBac, ChucVu, DonVi, PhanLoai, GhiChu) " +
             "VALUES ($STT, $HoVaTen, $SoHieu, $NamSinh, $QueQuan, $NgayVaoCAND, $CapBac, $ChucVu, $DonVi, $PhanLoai, $GhiChu)";
         static Module_XuatNhapDuLieuThiDua()
         {
@@ -489,29 +489,30 @@ namespace PhanMemThiDua2026
         // GHI CSDL: xóa cũ + nạp mới nằm TRONG CÙNG 1 TRANSACTION
         private static Module_SoHieuKhiNhap.KetQua GhiVaoCsdl(List<CBCSModel> data, CachNapExcel cach, bool dongYCanhBao)
         {
-            var cheDo = Module_CheDoDoiTuong.Hien;
+            var cheDo = Module_CheDoDoiTuong.Hien;   // chụp 1 lần: đọc, xóa và nạp luôn cùng một bảng
+            string bang = Module_CheDoDoiTuong.DanhSach(cheDo);
             using var conn = MoKetNoi(Csdl2Path);
             using var tran = conn.BeginTransaction(); // thoát không Commit => tự Rollback, dữ liệu cũ còn nguyên
             // Quyết định từng dòng TRƯỚC khi xóa/ghi
             var kq = Module_SoHieuKhiNhap.PhanTich(cheDo,
                 data.ConvertAll(m => new Module_SoHieuKhiNhap.DongNhap(m.DongExcel, m.HoVaTen, m.SoHieu, m.NamSinh, m.QueQuan, m.DonVi)),
-                DocDanhSachCu(conn, tran), DocSoHieuDaDung(conn, tran, cheDo), cach);
+                DocDanhSachCu(conn, tran, bang), DocSoHieuDaDung(conn, tran, cheDo), cach);
             if (kq.SoDongNap == 0 || (kq.CanhBao.Count > 0 && !dongYCanhBao)) return kq;
             if (cach == CachNapExcel.ChiCapNhat)
             {
                 for (int i = 0; i < data.Count; i++)
-                    if (!kq.BoQua[i]) CapNhatNguoi(conn, tran, kq.CapNhatCho[i]!.Id, data[i], kq.SoHieu[i]);
+                    if (!kq.BoQua[i]) CapNhatNguoi(conn, tran, bang, kq.CapNhatCho[i]!.Id, data[i], kq.SoHieu[i]);
                 tran.Commit();
                 return kq;
             }
             if (cach == CachNapExcel.XoaHetRoiNap)
             {
-                using var cmdDel = TaoLenh(conn, tran, $"DELETE FROM {Module_TaiKhoan.BangDanhSach}");
+                using var cmdDel = TaoLenh(conn, tran, $"DELETE FROM {bang}");
                 cmdDel.ExecuteNonQuery();
             }
             // STT nối tiếp theo MAX(STT) (đúng cả khi STT đang có khoảng trống sau các lần xóa)
-            int stt = cach == CachNapExcel.XoaHetRoiNap ? 1 : LaySttTiepTheo(conn, tran);
-            using var cmd = TaoLenh(conn, tran, SqlChenDanhSach);
+            int stt = cach == CachNapExcel.XoaHetRoiNap ? 1 : LaySttTiepTheo(conn, tran, bang);
+            using var cmd = TaoLenh(conn, tran, SqlChenDanhSach(bang));
             var pSTT = cmd.Parameters.Add("$STT", SqliteType.Integer);
             var pg = new SqliteParameter[TenThamSo.Length];
             for (int k = 0; k < pg.Length; k++) pg[k] = cmd.Parameters.Add(TenThamSo[k], SqliteType.Text);
@@ -533,7 +534,7 @@ namespace PhanMemThiDua2026
         /// "Chỉ cập nhật": ô trống trong tệp giữ giá trị đang có. <paramref name="soHieuCap"/> rỗng => KHÔNG ghi cột Số hiệu
         /// (chỉ khác rỗng khi cấp mã cho người đang chưa có số).
         /// </summary>
-        private static void CapNhatNguoi(SqliteConnection conn, SqliteTransaction tran, int id, CBCSModel m, string soHieuCap)
+        private static void CapNhatNguoi(SqliteConnection conn, SqliteTransaction tran, string bang, int id, CBCSModel m, string soHieuCap)
         {
             var giaTri = GiaTriCot(m, soHieuCap);
             using var cmd = TaoLenh(conn, tran, "");
@@ -544,20 +545,20 @@ namespace PhanMemThiDua2026
                 dat.Add($"{TenThamSo[k][1..]} = {TenThamSo[k]}");   // "$HoVaTen" -> cột HoVaTen
                 cmd.Parameters.AddWithValue(TenThamSo[k], Module_BaoMatAES.MaHoa(giaTri[k]));
             }
-            cmd.CommandText = $"UPDATE {Module_TaiKhoan.BangDanhSach} SET {string.Join(", ", dat)} WHERE ID = $id";
+            cmd.CommandText = $"UPDATE {bang} SET {string.Join(", ", dat)} WHERE ID = $id";
             cmd.Parameters.AddWithValue("$id", id);
             cmd.ExecuteNonQuery();
         }
-        private static int LaySttTiepTheo(SqliteConnection conn, SqliteTransaction tran)
+        private static int LaySttTiepTheo(SqliteConnection conn, SqliteTransaction tran, string bang)
         {
-            using var cmd = TaoLenh(conn, tran, $"SELECT MAX(STT) FROM {Module_TaiKhoan.BangDanhSach}");
+            using var cmd = TaoLenh(conn, tran, $"SELECT MAX(STT) FROM {bang}");
             object? kq = cmd.ExecuteScalar();
             return kq is null or DBNull ? 1 : Convert.ToInt32(kq, CultureInfo.InvariantCulture) + 1;
         }
-        private static List<Module_SoHieuKhiNhap.NguoiCu> DocDanhSachCu(SqliteConnection conn, SqliteTransaction tran)
+        private static List<Module_SoHieuKhiNhap.NguoiCu> DocDanhSachCu(SqliteConnection conn, SqliteTransaction tran, string bang)
         {
             var ds = new List<Module_SoHieuKhiNhap.NguoiCu>();
-            using var cmd = TaoLenh(conn, tran, $"SELECT HoVaTen, SoHieu, NamSinh, QueQuan, DonVi, ID FROM {Module_TaiKhoan.BangDanhSach} ORDER BY STT ASC");
+            using var cmd = TaoLenh(conn, tran, $"SELECT HoVaTen, SoHieu, NamSinh, QueQuan, DonVi, ID FROM {bang} ORDER BY STT ASC");
             using var rd = cmd.ExecuteReader();
             while (rd.Read())
                 ds.Add(new(GiaiMaO(rd, 0), GiaiMaO(rd, 1), GiaiMaO(rd, 2), GiaiMaO(rd, 3), GiaiMaO(rd, 4), rd.GetInt32(5)));
@@ -567,7 +568,7 @@ namespace PhanMemThiDua2026
         /// Số hiệu đang gắn với dữ liệu ở nơi khác (Ba nhất, Sổ vàng, thi đua, khen thưởng) của chế độ này: không được cấp cho
         /// người khác. Bảng chưa có thì bỏ qua; đọc lỗi thì ném ra (dừng nạp, không đoán).
         /// </summary>
-        private static List<(string SoHieu, string HoVaTen)> DocSoHieuDaDung(SqliteConnection cn2, SqliteTransaction tran2, CheDoDoiTuong cheDo)
+        internal static List<(string SoHieu, string HoVaTen)> DocSoHieuDaDung(SqliteConnection cn2, SqliteTransaction? tran2, CheDoDoiTuong cheDo)
         {
             var ds = new List<(string, string)>();
             void Doc(SqliteConnection cn, SqliteTransaction? tran, string bang)

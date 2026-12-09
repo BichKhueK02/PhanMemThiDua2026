@@ -54,6 +54,7 @@ namespace PhanMemThiDua2026
                 Module_KieuIcon.GhiNhoForm(f);
                 Module_ComboNhanh.ApDung(f);
                 string lop = f.GetType().Name;
+                Module_LuoiTuDanCot.GanChoForm(f);   // cột tên đơn vị/tập thể tự dãn + dòng dài xuống dòng, không bị cắt (mọi trang, kể cả trang tự lo cuộn)
                 // Cửa sổ lớn hơn màn hình => thu cỡ + cuộn; trang nhúng có bảng bị ép thấp => cuộn dọc (trang tự lo phần cuộn thì bỏ qua)
                 if (!TrangTuLoCuon.Contains(lop)) Module_BoCucThichUng.TuDongThichUng(f);
                 // Chụp kích thước NGAY sau InitializeComponent (đã được Windows co giãn theo DPI) - trước khi module giao diện đặt lại
@@ -1354,7 +1355,7 @@ namespace PhanMemThiDua2026
 {
     /// <summary>
     /// Biểu tượng nhỏ TỰ VẼ (thay ảnh Properties.Resources cũ: true/false, ic_star, ic_khenthuong, ic_login, ic_database,
-    /// ic_save, ic_export, ic_help, ic_delete, ic_warning, ic_default) — vẽ lại ĐÚNG hình dáng ảnh cũ bằng GDI+.
+    /// ic_save, ic_export, ic_help, ic_delete, ic_warning, ic_default, ic_user, client_account_template) — vẽ lại ĐÚNG hình dáng ảnh cũ bằng GDI+.
     ///  - Resources mỗi lần gọi đều GIẢI MÃ PNG thành ảnh mới, rồi DrawImage co/giãn ảnh cho MỖI ô MỖI lần vẽ.
     ///  - Ở đây: vẽ 1 lần theo (loại, cỡ px), lưu Bitmap 32bppPArgb DÙNG CHUNG toàn app => ô lưới chỉ còn DrawImageUnscaled,
     ///    sắc nét ở mọi DPI (vẽ vector, không phóng ảnh 16px).
@@ -1366,7 +1367,8 @@ namespace PhanMemThiDua2026
         internal enum Loai
         {
             Dat, ChuaDat, Sao, KhenThuong,
-            DangNhap, CSDL, Luu, Xuat, TroGiup, Xoa, CanhBao, MacDinh
+            DangNhap, CSDL, Luu, Xuat, TroGiup, Xoa, CanhBao, MacDinh,
+            NguoiDangDung, NguoiDung
         }
         // Phần nền ô khi tự vẽ icon: KHÔNG gồm Border (đường kẻ ô) và Focus (khung chấm chấm) => ô có icon không bị vẽ viền riêng
         internal const DataGridViewPaintParts PhanNenO = DataGridViewPaintParts.Background | DataGridViewPaintParts.SelectionBackground;
@@ -1424,6 +1426,8 @@ namespace PhanMemThiDua2026
                 case Loai.TroGiup: VeTroGiup(g); break;
                 case Loai.Xoa: VeBangXoa(g); break;
                 case Loai.CanhBao: VeThoiCanhBao(g); break;
+                case Loai.NguoiDangDung: VeNguoiVaThe(g); break;
+                case Loai.NguoiDung: VeNguoiAoXanh(g); break;
                 default: VeDungCu(g); break;
             }
             return bmp;
@@ -1703,6 +1707,53 @@ namespace PhanMemThiDua2026
             g.DrawLine(canVien, 8f, 8f, 2.4f, 13.6f);
             g.DrawLine(can, 8f, 8f, 2.4f, 13.6f);
         }
+        // ic_user.png: một người áo xanh lá, cổ áo trắng
+        private static void VeNguoiAoXanh(Graphics g)
+            => VeBanThan(g, 8f, 0.3f, 1f, Color.FromArgb(160, 215, 20), Color.FromArgb(66, 138, 0), Color.White);
+        // client_account_template.png: thẻ hồ sơ viền xanh dương phía sau + người áo xám phía trước
+        private static void VeNguoiVaThe(Graphics g)
+        {
+            using (var nen = new SolidBrush(Color.White))
+            using (var vien = new Pen(Color.FromArgb(10, 124, 184), 1.1f) { LineJoin = LineJoin.Round })
+            {
+                g.FillRectangle(nen, 6.6f, 0.7f, 8.7f, 11f);
+                g.DrawRectangle(vien, 6.6f, 0.7f, 8.7f, 11f);
+            }
+            using (var xam = new SolidBrush(Color.FromArgb(185, 185, 190)))
+            using (var lam = new SolidBrush(Color.FromArgb(20, 200, 245)))
+            {
+                g.FillRectangle(xam, 8.4f, 2.4f, 3f, 1.2f);
+                g.FillRectangle(lam, 12.2f, 2.2f, 1.6f, 1.6f);
+                g.FillRectangle(lam, 8.4f, 5f, 5.4f, 1.8f);
+                g.FillRectangle(xam, 8.4f, 8.2f, 5.4f, 1.1f);
+            }
+            VeBanThan(g, 5.1f, 2.2f, 0.9f, Color.FromArgb(135, 135, 140), Color.FromArgb(80, 80, 84), Color.FromArgb(40, 40, 44));
+        }
+        /// <summary>Nửa thân người: tóc nâu, mặt vàng nhạt, áo bo vai. (cx, y) = giữa đỉnh đầu; tl = tỷ lệ so với ic_user.png.</summary>
+        private static void VeBanThan(Graphics g, float cx, float y, float tl, Color ao, Color aoDam, Color coAo)
+        {
+            var cu = g.Save();
+            g.TranslateTransform(cx, y);
+            g.ScaleTransform(tl, tl);
+            using (var than = new GraphicsPath())
+            {
+                than.AddBezier(-5f, 14f, -5.4f, 9.4f, -4.2f, 7.6f, -1.8f, 7.4f);
+                than.AddLine(-1.8f, 7.4f, 1.8f, 7.4f);
+                than.AddBezier(1.8f, 7.4f, 4.2f, 7.6f, 5.4f, 9.4f, 5f, 14f);
+                than.CloseFigure();
+                using var to = new LinearGradientBrush(new RectangleF(-6f, 7f, 12f, 8f), ao, aoDam, 90f);
+                using var vien = new Pen(aoDam, 0.8f) { LineJoin = LineJoin.Round };
+                g.FillPath(to, than);
+                g.DrawPath(vien, than);
+            }
+            using (var co = new SolidBrush(coAo))
+                g.FillPolygon(co, new PointF[] { new(-1.8f, 7.4f), new(1.8f, 7.4f), new(0f, 11f) });
+            using (var toc = new LinearGradientBrush(new RectangleF(-3.2f, -0.2f, 6.4f, 7f), Color.FromArgb(176, 112, 24), Color.FromArgb(98, 44, 6), 0f))
+                g.FillEllipse(toc, -3f, 0f, 6f, 6.6f);
+            using (var mat = new LinearGradientBrush(new RectangleF(-2.6f, 2.4f, 5.2f, 6.2f), Color.FromArgb(255, 226, 160), Color.FromArgb(205, 155, 85), 45f))
+                g.FillEllipse(mat, -2.2f, 2.7f, 4.4f, 5.4f);
+            g.Restore(cu);
+        }
         // ---------------- Tiện ích hình ----------------
         private static GraphicsPath NgoiSao(float cx, float cy, float rNgoai, float rTrong)
         {
@@ -1736,6 +1787,95 @@ namespace PhanMemThiDua2026
             float dx = den.X - tu.X, dy = den.Y - tu.Y;
             float l = MathF.Sqrt(dx * dx + dy * dy);
             return l < 0.001f ? tu : new PointF(tu.X + dx / l * d, tu.Y + dy / l * d);
+        }
+    }
+}
+
+// ════════════════════ Phần gộp từ Module_BieuTuongTabDuLieu.cs (2026-12-09) ════════════════════
+namespace PhanMemThiDua2026
+{
+    //TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026
+    // Biểu tượng tự vẽ (GDI+, không dùng ảnh nhúng) cho 2 tab của Form2_1_PhanLoai_Vo:
+    //   Tab 1 "Xét thi đua tháng/năm": lá cờ đỏ phấp phới trên cột, có sao vàng nhỏ giữa cờ.
+    //   Tab 2 "Xét thi đua Ba nhất"  : ngôi sao vàng lớn có viền.
+    internal static class Module_BieuTuongTabDuLieu
+    {
+        public static Bitmap VeCoDo(int kichThuoc)
+        {
+            float s = kichThuoc;
+            var bmp = new Bitmap(kichThuoc, kichThuoc);
+            using var g = Graphics.FromImage(bmp);
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            // lá cờ đỏ lượn sóng, không cột, không viền (giống biểu tượng phần mềm)
+            using var duong = new GraphicsPath();
+            duong.AddBezier(0.04f * s, 0.20f * s, 0.30f * s, 0.04f * s, 0.62f * s, 0.34f * s, 0.96f * s, 0.16f * s);
+            duong.AddLine(0.96f * s, 0.16f * s, 0.96f * s, 0.78f * s);
+            duong.AddBezier(0.96f * s, 0.78f * s, 0.62f * s, 0.96f * s, 0.30f * s, 0.66f * s, 0.04f * s, 0.82f * s);
+            duong.CloseFigure();
+            using (var nen = new LinearGradientBrush(new RectangleF(0, 0, s, s),
+                       Color.FromArgb(239, 68, 68), Color.FromArgb(200, 30, 30), 0f))
+                g.FillPath(nen, duong);
+            // sao vàng giữa cờ
+            using (var sao = new SolidBrush(Color.FromArgb(255, 221, 0)))
+                g.FillPolygon(sao, Module_HinhVe.Sao(0.50f * s, 0.50f * s, 0.24f * s, 0.095f * s));
+            return bmp;
+        }
+        /// <summary>Cuốn sách mở màu xanh lá (menu "Tra cứu quyết định").</summary>
+        public static Bitmap VeCuonSach(int kichThuoc)
+        {
+            float s = kichThuoc;
+            var bmp = new Bitmap(kichThuoc, kichThuoc);
+            using var g = Graphics.FromImage(bmp);
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            // bìa sách xanh đậm phía sau
+            using (var bia = new GraphicsPath())
+            {
+                bia.AddBezier(0.50f * s, 0.26f * s, 0.34f * s, 0.14f * s, 0.14f * s, 0.14f * s, 0.04f * s, 0.20f * s);
+                bia.AddLine(0.04f * s, 0.20f * s, 0.04f * s, 0.84f * s);
+                bia.AddBezier(0.04f * s, 0.84f * s, 0.14f * s, 0.78f * s, 0.34f * s, 0.78f * s, 0.50f * s, 0.90f * s);
+                bia.AddBezier(0.50f * s, 0.90f * s, 0.66f * s, 0.78f * s, 0.86f * s, 0.78f * s, 0.96f * s, 0.84f * s);
+                bia.AddLine(0.96f * s, 0.84f * s, 0.96f * s, 0.20f * s);
+                bia.AddBezier(0.96f * s, 0.20f * s, 0.86f * s, 0.14f * s, 0.66f * s, 0.14f * s, 0.50f * s, 0.26f * s);
+                bia.CloseFigure();
+                using var nen = new LinearGradientBrush(new RectangleF(0, 0, s, s), Color.FromArgb(34, 160, 90), Color.FromArgb(16, 110, 60), 90f);
+                g.FillPath(nen, bia);
+            }
+            // hai trang giấy sáng, hơi thụt vào
+            using (var trai = new GraphicsPath())
+            {
+                trai.AddBezier(0.47f * s, 0.30f * s, 0.34f * s, 0.21f * s, 0.18f * s, 0.21f * s, 0.11f * s, 0.25f * s);
+                trai.AddLine(0.11f * s, 0.25f * s, 0.11f * s, 0.72f * s);
+                trai.AddBezier(0.11f * s, 0.72f * s, 0.18f * s, 0.69f * s, 0.34f * s, 0.69f * s, 0.47f * s, 0.78f * s);
+                trai.CloseFigure();
+                using var giay = new SolidBrush(Color.FromArgb(245, 252, 247));
+                g.FillPath(giay, trai);
+                using var phai = new Matrix(-1, 0, 0, 1, s, 0);
+                trai.Transform(phai);
+                g.FillPath(giay, trai);
+            }
+            // vài dòng chữ trên trang
+            using var net = new Pen(Color.FromArgb(120, 190, 150), Math.Max(1f, s / 24f));
+            for (int i = 0; i < 3; i++)
+            {
+                float y = (0.36f + i * 0.11f) * s;
+                g.DrawLine(net, 0.17f * s, y, 0.40f * s, y + 0.02f * s);
+                g.DrawLine(net, 0.60f * s, y + 0.02f * s, 0.83f * s, y);
+            }
+            return bmp;
+        }
+        public static Bitmap VeSaoVang(int kichThuoc)
+        {
+            float s = kichThuoc;
+            var bmp = new Bitmap(kichThuoc, kichThuoc);
+            using var g = Graphics.FromImage(bmp);
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            var diem = Module_HinhVe.Sao(0.5f * s, 0.53f * s, 0.47f * s, 0.19f * s);
+            using (var nen = new LinearGradientBrush(new RectangleF(0, 0, s, s),
+                       Color.FromArgb(255, 230, 80), Color.FromArgb(245, 158, 11), 90f))
+                g.FillPolygon(nen, diem);
+            using var vien = new Pen(Color.FromArgb(202, 138, 4), Math.Max(1f, s / 22f)) { LineJoin = LineJoin.Round };
+            g.DrawPolygon(vien, diem);
+            return bmp;
         }
     }
 }

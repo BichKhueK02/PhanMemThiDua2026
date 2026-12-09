@@ -63,15 +63,6 @@ namespace PhanMemThiDua2026.Properties {
         /// <summary>
         ///   Looks up a localized resource of type System.Drawing.Bitmap.
         /// </summary>
-        internal static System.Drawing.Bitmap client_account_template {
-            get {
-                object obj = ResourceManager.GetObject("client_account_template", resourceCulture);
-                return ((System.Drawing.Bitmap)(obj));
-            }
-        }
-        /// <summary>
-        ///   Looks up a localized resource of type System.Drawing.Bitmap.
-        /// </summary>
         internal static System.Drawing.Bitmap dauCong {
             get {
                 object obj = ResourceManager.GetObject("dauCong", resourceCulture);
@@ -133,30 +124,12 @@ namespace PhanMemThiDua2026.Properties {
             }
         }
         /// <summary>
-        ///   Looks up a localized resource of type System.Drawing.Bitmap.
-        /// </summary>
-        internal static System.Drawing.Bitmap ic_default {
-            get {
-                object obj = ResourceManager.GetObject("ic_default", resourceCulture);
-                return ((System.Drawing.Bitmap)(obj));
-            }
-        }
-        /// <summary>
         ///   Looks up a localized resource of type System.Byte[].
         /// </summary>
         internal static byte[] ic_PhanMem {
             get {
                 object obj = ResourceManager.GetObject("ic_PhanMem", resourceCulture);
                 return ((byte[])(obj));
-            }
-        }
-        /// <summary>
-        ///   Looks up a localized resource of type System.Drawing.Bitmap.
-        /// </summary>
-        internal static System.Drawing.Bitmap ic_user {
-            get {
-                object obj = ResourceManager.GetObject("ic_user", resourceCulture);
-                return ((System.Drawing.Bitmap)(obj));
             }
         }
         /// <summary>

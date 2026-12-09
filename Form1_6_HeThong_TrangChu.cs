@@ -399,7 +399,7 @@ namespace PhanMemThiDua2026
                     else
                     {
                         // Nếu không có dữ liệu thì chủ động xóa trắng grid
-                        kryptonDataGridView2.DataSource = null;
+                        LamTrongLuoi(kryptonDataGridView2);
                     }
                     Progress_Step(15);
                     Module_ThongBao.ThanhCong("Đã lưu thông tin vào CSDL!");
@@ -693,6 +693,16 @@ namespace PhanMemThiDua2026
             }
             return (dt, pie, tongBCH, boQua, chiHuy);
         }
+        /// <summary>
+        /// Bỏ hết dữ liệu của một bảng (danh sách trống). Lưới WinForms mất hết cột trong lúc trang đang ẩn thì giữ chỉ số cột cũ,
+        /// rồi văng "Index was out of range" mỗi lần đổi bề rộng (thu gọn menu...). Tắt hàng tiêu đề thì lưới không dò theo chỉ số đó nữa;
+        /// lúc nạp dữ liệu bật lại.
+        /// </summary>
+        private static void LamTrongLuoi(DataGridView g)
+        {
+            g.ColumnHeadersVisible = false;
+            g.DataSource = null;
+        }
         private void HienThiBang1Grid(DataTable dt)
         {
             var dgv = kryptonDataGridView1;
@@ -703,6 +713,7 @@ namespace PhanMemThiDua2026
                 dgv.DataSource = null;
                 cu?.Dispose();
                 dgv.DataSource = dt;
+                dgv.ColumnHeadersVisible = true;
                 XayDungOrdinalBang1(dt);   // ordinal cột cho CellFormatting (thay tra tên chuỗi từng ô)
                 dgv.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
                 // 🌟 CẤU HÌNH MÀU TIÊU ĐỀ BẢNG 1 (Nền tím nhạt, chữ tím đậm)
@@ -836,7 +847,7 @@ namespace PhanMemThiDua2026
                 {
                     Module_TyLeBang2.CongBo(Module_TyLeBang2.Tinh(0, 0, 0, 0, 0, 0, 0, 0));   // (v4) chưa có quân số => báo cáo Excel ghi 0, không đọc nhầm số cũ
                     VeBieuDoTuBang2(null);
-                    kryptonDataGridView2.DataSource = null;
+                    LamTrongLuoi(kryptonDataGridView2);
                     _allowLoadBang2 = false;
                     return;
                 }
@@ -868,6 +879,7 @@ namespace PhanMemThiDua2026
                 kryptonDataGridView2.SuspendLayout();
                 var dtCuBang2 = kryptonDataGridView2.DataSource as DataTable;
                 kryptonDataGridView2.DataSource = dt;
+                kryptonDataGridView2.ColumnHeadersVisible = true;
                 dtCuBang2?.Dispose();
                 AnhXaGiaoDienThiDua(); //Ánh xạ giao diện thi đua
                 AutoFitFont_DataGridView(kryptonDataGridView2);
@@ -2284,8 +2296,8 @@ WHERE ID = 1", conn);
                 {
                     Module_TyLeBang2.CongBo(Module_TyLeBang2.Tinh(0, 0, 0, 0, 0, 0, 0, 0));
                     VeBieuDoTuBang2(null);
-                    kryptonDataGridView1.DataSource = null;
-                    kryptonDataGridView2.DataSource = null;
+                    LamTrongLuoi(kryptonDataGridView1);
+                    LamTrongLuoi(kryptonDataGridView2);
                 }
             }
             finally
@@ -3351,8 +3363,8 @@ WHERE ID = 1", conn);
                 {
                     Module_TyLeBang2.CongBo(Module_TyLeBang2.Tinh(0, 0, 0, 0, 0, 0, 0, 0));   // (v4) không có quân số => báo cáo Excel ghi 0
                     VeBieuDoTuBang2(null);
-                    kryptonDataGridView1.DataSource = null;
-                    kryptonDataGridView2.DataSource = null;
+                    LamTrongLuoi(kryptonDataGridView1);
+                    LamTrongLuoi(kryptonDataGridView2);
                 }
                 if (IsDisposed || Disposing) return;
                 // 4. CÁC TÁC VỤ CÒN LẠI
@@ -3487,7 +3499,7 @@ WHERE ID = 1", conn);
                 }
                 else
                 {
-                    kryptonDataGridView2.DataSource = null;
+                    LamTrongLuoi(kryptonDataGridView2);
                 }
             }
             catch (Exception ex)

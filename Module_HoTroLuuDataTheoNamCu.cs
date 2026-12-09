@@ -666,14 +666,16 @@ namespace PhanMemThiDua2026
         {
             if (string.IsNullOrEmpty(pathCsdlNamCu) || !File.Exists(pathCsdlNamCu)) return;
             if (!File.Exists(pathCsdl2)) return;
-            string tableDich = Module_CheDoDoiTuong.ThiDuaThang(Module_CheDoDoiTuong.TuTenTep(pathCsdlNamCu));   // bảng theo chính tệp năm cũ
+            // Cả bảng đích lẫn danh sách gốc theo chế độ của CHÍNH TỆP năm cũ, không theo chế độ đang chạy
+            var cheDoTep = Module_CheDoDoiTuong.TuTenTep(pathCsdlNamCu);
+            string tableDich = Module_CheDoDoiTuong.ThiDuaThang(cheDoTep), bangGoc = Module_CheDoDoiTuong.DanhSach(cheDoTep);
             try
             {
                 var hashSoHieuCsdl2 = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 using (var cn2 = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(pathCsdl2, chiDoc: true)))
                 {
                     cn2.Open();
-                    using var cmd = new SqliteCommand($"SELECT SoHieu FROM {Module_TaiKhoan.BangDanhSach}", cn2);
+                    using var cmd = new SqliteCommand($"SELECT SoHieu FROM {bangGoc}", cn2);
                     using var rd = cmd.ExecuteReader();
                     while (rd.Read())
                     {
@@ -754,14 +756,16 @@ namespace PhanMemThiDua2026
         {
             if (string.IsNullOrEmpty(pathCsdlNamCu) || !File.Exists(pathCsdlNamCu)) return;
             if (string.IsNullOrEmpty(pathCsdl2) || !File.Exists(pathCsdl2)) return;
-            string tableDich = Module_CheDoDoiTuong.ThiDuaThang(Module_CheDoDoiTuong.TuTenTep(pathCsdlNamCu));   // bảng theo chính tệp năm cũ
+            // Cả bảng đích lẫn danh sách gốc theo chế độ của CHÍNH TỆP năm cũ, không theo chế độ đang chạy
+            var cheDoTep = Module_CheDoDoiTuong.TuTenTep(pathCsdlNamCu);
+            string tableDich = Module_CheDoDoiTuong.ThiDuaThang(cheDoTep), bangGoc = Module_CheDoDoiTuong.DanhSach(cheDoTep);
             try
             {
                 var hashSoHieuCsdl2 = new HashSet<string>(10000, StringComparer.OrdinalIgnoreCase);
                 using (var cn2 = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(pathCsdl2, chiDoc: true, cacheChung: true)))
                 {
                     cn2.Open();
-                    using var cmd = new SqliteCommand($"SELECT SoHieu FROM {Module_TaiKhoan.BangDanhSach} WHERE SoHieu IS NOT NULL AND SoHieu <> ''", cn2);
+                    using var cmd = new SqliteCommand($"SELECT SoHieu FROM {bangGoc} WHERE SoHieu IS NOT NULL AND SoHieu <> ''", cn2);
                     using var rd = cmd.ExecuteReader();
                     while (rd.Read())
                     {

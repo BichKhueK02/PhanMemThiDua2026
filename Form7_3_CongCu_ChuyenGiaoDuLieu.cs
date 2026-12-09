@@ -623,7 +623,8 @@ namespace PhanMemThiDua2026
         }
         /// <summary>
         /// [RAM] Sau khi xuất/nạp khối lượng lớn, chuỗi/mảng JSON lớn nằm ở LOH và thường không được trả lại cho hệ điều hành.
-        /// Dồn gọn + thu gom MỘT lần khi tác vụ đã xong, chạy ở luồng nền để giao diện không bị khựng.
+        /// Thu gom MỘT lần khi tác vụ đã xong, kiểu KHÔNG chặn: kiểu chặn + dồn gọn dừng MỌI luồng, kể cả giao diện, dù gọi từ luồng nền
+        /// (đo 08/12/2026: đứng 0,66-0,89 giây).
         /// </summary>
         private static void GiaiPhongBoNhoSauTacVu()
         {
@@ -631,7 +632,7 @@ namespace PhanMemThiDua2026
             {
                 try
                 {
-                    GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
+                    GC.Collect(2, GCCollectionMode.Forced, blocking: false);
                 }
                 catch (Exception ex)
                 {

@@ -45,17 +45,9 @@ namespace PhanMemThiDua2026
             try { viec(); Ghi($"OK   {ten}"); }
             catch (Exception ex) { Ghi($"LOI  {ten}: {ex}"); }
         }
-        // Ghi log ra tệp giaodien-form57.log cạnh tệp .exe (chạy cả bản Release) để biết helper có chạy không và dừng ở bước nào
-        private static void Ghi(string dong)
-        {
+        // Chỉ ghi vào cửa sổ Output khi gỡ lỗi (không ghi tệp .log cạnh exe: tệp rác trong thư mục cài đặt)
+        private static void Ghi(string dong) =>
             System.Diagnostics.Debug.WriteLine("[Module_GiaoDien_6_6_CaiDat_TinhThanhPho] " + dong);
-            try
-            {
-                File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "giaodien-form57.log"),
-                    $"{DateTime.Now:HH:mm:ss.fff} {dong}{Environment.NewLine}");
-            }
-            catch { }
-        }
         public static void ApDung(Form f)
         {
             Ghi("ApDung BAT DAU, ClientSize=" + f.ClientSize);

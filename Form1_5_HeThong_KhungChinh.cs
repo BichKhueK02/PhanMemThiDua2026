@@ -24,7 +24,7 @@ namespace PhanMemThiDua2026
         private bool _loadExecuted = false;
         private bool _isClosing = false;
         private static bool _daMoWelcome = false;
-        private static bool _daMoThongTinChungThu = false;
+        private static int _soLanMoThongTinChungThu = 0; // tối đa 3 lần/phiên
         private bool AllowSwitch()
         {
             var now = DateTime.Now;
@@ -1185,7 +1185,7 @@ namespace PhanMemThiDua2026
             // Kiểm tra nhanh: Nếu đang xử lý hoặc đã mở rồi thì thoát
             if (Interlocked.CompareExchange(ref _isProcessing, 1, 0) != 0)
                 return;
-            if (_daMoThongTinChungThu)
+            if (_soLanMoThongTinChungThu >= 3)
             {
                 Interlocked.Exchange(ref _isProcessing, 0);
                 return;
@@ -1194,7 +1194,7 @@ namespace PhanMemThiDua2026
             {
                 pictureBox3.UseWaitCursor = true;
                 if (await Module_DatabaseBackup.HienThiThongTinChungThuAsync(this))
-                    _daMoThongTinChungThu = true;
+                    _soLanMoThongTinChungThu++;
             }
             catch (Exception ex)
             {
@@ -1405,6 +1405,23 @@ namespace PhanMemThiDua2026
                     Btn_Trangchu_Click(kryptonButton1_Trangchu, EventArgs.Empty);
                 }
             });
+        }
+        /// <summary>
+        /// Đổi chế độ đã hủy các trang dữ liệu: dựng sẵn lại theo chế độ mới lúc người dùng rảnh tay (như sau đăng nhập),
+        /// nếu không lần bấm đầu tiên vào mỗi trang phải dựng từ đầu. Trang Cài đặt gọi SAU KHI các hộp hỏi đã đóng: gọi sớm hơn thì
+        /// việc dựng trang làm khựng hộp hỏi, và trang có thể được dựng trước khi danh sách đơn vị mới được lưu.
+        /// </summary>
+        internal async Task NapLaiKhoSauDoiCheDoAsync()
+        {
+            try
+            {
+                // Chờ lượt đang chạy dừng hẳn rồi mới xóa dấu "đã nạp": lượt đó có thể vừa đánh dấu chính trang vừa bị hủy
+                while (_tacVuKho is { IsCompleted: false } dangChay) { try { await dangChay; } catch { } }
+                if (IsDisposed || _isClosing) return;
+                _daNapKho.RemoveWhere(t => !_forms.TryGetValue(t, out var f) || f.IsDisposed);
+                await NapKhoAsync(() => false, truocDangNhap: false);
+            }
+            catch (Exception ex) { Debug.WriteLine("[Kho] Nạp lại sau khi đổi chế độ: " + ex.Message); }
         }
         private async void kryptonButton1_KhenThuong_Click(object? sender, EventArgs e)
         {

@@ -128,7 +128,10 @@ public static class Module_BaNhat
             while (rd.Read())
             {
                 string so = GiaiCot(rd, 1);
-                if (so.Length == 0) idTrong.Add(rd.GetInt32(0));
+                if (so.Length == 0)
+                {
+                    if (!Module_BaoMatAES.LaOHong(Doc(rd, 1))) idTrong.Add(rd.GetInt32(0));   // ô hỏng không phải ô trống: không cấp số đè lên
+                }
                 else if (int.TryParse(so, NumberStyles.Integer, CultureInfo.InvariantCulture, out int n) && n > lonNhat)
                     lonNhat = n;
             }

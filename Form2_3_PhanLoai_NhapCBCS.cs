@@ -31,6 +31,11 @@ namespace PhanMemThiDua2026
         private bool _dangLamMoi = false;          // chống bấm "Làm mới" chồng nhau
         private bool _dangThem = false;            // đang thêm mới (khóa di chuyển / làm mới trong lúc đó)
         private HashSet<string>? _soHieuGocCache;  // Số hiệu (đã giải mã) của bảng DanhSach
+        // Chế độ lúc mở form. Bảng nhập tạm được chép từ danh sách của chế độ này nên cũng chỉ được ghi trả về đúng danh sách đó,
+        // kể cả khi lượt ghi nền chạy sau lúc người dùng đã đổi chế độ.
+        private readonly CheDoDoiTuong _cheDo = Module_CheDoDoiTuong.Hien;
+        private string BangGoc => Module_CheDoDoiTuong.DanhSach(_cheDo);
+        private Task<HashSet<string>>? _maDaDung;  // mã tạm từng gắn với thi đua, khen thưởng, Ba nhất (chỉ Tân binh / Học viên)
         private System.Windows.Forms.Timer? _timerLoc; // Debounce ô tìm kiếm
         private Task? _taskKhoiTao;                // KhoiTaoAsync chỉ chạy đúng 1 lần
         private bool _luoiDaDinhDang;              // lưới chỉ dựng cột 1 lần
@@ -249,8 +254,7 @@ namespace PhanMemThiDua2026
         // Yêu mèo cam - Lê Trung Kiên
         private bool KiemTraLaTanBinh()
         {
-            return _laTanBinhCache ??= (Module_TaiKhoan.LayPhienBanPhanMem() ?? string.Empty)
-                .LaCheDoTanBinh();
+            return _laTanBinhCache ??= Module_CheDoDoiTuong.LaNhomTuan(_cheDo);
         }
         //  KHỞI TẠO / NẠP DỮ LIỆU
         private async void Form2_3_PhanLoai_NhapCBCS_Load(object sender, EventArgs e)
@@ -313,6 +317,7 @@ namespace PhanMemThiDua2026
                 _daNapXong = true;
                 ApDungBoLoc();                // nạp danh sách cho ô lọc Ghi chú
                 ThuLenLichViecPhu();
+                if (KiemTraLaTanBinh()) _maDaDung ??= Task.Run(DocMaDaDung);   // đọc sẵn ở nền, không bắt lưới chờ
                 if (goi.LoiChucVu != null)
                 {
                     MessageBox.Show(
@@ -329,12 +334,7 @@ namespace PhanMemThiDua2026
         private GoiDuLieuKhoiTao NapDuLieuNen()
         {
             var goi = new GoiDuLieuKhoiTao();
-            try
-            {
-                goi.LaTanBinh = (Module_TaiKhoan.LayPhienBanPhanMem() ?? string.Empty)
-                    .LaCheDoTanBinh();
-            }
-            catch { /* để luồng UI tự xác định sau */ }
+            goi.LaTanBinh = Module_CheDoDoiTuong.LaNhomTuan(_cheDo);
             List<object[]> dong = DocVaGiaiMaDanhSachGoc(out string[] chucVu, out string? loiChucVu);
             goi.ChucVu = chucVu;
             goi.LoiChucVu = loiChucVu;
@@ -384,7 +384,7 @@ namespace PhanMemThiDua2026
             {
                 conn.Open();
                 using (var cmd = new SqliteCommand(
-                    $"SELECT STT, HoVaTen, SoHieu, NamSinh, QueQuan, NgayVaoCAND, CapBac, ChucVu, DonVi, PhanLoai, GhiChu FROM {Module_TaiKhoan.BangDanhSach} ORDER BY STT;", conn))
+                    $"SELECT STT, HoVaTen, SoHieu, NamSinh, QueQuan, NgayVaoCAND, CapBac, ChucVu, DonVi, PhanLoai, GhiChu FROM {BangGoc} ORDER BY STT;", conn))
                 using (var rd = cmd.ExecuteReader())
                 {
                     while (rd.Read())
@@ -493,7 +493,9 @@ namespace PhanMemThiDua2026
             return dt;
         }
         /// <summary>Chạy NỀN: xóa + ghi lại bảng DanhSach_Nhap (một transaction). Lỗi được ghi vào cờ _bangNhapHong.</summary>
-        private void GhiLaiBangNhap(List<object[]> dong)
+        private void GhiLaiBangNhap(List<object[]> dong) => Module_BangNhapTam.Chiem(_theBangNhap, () => GhiLaiBangNhapTrongKhoa(dong));
+        private readonly object _theBangNhap = new();
+        private void GhiLaiBangNhapTrongKhoa(List<object[]> dong)
         {
             try
             {
@@ -1009,7 +1011,7 @@ namespace PhanMemThiDua2026
                     return;
                 }
                 // Mã tạm theo chế độ: Tân binh TB00001, Học viên HV00001 ("5" -> TB00005; mã "ID....." của dữ liệu cũ giữ nguyên)
-                soHieuNhap = Module_CheDoDoiTuong.ChuanHoaMaTam(Module_CheDoDoiTuong.Hien, soHieuNhap);
+                soHieuNhap = Module_CheDoDoiTuong.ChuanHoaMaTam(_cheDo, soHieuNhap);
                 textBox_SoHieu.Text = soHieuNhap;
                 bool isTrungCSDL2 = false;
                 if (_soHieuGocCache != null)
@@ -1023,7 +1025,7 @@ namespace PhanMemThiDua2026
                         using var conn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(Module_DanduongGPS.DuongDanCSDL2));
                         conn.Open();
                         using var cmd = conn.CreateCommand();
-                        cmd.CommandText = $"SELECT SoHieu FROM {Module_TaiKhoan.BangDanhSach} WHERE SoHieu IS NOT NULL AND SoHieu <> ''";
+                        cmd.CommandText = $"SELECT SoHieu FROM {BangGoc} WHERE SoHieu IS NOT NULL AND SoHieu <> ''";
                         using var rd = cmd.ExecuteReader();
                         while (rd.Read())
                         {
@@ -1086,6 +1088,32 @@ namespace PhanMemThiDua2026
             return input.Replace(" ", "").Replace("-", "").Trim();
         }
         /// <summary>
+        /// Mã của người đã xóa khỏi danh sách nhưng còn kết quả thi đua, giấy khen, Ba nhất. Cấp lại mã đó cho người mới thì
+        /// người mới nhận luôn kết quả của người cũ (mọi trang nối với nhau bằng Số hiệu). Cùng luật với nạp Excel.
+        /// </summary>
+        private HashSet<string> DocMaDaDung()
+        {
+            using var cn2 = new SqliteConnection(_connectionString);
+            cn2.Open();
+            return Module_XuatNhapDuLieuThiDua.DocSoHieuDaDung(cn2, null, _cheDo)
+                .Select(x => x.SoHieu.Trim()).Where(s => s.Length > 0).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        }
+        private HashSet<string> LayMaDaDung()
+        {
+            if (!KiemTraLaTanBinh()) return new HashSet<string>();
+            // Lượt đọc nền lỗi (CSDL đang khóa) thì đọc lại 1 lần
+            for (int lan = 0; lan < 2; lan++)
+            {
+                try { return (_maDaDung ??= Task.Run(DocMaDaDung)).GetAwaiter().GetResult(); }
+                catch (Exception ex)
+                {
+                    _maDaDung = null;
+                    Debug.WriteLine("[Form2_3_PhanLoai_NhapCBCS] Đọc mã đã dùng: " + ex.Message);
+                }
+            }
+            return new HashSet<string>();
+        }
+        /// <summary>
         /// Sinh mã ID tân binh tiếp theo. Mặc định dò trên RAM (tập số hiệu gốc + bảng đang làm việc) -> không đụng CSDL.
         /// Nếu truyền connectionString riêng hoặc dữ liệu chưa nạp thì dùng đường CSDL như bản cũ.
         /// </summary>
@@ -1116,7 +1144,7 @@ namespace PhanMemThiDua2026
                         using var conn2 = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(Module_DanduongGPS.DuongDanCSDL2));
                         conn2.Open();
                         using var cmd = conn2.CreateCommand();
-                        cmd.CommandText = $"SELECT SoHieu FROM {Module_TaiKhoan.BangDanhSach} WHERE SoHieu IS NOT NULL AND SoHieu <> ''";
+                        cmd.CommandText = $"SELECT SoHieu FROM {BangGoc} WHERE SoHieu IS NOT NULL AND SoHieu <> ''";
                         using var rd = cmd.ExecuteReader();
                         while (rd.Read())
                         {
@@ -1141,12 +1169,12 @@ namespace PhanMemThiDua2026
                 }
                 catch { }
             }
-            var cheDo = Module_CheDoDoiTuong.Hien;
+            soHieuDaTonTai.UnionWith(LayMaDaDung());
             int chiSo = 1;
             string maMoi;
             do
             {
-                maMoi = Module_CheDoDoiTuong.TaoMaTam(cheDo, chiSo);   // TB00001 / HV00001
+                maMoi = Module_CheDoDoiTuong.TaoMaTam(_cheDo, chiSo);   // TB00001 / HV00001
                 chiSo++;
             }
             while (soHieuDaTonTai.Contains(maMoi));
@@ -1743,9 +1771,8 @@ namespace PhanMemThiDua2026
         }
         private string MaHoaAnToan(string plainText)
         {
-            if (string.IsNullOrEmpty(plainText)) return string.Empty;
-            try { return Module_BaoMatAES.MaHoa(plainText); }
-            catch { return plainText; }
+            // Không mã hóa được thì để lỗi nổi lên (giao dịch hoàn tác): không bao giờ ghi chữ thường vào danh sách gốc
+            return string.IsNullOrEmpty(plainText) ? string.Empty : Module_BaoMatAES.MaHoa(plainText);
         }
         private string GiaiMaAnToan(object cipherObject)
         {
@@ -1817,7 +1844,7 @@ namespace PhanMemThiDua2026
             try
             {
                 HashSet<string> cotDanhSach = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                using (var cmd = new SqliteCommand($"PRAGMA table_info({Module_TaiKhoan.BangDanhSach});", conn, transaction))
+                using (var cmd = new SqliteCommand($"PRAGMA table_info({BangGoc});", conn, transaction))
                 using (var reader = cmd.ExecuteReader())
                 {
                     while (reader.Read())
@@ -1830,7 +1857,7 @@ namespace PhanMemThiDua2026
                     throw new InvalidOperationException("Không tìm thấy bảng DanhSach hoặc bảng DanhSach không có cột.");
                 if (!cotDanhSach.Contains("ThuTuSapXep"))
                 {
-                    using (var cmdAdd = new SqliteCommand($"ALTER TABLE {Module_TaiKhoan.BangDanhSach} ADD COLUMN ThuTuSapXep INTEGER NOT NULL DEFAULT 0;", conn, transaction))
+                    using (var cmdAdd = new SqliteCommand($"ALTER TABLE {BangGoc} ADD COLUMN ThuTuSapXep INTEGER NOT NULL DEFAULT 0;", conn, transaction))
                         cmdAdd.ExecuteNonQuery();
                     cotDanhSach.Add("ThuTuSapXep");
                 }
@@ -1857,7 +1884,7 @@ namespace PhanMemThiDua2026
                 var idKhongSoHieu = new Dictionary<string, Queue<long>>(StringComparer.OrdinalIgnoreCase);
                 if (cotDanhSach.Contains("ID") && cotDanhSach.Contains("SoHieu"))
                 {
-                    using var cmdSelectGoc = new SqliteCommand($"SELECT ID, SoHieu, HoVaTen, NamSinh, DonVi FROM {Module_TaiKhoan.BangDanhSach} ORDER BY STT, ID;", conn, transaction);
+                    using var cmdSelectGoc = new SqliteCommand($"SELECT ID, SoHieu, HoVaTen, NamSinh, DonVi FROM {BangGoc} ORDER BY STT, ID;", conn, transaction);
                     using var readerGoc = cmdSelectGoc.ExecuteReader();
                     while (readerGoc.Read())
                     {
@@ -1876,13 +1903,13 @@ namespace PhanMemThiDua2026
                     }
                 }
                 string updateSql = $@"
-UPDATE {Module_TaiKhoan.BangDanhSach}
+UPDATE {BangGoc}
 SET STT = $STT,
     ThuTuSapXep = $STT
 WHERE ID = $ID;";
                 string insertColumns = string.Join(", ", danhSachCotDongBo.Select(c => $"\"{c}\""));
                 string insertValues = string.Join(", ", danhSachCotDongBo.Select(c => $"${c}"));
-                string insertSql = $"INSERT INTO {Module_TaiKhoan.BangDanhSach} ({insertColumns}) VALUES ({insertValues});";
+                string insertSql = $"INSERT INTO {BangGoc} ({insertColumns}) VALUES ({insertValues});";
                 using var cmdUpdate = new SqliteCommand(updateSql, conn, transaction);
                 cmdUpdate.Parameters.Add("$STT", SqliteType.Integer);
                 cmdUpdate.Parameters.Add("$ID", SqliteType.Integer);
@@ -1938,11 +1965,11 @@ WHERE ID = $ID;";
                 string chuanHoaSttSql = $@"
 WITH Ranked AS (
     SELECT ID, ROW_NUMBER() OVER (ORDER BY STT ASC, ID ASC) AS NewSTT
-    FROM {Module_TaiKhoan.BangDanhSach}
+    FROM {BangGoc}
 )
-UPDATE {Module_TaiKhoan.BangDanhSach}
-SET STT = (SELECT NewSTT FROM Ranked WHERE Ranked.ID = {Module_TaiKhoan.BangDanhSach}.ID),
-    ThuTuSapXep = (SELECT NewSTT FROM Ranked WHERE Ranked.ID = {Module_TaiKhoan.BangDanhSach}.ID);";
+UPDATE {BangGoc}
+SET STT = (SELECT NewSTT FROM Ranked WHERE Ranked.ID = {BangGoc}.ID),
+    ThuTuSapXep = (SELECT NewSTT FROM Ranked WHERE Ranked.ID = {BangGoc}.ID);";
                 using (var cmdChuanHoa = new SqliteCommand(chuanHoaSttSql, conn, transaction))
                     cmdChuanHoa.ExecuteNonQuery();
                 transaction.Commit();
@@ -2016,6 +2043,12 @@ SET STT = (SELECT NewSTT FROM Ranked WHERE Ranked.ID = {Module_TaiKhoan.BangDanh
             // 1. Ghi phần còn lại (nếu đóng bằng đường khác nút Đóng) và 2. nạp lại Form2_2_PhanLoai_DanhSach nếu danh sách đã đổi.
             //    Không đổi gì thì không đụng tới Form2_2_PhanLoai_DanhSach: giữ nguyên dòng đang chọn, vị trí cuộn.
             await DongBoVaLamMoiPhanLoaiAsync();
+            // Đã ghi hết sang danh sách gốc (có mã hóa): xóa bản chữ thường. Chưa ghi được thì giữ lại.
+            if (!_coThayDoiDuLieu)
+            {
+                string csdl2 = Module_DanduongGPS.DuongDanCSDL2;
+                _ = _chuoiGhiDb.ContinueWith(_ => Module_BangNhapTam.XoaKhiDongForm(csdl2, _theBangNhap), TaskScheduler.Default);
+            }
             var frm6 = TimPhanLoaiDangMo();
 
             // 3. Có yêu cầu nhập Excel -> làm sau khi Form2_2_PhanLoai_DanhSach đã nạp xong (không cần Task.Delay đoán giờ nữa)
@@ -2175,7 +2208,7 @@ SET STT = (SELECT NewSTT FROM Ranked WHERE Ranked.ID = {Module_TaiKhoan.BangDanh
                 const string checkQuery = @"
                 SELECT COUNT(1) 
                 FROM DanhSach_Nhap 
-                WHERE TRIM(SoHieu) = TRIM($SoHieu);";
+                WHERE TRIM(SoHieu) = TRIM($SoHieu) COLLATE NOCASE;";   // "h40769" và "H40769" là một người, đúng như lúc ghi về danh sách gốc
                 using var checkCmd = new SqliteCommand(checkQuery, conn, transaction);
                 checkCmd.Parameters.AddWithValue("$SoHieu", dto.SoHieu.Trim());
                 if (Convert.ToInt64(checkCmd.ExecuteScalar()) > 0)

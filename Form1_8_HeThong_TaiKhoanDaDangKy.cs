@@ -11,9 +11,6 @@ namespace PhanMemThiDua2026
     public partial class Form1_8_HeThong_TaiKhoanDaDangKy : Form
     {
         private readonly string _csdl3Path = Module_DanduongGPS.DuongDanCSDL3;
-        private readonly Image _iconActiveUser = Properties.Resources.client_account_template;
-        private readonly Image _iconSystemUser = Properties.Resources.ic_default; // Thay bằng icon system của bạn nếu có
-        private readonly Image _iconNormalUser = Properties.Resources.ic_user;
         private readonly Color _headerBackColor = Color.FromArgb(238, 232, 255);
         private readonly Color _headerForeColor = Color.FromArgb(75, 20, 130);
         private readonly Color _gridLineColor = Color.FromArgb(235, 238, 243);
@@ -376,22 +373,16 @@ namespace PhanMemThiDua2026
                                                DataGridViewPaintParts.Focus;
                 e.Paint(e.CellBounds, parts);
                 // 2. Chọn Icon
-                Image iconToDraw;
-                if (item.IsSystem) iconToDraw = _iconSystemUser;
-                else if (item.IsCurrentUser) iconToDraw = _iconActiveUser;
-                else iconToDraw = _iconNormalUser;
-                // 3. Tính toán vị trí Icon
-                int iconSize = 16;
+                var icon = item.IsSystem ? Module_IconLuoi.Loai.MacDinh
+                         : item.IsCurrentUser ? Module_IconLuoi.Loai.NguoiDangDung
+                         : Module_IconLuoi.Loai.NguoiDung;
+                // 3. Vẽ Icon tự vẽ (GDI+, cỡ theo DPI, tự căn giữa dọc ô)
                 int paddingLeft = 6;
-                int yIcon = e.CellBounds.Y + (e.CellBounds.Height - iconSize) / 2;
-                int xIcon = e.CellBounds.X + paddingLeft;
-                if (iconToDraw != null)
-                {
-                    e.Graphics!.DrawImage(iconToDraw, new Rectangle(xIcon, yIcon, iconSize, iconSize));
-                }
+                int matPhaiIcon = Module_IconLuoi.VeTrongO(e.Graphics!, icon, e.CellBounds, e.CellBounds.X + paddingLeft,
+                                                          Module_IconLuoi.CoTheoDpi(dgv));
                 // 4. Tính toán vị trí Text
                 int paddingIconText = 6;
-                int textStartX = xIcon + iconSize + paddingIconText;
+                int textStartX = matPhaiIcon + paddingIconText;
                 Rectangle textBounds = new Rectangle(
                     textStartX,
                     e.CellBounds.Y,

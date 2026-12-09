@@ -5,6 +5,7 @@ using System.Runtime.InteropServices;
 using Color = System.Drawing.Color;
 using Font = System.Drawing.Font;
 using static PhanMemThiDua2026.Module_HinhVe;
+using System.Diagnostics;
 namespace PhanMemThiDua2026
 {
     // =====================================================================================
@@ -464,6 +465,75 @@ namespace PhanMemThiDua2026
                     panel.Update();                     // vẽ ngay 1 lần, không đợi vòng lặp thông điệp
                 }
             }
+        }
+    }
+}
+
+// ════════════════════ Phần gộp từ Module_BangNhapTam.cs (2026-12-09) ════════════════════
+namespace PhanMemThiDua2026
+{
+    /// <summary>
+    /// Bảng DanhSach_Nhap (csdl2): bản làm việc CHỮ THƯỜNG của trang nhập CBCS, dựng lại từ danh sách gốc mỗi lần mở trang.
+    /// Để lại sau khi đóng trang thì ai mở tệp .db cũng đọc được hồ sơ cả đơn vị, dù danh sách gốc đã mã hóa
+    /// => xóa khi đóng trang, và xóa phần còn sót (mất điện, bản cũ để lại) ở bước bảo trì lúc khởi động.
+    /// Mỗi lúc chỉ một trang "chiếm" bảng: lệnh xóa của trang cũ / của bước bảo trì không được đụng vào bảng trang mới vừa ghi.
+    /// </summary>
+    internal static class Module_BangNhapTam
+    {
+        private static readonly object _khoa = new();
+        private static object? _chu;
+
+        public static void Chiem(object the, Action ghi)
+        {
+            lock (_khoa) { _chu = the; ghi(); }
+        }
+        public static void XoaKhiDongForm(string csdl2, object the)
+        {
+            lock (_khoa)
+            {
+                if (!ReferenceEquals(_chu, the)) return;
+                _chu = null;
+                try { Xoa(csdl2); }
+                catch (Exception ex) { Debug.WriteLine("[BangNhapTam] Để lần khởi động sau: " + ex.Message); }
+            }
+        }
+        public static int XoaConSot(string csdl2)
+        {
+            lock (_khoa) return _chu != null ? 0 : Xoa(csdl2);
+        }
+        private static int Xoa(string csdl2)
+        {
+            if (string.IsNullOrWhiteSpace(csdl2) || !File.Exists(csdl2)) return 0;
+            using var cn = Module_KetNoiCSDL.MoKetNoi(csdl2, khongTaoMoi: true, pooling: false, thoiGianCho: 5);
+            using var cmd = cn.CreateCommand();
+            cmd.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='DanhSach_Nhap'";
+            if (Convert.ToInt64(cmd.ExecuteScalar()) == 0) return 0;
+            cmd.CommandText = "SELECT EXISTS(SELECT 1 FROM DanhSach_Nhap)";
+            if (Convert.ToInt64(cmd.ExecuteScalar()) == 0) return 0;
+            cmd.CommandText = "PRAGMA secure_delete = ON;";   // ghi 0 lên dữ liệu đã xóa, không để sót chữ trong trang trống
+            cmd.ExecuteNonQuery();
+            using var tx = cn.BeginTransaction();
+            cmd.Transaction = tx;
+            cmd.CommandText = "DELETE FROM DanhSach_Nhap;";
+            int so = cmd.ExecuteNonQuery();
+            // Bản cũ xóa bảng này mà không ghi 0: hồ sơ của các lần trước còn nằm trong trang trống. Lấp hết trang trống bằng số 0
+            // rồi trả lại. Không dùng VACUUM: nó chép lại cả tệp và có thể đổi rowid mà các trang đang mở còn giữ.
+            cmd.CommandText = "SELECT freelist_count * page_size FROM pragma_freelist_count, pragma_page_size";
+            long trong = Convert.ToInt64(cmd.ExecuteScalar());
+            if (trong > 0)
+            {
+                const int KHOI = 1 << 20;
+                cmd.CommandText = "CREATE TABLE _LapTrangTrong (b BLOB);";
+                cmd.ExecuteNonQuery();
+                cmd.CommandText = "INSERT INTO _LapTrangTrong VALUES (zeroblob(@n));";
+                var n = cmd.Parameters.Add("@n", Microsoft.Data.Sqlite.SqliteType.Integer);
+                for (; trong > 0; trong -= KHOI) { n.Value = Math.Min(trong, KHOI); cmd.ExecuteNonQuery(); }
+                cmd.Parameters.Clear();
+                cmd.CommandText = "DROP TABLE _LapTrangTrong;";
+                cmd.ExecuteNonQuery();
+            }
+            tx.Commit();
+            return so;
         }
     }
 }

@@ -427,12 +427,32 @@ namespace PhanMemThiDua2026
             }
             catch { return "Không thể lấy thông tin phần mềm."; }
         }
-        public static string LayPhienBanPhanMem()
+        // Chuỗi phiên bản đọc được gần nhất (theo đường dẫn CSDL2), dùng khi một lần đọc bị lỗi.
+        private static volatile Tuple<string, string>? _phienBanDocDuoc;
+        /// <summary>
+        /// Chuỗi phiên bản ("" = chưa đặt => CBCS). Một lần đọc lỗi (CSDL đang khóa, đang được thay tệp...) trả giá trị đọc được
+        /// gần nhất: trả "" thì phần mềm đang chạy Tân binh / Học viên sẽ đọc và ghi nhầm sang bảng CBCS.
+        /// </summary>
+        public static string LayPhienBanPhanMem() => LayPhienBanPhanMem(out _);
+        private static string LayPhienBanPhanMem(out bool docDuoc)
+        {
+            string db = Module_DanduongGPS.DuongDanCSDL2 ?? "";
+            string? moi = DocPhienBan(db);
+            docDuoc = moi != null;
+            if (moi != null)
+            {
+                _phienBanDocDuoc = Tuple.Create(db, moi);
+                return moi;
+            }
+            var cu = _phienBanDocDuoc;
+            return cu != null && string.Equals(cu.Item1, db, StringComparison.OrdinalIgnoreCase) ? cu.Item2 : "";
+        }
+        /// <summary>null = không đọc được (khác với "" = đọc được nhưng chưa đặt phiên bản).</summary>
+        private static string? DocPhienBan(string db)
         {
             try
             {
-                string db = Module_DanduongGPS.DuongDanCSDL2;
-                if (string.IsNullOrWhiteSpace(db) || !File.Exists(db)) return "";
+                if (string.IsNullOrWhiteSpace(db) || !File.Exists(db)) return null;
                 using var cn = Module_DanduongGPS.MoKetNoiDoc(db);
                 using var cmd = cn.CreateCommand();
                 cmd.CommandText = "SELECT DoiTuong FROM PhienBan_DoiTuong LIMIT 1";
@@ -441,6 +461,7 @@ namespace PhanMemThiDua2026
                 string chuoi = (Convert.ToString(result, CultureInfo.InvariantCulture) ?? "").Trim();
                 if (chuoi.Length == 0) return "";
                 string doiTuong = GiaiMaAnToan(chuoi).Trim();
+                if (doiTuong.Length == 0 && Module_BaoMatAES.LaChuoiMa(chuoi)) return null;   // có dữ liệu nhưng không giải mã được
                 if (doiTuong.Equals(Module_CheDoDoiTuong.TEN_TANBINH, StringComparison.OrdinalIgnoreCase))
                     return "Phần mềm: " + Module_CheDoDoiTuong.TEN_TANBINH;
                 if (doiTuong.Equals(Module_CheDoDoiTuong.TEN_HOCVIEN, StringComparison.OrdinalIgnoreCase))
@@ -449,7 +470,11 @@ namespace PhanMemThiDua2026
                     return "Phần mềm: " + Module_CheDoDoiTuong.TEN_CBCS;
                 return "";
             }
-            catch { return ""; }
+            catch (Exception ex)
+            {
+                Debug.WriteLine("[LayPhienBanPhanMem] " + ex.Message);
+                return null;
+            }
         }
         // ===================== CHẾ ĐỘ ĐỐI TƯỢNG + BẢNG DANH SÁCH =====================
         // CBCS -> DanhSach_CBCS, Tân binh -> DanhSach_TanBinh, Học viên -> DanhSach_HocVien (tên bảng: Module_CheDoDoiTuong).
@@ -461,6 +486,7 @@ namespace PhanMemThiDua2026
         // Thêm hạn 5 giây: khôi phục / chuyển giao CSDL ghi đè tệp cùng đường dẫn vẫn tự nhận đúng phiên bản mới.
         private static volatile Tuple<string, CheDoDoiTuong, long>? _cacheCheDo;
         private const long HAN_BO_DEM_PHIEN_BAN_MS = 5000;
+        private static int _lanXoaBoDemPhienBan;
         /// <summary>Chế độ đang chạy: CBCS / Tân binh / Học viên (có bộ đệm). Lần đầu gặp chế độ nào thì tự tạo đủ bảng của chế độ đó.</summary>
         public static CheDoDoiTuong CheDoHienTai
         {
@@ -470,9 +496,17 @@ namespace PhanMemThiDua2026
                 long now = Environment.TickCount64;
                 var c = _cacheCheDo;
                 if (c != null && now - c.Item3 < HAN_BO_DEM_PHIEN_BAN_MS && string.Equals(c.Item1, db, StringComparison.OrdinalIgnoreCase)) return c.Item2;
-                var cheDo = Module_CheDoDoiTuong.TuChuoi(LayPhienBanPhanMem());
+                int lanXoa = Volatile.Read(ref _lanXoaBoDemPhienBan);
+                var cheDo = Module_CheDoDoiTuong.TuChuoi(LayPhienBanPhanMem(out bool docDuoc));
                 Module_CheDoDoiTuong.DamBaoBang(cheDo, db, Module_DanduongGPS.DuongDanCSDL4);
-                _cacheCheDo = Tuple.Create(db, cheDo, now);
+                // Không nhớ kết quả của lần đọc lỗi, cũng không nhớ kết quả đọc TRƯỚC lúc người dùng đổi chế độ
+                // (luồng nền đọc chậm sẽ ghi chế độ cũ đè lên bộ đệm vừa xóa).
+                if (docDuoc)
+                {
+                    var moi = Tuple.Create(db, cheDo, now);
+                    _cacheCheDo = moi;
+                    if (lanXoa != Volatile.Read(ref _lanXoaBoDemPhienBan)) Interlocked.CompareExchange(ref _cacheCheDo, null, moi);
+                }
                 return cheDo;
             }
         }
@@ -496,7 +530,11 @@ namespace PhanMemThiDua2026
         /// <summary>Tên bảng danh sách gốc trong CSDL2 ứng với chế độ đang chạy: DanhSach_CBCS / DanhSach_TanBinh / DanhSach_HocVien.</summary>
         public static string BangDanhSach => Module_CheDoDoiTuong.DanhSach(CheDoHienTai);
         /// <summary>Xóa bộ đệm phiên bản (gọi sau khi ghi PhienBan_DoiTuong hoặc đổi CSDL).</summary>
-        public static void XoaBoDemPhienBan() => _cacheCheDo = null;
+        public static void XoaBoDemPhienBan()
+        {
+            Interlocked.Increment(ref _lanXoaBoDemPhienBan);
+            _cacheCheDo = null;
+        }
         public static string XacDinhTenTieuDoan()
         {
             const string KHONG_XAC_DINH = "Không xác định";

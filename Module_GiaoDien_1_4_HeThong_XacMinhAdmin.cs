@@ -1,5 +1,6 @@
 ﻿using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Drawing.Drawing2D;
 using Krypton.Toolkit;
 namespace PhanMemThiDua2026
 {
@@ -13,7 +14,9 @@ namespace PhanMemThiDua2026
     internal static class Module_GiaoDien_1_4_HeThong_XacMinhAdmin
     {
         private const int RongForm = 640, CaoForm = 410;     // đơn vị thiết kế
-        private const int CaoDai = Module_GiaoDien_1_1_HeThong_DangNhapWeb.CaoDai;
+        private const int CaoDai = 112;   // chiều cao dải xanh (đơn vị thiết kế)
+        /// <summary>Nền ô nhập (xanh rất nhạt). Dùng luôn làm màu viền thường => ô không có viền.</summary>
+        internal static readonly Color MauNenO = Color.FromArgb(235, 242, 255);
         [DllImport("user32.dll")] private static extern bool ReleaseCapture();
         [DllImport("user32.dll")] private static extern IntPtr SendMessage(IntPtr hWnd, int msg, int wParam, int lParam);
         [DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int val, int size);
@@ -77,9 +80,9 @@ namespace PhanMemThiDua2026
                     {
                         nen.Controls.Add(o);
                         o.Dock = DockStyle.None; o.Anchor = AnchorStyles.Top | AnchorStyles.Left;
-                        o.StateCommon.Back.Color1 = Module_GiaoDien_1_1_HeThong_DangNhapWeb.MauNenO;
-                        o.StateCommon.Border.Color1 = Module_GiaoDien_1_1_HeThong_DangNhapWeb.MauNenO;   // bỏ viền mặc định
-                        o.StateCommon.Border.Color2 = Module_GiaoDien_1_1_HeThong_DangNhapWeb.MauNenO;
+                        o.StateCommon.Back.Color1 = MauNenO;
+                        o.StateCommon.Border.Color1 = MauNenO;   // bỏ viền mặc định
+                        o.StateCommon.Border.Color2 = MauNenO;
                         o.Width = rongTrong;
                     }
                     oTen.Location = D(CaoDai + 36);
@@ -108,12 +111,12 @@ namespace PhanMemThiDua2026
                         b.Values.Text = b.Values.Text.Trim();
                         b.Size = new Size(rn, cn);
                     }
-                    Module_GiaoDien_1_1_HeThong_DangNhapWeb.NutNhatKhongVien(thoat);
-                    Module_GiaoDien_1_1_HeThong_DangNhapWeb.NutChinhKhongVien(xacThuc);
+                    NutNhatKhongVien(thoat);
+                    NutChinhKhongVien(xacThuc);
                     thoat.Location = new Point(x0, yNut);
                     xacThuc.Location = new Point(x0 + rongTrong - rn, yNut);
                 });
-                nen.Paint += (s, e) => Module_GiaoDien_1_1_HeThong_DangNhapWeb.VeNen(nen, e, quang, k, tanBinh);
+                nen.Paint += (s, e) => VeNen(nen, e, quang, k, tanBinh);
             }
             finally { f.ResumeLayout(true); }
         }
@@ -151,6 +154,75 @@ namespace PhanMemThiDua2026
         {
             try { a(); }
             catch (Exception ex) { Debug.WriteLine("[GiaoDienXacMinhAdmin] " + ten + ": " + ex.Message); }
+        }
+        // ---------------- Nền: trắng + dải màu mảnh trên đỉnh + quầng sáng sau logo ----------------
+        private static void VeNen(Control phai, PaintEventArgs e, Rectangle quangLogo, float k, bool tanBinh)
+        {
+            try
+            {
+                var g = e.Graphics;
+                var kt = phai.ClientSize;
+                if (kt.Width < 2 || kt.Height < 2) return;
+                Color q1 = tanBinh ? Color.FromArgb(16, 185, 129) : Color.FromArgb(99, 102, 241);
+                Color q2 = tanBinh ? Color.FromArgb(45, 212, 191) : Color.FromArgb(56, 189, 248);
+                Color c1 = tanBinh ? Color.FromArgb(4, 120, 87) : Color.FromArgb(29, 78, 216);
+                Color c2 = tanBinh ? Color.FromArgb(52, 211, 153) : Color.FromArgb(56, 189, 248);
+                // Tô dải xanh KHÔNG khử răng cưa và tràn ra ngoài mép 1px (khử răng cưa làm hàng/cột sát mép nhạt nửa màu => lộ vạch trắng)
+                var dai = new Rectangle(-1, -1, kt.Width + 2, (int)Math.Round(CaoDai * k) + 1);
+                g.SmoothingMode = SmoothingMode.None;
+                using (var to = new LinearGradientBrush(dai, c1, c2, 0f)) g.FillRectangle(to, dai);
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                g.SetClip(dai);
+                using (var m = new SolidBrush(Color.FromArgb(22, Color.White)))
+                {
+                    g.FillEllipse(m, kt.Width - 190 * k, -110 * k, 300 * k, 300 * k);
+                    g.FillEllipse(m, kt.Width * 0.52f, 40 * k, 150 * k, 150 * k);
+                }
+                g.ResetClip();
+                if (quangLogo.Width > 0)
+                {
+                    using var duong = new GraphicsPath();
+                    duong.AddEllipse(quangLogo);
+                    using var qs = new PathGradientBrush(duong)
+                    {
+                        CenterColor = Color.FromArgb(90, Color.White),
+                        SurroundColors = new[] { Color.FromArgb(0, Color.White) }
+                    };
+                    g.FillEllipse(qs, quangLogo);
+                }
+            }
+            catch (Exception ex) { Debug.WriteLine("[GiaoDienXacMinhAdmin] ve nen: " + ex.Message); }
+        }
+        // ---------------- Nút không viền ----------------
+        private static void NutChinhKhongVien(KryptonButton b)
+        {
+            Module_GiaoDien_1_1_HeThong_DangNhap.NutChinh(b, 1f);   // viền cùng màu nền => không thấy viền, vẫn bo tròn
+        }
+        private static void NutNhatKhongVien(KryptonButton b)
+        {
+            var font = new Font(Module_HeThong.TenFontHeThongDam, 11F, FontStyle.Regular);
+            Color chu = Color.FromArgb(30, 64, 175);
+            void Dat(PaletteBack back, PaletteContent nd, Color nen)
+            {
+                back.ColorStyle = PaletteColorStyle.Solid;
+                back.Color1 = nen; back.Color2 = nen;
+                nd.ShortText.Color1 = chu; nd.ShortText.Color2 = chu;
+                nd.ShortText.Font = font;
+            }
+            Color nhat = Color.FromArgb(219, 234, 254);
+            Dat(b.StateCommon.Back, b.StateCommon.Content, nhat);
+            Dat(b.StateNormal.Back, b.StateNormal.Content, nhat);
+            Dat(b.OverrideDefault.Back, b.OverrideDefault.Content, nhat);
+            Dat(b.OverrideFocus.Back, b.OverrideFocus.Content, nhat);
+            Dat(b.StateTracking.Back, b.StateTracking.Content, Color.FromArgb(191, 219, 254));
+            Dat(b.StatePressed.Back, b.StatePressed.Content, Color.FromArgb(147, 197, 253));
+            // Viền cùng màu nền từng trạng thái (DrawBorders.None làm mất bo góc của Krypton)
+            b.StateCommon.Border.DrawBorders = PaletteDrawBorders.All;
+            b.StateCommon.Border.Width = 1;
+            b.StateCommon.Border.Rounding = 10F;
+            b.StateCommon.Border.Color1 = nhat; b.StateCommon.Border.Color2 = nhat;
+            b.StateTracking.Border.Color1 = Color.FromArgb(191, 219, 254); b.StateTracking.Border.Color2 = Color.FromArgb(191, 219, 254);
+            b.StatePressed.Border.Color1 = Color.FromArgb(147, 197, 253); b.StatePressed.Border.Color2 = Color.FromArgb(147, 197, 253);
         }
     }
 }

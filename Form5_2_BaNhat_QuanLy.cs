@@ -675,13 +675,20 @@ namespace PhanMemThiDua2026
                 using var cn = MoKetNoi(false);
                 // 1. Nguồn: người Loại 1 trong DanhSach. Khóa = Số hiệu giải mã; giá trị giữ nguyên chuỗi MÃ HÓA để chép sang bảng đích
                 var nguon = new Dictionary<string, (int Stt, string ShEnc, string[] V)>(StringComparer.OrdinalIgnoreCase);
+                // Có Số hiệu / Phân loại không giải mã được => không biết chắc ai đã ra khỏi Loại 1: lượt này không xóa ai (giữ Đề nghị, Thành tích)
+                bool nguonCoOHong = false;
                 using (var cmd = cn.CreateCommand())
                 {
                     cmd.CommandText = $"SELECT STT, SoHieu, HoVaTen, NamSinh, QueQuan, NgayVaoCAND, CapBac, ChucVu, DonVi, PhanLoai, GhiChu FROM {Module_TaiKhoan.BangDanhSach} WHERE ID <> -1";
                     using var rd = cmd.ExecuteReader();
                     while (rd.Read())
                     {
-                        if (!DocGiai(rd, 9).Equals(Module_HeThong.Loai_1, StringComparison.OrdinalIgnoreCase)) continue;
+                        if (!DocGiai(rd, 9).Equals(Module_HeThong.Loai_1, StringComparison.OrdinalIgnoreCase))
+                        {
+                            if (Module_BaoMatAES.LaOHong(DocChuoi(rd, 9))) nguonCoOHong = true;
+                            continue;
+                        }
+                        if (Module_BaoMatAES.LaOHong(DocChuoi(rd, 1))) { nguonCoOHong = true; continue; }
                         var v = new string[9];   // HoVaTen, NamSinh, QueQuan, NgayVaoCAND, CapBac, ChucVu, DonVi, PhanLoai, GhiChu
                         for (int i = 0; i < 9; i++) v[i] = DocChuoi(rd, i + 2);
                         string shEnc = DocChuoi(rd, 1);
@@ -700,6 +707,7 @@ namespace PhanMemThiDua2026
                     {
                         int id = rd.GetInt32(0);
                         string sh = DocGiai(rd, 1);
+                        if (sh.Length == 0 && Module_BaoMatAES.LaOHong(DocChuoi(rd, 1))) continue;   // không rõ của ai: giữ nguyên dòng
                         if (dich.ContainsKey(sh)) { canXoa.Add(id); continue; }
                         var v = new string[9];
                         for (int i = 0; i < 9; i++) v[i] = DocChuoi(rd, i + 2);
@@ -712,10 +720,17 @@ namespace PhanMemThiDua2026
                 foreach (var kv in nguon)
                 {
                     if (!dich.TryGetValue(kv.Key, out var d)) canThem.Add((kv.Value.Stt, kv.Value.ShEnc, kv.Value.V));
-                    else if (!GiongNhau(d.V, kv.Value.V)) canSua.Add((d.Id, kv.Value.V));
+                    else
+                    {
+                        string[] v = kv.Value.V;
+                        for (int i = 0; i < v.Length; i++)
+                            if (!string.Equals(v[i], d.V[i], StringComparison.Ordinal) && Module_BaoMatAES.LaOHong(v[i])) v[i] = d.V[i];   // ô nguồn hỏng: giữ bản còn tốt
+                        if (!GiongNhau(d.V, v)) canSua.Add((d.Id, v));
+                    }
                 }
-                foreach (var kv in dich)
-                    if (!nguon.ContainsKey(kv.Key)) canXoa.Add(kv.Value.Id);
+                if (!nguonCoOHong)
+                    foreach (var kv in dich)
+                        if (!nguon.ContainsKey(kv.Key)) canXoa.Add(kv.Value.Id);
                 if (canThem.Count == 0 && canSua.Count == 0 && canXoa.Count == 0) return false;   // không đổi gì -> thoát luôn
                 using var tx = cn.BeginTransaction();
                 if (canThem.Count > 0)

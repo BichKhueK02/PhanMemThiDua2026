@@ -156,6 +156,21 @@ namespace PhanMemThiDua2026
             catch (Exception ex) { Debug.WriteLine($"[DamBaoCauTruc] {nhan}: {ex.Message}"); }
         }
 
+        /// <summary>
+        /// Bỏ chỉ mục trên cột SoHieu của bản trước. SoHieu mã hóa với nonce ngẫu nhiên nên không câu WHERE nào dùng được chỉ mục;
+        /// nó chỉ làm chậm việc thêm người (đo 10.000 dòng: 44 ms so với 25 ms) và khiến SELECT không ORDER BY trả dòng theo thứ tự
+        /// bản mã thay vì theo ID. Tra theo Số hiệu: giải mã 1 lượt vào Dictionary rồi ghi theo ID. Không có chỉ mục thì không ghi gì.
+        /// </summary>
+        private static void BoChiMucSoHieu(SqliteConnection cn)
+        {
+            using (var cmd = cn.CreateCommand())
+            {
+                cmd.CommandText = "SELECT 1 FROM sqlite_master WHERE type='index' AND name='idx_SoHieu_ThiDua'";
+                if (cmd.ExecuteScalar() == null) return;
+            }
+            Thuc(cn, null, "DROP INDEX IF EXISTS idx_SoHieu_ThiDua");
+        }
+
         private static void DamBaoCSDL4(string? db4, List<string> daTao)
         {
             try
@@ -171,9 +186,9 @@ namespace PhanMemThiDua2026
                         @"""KQ_ThiDua_Nam_Cu"" TEXT, ""KQ_XepLoaiCB_Nam_Cu"" TEXT, ""KQ_XepLoaiDangVien_Nam_Cu"" TEXT, ""Thang_12_Nam_Cu"" TEXT, ""Thang_1"" TEXT, ""Thang_2"" TEXT, ""Thang_3"" TEXT, " +
                         @"""Thang_4"" TEXT, ""Thang_5"" TEXT, ""Sau_Thang_Dau_Nam"" TEXT, ""Thang_6"" TEXT, ""Thang_7"" TEXT, ""Thang_8"" TEXT, ""Thang_9"" TEXT, ""Thang_10"" TEXT, ""Thang_11"" TEXT, " +
                         @"""TongKet_Nam"" TEXT, ""TS_Loai1"" TEXT, ""TS_Loai2"" TEXT, ""TS_Loai3"" TEXT, ""TS_Loai4"" TEXT, PRIMARY KEY(""ID"" AUTOINCREMENT))");
-                    Thuc(cn, null, $@"CREATE INDEX IF NOT EXISTS idx_SoHieu_ThiDua ON ""{thiDua}"" (SoHieu)");
                     daTao.Add("csdl4: " + thiDua);
                 }
+                BoChiMucSoHieu(cn);
                 if (!co.Contains(Module_ThiDuaTapThe.Bang))
                 {
                     Module_ThiDuaTapThe.DamBaoBang(cn);   // tạo bảng + dòng đơn vị cấp trên (ID = 1)

@@ -1111,6 +1111,7 @@ namespace PhanMemThiDua2026
             {
                 dgv.ResumeLayout();
             }
+            Module_LuoiTuDanCot.Ap(dgv);   // form vừa chia cột theo tỷ lệ cố định => nới cột Đơn vị cho vừa tên dài nhất
         }
         private bool KiemTraPhienBanTanBinh()
         {
@@ -4325,13 +4326,13 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
                 DataTable dtKetQua;
                 bool isCheDoNam = false;
                 // 2. LẤY DỮ LIỆU & ĐỌC CẤU HÌNH
-                if (Module_DataCache.IsLoaded)
+                // Lấy bảng đúng 1 lần: bộ đệm bị xóa ngay sau đó vẫn dùng được, chưa có thì đọc CSDL
+                var bangCache = Module_DataCache.LayDanhSachChiDoc();
+                if (bangCache != null)
                 {
                     // Đọc cấu hình chạy song song với việc chép bảng
                     var taskCheDo = Task.Run(() => KiemTraCheDoXetThiDuaNam());
                     // Bảng trong bộ đệm chỉ đọc và đã theo STT, ID (Module_NapDanhSach.Doc) => chép đúng 1 lần ở luồng nền.
-                    // Bộ đệm bị xóa giữa chừng => báo lỗi rõ ràng, không hiện nhầm lưới trống.
-                    var bangCache = Module_DataCache.LayDanhSachChiDoc() ?? throw new InvalidOperationException("Bộ đệm danh sách vừa được làm mới, vui lòng tải lại.");
                     dtKetQua = await Task.Run(() => bangCache.Copy());
                     isCheDoNam = await taskCheDo;
                 }

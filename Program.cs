@@ -230,6 +230,10 @@ namespace PhanMemThiDua2026
                     WriteFallbackLog("Thiếu tệp khóa", Module_TepKhoa.LoiGanNhat ?? "Không nạp được khóa.");
                     return false;
                 }
+                // Ô không giải mã được chỉ hiện trống trên lưới => ghi 1 dòng nhật ký mỗi phiên để người dùng biết mà khôi phục
+                Module_BaoMatAES.KhiGapOHong = () => Module_NhatKy.GhiNhatKy("SYSTEM", "CẢNH BÁO - Có dữ liệu không giải mã được",
+                    "Một hoặc nhiều ô trong CSDL bị hỏng, hoặc được ghi bằng khóa khác / phiên bản phần mềm mới hơn. " +
+                    "Phần mềm giữ nguyên các ô này. Nên cập nhật phần mềm hoặc khôi phục từ bản sao lưu gần nhất.");
                 Module_DanduongGPS.HanhTrinhToiColombiaAsync().GetAwaiter().GetResult();
                 // TaoBangNhatKy đã chuyển sang chạy song song ở Main (bước 7).
                 return true;
@@ -351,6 +355,8 @@ namespace PhanMemThiDua2026
                 // Ô csdl1 còn định dạng cũ (nâng cấp phần mềm, vừa khôi phục/chuyển giao CSDL cũ) => chuyển sang v6; đã xong thì chỉ đọc
                 RunBackgroundStep(ct, "Nâng cấp mã hóa csdl1",
                     () => Module_BaoMatAES.NangCapCSDL1(Module_DanduongGPS.DuongDanCSDL1));
+                RunBackgroundStep(ct, "Xóa bảng nhập tạm còn sót",
+                    () => Module_BangNhapTam.XoaConSot(Module_DanduongGPS.DuongDanCSDL2));
                 // Sau bước phục hồi CSDL: lối tắt ngoài Desktop theo đúng chế độ + năm đang lưu
                 RunBackgroundStep(ct, "Tạo, đặt tên lối tắt Desktop", Module_LoiTatDesktop.CapNhatNgam);
                 RunBackgroundStep(ct, "Chính sách làm sạch",

@@ -31,10 +31,11 @@ namespace PhanMemThiDua2026
         // Kiểu giao diện (Form6_1_CaiDat_TrangChinh > Tab 2 > mục 10): true = "Hiện đại" (kiểu web: Module_GiaoDien_1_1_HeThong_DangNhapWeb),
         // false = "Cổ điển" (giao diện chia đôi trước đây: Module_GiaoDien_1_1_HeThong_DangNhap)
         private readonly bool _hienDai;
-        private Color VienThuong => _hienDai ? Module_GiaoDien_1_1_HeThong_DangNhapWeb.MauNenO : Module_GiaoDien_1_1_HeThong_DangNhap.MauVienThuong;   // kiểu web: viền thường = màu nền ô => không thấy viền
-        private Color VienFocus => Module_GiaoDien_1_1_HeThong_DangNhap.MauVienFocus;
-        private Color NenONhap => _hienDai ? Module_GiaoDien_1_1_HeThong_DangNhapWeb.MauNenO : Color.White;
-        private Color NenOTrong => Module_GiaoDien_1_1_HeThong_DangNhap.MauNenLoi;
+        private readonly Module_GiaoDien_1_1_HeThong_DangNhapWeb? _web;   // khác null khi dùng kiểu "Hiện đại" (tự lo viền ô, báo lỗi, vòng quay)
+        private static Color VienThuong => Module_GiaoDien_1_1_HeThong_DangNhap.MauVienThuong;
+        private static Color VienFocus => Module_GiaoDien_1_1_HeThong_DangNhap.MauVienFocus;
+        private static Color NenONhap => Color.White;
+        private static Color NenOTrong => Module_GiaoDien_1_1_HeThong_DangNhap.MauNenLoi;
         private bool _daKhoiTaoToolTip = false;
         private KryptonTextBox[] _oNhap = Array.Empty<KryptonTextBox>();
         // Checkbox "hiện mật khẩu": phân biệt người dùng bấm với code gán giá trị nạp từ CSDL
@@ -114,10 +115,10 @@ namespace PhanMemThiDua2026
             try
             {
                 if (_hienDai)
-                    Module_GiaoDien_1_1_HeThong_DangNhapWeb.ApDung(this, TableLayoutPanel6, PictureBox1,
+                    _web = new Module_GiaoDien_1_1_HeThong_DangNhapWeb(this, TableLayoutPanel6, PictureBox1, lblChaoMung, lblMoTa,
                         panelDangNhap, label3_HienThiTenPhanMem, lblPhuDe, label1, text_TenDangNhap, label2, text_MatKhau,
                         Check_HienMatKhau, LinkLabel_QuenMatKhau, btn_DangNhap, btn_Thoat, LinkLabel1_DangKyTaiKhoanMoi,
-                        label1_ThongBaoPhienBan, label1_PhienBanPhanMem, lblDong, lblThuNho);
+                        label1_ThongBaoPhienBan, label1_PhienBanPhanMem, lblDong, lblThuNho, KeoDiChuyenForm_MouseDown);
                 else
                     Module_GiaoDien_1_1_HeThong_DangNhap.ApDung(this, TableLayoutPanel6, PictureBox1, lblChaoMung, lblMoTa,
                         panelDangNhap, label3_HienThiTenPhanMem, lblPhuDe, label1, text_TenDangNhap, label2, text_MatKhau,
@@ -167,10 +168,11 @@ namespace PhanMemThiDua2026
                 //string phienBan = Module_TaiKhoan.LayPhienBanPhanMem();
                 bool laTanBinh = LaPhienBanTanBinh(phienBan);
                 if (laTanBinh) label1_ThongBaoPhienBan.Text = phienBan;
-                label1_ThongBaoPhienBan.Visible = laTanBinh;
+                if (_web != null) label1_ThongBaoPhienBan.Text = "Chế độ: " + Module_CheDoDoiTuong.TenDoiTuong(phienBan.LayCheDo());
+                label1_ThongBaoPhienBan.Visible = laTanBinh || _web != null;   // kiểu web: luôn hiện chế độ (kể cả CBCS)
                 SetTableLayoutPanelColor_ChinhSach(TableLayoutPanel6, phienBan);
                 // Nhãn phiên bản: gán trước khi hiện form (tránh nhảy vị trí sau khi đã hiện)
-                label1_PhienBanPhanMem.AutoSize = !_hienDai;   // kiểu web: nhãn cố định, căn giữa thẻ
+                label1_PhienBanPhanMem.AutoSize = !_hienDai;   // kiểu web: nhãn cố định trong tranh bên trái
                 label1_PhienBanPhanMem.Text = "Phiên bản: " + Module_PhienBan.SoftwareVersion;
                 label1_PhienBanPhanMem.Visible = true;
                 label1_PhienBanPhanMem.BringToFront();
@@ -200,7 +202,7 @@ namespace PhanMemThiDua2026
         private void SetTableLayoutPanelColor_ChinhSach(TableLayoutPanel panel, string phienBan)
         {
             panel.BackColor = LaPhienBanTanBinh(phienBan) ? Color.LightGreen : Color.FromArgb(192, 192, 255);
-            if (_hienDai) Module_GiaoDien_1_1_HeThong_DangNhapWeb.DatTanBinh(panelDangNhap, LaPhienBanTanBinh(phienBan));   // nền + thẻ theo phiên bản
+            if (_hienDai) _web?.DatTanBinh(LaPhienBanTanBinh(phienBan));   // tông màu theo phiên bản
             else Module_GiaoDien_1_1_HeThong_DangNhap.DatTanBinh(panel, LaPhienBanTanBinh(phienBan));   // nền gradient theo phiên bản
         }
         // ================= TÁC VỤ NỀN SAU KHI HIỆN FORM =================
@@ -346,6 +348,7 @@ namespace PhanMemThiDua2026
         // ================= HIỆU ỨNG FOCUS =================
         private void InitFocusEffects()
         {
+            if (_web != null) return;   // kiểu web: khung ô nhập tự đổi viền dần
             try
             {
                 _oNhap = new[] { text_TenDangNhap, text_MatKhau };
@@ -580,9 +583,18 @@ namespace PhanMemThiDua2026
                 // 2. RESET MÀU NỀN VÀ KIỂM TRA RỖNG
                 text_TenDangNhap.StateCommon.Back.Color1 = NenONhap;
                 text_MatKhau.StateCommon.Back.Color1 = NenONhap;
+                _web?.XoaLoi();
                 string tenNhap = text_TenDangNhap.Text.Trim();
                 string mkTho = text_MatKhau.Text;          // nguyên bản người dùng gõ
                 string mkNhap = mkTho.Trim();              // bản cắt khoảng trắng (hành vi cũ)
+                if (_web != null && (tenNhap.Length == 0 || mkNhap.Length == 0))
+                {
+                    bool thieuTen = tenNhap.Length == 0, thieuMk = mkNhap.Length == 0;
+                    (thieuTen ? text_TenDangNhap : text_MatKhau).Focus();
+                    _web.BaoLoi(thieuTen && thieuMk ? "Nhập tên tài khoản và mật khẩu để tiếp tục."
+                        : thieuTen ? "Nhập tên tài khoản để tiếp tục." : "Nhập mật khẩu để tiếp tục.", thieuTen, thieuMk);
+                    return;
+                }
                 KryptonTextBox? oCanFocus = null;
                 if (string.IsNullOrWhiteSpace(tenNhap))
                 {
@@ -596,7 +608,7 @@ namespace PhanMemThiDua2026
                 }
                 if (oCanFocus != null)
                 {
-                    if (_hienDai) panelDangNhap.Invalidate(true);   // nút con mắt (tự vẽ) cập nhật theo nền ô vừa tô
+                    panelDangNhap.Invalidate(true);   // nút con mắt (tự vẽ) cập nhật theo nền ô vừa tô
                     oCanFocus.Focus();
                     MessageBox.Show("Vui lòng nhập đầy đủ tài khoản và mật khẩu!", "Thiếu thông tin", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
@@ -610,7 +622,8 @@ namespace PhanMemThiDua2026
                 Module_DoHieuNang.BatDau("Bấm Đăng nhập → giao diện chính → trang nền");
                 _uuTienDangNhap ??= Module_UuTienDangNhap.Bat();
                 _chuNutDangNhap = btn_DangNhap.Values.Text;
-                btn_DangNhap.Values.Text = "Đang đăng nhập...";
+                btn_DangNhap.Values.Text = "Đang xử lý...";
+                _web?.DangXuLy(true);
                 Cursor = Cursors.WaitCursor;
                 // 4. XÁC THỰC TRỌN GÓI Ở LUỒNG NỀN.
                 //    Microsoft.Data.Sqlite KHÔNG có I/O bất đồng bộ thật: OpenAsync/ReadAsync thực chất chạy ĐỒNG BỘ ngay trên
@@ -689,6 +702,7 @@ namespace PhanMemThiDua2026
             try
             {
                 Cursor = Cursors.Default;
+                _web?.DangXuLy(false);
                 if (_chuNutDangNhap != null)
                 {
                     btn_DangNhap.Values.Text = _chuNutDangNhap;
@@ -1066,6 +1080,10 @@ namespace PhanMemThiDua2026
                 MessageBox.Show("Hệ thống nghi ngờ truy cập trái phép, phần mềm sẽ thoát!", "Cảnh báo", MessageBoxButtons.OK, MessageBoxIcon.Stop);
                 ThoatPhanMemAnToan();
             }
+            else if (_web != null)
+            {
+                _web.BaoLoi($"Sai tài khoản hoặc mật khẩu. Còn {3 - demSai} lần thử.", true, true);
+            }
             else
             {
                 MessageBox.Show($"Sai tài khoản hoặc mật khẩu! ({demSai}/3)", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
@@ -1191,20 +1209,21 @@ namespace PhanMemThiDua2026
         {
             this.WindowState = FormWindowState.Minimized;
         }
+        // Kiểu web: 2 nút này tự vẽ hiệu ứng rê chuột (Module_GiaoDien_1_1_HeThong_DangNhapWeb.NutCuaSo)
         private void lblDong_MouseEnter(object? sender, EventArgs e)
         {
+            if (_web != null) return;
             lblDong.BackColor = HoverDong;
             lblDong.ForeColor = Color.White;
         }
         private void lblDong_MouseLeave(object? sender, EventArgs e)
         {
-            lblDong.BackColor = NenNutHeThong;
-            lblDong.ForeColor = MauChuNutHeThong;
+            if (_web != null) return;
+            lblDong.BackColor = Color.White;
+            lblDong.ForeColor = Color.FromArgb(107, 114, 128);
         }
-        private void lblThuNho_MouseEnter(object? sender, EventArgs e) => lblThuNho.BackColor = HoverThuong;
-        private void lblThuNho_MouseLeave(object? sender, EventArgs e) => lblThuNho.BackColor = NenNutHeThong;
-        private Color MauChuNutHeThong => _hienDai ? Color.White : Color.FromArgb(107, 114, 128);
-        private Color NenNutHeThong => _hienDai ? Color.Transparent : Color.White;   // kiểu web: nút đóng/thu nhỏ nằm trên nền chuyển màu
+        private void lblThuNho_MouseEnter(object? sender, EventArgs e) { if (_web == null) lblThuNho.BackColor = HoverThuong; }
+        private void lblThuNho_MouseLeave(object? sender, EventArgs e) { if (_web == null) lblThuNho.BackColor = Color.White; }
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
             try

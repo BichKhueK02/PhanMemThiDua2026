@@ -27,7 +27,7 @@ namespace PhanMemThiDua2026
         // Kiểu "Hiện đại" (web): viền thường = màu nền ô (không thấy viền), viền xanh khi đang nhập; "Cổ điển": như cũ
         private readonly bool _hienDai = !Module_KieuGiaoDien.LaCoDien(Module_KieuGiaoDien.DangApDung ?? Module_KieuGiaoDien.DocChiDoc());
         private Color FocusBorderColor => _hienDai ? Module_GiaoDien_1_1_HeThong_DangNhap.MauVienFocus : Color.FromArgb(99, 102, 241);
-        private Color NormalBorderColor => _hienDai ? Module_GiaoDien_1_1_HeThong_DangNhapWeb.MauNenO : Color.FromArgb(203, 213, 225);
+        private Color NormalBorderColor => _hienDai ? Module_GiaoDien_1_4_HeThong_XacMinhAdmin.MauNenO : Color.FromArgb(203, 213, 225);
         private const int BorderWidthCoDinh = 2;
         // 3. CONSTRUCTOR
         public Form1_4_HeThong_XacMinhAdmin()

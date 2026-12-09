@@ -232,21 +232,61 @@ public static class Module_BaoMatAES
     /// <summary>
     /// Mã hóa 1 ô dữ liệu. Mặc định ghi v5 (AES-256-GCM có xác thực); GhiDinhDangV5 = false => ghi v2 như cũ.
     /// Lỗi bất ngờ ở đường v5 (không phải do thiếu khóa) => tự rơi về v2, không bao giờ mất dữ liệu.
+    /// Chuỗi có nội dung mà không mã hóa được => NÉM InvalidOperationException (lời báo cho người dùng). Trước đây trả "" và
+    /// nơi gọi ghi luôn "" đè lên dữ liệu cũ mà không ai biết; nay lệnh ghi dừng lại, giao dịch hoàn tác, dữ liệu cũ còn nguyên.
+    /// Ô hỏng đang hiện nguyên bản mã mà người dùng bấm Lưu => trả lại đúng bản mã đó, không mã hóa chồng lần nữa.
     /// </summary>
     public static string MaHoa(string chuoiGoc)
     {
         if (string.IsNullOrEmpty(chuoiGoc)) return string.Empty;
+        if (LaBanMaNguyenVen(chuoiGoc)) return chuoiGoc;
+        if (LaNhanBaoLoi(chuoiGoc))
+            throw new InvalidOperationException("Có ô đang hiện \"" + chuoiGoc.Trim() + "\" vì dữ liệu cũ không giải mã được.\n" +
+                "Chưa lưu gì. Hãy nhập lại nội dung đúng cho ô đó (hoặc xóa trống) rồi lưu lại.");
         if (GhiDinhDangV5 && !_v5Hong)
         {
             try { return MaHoaV5(chuoiGoc); }
-            catch (InvalidOperationException) { return string.Empty; }   // khóa chưa nạp: v2 cũng không chạy được
+            catch (InvalidOperationException) { throw LoiKhongMaHoaDuoc(); }   // khóa chưa nạp: v2 cũng không chạy được
             catch (Exception ex)
             {
                 _v5Hong = true;                                            // lỗi nền tảng (hiếm) => dùng v2 cả phiên
                 Debug.WriteLine("AES-GCM v5 lỗi, chuyển về v2: " + ex.Message);
             }
         }
-        return MaHoaV2(chuoiGoc);
+        string kq = MaHoaV2(chuoiGoc);
+        return kq.Length > 0 ? kq : throw LoiKhongMaHoaDuoc();
+    }
+    private static InvalidOperationException LoiKhongMaHoaDuoc() =>
+        new("Không mã hóa được dữ liệu (khóa bảo mật chưa sẵn sàng).\nChưa lưu gì, dữ liệu cũ còn nguyên. Hãy khởi động lại phần mềm rồi thử lại.");
+    /// <summary>Đúng dạng bản mã của 1 ô: tiền tố v2|/v5| + phần còn lại toàn ký tự Base64, đủ dài (chữ người dùng gõ không có dạng này).</summary>
+    private static bool LaBanMaNguyenVen(string s)
+    {
+        if (s.Length < 3 + 24 || !(s.StartsWith(PREFIX_V5, StringComparison.Ordinal) || s.StartsWith(PREFIX_V2, StringComparison.Ordinal))) return false;
+        foreach (char c in s.AsSpan(3))
+            if (!char.IsAsciiLetterOrDigit(c) && c is not ('+' or '/' or '=')) return false;
+        return true;
+    }
+    /// <summary>Nhãn các form hiện thay cho ô không giải mã được: không bao giờ là dữ liệu thật, ghi xuống là mất bản mã gốc.</summary>
+    private static bool LaNhanBaoLoi(string s)
+    {
+        ReadOnlySpan<char> t = s.AsSpan().Trim();
+        return t.Length is > 0 and < 20 && t[0] == '[' &&
+               (t.Equals("[Lỗi giải mã]", StringComparison.OrdinalIgnoreCase) || t.Equals("[Lỗi dữ liệu]", StringComparison.OrdinalIgnoreCase));
+    }
+    /// <summary>
+    /// true nếu ô CÓ bản mã nhưng không giải được (khác với ô trống). Nơi đồng bộ/xóa/cấp số theo giá trị giải mã phải hỏi hàm này
+    /// trước khi coi ô là "trống", nếu không một ô hỏng sẽ kéo theo việc ghi đè hoặc xóa dữ liệu còn tốt.
+    /// </summary>
+    public static bool LaOHong(string? banMa) =>
+        !string.IsNullOrWhiteSpace(banMa) && LaChuoiMa(banMa.Trim()) && string.IsNullOrWhiteSpace(GiaiMa(banMa.Trim()));
+    /// <summary>Gọi đúng 1 lần/phiên khi gặp ô đầu tiên không giải mã được (Program gắn vào nhật ký). Có thể chạy ở luồng bất kỳ.</summary>
+    public static Action? KhiGapOHong;
+    private static int _daBaoOHong;
+    private static void BaoOHong()
+    {
+        Action? bao = KhiGapOHong;
+        if (bao == null || !Module_DanduongGPS.KhoaDaSanSang || Interlocked.Exchange(ref _daBaoOHong, 1) != 0) return;
+        try { bao(); } catch (Exception ex) { Debug.WriteLine("BaoOHong: " + ex.Message); }
     }
     /// <summary>
     /// Mã hóa định dạng cũ v2 (AES-CBC). Chỉ dùng khi bắt buộc cho phần mềm bản cũ đọc được.
@@ -346,8 +386,8 @@ public static class Module_BaoMatAES
         if (_giaiMaCache.TryGetValue(chuoiMaHoa, out string? cached)) return cached!;
         string? kq;
         try { kq = GiaiMaThat(chuoiMaHoa); }
-        catch { return string.Empty; }
-        if (kq == null) return string.Empty;
+        catch { kq = null; }
+        if (kq == null) return KhongGiaiDuoc(chuoiMaHoa);
         // Lưu cache giải mã để các lần hiển thị sau trên Grid nhanh hơn
         if (chuoiMaHoa.Length <= MAX_STRING_LENGTH * 2)
         {
@@ -366,9 +406,19 @@ public static class Module_BaoMatAES
     {
         if (string.IsNullOrEmpty(chuoiMaHoa)) return string.Empty;
         if (_giaiMaCache.TryGetValue(chuoiMaHoa, out string? cached)) return cached!;
-        try { return GiaiMaThat(chuoiMaHoa) ?? string.Empty; }
-        catch { return string.Empty; }
+        try { return GiaiMaThat(chuoiMaHoa) ?? KhongGiaiDuoc(chuoiMaHoa); }
+        catch { return KhongGiaiDuoc(chuoiMaHoa); }
     }
+    // Chữ thường (dữ liệu cũ chưa mã hóa) và v6 (phải đọc bằng GiaiMa_CSDL1) là chuyện bình thường; chỉ v2/v5 mới là ô hỏng.
+    private static string KhongGiaiDuoc(string s)
+    {
+        if (s.StartsWith(PREFIX_V5, StringComparison.Ordinal) || s.StartsWith(PREFIX_V2, StringComparison.Ordinal)) BaoOHong();
+        return string.Empty;
+    }
+    // v1/v2 không có thẻ xác thực: sai khóa / bị sửa vẫn có ~1/256 khả năng qua được kiểm tra đệm và ra chuỗi rác.
+    // Bản rõ luôn do UTF-8 ghi ra => byte không phải UTF-8 hợp lệ chắc chắn là rác, coi như không giải được.
+    private static string? DocBanRo(ReadOnlySpan<byte> b) =>
+        System.Text.Unicode.Utf8.IsValid(b) ? Encoding.UTF8.GetString(b).Trim('\0').Trim() : null;
     /// <summary>
     /// true nếu chuỗi mang tiền tố của bản mã dữ liệu ô ("v2|", "v5|" hoặc "v6|" của csdl1). Dùng thay cho StartsWith("v2|") ở nơi gọi:
     /// giải mã thất bại mà chuỗi là bản mã => KHÔNG được coi chính bản mã là văn bản thường / mã hóa chồng lần nữa.
@@ -424,8 +474,7 @@ public static class Module_BaoMatAES
             if (pad == 0 || pad > 16) return null;
             for (int k = cipherLen - pad; k < cipherLen; k++)
                 if (o[k] != pad) return null;
-            // 🔥 Gọt sạch ký tự Null (giữ nguyên đúng thứ tự như bản gốc)
-            return Encoding.UTF8.GetString(o.Slice(0, cipherLen - pad)).Trim('\0').Trim();
+            return DocBanRo(o.Slice(0, cipherLen - pad));
         }
         finally
         {
@@ -462,7 +511,7 @@ public static class Module_BaoMatAES
             int cipherLen = rawLen - cipherStart;
             if (cipherLen == 0 || (cipherLen & 15) != 0) return null;
             int plainLen = aes.DecryptCbc(raw.Slice(cipherStart, cipherLen), iv, plain, PaddingMode.PKCS7);
-            return Encoding.UTF8.GetString(plain.Slice(0, plainLen)).Trim('\0').Trim();
+            return DocBanRo(plain.Slice(0, plainLen));
         }
         finally
         {
@@ -610,14 +659,19 @@ public static class Module_BaoMatAES
     public static string MaHoa_CSDL1(string chuoiGoc, OCSDL1 o)
     {
         if (string.IsNullOrEmpty(chuoiGoc)) return string.Empty;
-        if (!GhiCSDL1_V6) return MaHoa(chuoiGoc);
-        try { return MaHoaV6(chuoiGoc, o); }
-        catch (InvalidOperationException) { return string.Empty; }   // khóa chưa nạp
-        catch (Exception ex)
+        try
         {
-            Debug.WriteLine("Mã hóa v6 lỗi, dùng định dạng thường: " + ex.Message);
+            if (GhiCSDL1_V6)
+            {
+                try { return MaHoaV6(chuoiGoc, o); }
+                catch (Exception ex) when (ex is not InvalidOperationException)
+                {
+                    Debug.WriteLine("Mã hóa v6 lỗi, dùng định dạng thường: " + ex.Message);
+                }
+            }
             return MaHoa(chuoiGoc);
         }
+        catch (InvalidOperationException) { return string.Empty; }   // khóa chưa nạp
     }
     /// <summary>Giải mã 1 ô của csdl1 (v6 và mọi định dạng cũ). Hỏng / sai khóa / bản mã của cột khác => "".</summary>
     public static string GiaiMa_CSDL1(string? chuoiMaHoa, OCSDL1 o)
@@ -628,6 +682,7 @@ public static class Module_BaoMatAES
         catch (Exception ex)
         {
             Debug.WriteLine("Giải mã v6 lỗi: " + ex.Message);
+            BaoOHong();
             return string.Empty;
         }
     }
@@ -869,7 +924,7 @@ public static class Module_BaoMatAES
             if (key != null) CryptographicOperations.ZeroMemory(key);
         }
     }
-    // GIẢI MÃ NHẬN DẠNG (V3 -> V2 -> hệ cũ Stealth -> nguyên văn)
+    // GIẢI MÃ NHẬN DẠNG (V3 -> V2/V5 -> hệ cũ Stealth -> V1 -> nguyên văn)
     public static string GiaiMaNhanDang(string input)
     {
         if (string.IsNullOrWhiteSpace(input)) return string.Empty;
@@ -917,14 +972,14 @@ public static class Module_BaoMatAES
                 }
                 byte[] bytes = Convert.FromBase64String(base64);
                 string decoded = Encoding.UTF8.GetString(bytes);
-                if (decoded.Contains(sig))
-                {
-                    int index = decoded.IndexOf(sig);
-                    return decoded.Substring(index + sig.Length);
-                }
+                // Chữ ký rỗng (csdl1 chưa có dòng khóa) thì chuỗi nào cũng "chứa" nó: chữ thường như "TRUE" từng bị đổi thành rác
+                int index = sig.Length == 0 ? -1 : decoded.IndexOf(sig, StringComparison.Ordinal);
+                if (index >= 0) return decoded.Substring(index + sig.Length);
             }
             catch { }
-            return input;
+            // V1 (Base64 không tiền tố, CSDL các bản đầu): trước đây trả nguyên bản mã => hiện chuỗi mã rồi bị lưu chồng
+            string v1 = GiaiMa(input.Trim());
+            return v1.Length > 0 ? v1 : input;
         }
         catch
         {
