@@ -134,6 +134,27 @@ public sealed class TuongThichMaHoaTests : IDisposable
     }
 
     [Fact]
+    public void GcmLoiBatThuong_DungVaBao_KhongHaXuongV2()
+    {
+        object dongCo = typeof(Module_BaoMatAES).GetField("_dongCoV5", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!;
+        Exception? loi = null; string sau = "";
+        var t = new Thread(() =>
+        {
+            object eng = dongCo.GetType().GetProperty("Value")!.GetValue(dongCo)!;   // động cơ riêng của luồng này
+            FieldInfo gcm = eng.GetType().GetField("Gcm")!;
+            object that = gcm.GetValue(eng)!;
+            gcm.SetValue(eng, null);
+            loi = Record.Exception(() => M("dữ liệu"));
+            gcm.SetValue(eng, that);
+            sau = M("dữ liệu");
+        });
+        t.Start(); t.Join();
+        Assert.IsType<InvalidOperationException>(loi);
+        Assert.StartsWith("v5|", sau);   // lỗi một lần không khóa cả phiên xuống định dạng cũ
+        Assert.Equal("dữ liệu", R(sau));
+    }
+
+    [Fact]
     public void GapOHong_BaoDungMotLan()
     {
         var co = typeof(Module_BaoMatAES).GetField("_daBaoOHong", BindingFlags.NonPublic | BindingFlags.Static)!;

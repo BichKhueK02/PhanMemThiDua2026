@@ -225,20 +225,16 @@ namespace PhanMemThiDua2026
                 DatCotRong(t11, 1, P(hep ? 60 : 72));
                 DatCotRong(t11, 4, P(ratHep ? 92 : hep ? 104 : 124));   // nút "Mở thư mục"
                 var t12 = Tim<TableLayoutPanel>(f, "tableLayoutPanel12");
-                if (t12 != null)
-                    foreach (int cot in new[] { 1, 3, 5 })
-                        if (cot < t12.ColumnStyles.Count && t12.ColumnStyles[cot].Width > 0.5f)   // 0 = đang ẩn nút "Xuất phiếu"
-                            DatCotRong(t12, cot, P(ratHep ? 5 : hep ? 8 : 14));
                 foreach (var b in CacNutLenh(f))
                 {
                     b.Height = P(thap ? 29 : 32);
                     b.StateCommon.Content.ShortText.Font = hep ? FontNutNho : FontNut;
-                    if (b.Parent is TableLayoutPanel { Name: "tableLayoutPanel7" })
-                        b.Margin = new Padding(0, 0, b.Name == "kryptonButton_MayTinh" ? 0 : P(ratHep ? 5 : 8), 0);
+                    // Hàng nút xuất + hàng nút tiện ích: cùng một kiểu lề (nút cuối hàng không có lề phải)
+                    if (b.Parent is TableLayoutPanel { Name: "tableLayoutPanel7" or "tableLayoutPanel12" })
+                        b.Margin = new Padding(0, 0, b.Name is "kryptonButton_MayTinh" or "kryptonButton1_XuatTepPdf" ? 0 : P(ratHep ? 5 : 8), 0);
                 }
-                // Cột nút rộng theo ĐỘ DÀI CHỮ ("Xuất tệp (*.pdf)" rộng hơn "Xuất phiếu") thay vì chia đều
-                ChiaCotTheoChu(t12, 0, 2, 4, 6);
-                ChiaCotTheoChu(Tim<TableLayoutPanel>(f, "tableLayoutPanel7"), 0, 1, 2, 3);
+                // Hàng nút tiện ích chia đều 4 cột (DinhKhoiLenh); hàng nút xuất chép y nguyên cột hàng này => 2 hàng thẳng cột
+                CotHangXuatTheoHangDuoi(f);
             });
             f.PerformLayout();
             ChiaHaiTheTren(f, P, hep);
@@ -264,30 +260,18 @@ namespace PhanMemThiDua2026
                        + P(ratHep ? 54 + 54 + 70 + 6 : 62 + 62 + 80) + (ratHep ? 0 : RongO("label7") + RongO("label8"))
                        + RongO("checkBox1_TuDongChonNgayThang") + P(26);
             // Thẻ Lệnh: hàng 4 nút xuất là hàng chật nhất
-            int can2 = P(26) + 3 * P(ratHep ? 5 : hep ? 8 : 14);
-            foreach (var ten in new[] { "kryptonButton_XuatPhieu", "kryptonButton_XuatTrinhKy", "kryptonButton_XuatTatCa", "kryptonButton1_XuatTepPdf" })
+            // 4 cột chia đều => mỗi cột phải đủ cho chữ dài nhất của cả hai hàng nút
+            int chuDaiNhat = 0;
+            foreach (var ten in new[] { "kryptonButton_XuatPhieu", "kryptonButton_XuatTrinhKy", "kryptonButton_XuatTatCa", "kryptonButton1_XuatTepPdf",
+                                        "kryptonButton1_TomTatThanhTich", "kryptonButton_Refresh", "kryptonButton_KiemTraTLvaQS", "kryptonButton_MayTinh" })
                 if (Tim<Krypton.Toolkit.KryptonButton>(f, ten) is { } b)
-                    can2 += TextRenderer.MeasureText(b.Values.Text, hep ? FontNutNho : FontNut).Width + P(12);
+                    chuDaiNhat = Math.Max(chuDaiNhat, TextRenderer.MeasureText(b.Values.Text, hep ? FontNutNho : FontNut).Width);
+            int can2 = P(26) + 3 * P(ratHep ? 5 : 8) + 4 * (chuDaiNhat + P(12));
             int tong = sc.Width - sc.SplitterWidth;
             int rong1 = Math.Max(can1, tong / 2);
             if (tong - rong1 < can2) rong1 = Math.Max(can1, tong - can2);
             if (rong1 + can2 > tong) rong1 = (int)(tong * (can1 / (float)(can1 + can2)));   // thiếu chỗ cho cả 2: chia theo nhu cầu
             DatKhoangChia(sc, rong1);
-        }
-        private static void ChiaCotTheoChu(TableLayoutPanel? t, params int[] cacCot)
-        {
-            if (t == null) return;
-            foreach (int cot in cacCot)
-            {
-                var b = t.Controls.OfType<Krypton.Toolkit.KryptonButton>().FirstOrDefault(x => t.GetColumn(x) == cot);
-                if (cot >= t.ColumnStyles.Count || b == null) continue;
-                if (t.ColumnStyles[cot].Width <= 0.5f) continue;   // cột đang ẩn (nút "Xuất phiếu" ở Tân binh / Học viên)
-                // cùng một phần đệm cho mỗi nút + bề rộng chữ => chữ dài được cột rộng hơn
-                float trongSo = TextRenderer.MeasureText(b.Values.Text, b.StateCommon.Content.ShortText.Font ?? b.Font).Width
-                                + Module_BoCucThichUng.Px(t, 34);
-                if (t.ColumnStyles[cot].SizeType != SizeType.Percent || Math.Abs(t.ColumnStyles[cot].Width - trongSo) > 0.5f)
-                    t.ColumnStyles[cot] = new ColumnStyle(SizeType.Percent, trongSo);
-            }
         }
         private static void DatKhoangChia(SplitContainer sc, int khoang)
         {
@@ -478,23 +462,12 @@ namespace PhanMemThiDua2026
             var moFile = Tim<CheckBox>(f, "Check_MoThuMuc");  // màu xanh/đỏ do logic điều khiển
             if (moFile != null) { moFile.Font = FontNhan; moFile.Anchor = AnchorStyles.Left; moFile.Margin = new Padding(8, 0, 8, 0); }
             NutTrongO(f, "kryptonButton_MoThuMuc", NutTim, new Padding(0));
-            // Hàng 2: [Xuất phiếu] ·· [Xuất trình họp] ·· [Xuất tất cả] ·· [Xuất tệp (*.pdf)]  (4 nút đều nhau)
-            var t12 = DatCot(f, "tableLayoutPanel12", (SizeType.Percent, 25F), (SizeType.Absolute, 14F), (SizeType.Percent, 25F),
-                                                      (SizeType.Absolute, 14F), (SizeType.Percent, 25F),
-                                                      (SizeType.Absolute, 14F), (SizeType.Percent, 25F));
-            NutTrongO(f, "kryptonButton_XuatPhieu", NutTim, new Padding(0));
-            NutTrongO(f, "kryptonButton_XuatTrinhKy", NutTim, new Padding(0));
-            NutTrongO(f, "kryptonButton_XuatTatCa", NutTimDam, new Padding(0));
+            // Hàng 2: [Xuất phiếu] [Xuất trình họp] [Xuất tất cả] [Xuất tệp (*.pdf)] — cùng bố cục hàng 3 (4 cột, lề phải 8, cao 32)
+            DatCot(f, "tableLayoutPanel12", (SizeType.Percent, 25F), (SizeType.Percent, 25F), (SizeType.Percent, 25F), (SizeType.Percent, 25F));
+            NutTrongO(f, "kryptonButton_XuatPhieu", NutTim, new Padding(0, 0, 8, 0));
+            NutTrongO(f, "kryptonButton_XuatTrinhKy", NutTim, new Padding(0, 0, 8, 0));
+            NutTrongO(f, "kryptonButton_XuatTatCa", NutTimDam, new Padding(0, 0, 8, 0));
             NutTrongO(f, "kryptonButton1_XuatTepPdf", NutTim, new Padding(0));
-            if (t12 != null)
-            {
-                var pdf = Tim<Krypton.Toolkit.KryptonButton>(f, "kryptonButton1_XuatTepPdf");
-                var tatCa = Tim<Krypton.Toolkit.KryptonButton>(f, "kryptonButton_XuatTatCa");
-                var trinhKy = Tim<Krypton.Toolkit.KryptonButton>(f, "kryptonButton_XuatTrinhKy");
-                if (pdf != null) t12.SetColumn(pdf, 6);             // phải trước để khỏi trùng ô
-                if (tatCa != null) t12.SetColumn(tatCa, 4);
-                if (trinhKy != null) t12.SetColumn(trinhKy, 2);
-            }
             // Hàng 3: 4 nút tiện ích (đều nhau)
             DatCot(f, "tableLayoutPanel7", (SizeType.Percent, 25F), (SizeType.Percent, 25F), (SizeType.Percent, 25F), (SizeType.Percent, 25F));
             NutTrongO(f, "kryptonButton1_TomTatThanhTich", NutTim, new Padding(0, 0, 8, 0));
@@ -502,18 +475,38 @@ namespace PhanMemThiDua2026
             NutTrongO(f, "kryptonButton_KiemTraTLvaQS", NutTim, new Padding(0, 0, 8, 0));
             NutTrongO(f, "kryptonButton_MayTinh", NutTim, new Padding(0));
         }
-        /// <summary>Ẩn/hiện nút "Xuất phiếu" (chỉ CBCS). Ẩn thì thu cột + khe hở về 0 để 3 nút còn lại giãn đều.</summary>
+        /// <summary>Ẩn/hiện nút "Xuất phiếu" (chỉ CBCS). Ẩn thì thu cột về 0 để 3 nút còn lại giãn đều.</summary>
         public static void HienNutXuatPhieu(Form f, bool hien)
         {
             var nut = Tim<Krypton.Toolkit.KryptonButton>(f, "kryptonButton_XuatPhieu");
             var t = nut?.Parent as TableLayoutPanel;
-            if (nut == null || t == null || t.ColumnStyles.Count < 2) return;
+            if (nut == null || t == null || t.ColumnStyles.Count < 4) return;
             t.SuspendLayout();
             nut.Visible = hien;
-            t.ColumnStyles[0] = new ColumnStyle(hien ? SizeType.Percent : SizeType.Absolute, hien ? 25F : 0F);
-            t.ColumnStyles[1] = new ColumnStyle(SizeType.Absolute, hien ? Module_BoCucThichUng.Px(f, 8) : 0F);
-            ChiaCotTheoChu(t, 0, 2, 4, 6);   // chia lại theo độ dài chữ (nút đang ẩn: cột 0 vẫn bằng 0)
+            CotHangXuatTheoHangDuoi(f, !hien);   // nút đang ẩn: cột 0 bằng 0, 3 nút còn lại giãn ra
             t.ResumeLayout(true);
+        }
+        /// <summary>
+        /// Hàng nút xuất (tableLayoutPanel12) lấy hàng nút tiện ích (tableLayoutPanel7) làm chuẩn: chép đúng kiểu + độ rộng từng cột,
+        /// nên 4 nút trên nằm thẳng cột với 4 nút dưới (chỉ khác chữ trên nút).
+        /// </summary>
+        // anXuatPhieu null = giữ trạng thái hiện tại (cột 0 đang Absolute 0 tức là nút "Xuất phiếu" đang ẩn).
+        // Không dùng nut.Visible: khi form chưa hiện, Visible luôn trả về false.
+        private static void CotHangXuatTheoHangDuoi(Form f, bool? anXuatPhieu = null)
+        {
+            var tren = Tim<TableLayoutPanel>(f, "tableLayoutPanel12");
+            var duoi = Tim<TableLayoutPanel>(f, "tableLayoutPanel7");
+            if (tren == null || duoi == null || tren.ColumnStyles.Count < 4 || duoi.ColumnStyles.Count < 4) return;
+            bool an = anXuatPhieu ?? (tren.ColumnStyles[0].SizeType == SizeType.Absolute && tren.ColumnStyles[0].Width <= 0.5f);
+            for (int i = 0; i < 4; i++)
+            {
+                var chuan = duoi.ColumnStyles[i];
+                var kieu = i == 0 && an ? SizeType.Absolute : chuan.SizeType;
+                float rong = i == 0 && an ? 0F : chuan.Width;
+                var hienTai = tren.ColumnStyles[i];
+                if (hienTai.SizeType != kieu || Math.Abs(hienTai.Width - rong) > 0.01f)
+                    tren.ColumnStyles[i] = new ColumnStyle(kieu, rong);
+            }
         }
         // ---------- Mọi ComboBox: bo tròn góc, đồng bộ với nút + thẻ ----------
         // ComboBox gốc của WinForms không có kiểu bo góc, còn đổi sang KryptonComboBox thì phải sửa Designer + code gốc.

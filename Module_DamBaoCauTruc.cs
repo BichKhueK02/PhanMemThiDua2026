@@ -10,7 +10,8 @@ namespace PhanMemThiDua2026
     /// (Module_DanduongGPS.NapLaiDuongDan), không phải đợi người dùng mở đúng form mới tạo.
     ///
     /// Quy ước:
-    ///  - Chỉ TẠO bảng còn thiếu (CREATE TABLE IF NOT EXISTS); không sửa/xóa bảng hay dữ liệu đang có.
+    ///  - Chỉ TẠO bảng còn thiếu (CREATE TABLE IF NOT EXISTS); không sửa bảng hay dữ liệu đang có.
+    ///    Ngoại lệ duy nhất: bảng đã ngừng dùng hẳn (Module_CheDoDoiTuong.BangThuaCSDL2) thì xóa khi gặp.
     ///  - Kiểm tra tên bảng trong sqlite_master trước; đủ bảng thì không ghi gì vào tệp (tệp không đổi, manifest không báo).
     ///  - Phải chạy SAU Module_TenCotKhongDau.ChuanHoaTatCa (đổi tên bảng cũ -> tên mới), nếu không bảng mới trống sẽ chặn dữ liệu cũ.
     ///  - csdl1 (tài khoản, khóa, token) KHÔNG nằm ở đây: bảng trống không thay được dữ liệu bảo mật.
@@ -70,7 +71,7 @@ namespace PhanMemThiDua2026
 
         /// <summary>
         /// Tạo mọi bảng còn thiếu của csdl2/csdl3/csdl4 theo đường dẫn hiện tại. Gọi sau Module_TenCotKhongDau.ChuanHoaTatCa.
-        /// Trả về danh sách "csdlN: tên bảng" đã được tạo mới (rỗng nếu CSDL đã đủ).
+        /// Trả về danh sách "csdlN: tên bảng" đã tạo mới và "csdlN: xóa tên bảng" đã xóa (rỗng nếu CSDL đã đúng).
         /// </summary>
         public static List<string> DamBaoTatCa() =>
             DamBaoTatCa(Module_DanduongGPS.DuongDanCSDL2, Module_DanduongGPS.DuongDanCSDL3, Module_DanduongGPS.DuongDanCSDL4);
@@ -84,9 +85,10 @@ namespace PhanMemThiDua2026
 
                 // CSDL2: bảng không theo chế độ + bảng CBCS + bảng Tân binh/Học viên (hàm có sẵn của Module_CheDoDoiTuong)
                 DamBaoDanhSach("csdl2", db2, BangCSDL2, daTao, null);
+                BoBangThua("csdl2", db2, Module_CheDoDoiTuong.BangThuaCSDL2, daTao);
                 Chay("csdl2/CBCS", () => Module_CheDoDoiTuong.DamBaoBangCBCS(db2));
                 foreach (CheDoDoiTuong c in Enum.GetValues<CheDoDoiTuong>())
-                    Chay("csdl2+4/" + c, () => Module_CheDoDoiTuong.DamBaoBang(c, db2, db4));   // gồm quân số, bỏ qua cảnh báo, khen thưởng (csdl4)
+                    Chay("csdl2+4/" + c, () => Module_CheDoDoiTuong.DamBaoBang(c, db2, db4));   // gồm bỏ qua cảnh báo, khen thưởng (csdl4)
 
                 // CSDL3: nhật ký
                 DamBaoDanhSach("csdl3", db3, BangCSDL3, daTao, cn =>
@@ -169,6 +171,26 @@ namespace PhanMemThiDua2026
                 if (cmd.ExecuteScalar() == null) return;
             }
             Thuc(cn, null, "DROP INDEX IF EXISTS idx_SoHieu_ThiDua");
+        }
+
+        /// <summary>Xóa các bảng đã ngừng dùng nếu còn trong tệp. Không còn bảng nào thì không ghi gì vào tệp.</summary>
+        private static void BoBangThua(string nhan, string? db, string[] tenBang, List<string> daXoa)
+        {
+            try
+            {
+                using var cn = Mo(db);
+                if (cn == null) return;
+                var co = TenBangCo(cn);
+                var thua = tenBang.Where(co.Contains).ToList();
+                if (thua.Count == 0) return;
+                using (var tran = cn.BeginTransaction())
+                {
+                    foreach (string t in thua) Thuc(cn, tran, $"DROP TABLE IF EXISTS \"{t}\"");
+                    tran.Commit();
+                }
+                foreach (string t in thua) daXoa.Add(nhan + ": xóa " + t);
+            }
+            catch (Exception ex) { Debug.WriteLine($"[DamBaoCauTruc] {nhan} (bảng thừa): {ex.Message}"); }
         }
 
         private static void DamBaoCSDL4(string? db4, List<string> daTao)

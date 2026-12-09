@@ -63,7 +63,11 @@ namespace PhanMemThiDua2026
         ///   3. Xóa tệp/thư mục tạm bị sót (app tắt đột ngột).
         /// Chỉ đụng tới *.log và TepTam: jit-khoidong.profile, BaoTri_NhatKy.txt (tự xoay vòng), LichThuGonCSDL.txt được giữ nguyên.
         /// </summary>
-        public static void DonDep(int soNgayGiuNhatKyLoi) => DonDep(ThuMuc, soNgayGiuNhatKyLoi, DateTime.Now);
+        public static void DonDep(int soNgayGiuNhatKyLoi)
+        {
+            if (Module_KhoiTaoCSDL.DiQuaLienKet(ThuMuc, AppContext.BaseDirectory)) return;   // junction: *.log bên kia không phải của phần mềm
+            DonDep(ThuMuc, soNgayGiuNhatKyLoi, DateTime.Now);
+        }
         /// <summary>Bản nhận thư mục và thời điểm hiện tại (để kiểm thử).</summary>
         internal static void DonDep(string thuMuc, int soNgayGiuNhatKyLoi, DateTime bayGio)
         {

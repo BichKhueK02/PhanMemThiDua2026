@@ -157,27 +157,9 @@ namespace PhanMemThiDua2026
             cmd.ExecuteNonQuery();
         }
 
-        /// <summary>Quân số từng đơn vị trong danh sách CBCS (tên đã giải mã).</summary>
-        public static Dictionary<string, int> DemQuanSoTheoDonVi(SqliteConnection conn)
-        {
-            var dem = new Dictionary<string, int>(Module_DonVi.SoSanhBang);
-            var daGiaiMa = new Dictionary<string, string>(StringComparer.Ordinal);
-            using var cmd = conn.CreateCommand();
-            cmd.CommandText = $"SELECT DonVi FROM {Module_CheDoDoiTuong.DanhSach(CheDoDoiTuong.CBCS)}";
-            using var rd = cmd.ExecuteReader();
-            while (rd.Read())
-            {
-                string ma = rd.IsDBNull(0) ? "" : rd.GetValue(0)?.ToString() ?? "";
-                if (ma.Length == 0) continue;
-                if (!daGiaiMa.TryGetValue(ma, out var ten))
-                {
-                    ten = Module_BaoMatAES.LaChuoiMa(ma) ? (Module_BaoMatAES.GiaiMa(ma) ?? "").Trim() : ma.Trim();
-                    daGiaiMa[ma] = ten;
-                }
-                if (ten.Length > 0) dem[ten] = dem.GetValueOrDefault(ten) + 1;
-            }
-            return dem;
-        }
+        /// <summary>Quân số từng đơn vị trong danh sách CBCS (tên đã giải mã) — lấy từ ảnh chụp dùng chung Module_ThongKeQuanSo (RAM).</summary>
+        public static Dictionary<string, int> DemQuanSoTheoDonVi(SqliteConnection conn) =>
+            Module_ThongKeQuanSo.Lay(conn, conn.DataSource, CheDoDoiTuong.CBCS).QuanSoTheoDonVi();
 
         private static string SqlTaoBang => $@"CREATE TABLE IF NOT EXISTS [{Module_CheDoDoiTuong.CBCS_CauHinhChiHuy}] (
                     ID INTEGER PRIMARY KEY, DonViChiHuy TEXT, CachTinh TEXT, SoLoai1 INTEGER, SoLoai2 INTEGER, SoLoai3 INTEGER);";

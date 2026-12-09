@@ -498,7 +498,7 @@ namespace PhanMemThiDua2026
             }
         }
         private bool _walDaBat = false;
-        private string _quanSoSignature = "";
+        private AnhQuanSo? _anhQuanSo;   // ảnh chụp quân số đang hiển thị ở Bảng 1 (Module_ThongKeQuanSo, chỉ trên RAM)
         private bool _bang1EventsWired = false;
         private async Task Bang1_Async()
         {
@@ -513,12 +513,14 @@ namespace PhanMemThiDua2026
                 // Gọi trên UI thread như cũ (không rõ Module_DonVi có an toàn đa luồng không)
                 string[] donViUuTien = Module_DonVi.LayDanhSachDonViUuTienArray()
                     .Select(d => (d ?? string.Empty).Trim()).ToArray();
+                var cheDo = Module_CheDoDoiTuong.Hien;   // chốt chế độ 1 lần cho cả lượt
                 // Toàn bộ phần nặng ở luồng nền
-                var kq = await Task.Run(() => QuetVaTinhBang1(csdl2Path, donViUuTien));
+                var kq = await Task.Run(() => QuetVaTinhBang1(csdl2Path, cheDo, donViUuTien));
                 // Về UI thread: chỉ gán kết quả
                 _dsDonViBoQuaCanhBao = kq.BoQua;
                 _cachedTongBCH = kq.TongBCH;
                 _cauHinhChiHuy = kq.ChiHuy;
+                _anhQuanSo = kq.Anh;
                 // Biểu đồ tròn KHÔNG lấy số ở đây nữa: Bang2_Async (chạy ngay sau) vẽ biểu đồ từ đúng kết quả Bảng 2 (VeBieuDoTuBang2)
                 using (Module_DoHieuNang.Doan("Form1_6_HeThong_TrangChu Bảng 1: đổ lưới HienThiBang1Grid")) HienThiBang1Grid(kq.Bang);
             }
@@ -531,19 +533,10 @@ namespace PhanMemThiDua2026
                 MessageBox.Show(ex.Message, Module_HeThong.TieuDe_Loi, MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
-        private (DataTable Bang, Dictionary<string, int> PieData, int TongBCH, HashSet<string> BoQua, Module_ChiHuy.CauHinh ChiHuy)
-    QuetVaTinhBang1(string csdl2Path, string[] donViUuTien)
+        private (DataTable Bang, AnhQuanSo Anh, int TongBCH, HashSet<string> BoQua, Module_ChiHuy.CauHinh ChiHuy)
+    QuetVaTinhBang1(string csdl2Path, CheDoDoiTuong cheDo, string[] donViUuTien)
         {
             var boQua = new HashSet<string>(Module_DonVi.SoSanhBang);
-            var thuTu = new List<string>();
-            var dict = new Dictionary<string, ThongKeDonVi>(Module_DonVi.SoSanhBang);
-            foreach (var dv in donViUuTien)
-            {
-                if (string.IsNullOrWhiteSpace(dv) || dict.ContainsKey(dv)) continue;
-                dict[dv] = new ThongKeDonVi();
-                thuTu.Add(dv);
-            }
-            int l1p = 0, l2p = 0, l3p = 0, l4p = 0, kplp = 0, tongBCH = 0;
             bool laTanBinhQuet = Module_TaiKhoan.LaPhienBanTanBinh();
             using var conn = TaoKetNoiCSDL2(readOnly: false);
             conn.Open();
@@ -574,124 +567,17 @@ namespace PhanMemThiDua2026
                 }
             }
             var chiHuy = laTanBinhQuet ? new Module_ChiHuy.CauHinh() : Module_ChiHuy.DocCauHinh(conn);
-            // MỘT LẦN QUÉT DanhSach
-            using (var cmd = new SqliteCommand($"SELECT DonVi, PhanLoai FROM {Module_TaiKhoan.BangDanhSach}", conn))
-            using (var rd = cmd.ExecuteReader())
-            {
-                while (rd.Read())
-                {
-                    string donvi = SafeDecrypt(rd.GetValue(0)).Trim();
-                    if (donvi.Length == 0) continue;
-                    string phanloai = SafeDecrypt(rd.GetValue(1)).Trim();
-                    if (!dict.TryGetValue(donvi, out var tk))
-                    {
-                        tk = new ThongKeDonVi();
-                        dict[donvi] = tk;
-                        thuTu.Add(donvi);
-                    }
-                    tk.TongQS++;
-                    if (!laTanBinhQuet && chiHuy.LaDonViChiHuy(donvi)) tongBCH++; // Tân binh không có đơn vị BCH
-                    switch (phanloai)
-                    {
-                        case Module_HeThong.Loai_1: tk.Loai1++; l1p++; break;
-                        case Module_HeThong.Loai_2: tk.Loai2++; l2p++; break;
-                        case Module_HeThong.Loai_3: tk.Loai3++; l3p++; break;
-                        case Module_HeThong.Loai_4: tk.Loai4++; l4p++; break;
-                        default: tk.KhongPL++; kplp++; break;
-                    }
-                }
-            }
-            // (v4) Số liệu cho biểu đồ: "Loại 2" ở đây là Loại 2 THUẦN (không gồm Loại 1) => các lát KHÔNG chồng lấn,
-            // tổng các lát = tổng quân số. (Bản cũ truyền Loại 2 đã gộp Loại 1 nên Loại 1 bị tính 2 lần: tổng 159 thay vì 137.)
-            // Chuyển sang lát + chú thích theo quy tắc Bảng 2 ở VeBieuDoTuBang2() (chạy trên luồng UI, không đụng biến của Form từ luồng nền).
-            var pie = new Dictionary<string, int>
-    {
-        { Module_HeThong.Loai_1, l1p },
-        { Module_HeThong.Loai_2, l2p },
-        { Module_HeThong.Loai_3, l3p },
-        { Module_HeThong.Loai_4, l4p },
-        { Module_HeThong.PL_KHONG_PL, kplp }
-    };
-            // Dựng DataTable
-            static string Pt(double tu, double mau) => mau > 0 ? Math.Round(tu * 100.0 / mau, 2).ToString() : "0";
-            var dt = new DataTable();
-            dt.Columns.Add("DonVi", typeof(string));
-            dt.Columns.Add("TongQS", typeof(int));
-            dt.Columns.Add("Loai_1", typeof(int));
-            dt.Columns.Add("Loai_2", typeof(int));
-            dt.Columns.Add("Loai_3", typeof(int));
-            dt.Columns.Add("Loai_4", typeof(int));
-            dt.Columns.Add("Khong_PL", typeof(int));
-            dt.Columns.Add("PhanTramLoai_1", typeof(string));
-            dt.Columns.Add("PhanTramLoai_2", typeof(string));
-            dt.Columns.Add("PhanTramLoai_3", typeof(string));
-            dt.Columns.Add("PhanTramLoai_4", typeof(string));
-            dt.Columns.Add("PhanTramKhong_PL", typeof(string));
-            int sQS = 0, s1 = 0, s2 = 0, s3 = 0, s4 = 0, sK = 0;
-            dt.BeginLoadData();
-            foreach (var ten in thuTu)
-            {
-                if (!dict.TryGetValue(ten, out var tk) || tk.TongQS <= 0) continue;
-                dt.Rows.Add(ten, tk.TongQS, tk.Loai1, tk.Loai2, tk.Loai3, tk.Loai4, tk.KhongPL,
-                    Pt(tk.Loai1, tk.Loai1 + tk.Loai2),
-                    Pt(tk.Loai1 + tk.Loai2, tk.TongQS),
-                    Pt(tk.Loai3, tk.TongQS),
-                    Pt(tk.Loai4, tk.TongQS),
-                    Pt(tk.KhongPL, tk.TongQS));
-                sQS += tk.TongQS; s1 += tk.Loai1; s2 += tk.Loai2; s3 += tk.Loai3; s4 += tk.Loai4; sK += tk.KhongPL;
-            }
-            if (dt.Rows.Count > 0)
-            {
-                dt.Rows.Add("Tổng cộng", sQS, s1, s2, s3, s4, sK,
-                    Pt(s1, s1 + s2), Pt(s1 + s2, sQS), Pt(s3, sQS), Pt(s4, sQS), Pt(sK, sQS));
-            }
-            dt.EndLoadData();
-            // Ghi bảng quân số của chế độ đang chạy (Bang2_Async đọc bảng này). Bỏ qua nếu dữ liệu không đổi.
-            string bangQuanSo = Module_CheDoDoiTuong.BangQuanSo;   // QuanSoThiDuaD2_CBCS / _TanBinh / _HocVien
-            var sb = new StringBuilder(csdl2Path).Append('|').Append(bangQuanSo);
-            foreach (DataRow r in dt.Rows)
-            {
-                for (int c = 0; c <= 6; c++) sb.Append('|').Append(r[c]);
-                sb.Append('\n');
-            }
-            string sig = sb.ToString();
-            if (sig != _quanSoSignature)
-            {
-                using var tran = conn.BeginTransaction();
-                try
-                {
-                    using var cmd = conn.CreateCommand();
-                    cmd.Transaction = tran;
-                    cmd.CommandText = $"DELETE FROM \"{bangQuanSo}\";";
-                    cmd.ExecuteNonQuery();
-                    cmd.CommandText =
-                        $@"INSERT INTO ""{bangQuanSo}"" (DonVi, TongQS, Loai_1, Loai_2, Loai_3, Loai_4, Khong_PL)
-                  VALUES (@DonVi, @TongQS, @L1, @L2, @L3, @L4, @KPL);";
-                    var pDv = cmd.Parameters.Add("@DonVi", SqliteType.Text);
-                    var pQs = cmd.Parameters.Add("@TongQS", SqliteType.Integer);
-                    var p1 = cmd.Parameters.Add("@L1", SqliteType.Integer);
-                    var p2 = cmd.Parameters.Add("@L2", SqliteType.Integer);
-                    var p3 = cmd.Parameters.Add("@L3", SqliteType.Integer);
-                    var p4 = cmd.Parameters.Add("@L4", SqliteType.Integer);
-                    var pK = cmd.Parameters.Add("@KPL", SqliteType.Integer);
-                    foreach (DataRow r in dt.Rows)
-                    {
-                        pDv.Value = r["DonVi"]; pQs.Value = r["TongQS"];
-                        p1.Value = r["Loai_1"]; p2.Value = r["Loai_2"]; p3.Value = r["Loai_3"];
-                        p4.Value = r["Loai_4"]; pK.Value = r["Khong_PL"];
-                        cmd.ExecuteNonQuery();
-                    }
-                    tran.Commit();
-                    _quanSoSignature = sig;
-                }
-                catch
-                {
-                    tran.Rollback();
-                    _quanSoSignature = "";
-                    throw;
-                }
-            }
-            return (dt, pie, tongBCH, boQua, chiHuy);
+            // Quân số đếm trên RAM qua module dùng chung: luôn đọc lại CSDL, nội dung không đổi thì không giải mã lại.
+            // KHÔNG ghi gì vào CSDL: bảng QuanSoThiDuaD2_* đã ngừng dùng; Bảng 2 lấy tổng từ chính ảnh chụp này.
+            var anh = Module_ThongKeQuanSo.Lay(conn, csdl2Path, cheDo);
+            int tongBCH = 0;
+            if (!laTanBinhQuet)   // Tân binh không có đơn vị BCH
+                foreach (var r in anh.DonVi)
+                    if (chiHuy.LaDonViChiHuy(r.DonVi)) tongBCH += r.TongQS;
+            if (anh.SoKhongDonVi > 0 || anh.SoDonViHong > 0 || anh.SoPhanLoaiHong > 0 || anh.PhanLoaiLa.Count > 0)
+                Debug.WriteLine($"[Bảng 1] Ngoài bảng: {anh.SoKhongDonVi} người thiếu đơn vị, {anh.SoDonViHong} ô đơn vị hỏng; " +
+                                $"tính vào Không PL: {anh.SoPhanLoaiHong} ô phân loại hỏng, {anh.PhanLoaiLa.Values.Sum()} giá trị lạ.");
+            return (Module_ThongKeQuanSo.TaoBang1(anh, donViUuTien), anh, tongBCH, boQua, chiHuy);
         }
         /// <summary>
         /// Bỏ hết dữ liệu của một bảng (danh sách trống). Lưới WinForms mất hết cột trong lúc trang đang ẩn thì giữ chỉ số cột cũ,
@@ -791,15 +677,14 @@ namespace PhanMemThiDua2026
             }
             dgv.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
         }
-        // Lấy dòng "Tổng cộng" từ bảng 1 đang nằm trong RAM (null nếu chưa có)
-        private DataRow? LayDongTongCongBang1()
-        {
-            var dt = _dtBang1;
-            if (dt == null || dt.Rows.Count == 0) return null;
-            foreach (DataRow r in dt.Rows)
-                if (string.Equals(Convert.ToString(r["DonVi"]), "Tổng cộng", StringComparison.OrdinalIgnoreCase)) return r;
-            return dt.Rows[dt.Rows.Count - 1];
-        }
+        // Dòng tổng luôn là dòng CUỐI của Bảng 1 (Module_ThongKeQuanSo.TaoBang1) — nhận theo vị trí, không theo tên,
+        // để đơn vị người dùng đặt tên trùng "Tổng cộng" không bị coi là dòng tổng.
+        private bool LaDongTongBang1(DataTable? dt, int rowIndex) =>
+            dt != null && dt.Rows.Count > 0 && rowIndex == dt.Rows.Count - 1;
+        // Chưa có quân số: công bố Bảng 2 bằng 0 NHƯNG kèm tỷ lệ % thật, để Module_TyLeBang2.Hien đếm lại đúng khi danh sách có người.
+        private void CongBoBang2Rong() =>
+            Module_TyLeBang2.CongBo(Module_TyLeBang2.Tinh(0, 0, 0, 0, 0, 0, phanTramLoai1, phanTramLoai2)
+                                    with { TyLeLoai3 = phanTramLoai3 <= 0 ? 0 : phanTramLoai3 }, _csdl2Path);
         private async Task Bang2_Async()
         {
             if (!_allowLoadBang2)
@@ -814,9 +699,11 @@ namespace PhanMemThiDua2026
             {
                 string kyHieuTrungDoan = "E09";
                 // ⭐ TÍNH TRỰC TIẾP TRÊN RAM: không còn ghi bảng TyLe vào CSDL rồi SELECT lại để đổ lên lưới.
-                // (Bảng 1 đã tính sẵn dòng "Tổng cộng" trong RAM -> dùng luôn, không cần đọc lại bảng quân số.)
-                DataRow? totalRow = LayDongTongCongBang1();
-                DataTable? dtQS = null;
+                // Tổng lấy từ ảnh chụp quân số của Bảng 1 (RAM). Chưa có (Bảng 1 chưa chạy) => đếm qua module dùng chung, không đọc bảng QuanSo cũ.
+                var cheDo = Module_CheDoDoiTuong.Hien;
+                var anh = _anhQuanSo is { } a && a.CheDo == cheDo ? a
+                        : await Task.Run(() => Module_ThongKeQuanSo.Lay(csdl2Path, cheDo));
+                DongQuanSo? tong = anh.DonVi.Count > 0 ? anh.Tong : null;
                 using var connection = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(csdl2Path));
                 await connection.OpenAsync();
                 try
@@ -831,21 +718,9 @@ namespace PhanMemThiDua2026
                     }
                 }
                 catch (Exception ex) { Debug.WriteLine("Lỗi đọc KyHieu: " + ex.Message); }
-                // Dự phòng: Bảng 1 chưa được nạp trong RAM -> đọc tổng từ bảng quân số của chế độ đang chạy (chỉ đọc, không ghi)
-                if (totalRow == null)
+                if (tong == null)
                 {
-                    dtQS = new DataTable();
-                    using (var cmd = new SqliteCommand($"SELECT * FROM \"{Module_CheDoDoiTuong.BangQuanSo}\" ORDER BY ID", connection))
-                    using (var reader = await cmd.ExecuteReaderAsync())
-                    {
-                        dtQS.Load(reader);
-                    }
-                    if (dtQS.Rows.Count > 0)
-                        totalRow = dtQS.AsEnumerable().FirstOrDefault(r => r["DonVi"]?.ToString() == "Tổng cộng") ?? dtQS.Rows[dtQS.Rows.Count - 1];
-                }
-                if (totalRow == null)
-                {
-                    Module_TyLeBang2.CongBo(Module_TyLeBang2.Tinh(0, 0, 0, 0, 0, 0, 0, 0));   // (v4) chưa có quân số => báo cáo Excel ghi 0, không đọc nhầm số cũ
+                    CongBoBang2Rong();   // (v4) chưa có quân số => báo cáo Excel ghi 0, không đọc nhầm số cũ
                     VeBieuDoTuBang2(null);
                     LamTrongLuoi(kryptonDataGridView2);
                     _allowLoadBang2 = false;
@@ -854,18 +729,17 @@ namespace PhanMemThiDua2026
                 _allowLoadBang2 = true;
                 double loai1Rate = phanTramLoai1 <= 0 ? 0 : phanTramLoai1;
                 double loai2Rate = phanTramLoai2 <= 0 ? 0 : phanTramLoai2;
-                int tongQuanSo = Convert.ToInt32(totalRow["TongQS"]);
-                int loai1 = Convert.ToInt32(totalRow["Loai_1"]);
-                int loai2 = Convert.ToInt32(totalRow["Loai_2"]);
-                int loai3 = Convert.ToInt32(totalRow["Loai_3"]);
-                int loai4 = Convert.ToInt32(totalRow["Loai_4"]);
-                int khongPL = Convert.ToInt32(totalRow["Khong_PL"]);
-                dtQS?.Dispose();
+                int tongQuanSo = tong.TongQS;
+                int loai1 = tong.Loai1;
+                int loai2 = tong.Loai2;
+                int loai3 = tong.Loai3;
+                int loai4 = tong.Loai4;
+                int khongPL = tong.KhongPL;
                 // (v4) TÍNH QUA 1 HÀM DUY NHẤT (Module_TyLeBang2.Tinh, công thức giữ nguyên) rồi CÔNG BỐ kết quả:
                 // Module_XuatTongHop ghi sheet "BAO_CAO_TONG_HOP" đúng từ đối tượng này => Excel luôn khớp Bảng 2 đang hiển thị.
                 var kqBang2 = Module_TyLeBang2.Tinh(tongQuanSo, loai1, loai2, loai3, loai4, khongPL, loai1Rate, loai2Rate)
                               with { TyLeLoai3 = phanTramLoai3 <= 0 ? 0 : phanTramLoai3 };
-                Module_TyLeBang2.CongBo(kqBang2);
+                Module_TyLeBang2.CongBo(kqBang2, csdl2Path);
                 VeBieuDoTuBang2(kqBang2);   // biểu đồ tròn dùng đúng số "KQ Hiện tại" của Bảng 2 này
                 // Dựng đủ 6 dòng bằng hàm dùng chung (Xuất trình ký dùng đúng bảng này cho khối "Ghi chú"), rồi lọc để hiển thị.
                 // (v5) Bảng gọn: CHỈ HIỆN DÒNG CÓ PHÁT SINH.
@@ -1000,7 +874,7 @@ namespace PhanMemThiDua2026
             if (string.IsNullOrWhiteSpace(donViName)) return;
             // GetRowState không làm "unshare" dòng như dgv.Rows[i].Selected
             bool dangChon = (dgv.Rows.GetRowState(e.RowIndex) & DataGridViewElementStates.Selected) == DataGridViewElementStates.Selected;
-            if (donViName.Equals("Tổng cộng", StringComparison.OrdinalIgnoreCase) ||
+            if (LaDongTongBang1(dt, e.RowIndex) ||
                 _dsDonViBoQuaCanhBao.Contains(donViName.Trim()))
             {
                 e.CellStyle!.ForeColor = dangChon ? e.CellStyle!.SelectionForeColor : Color.FromArgb(0, 128, 0);
@@ -1066,7 +940,7 @@ namespace PhanMemThiDua2026
                     row.Cells["DonVi"].Value?.ToString()?.Trim()
                     ?? string.Empty;
                 if (string.IsNullOrWhiteSpace(donViName) ||
-                    donViName.Equals("Tổng cộng", StringComparison.OrdinalIgnoreCase))
+                    LaDongTongBang1(dgv.DataSource as DataTable, e.RowIndex))
                 {
                     return;
                 }
@@ -1843,7 +1717,7 @@ WHERE ID = 1", conn);
                 if (this.IsDisposed) return;
                 if (form11 != null && !form11.IsDisposed) form11.Close();   // cửa sổ kiểm tra tỷ lệ còn mở là của chế độ cũ
                 _laTanBinhCached = null;
-                _quanSoSignature = "";   // bảng quân số đổi theo chế độ => buộc ghi lại
+                _anhQuanSo = null;   // ảnh chụp quân số thuộc chế độ cũ
                 _cachedTongBCH = -1;
                 Module_ChuKyCSDL.DanhDauThayDoi();   // CanNapLaiKhiQuayLai chắc chắn trả true
                 if (!this.Visible)
@@ -1932,15 +1806,6 @@ WHERE ID = 1", conn);
         public bool DangReload => _reloadLock.CurrentCount == 0;
         public DateTime ThoiDiemReloadCuoiUtc { get; private set; } = DateTime.MinValue;
         private readonly ConcurrentDictionary<string, string> _uiDecryptCache = new(StringComparer.Ordinal);
-        private class ThongKeDonVi
-        {
-            public int TongQS { get; set; }
-            public int Loai1 { get; set; }
-            public int Loai2 { get; set; }
-            public int Loai3 { get; set; }
-            public int Loai4 { get; set; }
-            public int KhongPL { get; set; }
-        }
         private void KryptonDataGridView1_RowPostPaint(object? sender, DataGridViewRowPostPaintEventArgs e)
         {
             var grid = sender as DataGridView;
@@ -2294,7 +2159,7 @@ WHERE ID = 1", conn);
                 }
                 else
                 {
-                    Module_TyLeBang2.CongBo(Module_TyLeBang2.Tinh(0, 0, 0, 0, 0, 0, 0, 0));
+                    CongBoBang2Rong();
                     VeBieuDoTuBang2(null);
                     LamTrongLuoi(kryptonDataGridView1);
                     LamTrongLuoi(kryptonDataGridView2);
@@ -2319,7 +2184,7 @@ WHERE ID = 1", conn);
             };
             pieChart.Controls.Clear();
             pieChart.Controls.Add(piePanel);
-            VeBieuDoTuBang2(Module_TyLeBang2.Hien);   // Bảng 2 có thể đã tính xong trước khi biểu đồ được tạo
+            VeBieuDoTuBang2(Module_TyLeBang2.DaTinhGanNhat);   // Bảng 2 có thể đã tính xong trước khi biểu đồ được tạo
         }
         //Thuật toán khác
         private void kryptonButton_MayTinh_Click(object sender, EventArgs e)
@@ -3361,7 +3226,7 @@ WHERE ID = 1", conn);
                 }
                 else
                 {
-                    Module_TyLeBang2.CongBo(Module_TyLeBang2.Tinh(0, 0, 0, 0, 0, 0, 0, 0));   // (v4) không có quân số => báo cáo Excel ghi 0
+                    CongBoBang2Rong();   // (v4) không có quân số => báo cáo Excel ghi 0
                     VeBieuDoTuBang2(null);
                     LamTrongLuoi(kryptonDataGridView1);
                     LamTrongLuoi(kryptonDataGridView2);

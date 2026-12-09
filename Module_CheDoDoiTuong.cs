@@ -48,8 +48,6 @@ namespace PhanMemThiDua2026
         public static string TomTatBaNhat(CheDoDoiTuong c) => Chon(c, "TomTatThanhTichBaNhat_CBCS", "TomTatThanhTichBaNhat_TanBinh", "TomTatThanhTichBaNhat_HocVien");
         /// <summary>Đơn vị được bỏ qua cảnh báo tỷ lệ ở Bảng 1 Trang chủ (Form6_12_CaiDat_BoQuaCanhBaoTyLe) - cả 3 chế độ, mỗi chế độ danh sách riêng.</summary>
         public static string BoQuaCanhBao(CheDoDoiTuong c) => Chon(c, "ChonDonVi_DeBoQuaCanhBao_CBCS", "ChonDonVi_DeBoQuaCanhBao_TanBinh", "ChonDonVi_DeBoQuaCanhBao_HocVien");
-        /// <summary>Quân số Bảng 1 Trang chủ (Form1_6_HeThong_TrangChu ghi lại mỗi lần tính) - cả 3 chế độ, mỗi chế độ bảng riêng.</summary>
-        public static string QuanSo(CheDoDoiTuong c) => Chon(c, "QuanSoThiDuaD2_CBCS", "QuanSoThiDuaD2_TanBinh", "QuanSoThiDuaD2_HocVien");
         /// <summary>Loại báo cáo Tháng/Tuần - CHỈ Tân binh, Học viên (CBCS luôn báo cáo theo tháng => null, không có bảng).</summary>
         public static string? ChonLoaiBaoCao(CheDoDoiTuong c) => c == CheDoDoiTuong.CBCS ? null : Chon(c, "", "ChonLoaiBaoCao_TanBinh", "ChonLoaiBaoCao_HocVien");
 
@@ -132,7 +130,6 @@ namespace PhanMemThiDua2026
         public static string BangSoVangBaNhat => SoVangBaNhat(Hien);
         public static string BangTomTatBaNhat => TomTatBaNhat(Hien);
         public static string BangBoQuaCanhBao => BoQuaCanhBao(Hien);
-        public static string BangQuanSo => QuanSo(Hien);
         public static string? BangChonLoaiBaoCao => ChonLoaiBaoCao(Hien);
         public static string BangThiDuaThang => ThiDuaThang(Hien);
 
@@ -161,9 +158,14 @@ namespace PhanMemThiDua2026
             ("QuyDinhTyLeBCH", CBCS_QuyDinhTyLeBCH),
             ("QuyDinhTyLe_XetThiDuaNam", CBCS_QuyDinhTyLeXetNam),
             ("CheDo_XetThiDuaNam", CBCS_CheDoXetNam),
-            ("QuanSoThiDuaD2", QuanSo(CheDoDoiTuong.CBCS)),             // bộ đệm, Form1_6_HeThong_TrangChu tính lại mỗi lần
             ("ChonLoaiBaoCao", ChonLoaiBaoCao(CheDoDoiTuong.TanBinh)!), // chỉ Tân binh/Học viên dùng; Học viên tạo mới
         };
+        /// <summary>
+        /// CSDL2: bảng KHÔNG CÒN DÙNG — Module_DamBaoCauTruc xóa khi gặp (CSDL cũ, sao lưu, khôi phục, chuyển giao).
+        /// 2026-12-09: quân số Bảng 1 Trang chủ đếm trên RAM (Module_ThongKeQuanSo), không lưu CSDL nữa.
+        /// </summary>
+        public static readonly string[] BangThuaCSDL2 =
+            { "QuanSoThiDuaD2", "QuanSoThiDuaD2_CBCS", "QuanSoThiDuaD2_TanBinh", "QuanSoThiDuaD2_HocVien" };
         /// <summary>CSDL4 + tệp năm cũ (ThiDua_*_Nam*.db, KhenThuong_*_Nam*.db): (tên cũ, tên mới).</summary>
         public static readonly (string Cu, string Moi)[] BangDoiTenCSDL4 =
         {
@@ -252,10 +254,6 @@ INSERT OR IGNORE INTO ""{ten}"" (ID, TenLoaiTapThe, Loai_1, Loai_2, Loai_3, Loai
         /// <summary>Bảng đơn vị bỏ qua cảnh báo tỷ lệ (cùng lược đồ bảng CBCS Form6_12_CaiDat_BoQuaCanhBaoTyLe xưa nay vẫn tạo).</summary>
         public static string DdlBoQuaCanhBao(string ten) => $@"CREATE TABLE IF NOT EXISTS ""{ten}"" (
     ""ID"" INTEGER NOT NULL, ""Ten_DonViBoQuaCanhBaoTyLe"" TEXT, PRIMARY KEY(""ID"" AUTOINCREMENT));";
-        private static string DdlQuanSo(string ten) => $@"CREATE TABLE IF NOT EXISTS ""{ten}"" (
-    ""ID"" INTEGER NOT NULL, ""DonVi"" TEXT, ""TongQS"" TEXT, ""Loai_1"" TEXT, ""Loai_2"" TEXT, ""Loai_3"" TEXT, ""Loai_4"" TEXT,
-    ""Khong_PL"" TEXT, ""PhanTramLoai_1"" TEXT, ""PhanTramLoai_2"" TEXT, ""PhanTramLoai_3"" TEXT, ""PhanTramLoai_4"" TEXT,
-    ""PhanTramKhong_PL"" TEXT, PRIMARY KEY(""ID"" AUTOINCREMENT));";
         private static string DdlChonLoaiBaoCao(string ten) => $@"CREATE TABLE IF NOT EXISTS ""{ten}"" (
     ""ID"" INTEGER NOT NULL, ""ChonLoaiBaoCao"" TEXT NOT NULL, ""ChonTuan"" TEXT NOT NULL, PRIMARY KEY(""ID"" AUTOINCREMENT));";
         private static string DdlTomTat(string ten) => $@"CREATE TABLE IF NOT EXISTS ""{ten}"" (
@@ -273,8 +271,7 @@ INSERT OR IGNORE INTO ""{ten}"" (ID, TenLoaiTapThe, Loai_1, Loai_2, Loai_3, Loai
             // Khen thưởng: cả 3 chế độ (CSDL cũ có thể thiếu bảng/cột khen thưởng, kể cả của CBCS)
             Module_BangKhenThuong.DamBaoTrongTep(csdl4, c);
             // Đơn vị bỏ qua cảnh báo tỷ lệ: cả 3 chế độ (CSDL cũ chưa có bảng của Tân binh/Học viên)
-            // Quân số Bảng 1: cả 3 chế độ
-            DamBaoMotTep(c, csdl2, "2bq", new[] { DdlBoQuaCanhBao(BoQuaCanhBao(c)), DdlQuanSo(QuanSo(c)) });
+            DamBaoMotTep(c, csdl2, "2bq", new[] { DdlBoQuaCanhBao(BoQuaCanhBao(c)) });
             if (c == CheDoDoiTuong.CBCS) return;
             DamBaoMotTep(c, csdl2, "2", new[]
             {
@@ -337,6 +334,7 @@ INSERT OR IGNORE INTO ""{ten}"" (ID, TenLoaiTapThe, Loai_1, Loai_2, Loai_3, Loai
             lock (_daDamBao) _daDamBao.Clear();
             Module_LichXet.XoaBoDem();
             Module_BangKhenThuong.XoaBoDem();
+            Module_ThongKeQuanSo.XoaBoDem();
         }
     }
 }

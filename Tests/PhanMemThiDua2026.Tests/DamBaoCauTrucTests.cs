@@ -36,7 +36,7 @@ public sealed class DamBaoCauTrucTests : IDisposable
         Assert.NotEmpty(lan1);
         var b2 = Bang(d2); var b3 = Bang(d3); var b4 = Bang(d4);
         foreach (string t in new[] { "ThongTin", "PhienBan_DoiTuong", "DanhSach_CBCS", "DanhSach_TanBinh", "DanhSach_HocVien", "DanhSach_ChucVu",
-                     "DanhSach_DonVi_CBCS", "QuyDinhTyLe_CBCS", "DanhSachBaNhat_CBCS", "QuanSoThiDuaD2_CBCS", "ChiHuyD_CBCS", "SuKien_ThoatPhanMem",
+                     "DanhSach_DonVi_CBCS", "QuyDinhTyLe_CBCS", "DanhSachBaNhat_CBCS", "ChiHuyD_CBCS", "SuKien_ThoatPhanMem",
                      "DanhSach_SoVangBaNhat_HocVien", "TomTatThanhTichBaNhat_TanBinh", "ChonLoaiBaoCao_HocVien", "CauHinhLichXet_TanBinh" })
             Assert.Contains(t, b2);
         foreach (string t in new[] { "NhatKyUngDung", "TuDong_XoaNhatKy", "SystemInfo", "LichSuNapDuLieu" }) Assert.Contains(t, b3);
@@ -62,6 +62,30 @@ public sealed class DamBaoCauTrucTests : IDisposable
         using var c2 = cn2.CreateCommand();
         c2.CommandText = "SELECT TenTrungDoan FROM ThongTin WHERE ID=1";
         Assert.Equal("ABC", c2.ExecuteScalar());
+    }
+    [Fact]
+    public void BangQuanSoCu_BiXoa_BangKhacGiuNguyen_ChayLaiKhongGhiGi()
+    {
+        string d2 = TaoTepRong("csdl2.db");
+        using (var cn = Module_KetNoiCSDL.MoKetNoi(d2))
+        {
+            using var c = cn.CreateCommand();
+            c.CommandText = "CREATE TABLE QuanSoThiDuaD2(ID INTEGER PRIMARY KEY, DonVi TEXT); INSERT INTO QuanSoThiDuaD2 VALUES (1,'x');" +
+                            "CREATE TABLE QuanSoThiDuaD2_CBCS(ID INTEGER PRIMARY KEY); CREATE TABLE QuanSoThiDuaD2_TanBinh(ID INTEGER PRIMARY KEY);" +
+                            "CREATE TABLE QuanSoThiDuaD2_HocVien(ID INTEGER PRIMARY KEY);" +
+                            "CREATE TABLE ThongTin(ID INTEGER PRIMARY KEY, TenTrungDoan TEXT); INSERT INTO ThongTin VALUES (1,'ABC');";
+            c.ExecuteNonQuery();
+        }
+        var lan1 = Module_DamBaoCauTruc.DamBaoTatCa(d2, null, null);
+        var b = Bang(d2);
+        Assert.DoesNotContain(b, t => t.StartsWith("QuanSoThiDuaD2", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(4, lan1.Count(x => x.StartsWith("csdl2: xóa QuanSoThiDuaD2")));
+        Assert.Contains("ThongTin", b);
+        Assert.Contains("DanhSach_CBCS", b);
+        // Không còn ai tạo lại bảng quân số; lần 2 không ghi gì
+        Module_CheDoDoiTuong.XoaBoDemDamBao();
+        Assert.Empty(Module_DamBaoCauTruc.DamBaoTatCa(d2, null, null));
+        Assert.DoesNotContain(Bang(d2), t => t.StartsWith("QuanSoThiDuaD2", StringComparison.OrdinalIgnoreCase));
     }
     [Fact]
     public void DuongDanSaiHoacRong_KhongNemLoi()

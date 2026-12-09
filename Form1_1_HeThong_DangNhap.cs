@@ -541,6 +541,7 @@ namespace PhanMemThiDua2026
             try
             {
                 string encryptedValue = Module_BaoMatAES.MaHoa_CSDL1(_giaTriCanLuu ? "TRUE" : "FALSE", OCSDL1.HienMatKhau);
+                if (encryptedValue.Length == 0) return;   // không mã hóa được: giữ lựa chọn đã lưu
                 string cs = _cs1Ghi;
                 await Task.Run(() => GhiCheckKhoiDong(cs, encryptedValue)).ConfigureAwait(false);
             }

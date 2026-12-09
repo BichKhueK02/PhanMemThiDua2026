@@ -99,6 +99,8 @@ namespace PhanMemThiDua2026   // <-- đổi theo namespace thật của phần m
                 // Cùng tên, cùng thư mục chưa đủ: tệp giả đặt đè lên sẽ nhận được khóa sao lưu => phải đúng chữ ký
                 using FileStream? giuTep = Module_KiemTraChuKy.KhoaVaKiemTraTepDiKem(full, out loi);
                 if (giuTep == null) return false;
+                // Khóa chưa nạp thì hàm dưới trả khóa dự phòng cứng: không bao giờ trao khóa đó cho dịch vụ (nơi gọi đã kiểm, đây là chốt cuối)
+                if (!Module_DanduongGPS.KhoaDaSanSang) { loi = "Chưa nạp được tệp khóa bảo mật của phần mềm."; return false; }
                 khoaHT = Module_BaoMatAES.LayKhoaHeThongDungChung();
                 goi = TaoGoiKhoa(khoaHT, kemKhoaCu: laKhoiPhuc);
                 var psi = new ProcessStartInfo

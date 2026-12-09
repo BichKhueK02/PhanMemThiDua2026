@@ -77,7 +77,9 @@ namespace PhanMemThiDua2026
             foreach (var (c, b) in BangDaLoaiBo)
                 if (string.Equals(c, tenCSDL, StringComparison.OrdinalIgnoreCase) && string.Equals(b, tenBang, StringComparison.OrdinalIgnoreCase))
                     return true;
-            return false;
+            // 2026-12-09: QuanSoThiDuaD2_* (quân số Bảng 1 nay đếm trên RAM) — Module_DamBaoCauTruc tự xóa khi gặp
+            return string.Equals(tenCSDL, "csdl2", StringComparison.OrdinalIgnoreCase) &&
+                   Module_CheDoDoiTuong.BangThuaCSDL2.Contains(tenBang, StringComparer.OrdinalIgnoreCase);
         }
         private static IEnumerable<(string Cu, string Moi)> TatCaBangDoiTen() =>
             Module_CheDoDoiTuong.BangDoiTenCSDL2.Concat(Module_CheDoDoiTuong.BangDoiTenCSDL4);

@@ -151,27 +151,46 @@ namespace PhanMemThiDua2026
                    currentExePath.Contains(@"\bin\Release\", StringComparison.OrdinalIgnoreCase);
         }
         /// <summary>
-        /// Chốt chặn an toàn trước khi XÓA: thư mục phải nằm trong thư mục cài đặt hoặc thư mục dữ liệu,
-        /// và không bao giờ là gốc ổ đĩa. Chống thảm họa do cấu hình đường dẫn sai.
+        /// Chốt chặn an toàn trước khi XÓA: phải là thư mục CON của thư mục cài đặt (thư mục dữ liệu cũng nằm trong đó)
+        /// và không đi qua junction/symlink nào. Đường dẫn đúng về mặt chữ chưa đủ: "Database" là junction thì tệp bị xóa
+        /// nằm ở thư mục đích, ngoài phần mềm.
         /// </summary>
-        private static bool LaThuMucAnToanDeDon(string dirPath)
+        private static bool LaThuMucAnToanDeDon(string dirPath) => LaThuMucAnToanDeDon(dirPath, AppContext.BaseDirectory);
+        /// <summary>Bản nhận thư mục cài đặt (để kiểm thử).</summary>
+        internal static bool LaThuMucAnToanDeDon(string dirPath, string thuMucCaiDat)
         {
             try
             {
-                string d = ChuanHoaDuongDan(dirPath);
-                string? goc = Path.GetPathRoot(d);
-                if (string.IsNullOrEmpty(goc) || d.Equals(goc, StringComparison.OrdinalIgnoreCase))
-                    return false;   // gốc ổ đĩa
-                if (d.StartsWith(ChuanHoaDuongDan(AppContext.BaseDirectory), StringComparison.OrdinalIgnoreCase))
-                    return true;
-                string dbRoot = Module_DanduongGPS.ThuMucCoSoDuLieu;
-                return !string.IsNullOrWhiteSpace(dbRoot) &&
-                       d.StartsWith(ChuanHoaDuongDan(dbRoot), StringComparison.OrdinalIgnoreCase);
+                string d = ChuanHoaDuongDan(dirPath), goc = ChuanHoaDuongDan(thuMucCaiDat);
+                return d.Length > goc.Length && d.StartsWith(goc, StringComparison.OrdinalIgnoreCase) && !DiQuaLienKet(d, goc);
             }
             catch
             {
                 return false;
             }
+        }
+        /// <summary>
+        /// true nếu thư mục, hoặc một cấp cha bên dưới <paramref name="goc"/>, là junction/symlink. Không xét chính thư mục gốc:
+        /// người dùng đặt cả phần mềm sau một liên kết thì mọi thứ bên trong vẫn là của phần mềm.
+        /// Không đọc được thuộc tính => true (không chắc chắn thì không đụng tới).
+        /// </summary>
+        internal static bool DiQuaLienKet(string thuMuc, string goc)
+        {
+            string gocChuan = ChuanHoaDuongDan(goc);
+            for (string? d = Path.GetFullPath(thuMuc).TrimEnd('\\', '/');
+                 d != null && ChuanHoaDuongDan(d).Length > gocChuan.Length;
+                 d = Path.GetDirectoryName(d))
+            {
+                try
+                {
+                    if ((File.GetAttributes(d) & FileAttributes.ReparsePoint) == 0) continue;
+                    Debug.WriteLine($"[DiQuaLienKet] '{d}' là liên kết thư mục");
+                    return true;
+                }
+                catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException) { }   // chưa tạo: không phải liên kết
+                catch { return true; }
+            }
+            return false;
         }
         /// <summary>
         /// Tệp bản sao lưu hợp lệ: tên bắt đầu "Backup_" và đuôi CHÍNH XÁC là .bak hoặc .pmtd (đời cũ).
@@ -361,8 +380,10 @@ namespace PhanMemThiDua2026
                 foreach (var folder in ThuMucDongBo)
                 {
                     string path = Path.Combine(srcDir, folder);
-                    if (!Directory.Exists(path)) continue;
-                    foreach (var file in Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories))
+                    if (!Directory.Exists(path) || DiQuaLienKet(path, AppContext.BaseDirectory)) continue;
+                    // Không đi xuyên junction/symlink: tránh đặt ReadOnly lên tệp nằm ngoài phần mềm
+                    var khongTheoLienKet = new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint };
+                    foreach (var file in Directory.EnumerateFiles(path, "*", khongTheoLienKet))
                     {
                         try
                         {
@@ -602,6 +623,8 @@ namespace PhanMemThiDua2026
                         kq.Loi($"[ERROR DIR] {folder} | {ex.Message}");
                         continue;
                     }
+                    // Một bên là liên kết ra ngoài phần mềm: không chép tệp lạ vào, không ghi đè tệp bên đó
+                    if (DiQuaLienKet(a, AppContext.BaseDirectory) || DiQuaLienKet(b, AppContext.BaseDirectory)) continue;
                     SyncFolder(a, b, kq);
                     SyncFolder(b, a, kq);
                 }
@@ -841,9 +864,9 @@ namespace PhanMemThiDua2026
                     {
                         try
                         {
-                            long folderSize = GetDirSize(di);
                             // Junction/symlink: chỉ gỡ chính liên kết, không đụng vào nội dung thư mục đích
                             bool laLienKet = (di.Attributes & FileAttributes.ReparsePoint) != 0;
+                            long folderSize = laLienKet ? 0 : GetDirSize(di);
                             if (!laLienKet) RemoveReadOnlyRecursive(di.FullName);
                             di.Delete(!laLienKet);
                             di.Refresh();

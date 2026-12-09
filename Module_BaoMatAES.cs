@@ -231,7 +231,8 @@ public static class Module_BaoMatAES
     // ===================== 3. MaHoa / GiaiMa =====================
     /// <summary>
     /// Mã hóa 1 ô dữ liệu. Mặc định ghi v5 (AES-256-GCM có xác thực); GhiDinhDangV5 = false => ghi v2 như cũ.
-    /// Lỗi bất ngờ ở đường v5 (không phải do thiếu khóa) => tự rơi về v2, không bao giờ mất dữ liệu.
+    /// KHÔNG tự hạ xuống v2 khi v5 lỗi: chính tệp khóa cũng mở bằng AES-GCM nên máy đã nạp được khóa thì GCM chạy được; lỗi ở đây
+    /// là bất thường, phải dừng và báo chứ không âm thầm ghi định dạng không có thẻ xác thực.
     /// Chuỗi có nội dung mà không mã hóa được => NÉM InvalidOperationException (lời báo cho người dùng). Trước đây trả "" và
     /// nơi gọi ghi luôn "" đè lên dữ liệu cũ mà không ai biết; nay lệnh ghi dừng lại, giao dịch hoàn tác, dữ liệu cũ còn nguyên.
     /// Ô hỏng đang hiện nguyên bản mã mà người dùng bấm Lưu => trả lại đúng bản mã đó, không mã hóa chồng lần nữa.
@@ -243,14 +244,15 @@ public static class Module_BaoMatAES
         if (LaNhanBaoLoi(chuoiGoc))
             throw new InvalidOperationException("Có ô đang hiện \"" + chuoiGoc.Trim() + "\" vì dữ liệu cũ không giải mã được.\n" +
                 "Chưa lưu gì. Hãy nhập lại nội dung đúng cho ô đó (hoặc xóa trống) rồi lưu lại.");
-        if (GhiDinhDangV5 && !_v5Hong)
+        if (GhiDinhDangV5)
         {
             try { return MaHoaV5(chuoiGoc); }
-            catch (InvalidOperationException) { throw LoiKhongMaHoaDuoc(); }   // khóa chưa nạp: v2 cũng không chạy được
+            catch (InvalidOperationException) { throw LoiKhongMaHoaDuoc(); }   // khóa chưa nạp
             catch (Exception ex)
             {
-                _v5Hong = true;                                            // lỗi nền tảng (hiếm) => dùng v2 cả phiên
-                Debug.WriteLine("AES-GCM v5 lỗi, chuyển về v2: " + ex.Message);
+                GhiLoiMaHoa("v5", ex);
+                throw new InvalidOperationException("Không mã hóa được dữ liệu (lỗi mã hóa của hệ thống).\n" +
+                    "Chưa lưu gì, dữ liệu cũ còn nguyên. Hãy khởi động lại phần mềm rồi thử lại.", ex);
             }
         }
         string kq = MaHoaV2(chuoiGoc);
@@ -258,6 +260,18 @@ public static class Module_BaoMatAES
     }
     private static InvalidOperationException LoiKhongMaHoaDuoc() =>
         new("Không mã hóa được dữ liệu (khóa bảo mật chưa sẵn sàng).\nChưa lưu gì, dữ liệu cũ còn nguyên. Hãy khởi động lại phần mềm rồi thử lại.");
+    // Chỉ ghi loại lỗi, không ghi nội dung đang mã hóa. 1 dòng/phiên: lưu hàng loạt không làm phình nhật ký.
+    private static int _daGhiLoiMaHoa;
+    private static void GhiLoiMaHoa(string dinhDang, Exception ex)
+    {
+        if (Interlocked.Exchange(ref _daGhiLoiMaHoa, 1) != 0) return;
+        try
+        {
+            Module_NhatKyNhaPhatTrien.GhiTep("error",
+                $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] Mã hóa {dinhDang} lỗi, đã dừng ghi: {ex.GetType().Name} 0x{ex.HResult:X8}{Environment.NewLine}");
+        }
+        catch { }
+    }
     /// <summary>Đúng dạng bản mã của 1 ô: tiền tố v2|/v5| + phần còn lại toàn ký tự Base64, đủ dài (chữ người dùng gõ không có dạng này).</summary>
     private static bool LaBanMaNguyenVen(string s)
     {
@@ -528,7 +542,6 @@ public static class Module_BaoMatAES
     private const string NHAN_KHOA_V5 = "PMTD2026|V5|AES-256-GCM|DU-LIEU-O";
     private static readonly byte[] AAD_V5 = Encoding.ASCII.GetBytes("PMTD|v5");
     private const int V5_NONCE = 12, V5_TAG = 16, V5_PHU = V5_NONCE + V5_TAG;
-    private static volatile bool _v5Hong;   // true => AES-GCM không dùng được trên máy này, MaHoa ghi v2
     private sealed class DongCoV5 : IDisposable
     {
         private const int NONCE_POOL_BYTES = V5_NONCE * 64;
@@ -655,7 +668,7 @@ public static class Module_BaoMatAES
         try { return new AesGcm(k, V5_TAG); }
         finally { CryptographicOperations.ZeroMemory(k); }
     }
-    /// <summary>Mã hóa 1 ô của csdl1. Trả "" khi chuỗi rỗng hoặc khóa chưa nạp (giống MaHoa): nơi gọi không được ghi đè "" lên tài khoản.</summary>
+    /// <summary>Mã hóa 1 ô của csdl1. Trả "" khi chuỗi rỗng, khóa chưa nạp hoặc mã hóa lỗi (không hạ xuống định dạng cũ): nơi gọi không được ghi đè "" lên tài khoản.</summary>
     public static string MaHoa_CSDL1(string chuoiGoc, OCSDL1 o)
     {
         if (string.IsNullOrEmpty(chuoiGoc)) return string.Empty;
@@ -666,7 +679,8 @@ public static class Module_BaoMatAES
                 try { return MaHoaV6(chuoiGoc, o); }
                 catch (Exception ex) when (ex is not InvalidOperationException)
                 {
-                    Debug.WriteLine("Mã hóa v6 lỗi, dùng định dạng thường: " + ex.Message);
+                    GhiLoiMaHoa("v6", ex);
+                    return string.Empty;
                 }
             }
             return MaHoa(chuoiGoc);

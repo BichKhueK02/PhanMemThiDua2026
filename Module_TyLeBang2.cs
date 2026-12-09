@@ -46,13 +46,13 @@ namespace PhanMemThiDua2026
     internal sealed record LatBieuDo(string Nhan, double GiaTri, string ChuThich, string NhanTrenLat, int MauIndex);
     internal static class Module_TyLeBang2
     {
-        private sealed record DaCongBo(CheDoDoiTuong CheDo, KetQuaBang2 KetQua);
+        private sealed record DaCongBo(CheDoDoiTuong CheDo, KetQuaBang2 KetQua, string? Csdl2Path);
         private static volatile DaCongBo? _hien;
         /// <summary>
-        /// Kết quả Bảng 2 mới nhất mà Form1_6_HeThong_TrangChu đã tính CHO CHẾ ĐỘ ĐANG CHẠY (CBCS / Tân binh / Học viên).
-        /// null nếu Form1_6_HeThong_TrangChu chưa tính lần nào trong phiên, hoặc lần tính cuối thuộc chế độ khác (vừa đổi chế độ).
+        /// Kết quả Bảng 2 Form1_6_HeThong_TrangChu đã tính lần gần nhất cho chế độ đang chạy, KHÔNG đọc CSDL
+        /// (chỉ để vẽ lại biểu đồ của chính Trang chủ). Nơi xuất báo cáo dùng <see cref="Hien"/>.
         /// </summary>
-        public static KetQuaBang2? Hien
+        public static KetQuaBang2? DaTinhGanNhat
         {
             get
             {
@@ -60,8 +60,43 @@ namespace PhanMemThiDua2026
                 return h != null && h.CheDo == Module_CheDoDoiTuong.Hien ? h.KetQua : null;
             }
         }
-        /// <summary>Form1_6_HeThong_TrangChu gọi ngay sau khi tính xong Bảng 2 (cùng lúc đổ lên lưới); kết quả gắn với chế độ đang chạy.</summary>
-        public static void CongBo(KetQuaBang2 kq) => _hien = new DaCongBo(Module_CheDoDoiTuong.Hien, kq);
+        /// <summary>
+        /// Kết quả Bảng 2 CHO CHẾ ĐỘ ĐANG CHẠY, với quân số ĐÚNG CSDL LÚC GỌI: tỷ lệ % giữ như lần Trang chủ tính gần nhất,
+        /// quân số đếm lại qua Module_ThongKeQuanSo (nội dung không đổi => dùng lại, không giải mã lại).
+        /// Nhờ đó sửa phân loại ở trang khác (Xét thi đua tháng...) rồi xuất báo cáo ngay mà chưa quay về Trang chủ vẫn đúng số.
+        /// null nếu Trang chủ chưa tính lần nào trong phiên, hoặc lần tính cuối thuộc chế độ khác (vừa đổi chế độ).
+        /// Không đếm lại được (CSDL đang khóa...) => trả kết quả đã công bố như trước.
+        /// </summary>
+        public static KetQuaBang2? Hien
+        {
+            get
+            {
+                var h = _hien;
+                if (h == null || h.CheDo != Module_CheDoDoiTuong.Hien) return null;
+                if (string.IsNullOrWhiteSpace(h.Csdl2Path) || !File.Exists(h.Csdl2Path)) return h.KetQua;
+                try
+                {
+                    var anh = Module_ThongKeQuanSo.Lay(h.Csdl2Path, h.CheDo);
+                    var t = anh.DonVi.Count > 0 ? anh.Tong : new DongQuanSo(Module_ThongKeQuanSo.TenDongTong, 0, 0, 0, 0, 0, 0);
+                    var kq = h.KetQua;
+                    if (t.TongQS == kq.TongQS && t.Loai1 == kq.Loai1 && t.Loai2 == kq.Loai2 &&
+                        t.Loai3 == kq.Loai3 && t.Loai4 == kq.Loai4 && t.KhongPL == kq.KhongPL)
+                        return kq;
+                    return Tinh(t.TongQS, t.Loai1, t.Loai2, t.Loai3, t.Loai4, t.KhongPL, kq.TyLeLoai1, kq.TyLeLoai2)
+                           with { TyLeLoai3 = kq.TyLeLoai3 };
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine("[Module_TyLeBang2.Hien] Không đếm lại được quân số: " + ex.Message);
+                    return h.KetQua;
+                }
+            }
+        }
+        /// <summary>
+        /// Form1_6_HeThong_TrangChu gọi ngay sau khi tính xong Bảng 2 (cùng lúc đổ lên lưới); kết quả gắn với chế độ đang chạy.
+        /// <paramref name="csdl2Path"/>: tệp chứa danh sách, để <see cref="Hien"/> đếm lại quân số khi được hỏi.
+        /// </summary>
+        public static void CongBo(KetQuaBang2 kq, string? csdl2Path) => _hien = new DaCongBo(Module_CheDoDoiTuong.Hien, kq, csdl2Path);
         /// <summary>Thông báo dùng chung khi xuất báo cáo mà Bảng 2 của chế độ đang chạy chưa được tính.</summary>
         public const string ThongBaoChuaTinh =
             "Chưa có số liệu Bảng 2 (tỷ lệ %) của chế độ đang chạy. Hãy mở Trang chủ để phần mềm tính Bảng 2 rồi xuất lại.";

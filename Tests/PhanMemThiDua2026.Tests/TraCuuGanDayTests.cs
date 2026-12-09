@@ -119,7 +119,7 @@ namespace PhanMemThiDua2026.Tests
         }
 
         [Theory]
-        [InlineData(0, new[] { 2021, 2022, 2023, 2024, 2025 })]
+        [InlineData(0, new[] { 2021, 2022, 2023, 2024 })]   // tất cả = đúng khoảng năm có tệp
         [InlineData(3, new[] { 2023, 2024, 2025 })]
         public void ChonNam_TheoSoNam(int soNam, int[] mongDoi) =>
             Assert.Equal(mongDoi, T.ChonNam(new[] { 2021, 2024 }, 2025, soNam));

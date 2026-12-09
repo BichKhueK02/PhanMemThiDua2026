@@ -14,7 +14,9 @@ namespace PhanMemThiDua2026
         // Tỷ trọng cột bảng khen thưởng, cùng thứ tự với Module_TraCuuGanDay.CotKhenThuong
         private static readonly float[] TyTrongKhenThuong = { 70, 120, 105, 100, 125, 175, 95, 100, 95, 95 };
         private const int DongKhenThuong = 2;          // dòng của thẻ khen thưởng trong tableLayoutPanel1
-        private const int CaoKhenThuongToiThieu = 240; // px thiết kế (96 DPI)
+        private const int CaoKhenThuongToiThieu = 240; // px thiết kế (96 DPI): màn hình thấp vẫn giữ thẻ đủ xem vài dòng
+        private const int CaoDongKhenThuong = 54;      // px thiết kế: dòng khen thưởng; chừa 1 dòng khi lưới trống
+        private bool _dangHenCanhCao;
         private readonly List<(string TieuDe, BangHienThi Bang)> _dangHien = new();
         private readonly Font _fontKhongTimThay;
         private CancellationTokenSource? _huy;      // lượt tra cứu đang chạy
@@ -36,6 +38,12 @@ namespace PhanMemThiDua2026
             comboBox_ThoiGianLoc.SelectedIndex = 0;
             comboBox_ThoiGianLoc.SelectedIndexChanged += (_, _) => HienKetQua();
             kryptonButton_XuatData.Enabled = false;
+            // Thẻ khen thưởng cao theo dữ liệu; phần thừa dồn vào dòng đệm cuối thay vì nới thẻ ra, đẩy IV, V xuống đáy
+            tableLayoutPanel1.RowStyles[DongKhenThuong] = new RowStyle(SizeType.Absolute, CaoKhenThuongToiThieu * DeviceDpi / 96f);
+            tableLayoutPanel1.RowCount = 6;
+            tableLayoutPanel1.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            kryptonDataGridView_KhenThuong.ColumnHeadersHeightChanged += (_, _) => HenCanhCaoKhenThuong();
+            kryptonDataGridView_KhenThuong.RowHeightChanged += (_, _) => HenCanhCaoKhenThuong();
             Disposed += (_, _) =>
             {
                 _huy?.Cancel();
@@ -129,19 +137,24 @@ namespace PhanMemThiDua2026
             var kq = _ketQua;
             if (kq == null) return;
             int soNam = comboBox_ThoiGianLoc.SelectedIndex switch { 1 => 3, 2 => 5, _ => 0 };
-            string khoang = soNam == 0 ? "tất cả các năm" : $"{soNam} năm gần nhất";
             int[] namThiDua = Module_TraCuuGanDay.ChonNamThiDua(kq, _namHeThong, soNam);
             int[] namKhen = Module_TraCuuGanDay.ChonNamKhenThuong(kq, _namHeThong, soNam);
             _dangHien.Clear();
-            Them(the_ThiDua, kryptonDataGridView_ThiDua, "II", $"Thông tin thi đua {khoang}",
+            string khoangThiDua = KhoangNam(namThiDua), khoangKhen = KhoangNam(namKhen);
+            Them(the_ThiDua, kryptonDataGridView_ThiDua, "II", $"Thông tin thi đua {khoangThiDua}",
                 Module_TraCuuGanDay.BangTheoNam(kq, namThiDua, "Thi đua", d => d.ThiDua));
-            Them(the_KhenThuong, kryptonDataGridView_KhenThuong, "III", $"Thông tin khen thưởng {khoang}",
+            Them(the_KhenThuong, kryptonDataGridView_KhenThuong, "III", $"Thông tin khen thưởng {khoangKhen}",
                 Module_TraCuuGanDay.BangKhenThuong(kq, namKhen));
-            Them(the_XepLoaiCanBo, kryptonDataGridView_XepLoaiCanBo, "IV", $"Thông tin xếp loại cán bộ {khoang}",
+            Them(the_XepLoaiCanBo, kryptonDataGridView_XepLoaiCanBo, "IV", $"Thông tin xếp loại cán bộ {khoangThiDua}",
                 Module_TraCuuGanDay.BangTheoNam(kq, namThiDua, "Xếp loại cán bộ", d => d.XepLoaiCanBo));
-            Them(the_XepLoaiDangVien, kryptonDataGridView_XepLoaiDangVien, "V", $"Thông tin xếp loại đảng viên {khoang}",
+            Them(the_XepLoaiDangVien, kryptonDataGridView_XepLoaiDangVien, "V", $"Thông tin xếp loại đảng viên {khoangThiDua}",
                 Module_TraCuuGanDay.BangTheoNam(kq, namThiDua, "Xếp loại đảng viên", d => d.XepLoaiDangVien));
             BoChonCacLuoi();
+            CanhCaoKhenThuong();
+
+            // Khoảng năm thực có trên bảng (mảng tăng dần), vd "2018 - 2025"; 1 năm thì "năm 2025"
+            static string KhoangNam(int[] nam) => nam.Length == 0 ? ""
+                : nam[0] == nam[^1] ? $"năm {nam[0]}" : $"{nam[0]} - {nam[^1]}";
 
             // Trên màn hình phần I là thông tin CBCS nên bảng bắt đầu từ II; tệp Excel tự đánh số lại từ I
             void Them(TheBoGocF4 the, DataGridView luoi, string soMuc, string tieuDe, BangHienThi bang)
@@ -161,7 +174,7 @@ namespace PhanMemThiDua2026
                 luoi.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.None;
                 luoi.Rows.Clear();
                 // Dòng khen thưởng cao, thoáng; chữ dài hơn nữa thì dòng tự cao thêm
-                luoi.RowTemplate.MinimumHeight = Px(laKhenThuong ? 54 : 28);
+                luoi.RowTemplate.MinimumHeight = Px(laKhenThuong ? CaoDongKhenThuong : 28);
                 luoi.RowTemplate.Height = luoi.RowTemplate.MinimumHeight;
                 // Cùng bộ cột như lần trước thì giữ nguyên, chỉ thay dòng
                 bool giuCot = luoi.Columns.Count == bang.Cot.Length
@@ -269,17 +282,42 @@ namespace PhanMemThiDua2026
 
         private void kryptonButton_Dong_Click(object? sender, EventArgs e) => DongTrang();
 
-        // Màn hình thấp: giữ thẻ khen thưởng đủ xem vài dòng và cho cả trang cuộn, thay vì ép nó dẹt lại
-        private void tableLayoutPanel1_SizeChanged(object? sender, EventArgs e)
+        private void tableLayoutPanel1_SizeChanged(object? sender, EventArgs e) => CanhCaoKhenThuong();
+
+        // Dòng/tiêu đề lưới đổi cao liên tiếp (tự dãn theo chữ) => gom lại tính 1 lần
+        private void HenCanhCaoKhenThuong()
+        {
+            if (_dangHenCanhCao || !IsHandleCreated || IsDisposed) return;
+            _dangHenCanhCao = true;
+            BeginInvoke(() =>
+            {
+                _dangHenCanhCao = false;
+                if (!IsDisposed) CanhCaoKhenThuong();
+            });
+        }
+
+        /// <summary>
+        /// Thẻ khen thưởng cao vừa đủ tiêu đề + các dòng đang có (ít dòng thì thẻ gọn, IV, V nằm ngay dưới).
+        /// Nhiều dòng quá chỗ trống: thẻ lấp chỗ trống và lưới tự cuộn; màn hình thấp: giữ tối thiểu, cả trang cuộn.
+        /// </summary>
+        private void CanhCaoKhenThuong()
         {
             var khung = tableLayoutPanel1;
-            float toiThieu = CaoKhenThuongToiThieu * DeviceDpi / 96f;
-            float caoCoDinh = khung.Padding.Vertical
-                + khung.RowStyles.Cast<RowStyle>().Where((_, i) => i != DongKhenThuong).Sum(d => d.Height);
-            bool thap = khung.Height - caoCoDinh < toiThieu;
-            if (thap == khung.AutoScroll) return;
-            khung.RowStyles[DongKhenThuong] = thap ? new RowStyle(SizeType.Absolute, toiThieu) : new RowStyle(SizeType.Percent, 100F);
-            khung.AutoScroll = thap;
+            var luoi = kryptonDataGridView_KhenThuong;
+            float tiLe = DeviceDpi / 96f;
+            int caoLuoi = luoi.ColumnHeadersHeight + (luoi.Height - luoi.ClientSize.Height) + 2;
+            if (luoi.Rows.Count == 0) caoLuoi += (int)Math.Round(CaoDongKhenThuong * tiLe);
+            foreach (DataGridViewRow dong in luoi.Rows) caoLuoi += dong.Height;
+            float canCao = caoLuoi + the_KhenThuong.Padding.Vertical + the_KhenThuong.Margin.Vertical;
+            float caoCoDinh = khung.Padding.Vertical + khung.RowStyles.Cast<RowStyle>()
+                .Where((d, i) => i != DongKhenThuong && d.SizeType == SizeType.Absolute).Sum(d => d.Height);
+            float conTrong = khung.Height - caoCoDinh;
+            float cao = canCao <= conTrong ? canCao : Math.Max(conTrong, Math.Min(canCao, CaoKhenThuongToiThieu * tiLe));
+            bool cuon = cao > conTrong + 0.5f;
+            var cu = khung.RowStyles[DongKhenThuong];
+            if (cu.SizeType == SizeType.Absolute && Math.Abs(cu.Height - cao) < 1 && khung.AutoScroll == cuon) return;
+            khung.RowStyles[DongKhenThuong] = new RowStyle(SizeType.Absolute, cao);
+            khung.AutoScroll = cuon;
         }
 
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)

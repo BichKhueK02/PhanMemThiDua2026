@@ -384,12 +384,13 @@ namespace PhanMemThiDua2026
         // ===================== 3. CHỌN NĂM HIỂN THỊ =====================
         /// <summary>
         /// Các năm (tăng dần) của "x năm gần nhất". Năm mới nhất = năm lớn hơn giữa <paramref name="namMoiNhatTheoHeThong"/> và dữ liệu.
-        /// <paramref name="soNam"/> = 0: tất cả, từ năm cũ nhất có tệp. Năm thiếu tệp ở giữa vẫn liệt kê (hiện "Không tìm thấy").
+        /// <paramref name="soNam"/> = 0: tất cả = đúng khoảng năm có tệp trong CSDL (cũ nhất - mới nhất). Năm thiếu tệp ở giữa vẫn liệt kê (hiện "Không tìm thấy").
         /// </summary>
         public static int[] ChonNam(IEnumerable<int> namCoTep, int namMoiNhatTheoHeThong, int soNam)
         {
             var coTep = namCoTep.ToList();
-            int moiNhat = coTep.Count == 0 ? namMoiNhatTheoHeThong : Math.Max(namMoiNhatTheoHeThong, coTep.Max());
+            int moiNhat = coTep.Count == 0 ? namMoiNhatTheoHeThong
+                : soNam > 0 ? Math.Max(namMoiNhatTheoHeThong, coTep.Max()) : coTep.Max();
             int cuNhat = soNam > 0 ? moiNhat - soNam + 1 : (coTep.Count == 0 ? moiNhat : Math.Min(moiNhat, coTep.Min()));
             return Enumerable.Range(cuNhat, moiNhat - cuNhat + 1).ToArray();
         }

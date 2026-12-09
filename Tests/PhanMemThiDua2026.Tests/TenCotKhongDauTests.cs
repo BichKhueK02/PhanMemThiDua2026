@@ -156,15 +156,15 @@ public sealed class TenCotKhongDauTests
         using var cn2 = MoRam("CREATE TABLE QuyDinhTyLeBCH (ID INTEGER PRIMARY KEY, Loai_1 TEXT); INSERT INTO QuyDinhTyLeBCH (Loai_1) VALUES ('10');" +
                               "CREATE TABLE QuyDinhTyLe_XetThiDuaNam (ID INTEGER PRIMARY KEY); CREATE TABLE CheDo_XetThiDuaNam (ID INTEGER PRIMARY KEY, ChoPhepCheDoXetThiDuaNam TEXT);" +
                               "INSERT INTO CheDo_XetThiDuaNam VALUES (1, 'Năm');" +
-                              "CREATE TABLE QuanSoThiDuaD2 (ID INTEGER PRIMARY KEY); CREATE TABLE ChonLoaiBaoCao (ID INTEGER PRIMARY KEY, ChonTuan TEXT); INSERT INTO ChonLoaiBaoCao VALUES (1, '2');" +
+                              "CREATE TABLE ChonLoaiBaoCao (ID INTEGER PRIMARY KEY, ChonTuan TEXT); INSERT INTO ChonLoaiBaoCao VALUES (1, '2');" +
                               "CREATE TABLE CheDo_XetThiDuaNam_CBCS (ID INTEGER PRIMARY KEY, ChoPhepCheDoXetThiDuaNam TEXT);");   // bảng mới rỗng tạo trước
         Module_TenCotKhongDau.ChuanHoaCSDL2(cn2);
         Assert.Equal("10", Scalar(cn2, $"SELECT Loai_1 FROM {Module_CheDoDoiTuong.CBCS_QuyDinhTyLeBCH}"));
         Assert.Equal("Năm", Scalar(cn2, $"SELECT ChoPhepCheDoXetThiDuaNam FROM {Module_CheDoDoiTuong.CBCS_CheDoXetNam}"));
         Assert.Equal("2", Scalar(cn2, $"SELECT ChonTuan FROM {Module_CheDoDoiTuong.ChonLoaiBaoCao(CheDoDoiTuong.TanBinh)}"));
-        foreach (var t in new[] { Module_CheDoDoiTuong.CBCS_QuyDinhTyLeXetNam, Module_CheDoDoiTuong.QuanSo(CheDoDoiTuong.CBCS) })
+        foreach (var t in new[] { Module_CheDoDoiTuong.CBCS_QuyDinhTyLeXetNam })
             Assert.Equal(1L, Scalar(cn2, "SELECT COUNT(*) FROM sqlite_master WHERE name='" + t + "'"));
-        foreach (var cu in new[] { "QuyDinhTyLeBCH", "QuyDinhTyLe_XetThiDuaNam", "CheDo_XetThiDuaNam", "QuanSoThiDuaD2", "ChonLoaiBaoCao" })
+        foreach (var cu in new[] { "QuyDinhTyLeBCH", "QuyDinhTyLe_XetThiDuaNam", "CheDo_XetThiDuaNam", "ChonLoaiBaoCao" })
             Assert.Equal(0L, Scalar(cn2, "SELECT COUNT(*) FROM sqlite_master WHERE name='" + cu + "'"));
         using var cn4 = MoRam("CREATE TABLE ThongKe_PhanLoaiTapThe (ID INTEGER PRIMARY KEY, Thang_1 TEXT); INSERT INTO ThongKe_PhanLoaiTapThe VALUES (1, 'x');");
         Module_TenCotKhongDau.ChuanHoaCSDL4(cn4);
@@ -176,5 +176,8 @@ public sealed class TenCotKhongDauTests
         Assert.EndsWith("_HocVien", Module_CheDoDoiTuong.ChonLoaiBaoCao(CheDoDoiTuong.HocVien));
         Assert.True(Module_TenCotKhongDau.LaBangDaLoaiBo("csdl2", "Tinh"));
         Assert.True(Module_TenCotKhongDau.LaBangDaLoaiBo("csdl2", "TyLe"));
+        Assert.True(Module_TenCotKhongDau.LaBangDaLoaiBo("csdl2", "QuanSoThiDuaD2"));
+        Assert.True(Module_TenCotKhongDau.LaBangDaLoaiBo("csdl2", "QuanSoThiDuaD2_HocVien"));
+        Assert.False(Module_TenCotKhongDau.LaBangDaLoaiBo("csdl4", "QuanSoThiDuaD2_CBCS"));
     }
 }
