@@ -21,7 +21,7 @@ namespace PhanMemThiDua2026
         //private const float FONT_DEFAULT = 14f;
         //private float _currentFontSize = FONT_DEFAULT;
         //private Font? _dynamicRichTextFont;
-        private string _doiTuongBanDau = string.Empty; // "3. Chế độ sử dụng" đang áp dụng trong phiên (khác bản vừa lưu => đổi chế độ)
+        private string _doiTuongBanDau = string.Empty; // "4. Chế độ sử dụng" đang áp dụng trong phiên (khác bản vừa lưu => đổi chế độ)
         private Task<DuLieuKhoiTao>? _tacVuDocTruoc;   // đọc CSDL sớm khi trang được mở lúc chưa nạp sẵn (ChuanBiHienLanDau)
         private bool _daChuanBi;
         private int _namDangApDung;                    // "Năm hiện tại" các trang đang dùng (khác bản vừa lưu => báo đổi năm)
@@ -55,6 +55,7 @@ namespace PhanMemThiDua2026
             public string SoLanChoPhepHienThi { get; set; } = "";
             public string ChoPhepGoiYMatKhau { get; set; } = "";
             public string ChoPhepDupChuotVaoAnh { get; set; } = "";
+            public bool ChongDoMatKhau { get; set; }   // "3. Cơ chế chống dò mật khẩu" (lưu csdl1)
             public string SuKienThoatPhanMem { get; set; } = "";
             public string TuDongXoaNhatKy { get; set; } = "";
             public string CheDoXemHuongDan { get; set; } = "";
@@ -105,6 +106,7 @@ namespace PhanMemThiDua2026
                 SoLanChoPhepHienThi = comboBox_SoLuongDongChoPhepHienThi.Text?.Trim() ?? "",
                 ChoPhepGoiYMatKhau = checkBox1_ChoPhepGoiYTenTaiKhoan.Checked ? "TRUE" : "FALSE",
                 ChoPhepDupChuotVaoAnh = checkBox1_ChoPhepDupChuotVaoAnhGoiYssaP.Checked ? "TRUE" : "FALSE",
+                ChongDoMatKhau = checkBox1_ChongDoMatKhau.Checked,
                 SuKienThoatPhanMem = comboBox1_ChonSuKienThoat.Text?.Trim() ?? "Thoát ngay",
                 TuDongXoaNhatKy = comboBox1_TuDongXoaNhatKy.Text?.Trim() ?? "Không xóa",
                 CheDoXemHuongDan = comboBox1_XemHuongDanSuDung.Text?.Trim() ?? "Chế độ web",
@@ -709,6 +711,16 @@ namespace PhanMemThiDua2026
             }
             return luaChon;
         }
+        /// <summary>Mục "3. Cơ chế chống dò mật khẩu": trạng thái lưu ở csdl1 (Module_KhoaDangNhapTangDan), không nằm trong bảng ThongTin.</summary>
+        private void NapOChongDoMatKhau()
+        {
+            checkBox1_ChongDoMatKhau.CheckedChanged -= CheckBox1_ChongDoMatKhau_CheckedChanged;
+            checkBox1_ChongDoMatKhau.Checked = Module_KhoaDangNhapTangDan.DangBat();
+            checkBox1_ChongDoMatKhau.ForeColor = checkBox1_ChongDoMatKhau.Checked ? Color.Green : Color.Red;
+            checkBox1_ChongDoMatKhau.CheckedChanged += CheckBox1_ChongDoMatKhau_CheckedChanged;
+        }
+        private void CheckBox1_ChongDoMatKhau_CheckedChanged(object? sender, EventArgs e)
+            => checkBox1_ChongDoMatKhau.ForeColor = checkBox1_ChongDoMatKhau.Checked ? Color.Green : Color.Red;
         private void CheckBox1_ChoPhepGoiYTenTaiKhoan_CheckedChanged(object? sender, EventArgs e)
         {
             if (_isLoading) return;
@@ -806,6 +818,7 @@ PRAGMA busy_timeout=15000;
                     checkBox1_ChoPhepGoiYTenTaiKhoan.ForeColor = checkBox1_ChoPhepGoiYTenTaiKhoan.Checked ? Color.Green : Color.Red;
                     checkBox1_ChoPhepDupChuotVaoAnhGoiYssaP.Checked = data.GoiYAnh == "TRUE";
                     checkBox1_ChoPhepDupChuotVaoAnhGoiYssaP.ForeColor = checkBox1_ChoPhepDupChuotVaoAnhGoiYssaP.Checked ? Color.Green : Color.Red;
+                    NapOChongDoMatKhau();
                     //_dataChanged = false;
                     // 3. MỞ LẠI SỰ KIỆN SAU KHI DỮ LIỆU ĐÃ ĐỊNH HÌNH
                     comboBox_DoiTuongPhanMem.TextChanged += comboBox_DoiTuongPhanMem_TextChanged;
@@ -943,6 +956,10 @@ PRAGMA busy_timeout=15000;
                 // Năm hệ thống - cùng giao dịch (giá trị đã được KiemTraNamTruocKhiLuu chặn từ trước)
                 bool coNam = Module_HeThong.ThuDocNam(uiData.NamHeThong, out int namLuu);
                 if (coNam) Module_HeThong.GhiNamHeThong(cn, tran, namLuu);
+                // "3. Cơ chế chống dò mật khẩu" nằm ở csdl1 (tệp khác, giao dịch riêng): ghi TRƯỚC khi chốt csdl2
+                // => ghi csdl1 lỗi thì csdl2 chưa chốt, cả lần lưu hoàn tác + báo lỗi; chỉ đổi khi người dùng thật sự đổi ô
+                if (uiData.ChongDoMatKhau != Module_KhoaDangNhapTangDan.DangBat())
+                    Module_KhoaDangNhapTangDan.GhiBatTat(uiData.ChongDoMatKhau);
                 // 3. COMMIT
                 tran.Commit();
                 if (coNam) Module_HeThong.NhoNamHeThongVuaLuu(namLuu);
@@ -1676,6 +1693,7 @@ PRAGMA busy_timeout=15000;
             _isLoading = true;
             try
             {
+                NapOChongDoMatKhau();   // csdl1: nạp cả khi bảng ThongTin chưa có dữ liệu
                 if (!d.CoThongTin) return;
                 if (IsDisposed || !IsHandleCreated) return;
                 // Gán NGAY (trước đây qua BeginInvoke nên trang vẽ xong rồi các ô tab 1/2 mới hiện chữ)

@@ -1029,7 +1029,7 @@ namespace PhanMemThiDua2026
                         using var rd = cmd.ExecuteReader();
                         while (rd.Read())
                         {
-                            string shGiaiMa = Module_BaoMatAES.GiaiMa(rd.GetString(0));
+                            string shGiaiMa = Module_BaoMatAES.GiaiMa(rd.GetString(0)).Trim();
                             if (string.Equals(shGiaiMa, soHieuNhap, StringComparison.OrdinalIgnoreCase)) { isTrungCSDL2 = true; break; }
                         }
                     }
@@ -1148,7 +1148,7 @@ namespace PhanMemThiDua2026
                         using var rd = cmd.ExecuteReader();
                         while (rd.Read())
                         {
-                            string shGiaiMa = Module_BaoMatAES.GiaiMa(rd.GetString(0));
+                            string shGiaiMa = Module_BaoMatAES.GiaiMa(rd.GetString(0)).Trim();
                             if (!string.IsNullOrWhiteSpace(shGiaiMa)) soHieuDaTonTai.Add(shGiaiMa.Trim());
                         }
                     }

@@ -2666,12 +2666,7 @@ namespace PhanMemThiDua2026
                 tran.Commit();
             }
             // Thu gọn tệp: dữ liệu đã xóa xong, lỗi ở đây (CSDL đang bận...) không được coi là xóa thất bại
-            try
-            {
-                using var cmdVacuum = new SqliteCommand("VACUUM;", cn);
-                cmdVacuum.ExecuteNonQuery();
-            }
-            catch (Exception ex) { NK("Xóa CBCS: VACUUM lỗi (bỏ qua): " + ex.Message); }
+            Module_HeThong.ThuGonKhongBatBuoc(cn, "Xóa CBCS");
             return dem;
         }
         private async void xoaDuLieu_ToolStripMenuItem_Click(object? sender, EventArgs e)
@@ -3751,13 +3746,15 @@ namespace PhanMemThiDua2026
                             }
                         }
                         tran.Commit();
-                        using (var cmdVacuum = new SqliteCommand("VACUUM;", cn)) { cmdVacuum.ExecuteNonQuery(); }
                     }
                     catch (Exception exTran)
                     {
                         tran.Rollback();
                         throw new Exception("Lỗi khi ghi dữ liệu vào SQLite: " + exTran.Message);
                     }
+                    // Dữ liệu đã Commit: thu gọn tệp nằm NGOÀI khối trên => lỗi VACUUM không còn gọi Rollback lên giao dịch
+                    // đã xong (ném lỗi che mất kết quả) và không báo "nạp thất bại" khi dữ liệu thật ra đã lưu.
+                    Module_HeThong.ThuGonKhongBatBuoc(cn, "Nạp Excel thi đua cá nhân");
                 });
                 await Module_XuatNhapDuLieuThiDua.KiemTraVaNapDuLieuTapTheAsync(filePath, _csdl4Path);
                 Module_NhatKy.GhiNhatKy(Module_TaiKhoan.TenTaiKhoan_RAM, "Nạp dữ liệu từ Excel", $"Đã nạp {importedRows} dòng vào bảng {tenBang}");

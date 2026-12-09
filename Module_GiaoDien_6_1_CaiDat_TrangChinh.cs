@@ -148,7 +148,7 @@ namespace PhanMemThiDua2026
             if (Tim<KryptonButton>(f, "kryptonButton_LuuThongTin") is { } luu) { luu.Anchor = AnchorStyles.None; luu.Size = new Size(P(170), P(34)); }
             if (Tim<KryptonButton>(f, "kryptonButton_CapNhat") is { } capNhat) capNhat.Size = new Size(P(180), Math.Min(P(30), hang - P(4)));
         }
-        // Tab 2 "Thiết lập thông số": 12 hàng cài đặt bên trái, lưới nút bên phải (3 cột, hẹp thì 2 cột)
+        // Tab 2 "Thiết lập thông số": 13 hàng (12 mục + nút Lưu) bên trái, lưới nút bên phải (3 cột, hẹp thì 2 cột)
         // Trả về phần việc phải làm SAU khi đã dàn trang (đặt khoảng chia, xếp lưới nút theo bề rộng thật); null = không canh được
         private static Action? CanTabThongSo(Form f, Func<float, int> P, int rong, int caoTrang)
         {
@@ -159,13 +159,13 @@ namespace PhanMemThiDua2026
             var khung = Tim<GroupBox>(f, "groupBox2");
             if (t7 == null || t8 == null || t17 == null || chia == null || khung == null || t7.RowStyles.Count < 3) return null;
             int dauKhung = khung.Font.Height + P(14), caoTrangThai = P(26);
-            const int SoHang = 12;
+            const int SoHang = 13;
             int hang = Math.Clamp((caoTrang - caoTrangThai - dauKhung - P(8)) / SoHang, P(30), P(42));
             int caoKhung = SoHang * hang + dauKhung + P(8);   // +8 = lề của khung chia
             DatHang(t7, 0, caoKhung);
             DatHangPhanTram(t7, 1);
             DatHang(t7, 2, caoTrangThai);
-            // 12 hàng cao đều; hàng trống cuối hứng phần dư để các hàng không giãn ra
+            // 13 hàng cao đều; hàng trống cuối hứng phần dư để các hàng không giãn ra
             if (t8.RowCount < SoHang + 1) t8.RowCount = SoHang + 1;
             while (t8.RowStyles.Count < SoHang + 1) t8.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
             for (int i = 0; i < SoHang; i++) DatHang(t8, i, hang);

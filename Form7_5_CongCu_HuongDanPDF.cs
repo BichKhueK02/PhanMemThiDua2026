@@ -14,7 +14,39 @@ namespace PhanMemThiDua2026
         /// </summary>
         private const int TuGiaiPhongSauPhut = 3;
         private PdfViewer pdfViewer = null!;
+        private readonly ChanConTroKhiKhongCoTaiLieu _chanConTro;   // giữ tham chiếu suốt đời form (lớp con cửa sổ)
         private readonly Label _lblDangTai;
+        /// <summary>
+        /// PdfiumViewer 2.13: PdfViewer.Document = null (giải phóng RAM / đóng tài liệu) chỉ xóa trường của PdfViewer,
+        /// KHÔNG báo cho PdfRenderer bên trong => renderer vẫn giữ tài liệu ĐÃ Dispose cùng bộ đệm trang. Rê chuột vào khung
+        /// xem lúc đó, WM_SETCURSOR làm thư viện tra liên kết của trang chưa tra trên tài liệu đã đóng => NullReferenceException
+        /// trong PdfRenderer.GetPageLinks, bật hộp "Lỗi Giao Diện" (nhật ký lỗi 06/12; đã đọc IL thư viện để xác nhận).
+        /// Khi PdfViewer không có tài liệu: chỉ đặt con trỏ mặc định, không chuyển thông điệp vào thư viện.
+        /// Có tài liệu thì đi qua nguyên vẹn (con trỏ bàn tay trên liên kết vẫn như cũ).
+        /// </summary>
+        private sealed class ChanConTroKhiKhongCoTaiLieu : NativeWindow
+        {
+            private const int WM_SETCURSOR = 0x0020;
+            private readonly PdfViewer _viewer;
+            public ChanConTroKhiKhongCoTaiLieu(PdfViewer viewer)
+            {
+                _viewer = viewer;
+                var renderer = viewer.Renderer;
+                renderer.HandleCreated += (_, _) => { if (Handle == IntPtr.Zero) AssignHandle(renderer.Handle); };
+                renderer.HandleDestroyed += (_, _) => { if (Handle != IntPtr.Zero) ReleaseHandle(); };
+                if (renderer.IsHandleCreated) AssignHandle(renderer.Handle);
+            }
+            protected override void WndProc(ref Message m)
+            {
+                if (m.Msg == WM_SETCURSOR && _viewer.Document == null)
+                {
+                    Cursor.Current = Cursors.Default;
+                    m.Result = (IntPtr)1;   // đã xử lý: Windows không tự đặt con trỏ khác
+                    return;
+                }
+                base.WndProc(ref m);
+            }
+        }
         // Font tạo lười (lần đầu cần mới tạo, trên luồng UI) để gọi static DamBaoPdfium() từ luồng nền
         // không kéo theo việc khởi tạo Font / Module_HeThong.
         private static Font? _fontDangTai;
@@ -64,6 +96,7 @@ namespace PhanMemThiDua2026
                 ZoomMode = PdfViewerZoomMode.FitBest    // mở ra là "Vừa trang": thấy trọn một trang
             };
             Controls.Add(pdfViewer);
+            _chanConTro = new ChanConTroKhiKhongCoTaiLieu(pdfViewer);
             // Nhãn "Đang tải..." phủ lên viewer trong lúc PDF nạp ở luồng nền -> form hiện ra NGAY, không khựng
             _lblDangTai = new Label
             {

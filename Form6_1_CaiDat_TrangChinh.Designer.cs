@@ -91,6 +91,8 @@
             comboBox1_TuDongXoaNhatKy = new ComboBox();
             checkBox1_ChoPhepDupChuotVaoAnhGoiYssaP = new CheckBox();
             label33_ChoPhepNhapChuotVaoAnhGoissaP = new Label();
+            checkBox1_ChongDoMatKhau = new CheckBox();
+            label_ChongDoMatKhau = new Label();
             label14 = new Label();
             comboBox1_XemHuongDanSuDung = new ComboBox();
             label10 = new Label();
@@ -817,46 +819,49 @@
             tableLayoutPanel8.ColumnCount = 2;
             tableLayoutPanel8.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 62.66447F));
             tableLayoutPanel8.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 37.3355255F));
-            tableLayoutPanel8.Controls.Add(comboBox_MauSacMenu, 1, 8);
-            tableLayoutPanel8.Controls.Add(label1, 0, 8);
-            tableLayoutPanel8.Controls.Add(label16, 0, 7);
-            tableLayoutPanel8.Controls.Add(comboBox_SoLuongDongChoPhepHienThi, 1, 5);
-            tableLayoutPanel8.Controls.Add(label4, 0, 3);
-            tableLayoutPanel8.Controls.Add(label8, 0, 5);
-            tableLayoutPanel8.Controls.Add(comboBox1_ChonSuKienThoat, 1, 3);
-            tableLayoutPanel8.Controls.Add(comboBox_KieuGiaoDien, 1, 9);
-            tableLayoutPanel8.Controls.Add(label_KieuGiaoDien, 0, 9);
-            tableLayoutPanel8.Controls.Add(kryptonButton_LuuCauHinh, 1, 11);
-            tableLayoutPanel8.Controls.Add(comboBox_KieuIcon, 1, 10);
-            tableLayoutPanel8.Controls.Add(label_KieuIcon, 0, 10);
-            tableLayoutPanel8.Controls.Add(label22, 0, 4);
-            tableLayoutPanel8.Controls.Add(comboBox1_TuDongXoaNhatKy, 1, 4);
+            tableLayoutPanel8.Controls.Add(comboBox_MauSacMenu, 1, 9);
+            tableLayoutPanel8.Controls.Add(label1, 0, 9);
+            tableLayoutPanel8.Controls.Add(label16, 0, 8);
+            tableLayoutPanel8.Controls.Add(comboBox_SoLuongDongChoPhepHienThi, 1, 6);
+            tableLayoutPanel8.Controls.Add(label4, 0, 4);
+            tableLayoutPanel8.Controls.Add(label8, 0, 6);
+            tableLayoutPanel8.Controls.Add(comboBox1_ChonSuKienThoat, 1, 4);
+            tableLayoutPanel8.Controls.Add(comboBox_KieuGiaoDien, 1, 10);
+            tableLayoutPanel8.Controls.Add(label_KieuGiaoDien, 0, 10);
+            tableLayoutPanel8.Controls.Add(kryptonButton_LuuCauHinh, 1, 12);
+            tableLayoutPanel8.Controls.Add(comboBox_KieuIcon, 1, 11);
+            tableLayoutPanel8.Controls.Add(label_KieuIcon, 0, 11);
+            tableLayoutPanel8.Controls.Add(label22, 0, 5);
+            tableLayoutPanel8.Controls.Add(comboBox1_TuDongXoaNhatKy, 1, 5);
             tableLayoutPanel8.Controls.Add(checkBox1_ChoPhepDupChuotVaoAnhGoiYssaP, 1, 1);
             tableLayoutPanel8.Controls.Add(label33_ChoPhepNhapChuotVaoAnhGoissaP, 0, 1);
-            tableLayoutPanel8.Controls.Add(label14, 0, 6);
-            tableLayoutPanel8.Controls.Add(comboBox1_XemHuongDanSuDung, 1, 6);
-            tableLayoutPanel8.Controls.Add(label10, 0, 2);
-            tableLayoutPanel8.Controls.Add(comboBox_DoiTuongPhanMem, 1, 2);
+            tableLayoutPanel8.Controls.Add(checkBox1_ChongDoMatKhau, 1, 2);
+            tableLayoutPanel8.Controls.Add(label_ChongDoMatKhau, 0, 2);
+            tableLayoutPanel8.Controls.Add(label14, 0, 7);
+            tableLayoutPanel8.Controls.Add(comboBox1_XemHuongDanSuDung, 1, 7);
+            tableLayoutPanel8.Controls.Add(label10, 0, 3);
+            tableLayoutPanel8.Controls.Add(comboBox_DoiTuongPhanMem, 1, 3);
             tableLayoutPanel8.Controls.Add(checkBox1_ChoPhepGoiYTenTaiKhoan, 1, 0);
             tableLayoutPanel8.Controls.Add(label9, 0, 0);
-            tableLayoutPanel8.Controls.Add(comboBox1_ThoiGianThayDoiAnh, 1, 7);
+            tableLayoutPanel8.Controls.Add(comboBox1_ThoiGianThayDoiAnh, 1, 8);
             tableLayoutPanel8.Dock = DockStyle.Fill;
             tableLayoutPanel8.Location = new Point(2, 22);
             tableLayoutPanel8.Margin = new Padding(2, 4, 2, 4);
             tableLayoutPanel8.Name = "tableLayoutPanel8";
-            tableLayoutPanel8.RowCount = 12;
-            tableLayoutPanel8.RowStyles.Add(new RowStyle(SizeType.Percent, 8.333333F));
-            tableLayoutPanel8.RowStyles.Add(new RowStyle(SizeType.Percent, 8.333333F));
-            tableLayoutPanel8.RowStyles.Add(new RowStyle(SizeType.Percent, 8.333333F));
-            tableLayoutPanel8.RowStyles.Add(new RowStyle(SizeType.Percent, 8.333333F));
-            tableLayoutPanel8.RowStyles.Add(new RowStyle(SizeType.Percent, 8.333333F));
-            tableLayoutPanel8.RowStyles.Add(new RowStyle(SizeType.Percent, 8.333333F));
-            tableLayoutPanel8.RowStyles.Add(new RowStyle(SizeType.Percent, 8.333333F));
-            tableLayoutPanel8.RowStyles.Add(new RowStyle(SizeType.Percent, 8.333333F));
-            tableLayoutPanel8.RowStyles.Add(new RowStyle(SizeType.Percent, 8.333333F));
-            tableLayoutPanel8.RowStyles.Add(new RowStyle(SizeType.Percent, 8.333333F));
-            tableLayoutPanel8.RowStyles.Add(new RowStyle(SizeType.Percent, 8.333333F));
-            tableLayoutPanel8.RowStyles.Add(new RowStyle(SizeType.Percent, 8.333333F));
+            tableLayoutPanel8.RowCount = 13;
+            tableLayoutPanel8.RowStyles.Add(new RowStyle(SizeType.Percent, 7.692308F));
+            tableLayoutPanel8.RowStyles.Add(new RowStyle(SizeType.Percent, 7.692308F));
+            tableLayoutPanel8.RowStyles.Add(new RowStyle(SizeType.Percent, 7.692308F));
+            tableLayoutPanel8.RowStyles.Add(new RowStyle(SizeType.Percent, 7.692308F));
+            tableLayoutPanel8.RowStyles.Add(new RowStyle(SizeType.Percent, 7.692308F));
+            tableLayoutPanel8.RowStyles.Add(new RowStyle(SizeType.Percent, 7.692308F));
+            tableLayoutPanel8.RowStyles.Add(new RowStyle(SizeType.Percent, 7.692308F));
+            tableLayoutPanel8.RowStyles.Add(new RowStyle(SizeType.Percent, 7.692308F));
+            tableLayoutPanel8.RowStyles.Add(new RowStyle(SizeType.Percent, 7.692308F));
+            tableLayoutPanel8.RowStyles.Add(new RowStyle(SizeType.Percent, 7.692308F));
+            tableLayoutPanel8.RowStyles.Add(new RowStyle(SizeType.Percent, 7.692308F));
+            tableLayoutPanel8.RowStyles.Add(new RowStyle(SizeType.Percent, 7.692308F));
+            tableLayoutPanel8.RowStyles.Add(new RowStyle(SizeType.Percent, 7.692308F));
             tableLayoutPanel8.Size = new Size(667, 413);
             tableLayoutPanel8.TabIndex = 0;
             // 
@@ -885,7 +890,7 @@
             label1.Name = "label1";
             label1.Size = new Size(216, 20);
             label1.TabIndex = 35;
-            label1.Text = "9. Chọn màu sắc menu hệ thống";
+            label1.Text = "10. Chọn màu sắc menu hệ thống";
             // 
             // comboBox_KieuGiaoDien
             // 
@@ -912,7 +917,7 @@
             label_KieuGiaoDien.Name = "label_KieuGiaoDien";
             label_KieuGiaoDien.Size = new Size(171, 20);
             label_KieuGiaoDien.TabIndex = 37;
-            label_KieuGiaoDien.Text = "10. Chọn kiểu giao diện";
+            label_KieuGiaoDien.Text = "11. Chọn kiểu giao diện";
             // 
             // comboBox_KieuIcon
             // 
@@ -936,7 +941,7 @@
             label_KieuIcon.Margin = new Padding(2, 0, 2, 0);
             label_KieuIcon.Name = "label_KieuIcon";
             label_KieuIcon.TabIndex = 39;
-            label_KieuIcon.Text = "11. Chọn kiểu icon";
+            label_KieuIcon.Text = "12. Chọn kiểu icon";
             // 
             // label16
             // 
@@ -949,7 +954,7 @@
             label16.Name = "label16";
             label16.Size = new Size(272, 20);
             label16.TabIndex = 34;
-            label16.Text = "8. Thay đổi hình ảnh đại diện (Trang chủ)";
+            label16.Text = "9. Thay đổi hình ảnh đại diện (Trang chủ)";
             // 
             // comboBox_SoLuongDongChoPhepHienThi
             // 
@@ -975,7 +980,7 @@
             label4.Name = "label4";
             label4.Size = new Size(231, 20);
             label4.TabIndex = 29;
-            label4.Text = "4. Cài đặt sự kiện thoát phần mềm";
+            label4.Text = "5. Cài đặt sự kiện thoát phần mềm";
             // 
             // label8
             // 
@@ -988,7 +993,7 @@
             label8.Name = "label8";
             label8.Size = new Size(222, 20);
             label8.TabIndex = 25;
-            label8.Text = "6. Số dòng thông báo (Trang chủ)";
+            label8.Text = "7. Số dòng thông báo (Trang chủ)";
             // 
             // comboBox1_ChonSuKienThoat
             // 
@@ -1028,7 +1033,7 @@
             label22.Name = "label22";
             label22.Size = new Size(228, 20);
             label22.TabIndex = 8;
-            label22.Text = "5. Tự động xóa nhật ký phần mềm";
+            label22.Text = "6. Tự động xóa nhật ký phần mềm";
             // 
             // comboBox1_TuDongXoaNhatKy
             // 
@@ -1071,6 +1076,33 @@
             label33_ChoPhepNhapChuotVaoAnhGoissaP.TabIndex = 28;
             label33_ChoPhepNhapChuotVaoAnhGoissaP.Text = "2. Gợi ý mật khẩu đúp vào ảnh";
             // 
+            // checkBox1_ChongDoMatKhau
+            // 
+            checkBox1_ChongDoMatKhau.Anchor = AnchorStyles.Left;
+            checkBox1_ChongDoMatKhau.AutoSize = true;
+            checkBox1_ChongDoMatKhau.Font = new Font("Segoe UI", 10.2F, FontStyle.Italic);
+            checkBox1_ChongDoMatKhau.ForeColor = Color.Black;
+            checkBox1_ChongDoMatKhau.Location = new Point(419, 85);
+            checkBox1_ChongDoMatKhau.Margin = new Padding(2, 4, 2, 4);
+            checkBox1_ChongDoMatKhau.Name = "checkBox1_ChongDoMatKhau";
+            checkBox1_ChongDoMatKhau.Size = new Size(90, 23);
+            checkBox1_ChongDoMatKhau.TabIndex = 3;
+            checkBox1_ChongDoMatKhau.Text = "Phê duyệt";
+            checkBox1_ChongDoMatKhau.UseVisualStyleBackColor = true;
+            // 
+            // label_ChongDoMatKhau
+            // 
+            label_ChongDoMatKhau.Anchor = AnchorStyles.Right;
+            label_ChongDoMatKhau.AutoSize = true;
+            label_ChongDoMatKhau.Font = new Font("Segoe UI", 10.8F, FontStyle.Italic);
+            label_ChongDoMatKhau.ForeColor = Color.Green;
+            label_ChongDoMatKhau.Location = new Point(212, 86);
+            label_ChongDoMatKhau.Margin = new Padding(2, 0, 2, 0);
+            label_ChongDoMatKhau.Name = "label_ChongDoMatKhau";
+            label_ChongDoMatKhau.Size = new Size(203, 20);
+            label_ChongDoMatKhau.TabIndex = 29;
+            label_ChongDoMatKhau.Text = "3. Cơ chế chống dò mật khẩu";
+            // 
             // label14
             // 
             label14.Anchor = AnchorStyles.Right;
@@ -1082,7 +1114,7 @@
             label14.Name = "label14";
             label14.Size = new Size(177, 19);
             label14.TabIndex = 32;
-            label14.Text = "7. Xem hướng dẫn sử dụng";
+            label14.Text = "8. Xem hướng dẫn sử dụng";
             // 
             // comboBox1_XemHuongDanSuDung
             // 
@@ -1109,7 +1141,7 @@
             label10.Name = "label10";
             label10.Size = new Size(122, 19);
             label10.TabIndex = 7;
-            label10.Text = "3. Chế độ sử dụng";
+            label10.Text = "4. Chế độ sử dụng";
             // 
             // comboBox_DoiTuongPhanMem
             // 
@@ -1519,6 +1551,8 @@
         private Label label8;
         private Label label33_ChoPhepNhapChuotVaoAnhGoissaP;
         private CheckBox checkBox1_ChoPhepDupChuotVaoAnhGoiYssaP;
+        private Label label_ChongDoMatKhau;
+        private CheckBox checkBox1_ChongDoMatKhau;
         private ComboBox comboBox_SoLuongDongChoPhepHienThi;
         private CheckBox checkBox1_ChoPhepGoiYTenTaiKhoan;
         private Label label22;

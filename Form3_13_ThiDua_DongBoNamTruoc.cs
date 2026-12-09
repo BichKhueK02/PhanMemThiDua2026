@@ -103,7 +103,7 @@ namespace PhanMemThiDua2026
         {
             var kq = new KetQuaDongBo();
             // 1) CSDL năm cũ (chỉ đọc): Số hiệu giải mã -> kết quả tổng kết đã chuẩn hóa (null = trống/không hợp lệ)
-            var nguon = new Dictionary<string, string?>(StringComparer.Ordinal);
+            var nguon = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
             using (var cn = MoKetNoi(dbNguonPath, true))
             {
                 // Tệp năm cũ người dùng chọn (chỉ đọc) có thể là bản trước: bảng tên cũ "ThiDuaThang" vẫn đọc được
@@ -123,8 +123,8 @@ namespace PhanMemThiDua2026
             if (nguon.Count == 0) return kq;
             // 2) CSDL hiện tại: đọc 1 lần (rowid, Số hiệu, kết quả hiện có), tính trước những dòng THẬT SỰ cần đổi
             var canCapNhat = new List<(long RowId, string KetQua)>();
-            var daKhop = new HashSet<string>(StringComparer.Ordinal);
-            var coDoi = new HashSet<string>(StringComparer.Ordinal);
+            var daKhop = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var coDoi = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             using (var cn = MoKetNoi(dbDichPath, false))
             {
                 KiemTraCot(cn, BANG_THIDUA, "CSDL hiện tại", "SoHieu", "KQ_ThiDua_Nam_Cu");

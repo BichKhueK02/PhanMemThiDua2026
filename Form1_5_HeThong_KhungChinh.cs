@@ -174,7 +174,7 @@ namespace PhanMemThiDua2026
             ApplyPerformanceTuning();
             // 🎨 BO TRÒN GIAO DIỆN: áp cho form cha và tự động cho mọi form con (kể cả control tạo sau)
             // Sidebar kiểu web hiện đại (viên thuốc bo tròn, hover sáng, mục đang chọn màu trắng)
-            // Kiểu giao diện người dùng chọn ở Form6_1_CaiDat_TrangChinh (Tab 2, mục 10) - đọc 1 lần lúc dựng, lỗi => "Hiện đại"
+            // Kiểu giao diện người dùng chọn ở Form6_1_CaiDat_TrangChinh (Tab 2, mục 11) - đọc 1 lần lúc dựng, lỗi => "Hiện đại"
             _giaoDienCoDien = Module_KieuGiaoDien.LaCoDien(Module_KieuGiaoDien.DocTuCSDL2());
             Module_KieuGiaoDien.DangApDung = _giaoDienCoDien ? Module_KieuGiaoDien.CoDien : Module_KieuGiaoDien.HienDai;
             if (_giaoDienCoDien)

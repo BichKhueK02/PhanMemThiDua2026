@@ -503,7 +503,7 @@ namespace PhanMemThiDua2026
                     int idxId = reader.GetOrdinal("ID");
                     while (reader.Read())
                     {
-                        string soHieuGiaiMa = SafeDecrypt(reader["SoHieu"]);
+                        string soHieuGiaiMa = SafeDecrypt(reader["SoHieu"]).Trim();   // cùng chuẩn Trim + không phân biệt hoa/thường như Form4_2
                         if (string.Equals(soHieuGiaiMa, soHieu, StringComparison.OrdinalIgnoreCase))
                         {
                             idTimThay.Add(Convert.ToInt64(reader.GetValue(idxId)));
@@ -560,7 +560,7 @@ namespace PhanMemThiDua2026
                 using var reader = cmdSelect.ExecuteReader();
                 while (reader.Read())
                 {
-                    if (string.Equals(SafeDecrypt(reader["SoHieu"]), soHieu, StringComparison.OrdinalIgnoreCase))
+                    if (string.Equals(SafeDecrypt(reader["SoHieu"]).Trim(), soHieu, StringComparison.OrdinalIgnoreCase))
                     {
                         rowId = reader.GetInt64(0);
                         break;
@@ -591,7 +591,7 @@ namespace PhanMemThiDua2026
             using var cmd = new SqliteCommand($"SELECT ID, SoHieu FROM {Module_CheDoDoiTuong.BangGiayKhen}", conn, tran);
             using var rd = cmd.ExecuteReader();
             while (rd.Read())
-                if (string.Equals(SafeDecrypt(rd["SoHieu"]), soHieu, StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(SafeDecrypt(rd["SoHieu"]).Trim(), soHieu, StringComparison.OrdinalIgnoreCase))
                     ds.Add(Convert.ToInt64(rd.GetValue(0)));
             return ds;
         }

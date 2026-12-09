@@ -261,7 +261,7 @@ namespace PhanMemThiDua2026
         public static int RongThuGon(int dpi) => SDpi(dpi, ChieuRongThuGon);
         private static int SDpi(int dpi, int v) => (int)Math.Round(v * (dpi / 96f));
         // ======================================================================
-        //  BỘ MÀU THANH MENU (Form6_1_CaiDat_TrangChinh > Tab 2 > mục 9 "Chọn màu sắc menu hệ thống", kiểu Hiện đại)
+        //  BỘ MÀU THANH MENU (Form6_1_CaiDat_TrangChinh > Tab 2 > mục 10 "Chọn màu sắc menu hệ thống", kiểu Hiện đại)
         //  "Mặc định" = màu tím than hiện tại. Đổi bộ màu: ApDungChuDe(panel, tên) => tô lại NGAY, không cần khởi động lại.
         // ======================================================================
         private sealed record ChuDeMenu(Color Nen, Color Hover, Color Pressed, Color Active, Color ActiveHover, Color ActivePressed,
@@ -550,7 +550,7 @@ namespace PhanMemThiDua2026
 namespace PhanMemThiDua2026
 {
     /// <summary>
-    /// Giao diện "Cổ điển" của Form1_5_HeThong_KhungChinh (chọn ở Form6_1_CaiDat_TrangChinh > Tab 2 > mục 10): menu trái tím lavender, mục menu dạng viên bo tròn,
+    /// Giao diện "Cổ điển" của Form1_5_HeThong_KhungChinh (chọn ở Form6_1_CaiDat_TrangChinh > Tab 2 > mục 11): menu trái tím lavender, mục menu dạng viên bo tròn,
     /// mục đang chọn là viên tím đậm chữ trắng; thanh trên + ẩn/hiện menu giữ nguyên như Designer.
     /// Đây là bản Module_SidebarHienDai trước đợt làm lại 2026-11-23, giữ NGUYÊN mã gốc (chỉ đổi tên lớp).
     /// Dùng: Module_SidebarCoDien.KhoiTao(PanelLeft, nut1, nut2, ...);
@@ -685,7 +685,7 @@ namespace PhanMemThiDua2026
 namespace PhanMemThiDua2026
 {
     /// <summary>
-    /// Nền "tre xanh" TỰ VẼ bằng GDI+ cho thanh menu trái Form1_5_HeThong_KhungChinh (Form6_1_CaiDat_TrangChinh > Tab 2 > mục 9, kiểu Hiện đại):
+    /// Nền "tre xanh" TỰ VẼ bằng GDI+ cho thanh menu trái Form1_5_HeThong_KhungChinh (Form6_1_CaiDat_TrangChinh > Tab 2 > mục 10, kiểu Hiện đại):
     /// phía trên xanh chuyển dần xuống trắng ở chân, bên trái có 4 cây tre có lá. Không dùng tệp ảnh.
     /// Vẽ 1 lần ra Bitmap theo đúng cỡ panel (Module_SidebarHienDai gán làm BackgroundImage), chỉ vẽ lại khi đổi cỡ.
     /// Hình cố định (không dùng số ngẫu nhiên) nên mỗi lần mở đều giống nhau.

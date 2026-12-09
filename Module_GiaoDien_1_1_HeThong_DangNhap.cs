@@ -5,7 +5,7 @@ using Krypton.Toolkit;
 namespace PhanMemThiDua2026
 {
     /// <summary>
-    /// Màn hình đăng nhập (Form1_1_HeThong_DangNhap) kiểu "Hiện đại" — chọn ở Form6_1_CaiDat_TrangChinh > Tab 2 > mục 10 (cùng lựa chọn với Form1_5_HeThong_KhungChinh).
+    /// Màn hình đăng nhập (Form1_1_HeThong_DangNhap) kiểu "Hiện đại" — chọn ở Form6_1_CaiDat_TrangChinh > Tab 2 > mục 11 (cùng lựa chọn với Form1_5_HeThong_KhungChinh).
     /// CHỈ TRÌNH BÀY: không đổi tên / sự kiện / logic đăng nhập; kiểu "Cổ điển" giữ nguyên Designer.
     ///  - Bên trái: nền gradient tím–chàm tự vẽ + vòng tròn trang trí mờ, chữ trắng (Tân binh: xanh lá–ngọc).
     ///  - Bên phải: tiêu đề đậm, ô nhập bo tròn có biểu tượng người / ổ khóa, ô mật khẩu có nút "con mắt" hiện/ẩn
@@ -970,6 +970,225 @@ namespace PhanMemThiDua2026
                 using var but = new Pen(Color.White, net) { StartCap = LineCap.Round, EndCap = LineCap.Round };
                 g.DrawArc(but, o, goc - 90f, 100f);
             }
+        }
+    }
+    /// <summary>
+    /// "3. Cơ chế chống dò mật khẩu" (Cài đặt > Tab 2), cờ lưu ở csdl1 Check_KhoiDong ID=3. Mặc định TẮT = như gốc: sai 3 lần thoát phần mềm.
+    /// BẬT: sai tên đăng nhập / mật khẩu lần thứ 5 => khóa 2 phút, lần 6 => 4 phút, lần 7 => 6 phút... (cấp số cộng, công sai 2);
+    /// đăng nhập ĐÚNG hoặc qua 0 giờ 00 (nửa đêm, giờ máy) sang ngày mới thì đếm lại từ đầu (khóa đang chạy cũng được gỡ).
+    /// Trạng thái LƯU BỀN ở csdl1 Check_KhoiDong ID=2 (mã hóa v6, "số lần sai|giờ hết khóa UTC|ngày sai cuối yyyyMMdd giờ máy")
+    /// => tắt/mở lại phần mềm không xóa được. Thời gian khóa tính theo giờ máy nên vẫn trôi khi phần mềm tắt
+    /// (người dùng chấp nhận việc chỉnh giờ Windows tới trước sẽ rút ngắn khóa; lùi giờ thì bị chặn trên bởi đúng mức khóa).
+    /// Môi trường phát triển (Visual Studio / exe trong thư mục dự án): mở lại phần mềm thì bỏ thời gian khóa còn dở, giữ số lần sai.
+    /// </summary>
+    internal static class Module_KhoaDangNhapTangDan
+    {
+        internal const int SoLanSaiBatDauKhoa = 5;
+        internal const int BuocPhut = 2;
+        private const int ID_TRANG_THAI = 2;   // Check_KhoiDong: ID=1 là "Hiện mật khẩu"
+        private const int ID_BAT_TAT = 3;
+        private static readonly object _khoa = new();
+        private static int _soLanSai;
+        private static long _hetKhoaUtc;   // DateTime.Ticks (UTC); 0 = không khóa
+        private static int _ngaySaiCuoi;   // yyyyMMdd theo giờ máy của lần sai gần nhất; 0 = chưa biết (dữ liệu dạng cũ)
+        private static bool _bat;
+        private static bool _daNap;
+        /// <summary>Chỉ cho kiểm thử: tệp csdl1 tạm. null = csdl1 thật.</summary>
+        internal static string? DuongDanThu;
+        /// <summary>Chỉ cho kiểm thử: giả lập môi trường phát triển / bản đóng gói.</summary>
+        internal static Func<bool> LaMoiTruongPhatTrien = Module_ManifestCSDL.DangChayMoiTruongPhatTrien;
+        private static string DuongDan => DuongDanThu ?? Module_DanduongGPS.DuongDanCSDL1;
+        /// <summary>Số phút khóa ứng với lần sai thứ <paramref name="soLanSai"/>: 0 khi chưa tới ngưỡng, rồi 2, 4, 6...</summary>
+        internal static int SoPhutKhoa(int soLanSai)
+            => soLanSai < SoLanSaiBatDauKhoa ? 0 : (soLanSai - SoLanSaiBatDauKhoa + 1) * BuocPhut;
+        /// <summary>Ô "Phê duyệt" của mục "3. Cơ chế chống dò mật khẩu" đang được tích?</summary>
+        internal static bool DangBat()
+        {
+            lock (_khoa) { DamBaoDaNap(); return _bat; }
+        }
+        /// <summary>
+        /// Lưu ô "Phê duyệt" (Form6_1_CaiDat_TrangChinh). Đổi trạng thái thì xóa số lần sai/khóa đang có (bật lại đếm từ đầu).
+        /// Lỗi ghi CSDL được ném ra để nơi lưu báo lỗi.
+        /// </summary>
+        internal static void GhiBatTat(bool bat)
+        {
+            lock (_khoa)
+            {
+                DamBaoDaNap();
+                using var cn = MoGhi() ?? throw new InvalidOperationException("Không tìm thấy csdl1.");
+                using var tx = cn.BeginTransaction();
+                using (var cmd = cn.CreateCommand())
+                {
+                    cmd.Transaction = tx;
+                    string ma = Module_BaoMatAES.MaHoa_CSDL1(bat ? "TRUE" : "FALSE", OCSDL1.HienMatKhau);
+                    if (ma.Length == 0) throw new InvalidOperationException("Không mã hóa được cài đặt chống dò mật khẩu.");
+                    cmd.CommandText = TAO_BANG + $"INSERT INTO Check_KhoiDong (ID, GiaTri_Luu) VALUES ({ID_BAT_TAT}, @Val) ON CONFLICT(ID) DO UPDATE SET GiaTri_Luu = @Val;";
+                    cmd.Parameters.AddWithValue("@Val", ma);
+                    cmd.ExecuteNonQuery();
+                }
+                if (bat != _bat)
+                {
+                    using var xoa = cn.CreateCommand();
+                    xoa.Transaction = tx;
+                    xoa.CommandText = $"DELETE FROM Check_KhoiDong WHERE ID = {ID_TRANG_THAI};";
+                    xoa.ExecuteNonQuery();
+                }
+                tx.Commit();
+                if (bat != _bat) { _soLanSai = 0; _hetKhoaUtc = 0; _ngaySaiCuoi = 0; }
+                _bat = bat;
+            }
+        }
+        /// <summary>Thời gian còn bị khóa (Zero = được đăng nhập, hoặc cơ chế đang tắt).</summary>
+        internal static TimeSpan ConLai() => ConLai(DateTime.UtcNow);
+        internal static TimeSpan ConLai(DateTime bayGioUtc)
+        {
+            lock (_khoa)
+            {
+                DamBaoDaNap();
+                DatLaiNeuQuaNgay(bayGioUtc);
+                if (!_bat || _hetKhoaUtc == 0) return TimeSpan.Zero;
+                long ms = (_hetKhoaUtc - bayGioUtc.Ticks) / TimeSpan.TicksPerMillisecond;
+                if (ms <= 0) return TimeSpan.Zero;
+                // Lùi giờ Windows (kể cả đồng bộ giờ Internet sửa một đồng hồ chạy nhanh): không bao giờ khóa lâu hơn
+                // đúng mức của số lần sai hiện tại. Neo lại giờ hết khóa = bây giờ + mức khóa, nếu chỉ cắt trần thì
+                // đếm ngược đứng yên ở "02:00" cho tới khi giờ máy đuổi kịp mốc cũ (có thể nhiều giờ/ngày).
+                long tran = SoPhutKhoa(_soLanSai) * 60_000L;
+                if (ms > tran)
+                {
+                    _hetKhoaUtc = bayGioUtc.Ticks + tran * TimeSpan.TicksPerMillisecond;
+                    LuuTrangThai();
+                    ms = tran;
+                }
+                return TimeSpan.FromMilliseconds(ms);
+            }
+        }
+        /// <summary>Ghi nhận 1 lần sai (lưu ngay vào CSDL); trả về số lần sai hiện tại và số phút bị khóa (0 = chưa khóa).</summary>
+        internal static (int SoLanSai, int SoPhut) GhiNhanSai() => GhiNhanSai(DateTime.UtcNow);
+        internal static (int SoLanSai, int SoPhut) GhiNhanSai(DateTime bayGioUtc)
+        {
+            lock (_khoa)
+            {
+                DamBaoDaNap();
+                DatLaiNeuQuaNgay(bayGioUtc);
+                _soLanSai++;
+                _ngaySaiCuoi = NgayMay(bayGioUtc);
+                int phut = SoPhutKhoa(_soLanSai);
+                if (phut > 0) _hetKhoaUtc = bayGioUtc.Ticks + phut * TimeSpan.TicksPerMinute;
+                LuuTrangThai();
+                return (_soLanSai, phut);
+            }
+        }
+        /// <summary>Đăng nhập đúng: xóa đếm sai và khóa (không có gì để xóa thì không chạm CSDL).</summary>
+        internal static void DatLai()
+        {
+            lock (_khoa)
+            {
+                DamBaoDaNap();
+                if (_soLanSai == 0 && _hetKhoaUtc == 0) return;
+                _soLanSai = 0;
+                _hetKhoaUtc = 0;
+                _ngaySaiCuoi = 0;
+                LuuTrangThai();
+            }
+        }
+        /// <summary>Ngày theo giờ máy (yyyyMMdd) của thời điểm UTC.</summary>
+        private static int NgayMay(DateTime bayGioUtc)
+        {
+            DateTime d = DateTime.SpecifyKind(bayGioUtc, DateTimeKind.Utc).ToLocalTime();
+            return d.Year * 10000 + d.Month * 100 + d.Day;
+        }
+        /// <summary>
+        /// Tự đặt lại lúc 0 giờ 00 hằng ngày: lần sai cuối thuộc một ngày TRƯỚC hôm nay (giờ máy) => xóa đếm sai và khóa.
+        /// Lùi giờ về ngày cũ hơn thì không đặt lại. Dữ liệu dạng cũ (chưa có ngày) => coi như sai trong hôm nay.
+        /// Gọi trong lock.
+        /// </summary>
+        private static void DatLaiNeuQuaNgay(DateTime bayGioUtc)
+        {
+            if (_soLanSai == 0 && _hetKhoaUtc == 0) return;
+            int homNay = NgayMay(bayGioUtc);
+            if (_ngaySaiCuoi == 0) { _ngaySaiCuoi = homNay; LuuTrangThai(); return; }
+            if (homNay <= _ngaySaiCuoi) return;
+            _soLanSai = 0;
+            _hetKhoaUtc = 0;
+            _ngaySaiCuoi = 0;
+            LuuTrangThai();   // _soLanSai = 0 => xóa dòng ID=2
+        }
+        /// <summary>Chỉ cho kiểm thử: quên trạng thái trên RAM như vừa tắt/mở lại phần mềm.</summary>
+        internal static void QuenTrangThaiRam()
+        {
+            lock (_khoa) { _daNap = false; _bat = false; _soLanSai = 0; _hetKhoaUtc = 0; _ngaySaiCuoi = 0; }
+        }
+        private const string TAO_BANG = "CREATE TABLE IF NOT EXISTS Check_KhoiDong (ID INTEGER NOT NULL, GiaTri_Luu TEXT, PRIMARY KEY(ID AUTOINCREMENT));";
+        private static Microsoft.Data.Sqlite.SqliteConnection? MoGhi()
+        {
+            string p = DuongDan;
+            if (string.IsNullOrWhiteSpace(p) || !File.Exists(p)) return null;
+            return Module_KetNoiCSDL.MoKetNoi(p, khongTaoMoi: true, pooling: false, thoiGianCho: 5);
+        }
+        /// <summary>Đọc cờ bật/tắt + trạng thái đã lưu đúng 1 lần mỗi lần chạy. Hỏng/không giải mã được => coi như tắt / chưa sai lần nào.</summary>
+        private static void DamBaoDaNap()
+        {
+            if (_daNap) return;
+            _daNap = true;
+            try
+            {
+                string p = DuongDan;
+                if (string.IsNullOrWhiteSpace(p) || !File.Exists(p)) return;
+                using var cn = Module_KetNoiCSDL.MoKetNoi(p, chiDoc: true, khongTaoMoi: true, pooling: false, thoiGianCho: 5);
+                using var cmd = cn.CreateCommand();
+                cmd.CommandText = $"SELECT ID, GiaTri_Luu FROM Check_KhoiDong WHERE ID IN ({ID_TRANG_THAI}, {ID_BAT_TAT})";
+                using var rd = cmd.ExecuteReader();
+                while (rd.Read())
+                {
+                    if (rd.IsDBNull(1)) continue;
+                    string ro = Module_BaoMatAES.GiaiMa_CSDL1(rd.GetString(1), OCSDL1.HienMatKhau);
+                    if (rd.GetInt64(0) == ID_BAT_TAT) _bat = ro == "TRUE";
+                    else (_soLanSai, _hetKhoaUtc, _ngaySaiCuoi) = TachGiaTri(ro);
+                }
+                if (LaMoiTruongPhatTrien()) _hetKhoaUtc = 0;   // phát triển: mở lại không phải chờ hết khóa
+            }
+            catch (Exception ex) { Debug.WriteLine("[KhoaDangNhap] đọc: " + ex.Message); }   // chưa có bảng Check_KhoiDong...
+        }
+        /// <summary>
+        /// "số lần sai|giờ hết khóa (Ticks UTC)|ngày sai cuối (yyyyMMdd giờ máy)"; dạng cũ chỉ 2 phần => ngày = 0; sai dạng => (0, 0, 0).
+        /// </summary>
+        internal static (int SoLanSai, long HetKhoaUtc, int NgaySaiCuoi) TachGiaTri(string? s)
+        {
+            if (string.IsNullOrEmpty(s)) return (0, 0, 0);
+            string[] a = s.Split('|');
+            int ngay = 0;
+            if ((a.Length != 2 && a.Length != 3) || !int.TryParse(a[0], out int soLan) || !long.TryParse(a[1], out long het)
+                || soLan < 0 || soLan > 1_000_000 || het < 0 || het > DateTime.MaxValue.Ticks
+                || (a.Length == 3 && (!int.TryParse(a[2], out ngay) || ngay < 0 || ngay > 99991231))) return (0, 0, 0);
+            return (soLan, het, ngay);
+        }
+        private static void LuuTrangThai()
+        {
+            try
+            {
+                using var cn = MoGhi();
+                if (cn == null) return;
+                using var cmd = cn.CreateCommand();
+                if (_soLanSai == 0)
+                {
+                    cmd.CommandText = $"DELETE FROM Check_KhoiDong WHERE ID = {ID_TRANG_THAI};";
+                }
+                else
+                {
+                    string ma = Module_BaoMatAES.MaHoa_CSDL1($"{_soLanSai}|{_hetKhoaUtc}|{_ngaySaiCuoi}", OCSDL1.HienMatKhau);
+                    if (ma.Length == 0) { Debug.WriteLine("[KhoaDangNhap] không mã hóa được, chỉ khóa trên RAM"); return; }
+                    cmd.CommandText = TAO_BANG + $"INSERT INTO Check_KhoiDong (ID, GiaTri_Luu) VALUES ({ID_TRANG_THAI}, @Val) ON CONFLICT(ID) DO UPDATE SET GiaTri_Luu = @Val;";
+                    cmd.Parameters.AddWithValue("@Val", ma);
+                }
+                cmd.ExecuteNonQuery();
+            }
+            catch (Exception ex) { Debug.WriteLine("[KhoaDangNhap] ghi: " + ex.Message); }   // lỗi ghi: vẫn khóa trên RAM
+        }
+        /// <summary>Chữ đếm ngược "mm:ss" (làm tròn lên giây để không hiện 00:00 khi vẫn còn khóa).</summary>
+        internal static string DinhDang(TimeSpan conLai)
+        {
+            long giay = (long)Math.Ceiling(conLai.TotalSeconds);
+            return $"{giay / 60:00}:{giay % 60:00}";
         }
     }
 }

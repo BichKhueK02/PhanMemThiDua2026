@@ -843,9 +843,9 @@ namespace PhanMemThiDua2026
                     {
                         cmd.CommandText = $@"DROP TABLE IF EXISTS ""{Module_CheDoDoiTuong.CBCS_PhanLoaiTapThe}"";";
                         cmd.ExecuteNonQuery();
-                        cmd.CommandText = "VACUUM;";
-                        cmd.ExecuteNonQuery();
                     }
+                    // Bảng đã xóa xong: thu gọn tệp là tùy chọn, lỗi không làm việc xóa bị báo thất bại
+                    Module_HeThong.ThuGonKhongBatBuoc(cn, "Xóa thi đua tập thể năm cũ");
                 }
                 Module_NhatKy.GhiNhatKy(
                     Module_TaiKhoan.TenTaiKhoan_RAM,

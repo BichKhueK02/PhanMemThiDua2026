@@ -1395,5 +1395,40 @@ namespace PhanMemThiDua2026
             cmd.Parameters.AddWithValue("@c", tenCot);
             return cmd.ExecuteScalar() != null;
         }
+
+        /// <summary>
+        /// VACUUM sau khi thao tác chính ĐÃ Commit xong: chỉ là bước thu gọn tệp, không bắt buộc.
+        /// Lỗi ở bước này (CSDL đang có kết nối khác đọc, ổ đầy...) KHÔNG được làm thao tác chính bị báo thất bại:
+        /// ghi nhật ký nhà phát triển rồi bỏ qua; SQLite tự hoàn tác VACUUM dở dang, dữ liệu không đổi.
+        /// Bỏ qua luôn khi ổ đĩa không đủ chỗ (VACUUM tại chỗ cần ~2 lần cỡ tệp: bản tạm + nhật ký WAL).
+        /// </summary>
+        /// <returns>true nếu đã thu gọn.</returns>
+        public static bool ThuGonKhongBatBuoc(SqliteConnection conn, string ngucanh)
+        {
+            try
+            {
+                string tep = conn.DataSource;
+                if (!string.IsNullOrEmpty(tep) && File.Exists(tep))
+                {
+                    long can = new FileInfo(tep).Length * 2 + 50L * 1024 * 1024;
+                    string? goc = Path.GetPathRoot(Path.GetFullPath(tep));
+                    if (!string.IsNullOrEmpty(goc) && !goc.StartsWith(@"\\", StringComparison.Ordinal)
+                        && new DriveInfo(goc).AvailableFreeSpace < can)
+                    {
+                        Module_NhatKyNhaPhatTrien.GhiDong("error", $"{ngucanh}: bỏ qua VACUUM vì ổ {goc} không đủ chỗ trống.");
+                        return false;
+                    }
+                }
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = "VACUUM;";
+                cmd.ExecuteNonQuery();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Module_NhatKyNhaPhatTrien.GhiDong("error", $"{ngucanh}: VACUUM lỗi (bỏ qua, dữ liệu đã lưu): {ex.Message}");
+                return false;
+            }
+        }
     }
 }

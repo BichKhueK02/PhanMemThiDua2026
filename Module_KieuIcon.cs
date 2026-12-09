@@ -8,7 +8,7 @@ using Microsoft.Data.Sqlite;
 namespace PhanMemThiDua2026
 {
     /// <summary>
-    /// Kiểu biểu tượng toàn hệ thống (Form6_1_CaiDat_TrangChinh > Tab 2 > mục 11), lưu ở csdl2, bảng KieuIcon_HeThong (ID = 1).
+    /// Kiểu biểu tượng toàn hệ thống (Form6_1_CaiDat_TrangChinh > Tab 2 > mục 12), lưu ở csdl2, bảng KieuIcon_HeThong (ID = 1).
     ///  - "Mặc định"     : nét mảnh có màu theo chức năng (giữ nguyên như trước).
     ///  - "Icon cổ điển" : không nền; viền đậm cùng tông, lòng hình đổ màu chuyển sắc, bóng đổ nhẹ.
     ///  - "Icon hiện đại": khung nền nhạt cùng tông có viền rõ, hình đậm màu nét vừa (kiểu huy hiệu web).

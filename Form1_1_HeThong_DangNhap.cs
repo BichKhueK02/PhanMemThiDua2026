@@ -22,13 +22,15 @@ namespace PhanMemThiDua2026
         private const int GioiHanGoiYMatKhau = 1;
         private int _soLanDaGoiYMatKhau = 0;
         private bool _dangXuLyGoiYMatKhau = false;
-        private int demSai = 0;        // Đếm số lần đăng nhập sai
+        private int demSai = 0;        // Đếm số lần đăng nhập sai (chỉ dùng khi KHÔNG phê duyệt "Cơ chế chống dò mật khẩu")
+        // Đã phê duyệt: đếm sai + khóa tăng dần nằm ở Module_KhoaDangNhapTangDan (lưu bền trong csdl1)
+        private System.Windows.Forms.Timer? _dongHoKhoa;   // đếm ngược trên nút Đăng nhập khi đang bị khóa
         // 🌟 UX: HIỆU ỨNG FOCUS CHUẨN WINDOWS 10/11
         private static readonly Color FocusBorderColor = Color.FromArgb(0, 120, 215); // Xanh dương Win 11
         private static readonly Color NormalBorderColor = Color.Silver;
         private const int FocusBorderWidth = 2;
         private const int NormalBorderWidth = 1;
-        // Kiểu giao diện (Form6_1_CaiDat_TrangChinh > Tab 2 > mục 10): true = "Hiện đại" (kiểu web: Module_GiaoDien_1_1_HeThong_DangNhapWeb),
+        // Kiểu giao diện (Form6_1_CaiDat_TrangChinh > Tab 2 > mục 11): true = "Hiện đại" (kiểu web: Module_GiaoDien_1_1_HeThong_DangNhapWeb),
         // false = "Cổ điển" (giao diện chia đôi trước đây: Module_GiaoDien_1_1_HeThong_DangNhap)
         private readonly bool _hienDai;
         private readonly Module_GiaoDien_1_1_HeThong_DangNhapWeb? _web;   // khác null khi dùng kiểu "Hiện đại" (tự lo viền ô, báo lỗi, vòng quay)
@@ -184,6 +186,8 @@ namespace PhanMemThiDua2026
                 Check_HienMatKhau.CheckedChanged += Check_HienMatKhau_CheckedChanged;
                 InitFocusEffects();
                 ActiveControl = text_TenDangNhap; // focus sẵn lúc hiện, không cần Focus() sau Shown
+                // Đăng xuất rồi quay lại màn hình đăng nhập khi vẫn còn khóa (cùng phiên) => tiếp tục đếm ngược
+                if (Module_KhoaDangNhapTangDan.ConLai() > TimeSpan.Zero) BatDemNguocKhoa();
             }
             catch (Exception ex)
             {
@@ -577,6 +581,7 @@ namespace PhanMemThiDua2026
         {
             // 1. NGĂN CHẶN SPAM CLICK
             if (!btn_DangNhap.Enabled) return;
+            if (Module_KhoaDangNhapTangDan.ConLai() > TimeSpan.Zero) { BatDemNguocKhoa(); return; }   // chốt chặn (phím Enter...)
             btn_DangNhap.Enabled = false;
             bool daChuyenSangKhungChinh = false;
             try
@@ -709,7 +714,8 @@ namespace PhanMemThiDua2026
                     btn_DangNhap.Values.Text = _chuNutDangNhap;
                     _chuNutDangNhap = null;
                 }
-                btn_DangNhap.Enabled = true;
+                if (Module_KhoaDangNhapTangDan.ConLai() > TimeSpan.Zero) BatDemNguocKhoa();   // đang khóa: nút giữ tắt + đếm ngược
+                else btn_DangNhap.Enabled = true;
             }
             catch (Exception ex) { Debug.WriteLine("[KhoiPhucSauDangNhap] " + ex.Message); }
         }
@@ -1058,6 +1064,7 @@ namespace PhanMemThiDua2026
         }
         private void XacNhanDangNhapThanhCong(string tenNhap, string thongDiepNhatKy)
         {
+            Module_KhoaDangNhapTangDan.DatLai();   // đúng mật khẩu: đếm sai lại từ đầu
             SessionInfo.TenTaiKhoan = tenNhap;
             SessionInfo.ThoiGianDangNhap = DateTime.Now;
             DateTime thoiGian = SessionInfo.ThoiGianDangNhap;
@@ -1066,6 +1073,45 @@ namespace PhanMemThiDua2026
             ThoiGianDangNhap = DateTime.Now;
         }
         private void XulyDangNhapSai(string tenNhap)
+        {
+            if (!Module_KhoaDangNhapTangDan.DangBat())
+            {
+                XulyDangNhapSaiGoc(tenNhap);
+                return;
+            }
+            // Cài đặt > Tab 2 > "3. Cơ chế chống dò mật khẩu" được phê duyệt:
+            // sai lần 5 khóa 2 phút, lần 6 khóa 4 phút, lần 7 khóa 6 phút... (lưu bền, tắt/mở lại không xóa được;
+            // tự đặt lại lúc 0 giờ 00 hằng ngày theo giờ máy)
+            var (soLanSai, soPhut) = Module_KhoaDangNhapTangDan.GhiNhanSai();
+            const int nguong = Module_KhoaDangNhapTangDan.SoLanSaiBatDauKhoa;
+            // Giữ ghi ĐỒNG BỘ ở nhánh sai: không để mất dòng nhật ký nếu người dùng tắt phần mềm ngay sau đó.
+            Module_NhatKy.GhiNhatKy(
+                taiKhoan: tenNhap,
+                hanhDong: "Đăng nhập thất bại",
+                ghiChu: soPhut > 0
+                    ? $"Sai lần {soLanSai} vào lúc {DateTime.Now:dd-MM-yyyy HH:mm:ss}, khóa đăng nhập {soPhut} phút"
+                    : $"Thử {soLanSai}/{nguong} lần vào lúc {DateTime.Now:dd-MM-yyyy HH:mm:ss}"
+            );
+            text_MatKhau.Clear();
+            text_MatKhau.Focus();
+            if (soPhut > 0)
+            {
+                BatDemNguocKhoa();
+                string thongBao = $"Bạn đã nhập sai {soLanSai} lần. Đăng nhập bị khóa {soPhut} phút.";
+                if (_web != null) _web.BaoLoi(thongBao, true, true);
+                else MessageBox.Show(thongBao + "\nLần sai tiếp theo sẽ bị khóa lâu hơn.", "Cảnh báo", MessageBoxButtons.OK, MessageBoxIcon.Stop);
+            }
+            else if (_web != null)
+            {
+                _web.BaoLoi($"Sai tài khoản hoặc mật khẩu. Còn {nguong - soLanSai} lần thử trước khi bị khóa.", true, true);
+            }
+            else
+            {
+                MessageBox.Show($"Sai tài khoản hoặc mật khẩu! ({soLanSai}/{nguong})", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+        /// <summary>Cơ chế chống dò mật khẩu KHÔNG được phê duyệt: giữ nguyên mã gốc — sai 3 lần trong phiên thì thoát phần mềm.</summary>
+        private void XulyDangNhapSaiGoc(string tenNhap)
         {
             demSai++;
             // Giữ ghi ĐỒNG BỘ ở nhánh sai: lần sai thứ 3 thoát phần mềm ngay, không được để mất dòng nhật ký.
@@ -1089,6 +1135,36 @@ namespace PhanMemThiDua2026
             {
                 MessageBox.Show($"Sai tài khoản hoặc mật khẩu! ({demSai}/3)", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
+        }
+        /// <summary>Đang bị khóa: tắt nút Đăng nhập, hiện đếm ngược "Thử lại sau mm:ss"; hết khóa thì trả nút về như cũ.</summary>
+        private void BatDemNguocKhoa()
+        {
+            if (IsDisposed) return;
+            if (_dongHoKhoa == null)
+            {
+                _dongHoKhoa = new System.Windows.Forms.Timer { Interval = 500 };
+                _dongHoKhoa.Tick += (_, _) => CapNhatDemNguocKhoa();
+            }
+            _chuNutTruocKhoa ??= btn_DangNhap.Values.Text;
+            CapNhatDemNguocKhoa();
+            if (_chuNutTruocKhoa != null) _dongHoKhoa.Start();   // CapNhat... đã hết khóa thì không chạy đồng hồ
+        }
+        private string? _chuNutTruocKhoa;   // chữ nút trước khi khóa; null = không đếm ngược
+        private void CapNhatDemNguocKhoa()
+        {
+            if (IsDisposed || _chuNutTruocKhoa == null) return;
+            TimeSpan conLai = Module_KhoaDangNhapTangDan.ConLai();
+            if (conLai > TimeSpan.Zero)
+            {
+                btn_DangNhap.Enabled = false;
+                btn_DangNhap.Values.Text = "Thử lại sau " + Module_KhoaDangNhapTangDan.DinhDang(conLai);
+                return;
+            }
+            _dongHoKhoa?.Stop();
+            btn_DangNhap.Values.Text = _chuNutTruocKhoa;
+            _chuNutTruocKhoa = null;
+            btn_DangNhap.Enabled = true;
+            _web?.XoaLoi();
         }
         // ================= TỐI ƯU HIỂN THỊ (chống chớp, ổn định lâu dài) =================
         // Lưu ý: WinForms/Krypton vẽ bằng GDI+ trên CPU, không có cờ "bật GPU".
@@ -1232,6 +1308,8 @@ namespace PhanMemThiDua2026
                 RemoveFocusEvents();       // 🧹 Triệt tiêu event UI
                 Check_HienMatKhau.CheckedChanged -= Check_HienMatKhau_CheckedChanged;
                 _appIcon?.Dispose();       // 🧹 Giải phóng Icon khỏi RAM
+                _dongHoKhoa?.Dispose();
+                _dongHoKhoa = null;
             }
             catch { }
             base.OnFormClosed(e);

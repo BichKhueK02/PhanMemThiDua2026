@@ -150,8 +150,8 @@ namespace PhanMemThiDua2026
                                 throw;
                             }
                         }
-                        using (var cmdVac = new SqliteCommand("VACUUM", conn))
-                            cmdVac.ExecuteNonQuery();
+                        // Thu gọn tệp là tùy chọn: dữ liệu đã Commit, lỗi ở đây không làm việc xóa bị báo thất bại
+                        Module_HeThong.ThuGonKhongBatBuoc(conn, "Xóa thống kê nâng cao");
                     }
                 });
                 // 5. Ghi Log

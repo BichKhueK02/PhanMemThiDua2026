@@ -1996,12 +1996,8 @@ namespace PhanMemThiDua2026
                                 throw;
                             }
                         }
-                        // DỌN DẸP Ổ CỨNG
-                        using (var cmdVacuum = conn.CreateCommand())
-                        {
-                            cmdVacuum.CommandText = "VACUUM;";
-                            cmdVacuum.ExecuteNonQuery();
-                        }
+                        // DỌN DẸP Ổ CỨNG (tùy chọn: dữ liệu đã Commit, lỗi ở đây không làm việc xóa bị báo thất bại)
+                        Module_HeThong.ThuGonKhongBatBuoc(conn, "Xóa toàn bộ khen thưởng cá nhân");
                     }
                     // TRẢ VỀ KẾT QUẢ CHO LUỒNG UI
                     return (ThongKe: demThongKe, ChiTiet: demChiTiet);

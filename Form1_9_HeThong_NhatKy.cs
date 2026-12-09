@@ -1258,11 +1258,8 @@ namespace PhanMemThiDua2026
                             cmd.ExecuteNonQuery();
                             tran.Commit();
                         }
-                        using (var cmd = conn.CreateCommand())
-                        {
-                            cmd.CommandText = "VACUUM;";
-                            cmd.ExecuteNonQuery();
-                        }
+                        // Thu gọn tệp là tùy chọn: nhật ký đã xóa xong, lỗi ở đây không làm việc xóa bị báo thất bại
+                        Module_HeThong.ThuGonKhongBatBuoc(conn, "Xóa toàn bộ nhật ký");
                     }
                 });
                 Module_NhatKy.GhiNhatKy(

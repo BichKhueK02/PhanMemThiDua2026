@@ -1557,8 +1557,8 @@ namespace PhanMemThiDua2026
                     cmd.ExecuteNonQuery();
                     cmd.CommandText = $"DROP TABLE IF EXISTS [{tenBangCaNhan}];";
                     cmd.ExecuteNonQuery();
-                    cmd.CommandText = "VACUUM;";   // thu hồi dung lượng của bảng vừa xóa
-                    cmd.ExecuteNonQuery();
+                    // Thu hồi dung lượng của bảng vừa xóa; lỗi ở bước này không làm việc xóa bị coi là thất bại
+                    Module_HeThong.ThuGonKhongBatBuoc(cn, "Xóa thi đua cá nhân năm cũ");
                 }
                 bool daXoaTep = Module_HoTroLuuDataTheoNamCu.XoaTepLichSuNeuRong(fileToDelete);
                 // Ghi nhật ký thao tác hệ thống
