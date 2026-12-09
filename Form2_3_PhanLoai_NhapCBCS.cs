@@ -1650,125 +1650,6 @@ namespace PhanMemThiDua2026
             }
             if (!IsDisposed) this.Close();
         }
-        private bool HienThiFormAo_XacNhan(string tieuDe, string noiDung)
-        {
-            string noiDungChuan = noiDung.Replace("\n", Environment.NewLine);
-            bool ketQuaDongY = false;
-            using (var formAo = new FormAoBase())
-            {
-                formAo.Text = "Xác nhận thao tác";
-                formAo.Size = new System.Drawing.Size(1000, 500);
-                formAo.FormBorderStyle = FormBorderStyle.FixedDialog;
-                formAo.MaximizeBox = false; formAo.MinimizeBox = false; formAo.ShowIcon = false;
-                formAo.ShowInTaskbar = false;
-                var panelTop = new Krypton.Toolkit.KryptonPanel { Dock = DockStyle.Top, Height = 70, Padding = new Padding(30, 25, 20, 5) };
-                panelTop.StateCommon.Color1 = System.Drawing.Color.White;
-                var lblTitle = new Krypton.Toolkit.KryptonLabel { Text = tieuDe.ToUpper(), Dock = DockStyle.Fill, AutoSize = false };
-                lblTitle.StateCommon.ShortText.Font = new System.Drawing.Font(Module_HeThong.TenFontHeThong, 13F, System.Drawing.FontStyle.Bold);
-                lblTitle.StateCommon.ShortText.Color1 = System.Drawing.Color.FromArgb(0, 82, 155);
-                panelTop.Controls.Add(lblTitle);
-                var separator = new Label { Height = 1, Dock = DockStyle.Top, BackColor = System.Drawing.Color.FromArgb(200, 220, 240), Margin = new Padding(0, 5, 0, 10) };
-                var panelContent = new Krypton.Toolkit.KryptonPanel { Dock = DockStyle.Fill, Padding = new Padding(25, 15, 30, 20) };
-                panelContent.StateCommon.Color1 = System.Drawing.Color.White;
-                var picIcon = new PictureBox { Image = System.Drawing.SystemIcons.Question.ToBitmap(), SizeMode = PictureBoxSizeMode.CenterImage, Size = new System.Drawing.Size(50, 50), Location = new System.Drawing.Point(25, 15) };
-                var txtContent = new Krypton.Toolkit.KryptonTextBox
-                {
-                    Text = noiDungChuan,
-                    ReadOnly = true,
-                    Multiline = true,
-                    WordWrap = true,
-                    ScrollBars = ScrollBars.Vertical,
-                    Location = new System.Drawing.Point(90, 15),
-                    Width = formAo.Width - 130,
-                    Height = panelContent.Height - 35,
-                    Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right
-                };
-                txtContent.StateCommon.Back.Color1 = System.Drawing.Color.White;
-                txtContent.StateCommon.Border.DrawBorders = Krypton.Toolkit.PaletteDrawBorders.None;
-                txtContent.StateCommon.Content.Font = new System.Drawing.Font(Module_HeThong.TenFontHeThong, 11.5F, System.Drawing.FontStyle.Regular);
-                txtContent.StateCommon.Content.Color1 = System.Drawing.Color.FromArgb(40, 40, 40);
-                txtContent.StateCommon.Content.Padding = new Padding(0);
-                var panelBottom = new Panel { Dock = DockStyle.Bottom, Height = 75, BackColor = System.Drawing.Color.WhiteSmoke };
-                var btnNo = new Krypton.Toolkit.KryptonButton { Text = "Hủy bỏ", Width = 140, Height = 42, DialogResult = DialogResult.No };
-                btnNo.StateCommon.Content.ShortText.Font = new System.Drawing.Font(Module_HeThong.TenFontHeThong, 10.5F, System.Drawing.FontStyle.Bold);
-                btnNo.StateCommon.Border.Rounding = 6;
-                btnNo.Click += (s, ev) => ketQuaDongY = false;
-                var btnYes = new Krypton.Toolkit.KryptonButton { Text = "Đồng ý", Width = 140, Height = 42, DialogResult = DialogResult.Yes };
-                btnYes.StateCommon.Content.ShortText.Font = new System.Drawing.Font(Module_HeThong.TenFontHeThong, 10.5F, System.Drawing.FontStyle.Bold);
-                btnYes.StateCommon.Border.Rounding = 6;
-                btnYes.Click += (s, ev) => ketQuaDongY = true;
-                int totalWidth = btnYes.Width + 20 + btnNo.Width;
-                int startX = (formAo.Width - totalWidth) / 2;
-                btnYes.Location = new System.Drawing.Point(startX, 16);
-                btnNo.Location = new System.Drawing.Point(startX + btnYes.Width + 20, 16);
-                panelBottom.Controls.Add(btnYes); panelBottom.Controls.Add(btnNo);
-                panelContent.Controls.Add(picIcon); panelContent.Controls.Add(txtContent); panelContent.Controls.Add(separator);
-                txtContent.BringToFront(); picIcon.BringToFront(); separator.SendToBack();
-                formAo.Controls.Add(panelContent); formAo.Controls.Add(panelTop); formAo.Controls.Add(panelBottom);
-                formAo.AcceptButton = btnYes; formAo.CancelButton = btnNo;
-                formAo.Shown += (s, ev) => btnNo.Focus();
-                formAo.ShowDialog(this);
-            }
-            return ketQuaDongY;
-        }
-        /// <summary>Form ảo hiển thị lỗi hệ thống (đỏ thẫm) kèm nút Copy lỗi.</summary>
-        private void HienThiFormAo_Loi(string tieuDe, string noiDungLoi)
-        {
-            string noiDungChuan = noiDungLoi.Replace("\n", Environment.NewLine);
-            using (var formAo = new FormAoBase())
-            {
-                formAo.Text = "Hệ thống ghi nhận sự cố";
-                formAo.Size = new System.Drawing.Size(950, 560);
-                formAo.FormBorderStyle = FormBorderStyle.FixedDialog;
-                formAo.MaximizeBox = false; formAo.MinimizeBox = false; formAo.ShowIcon = false;
-                formAo.ShowInTaskbar = false;
-                var panelTop = new Krypton.Toolkit.KryptonPanel { Dock = DockStyle.Top, Height = 65, Padding = new Padding(25, 20, 20, 5) };
-                panelTop.StateCommon.Color1 = System.Drawing.Color.White;
-                var lblTitle = new Krypton.Toolkit.KryptonLabel { Text = tieuDe.ToUpper(), Dock = DockStyle.Fill, AutoSize = false };
-                lblTitle.StateCommon.ShortText.Font = new System.Drawing.Font(Module_HeThong.TenFontHeThong, 12F, System.Drawing.FontStyle.Bold);
-                lblTitle.StateCommon.ShortText.Color1 = System.Drawing.Color.FromArgb(198, 40, 40);
-                panelTop.Controls.Add(lblTitle);
-                var separator = new Label { Height = 1, Dock = DockStyle.Top, BackColor = System.Drawing.Color.FromArgb(240, 200, 200), Margin = new Padding(0, 5, 0, 10) };
-                var panelContent = new Krypton.Toolkit.KryptonPanel { Dock = DockStyle.Fill, Padding = new Padding(20, 15, 25, 20) };
-                panelContent.StateCommon.Color1 = System.Drawing.Color.White;
-                var picIcon = new PictureBox { Image = System.Drawing.SystemIcons.Error.ToBitmap(), SizeMode = PictureBoxSizeMode.CenterImage, Size = new System.Drawing.Size(50, 50), Location = new System.Drawing.Point(20, 15) };
-                var txtContent = new Krypton.Toolkit.KryptonTextBox
-                {
-                    Text = noiDungChuan,
-                    ReadOnly = true,
-                    Multiline = true,
-                    WordWrap = true,
-                    ScrollBars = ScrollBars.Vertical,
-                    Location = new System.Drawing.Point(80, 15),
-                    Width = formAo.Width - 110,
-                    Height = panelContent.Height - 35,
-                    Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right
-                };
-                txtContent.StateCommon.Back.Color1 = System.Drawing.Color.White;
-                txtContent.StateCommon.Border.DrawBorders = Krypton.Toolkit.PaletteDrawBorders.None;
-                txtContent.StateCommon.Content.Font = new System.Drawing.Font(Module_HeThong.TenFontHeThong, 10.5F, System.Drawing.FontStyle.Regular);
-                txtContent.StateCommon.Content.Color1 = System.Drawing.Color.FromArgb(40, 40, 40);
-                txtContent.StateCommon.Content.Padding = new Padding(0);
-                var panelBottom = new Panel { Dock = DockStyle.Bottom, Height = 60, BackColor = System.Drawing.Color.WhiteSmoke };
-                var btnCopy = new Krypton.Toolkit.KryptonButton { Text = "Sao chép mã lỗi", Width = 160, Height = 35 };
-                btnCopy.StateCommon.Content.ShortText.Font = new System.Drawing.Font(Module_HeThong.TenFontHeThong, 9.5F, System.Drawing.FontStyle.Bold);
-                btnCopy.Click += (s, ev) => { try { Clipboard.SetText(noiDungChuan); MessageBox.Show(formAo, "Đã sao chép mã lỗi.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information); } catch { } };
-                var btnClose = new Krypton.Toolkit.KryptonButton { Text = "Đóng", Width = 100, Height = 35, DialogResult = DialogResult.OK };
-                btnClose.StateCommon.Content.ShortText.Font = new System.Drawing.Font(Module_HeThong.TenFontHeThong, 9.5F, System.Drawing.FontStyle.Bold);
-                int totalWidth = btnCopy.Width + 15 + btnClose.Width;
-                int startX = (formAo.Width - totalWidth) / 2;
-                btnCopy.Location = new System.Drawing.Point(startX, 12);
-                btnClose.Location = new System.Drawing.Point(startX + btnCopy.Width + 15, 12);
-                panelBottom.Controls.Add(btnCopy); panelBottom.Controls.Add(btnClose);
-                panelContent.Controls.Add(picIcon); panelContent.Controls.Add(txtContent); panelContent.Controls.Add(separator);
-                txtContent.BringToFront(); picIcon.BringToFront(); separator.SendToBack();
-                formAo.Controls.Add(panelContent); formAo.Controls.Add(panelTop); formAo.Controls.Add(panelBottom);
-                formAo.AcceptButton = btnClose; formAo.CancelButton = btnClose;
-                formAo.Shown += (s, ev) => btnClose.Focus();
-                Debug.WriteLine($"[ERR_UI] {tieuDe} - {noiDungChuan}");
-                formAo.ShowDialog(this);
-            }
-        }
         private string MaHoaAnToan(string plainText)
         {
             // Không mã hóa được thì để lỗi nổi lên (giao dịch hoàn tác): không bao giờ ghi chữ thường vào danh sách gốc
@@ -1808,13 +1689,14 @@ namespace PhanMemThiDua2026
                              "  3. Tải tệp đó ngược lại vào phần mềm.\n\n" +
                              "💡 Mẹo thao tác: Nhấn chuột phải vào lưới danh sách → Chọn \"Nhập kết quả phân loại từ đơn vị\".\n\n" +
                              $" {Module_HeThong.Tu_dong_chi} có muốn bắt đầu bằng việc xuất tệp Excel mẫu ngay bây giờ không?";
-                if (!HienThiFormAo_XacNhan("HƯỚNG DẪN THÊM DỮ LIỆU", msg)) return;
+                if (!Module_HopThoaiXanhLa.HoiDongY(this, "Xác nhận thao tác", "Hướng dẫn thêm dữ liệu",
+                        "Thêm dữ liệu từ tệp Excel", msg)) return;
                 Module_XuatNhapDuLieuThiDua.ThucThiXuatExcel(this, true, _dtGoc);
                 Module_NhatKy.GhiNhatKy(Module_TaiKhoan.TenTaiKhoan_RAM, "Thêm dữ liệu cán bộ", $"Vào lúc {DateTime.Now:HH:mm:ss}");
             }
             catch (Exception ex)
             {
-                HienThiFormAo_Loi("LỖI HỆ THỐNG", $"Đã xảy ra sự cố trong quá trình hướng dẫn:\n{ex.Message}");
+                Module_HopThoaiXanhLa.HienLoi(this, "Lỗi hệ thống", $"Đã xảy ra sự cố trong quá trình hướng dẫn:\n{ex.Message}");
             }
             finally
             {

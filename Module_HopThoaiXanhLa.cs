@@ -7,6 +7,8 @@ namespace PhanMemThiDua2026
     // =====================================================================================
     //  HỘP THOẠI TÔNG XANH LÁ (thay MessageBox / TaskDialog ở các chỗ cần trình bày chuyên nghiệp)
     //  - Hien: thông báo 1 nút (cảnh báo, hướng dẫn khắc phục, danh sách dài tự có thanh cuộn).
+    //  - HienLoi: báo lỗi, có nút sao chép mã lỗi.
+    //  - HoiDongY: hỏi Đồng ý / Hủy bỏ; Enter và Esc đều là HỦY, phải bấm (hoặc Tab sang) mới đồng ý.
     //  - ChonCach: hỏi người dùng chọn 1 trong nhiều cách; mỗi cách là một thẻ (tiêu đề + mô tả), có nút hủy.
     //  Dùng chung dải đầu trang DauTrang, NutBoGoc và bảng màu của Module_GiaoDienCapKhoa / Module_GiaoDienXanhLa.
     //  Kích thước tính theo 96 DPI rồi nhân DeviceDpi. Không ghi đĩa, không dùng tài nguyên ngoài exe.
@@ -15,14 +17,32 @@ namespace PhanMemThiDua2026
 
     internal static class Module_HopThoaiXanhLa
     {
-        /// <summary>Thông báo có 1 nút. Không có chủ sở hữu (trước khi có cửa sổ chính) thì hiện ở giữa màn hình.</summary>
+        /// <summary>
+        /// Thông báo có 1 nút. Không có chủ sở hữu (trước khi có cửa sổ chính) thì hiện ở giữa màn hình.
+        /// <paramref name="chuSaoChep"/>: có thì thêm nút chép nội dung vào bộ nhớ tạm. <paramref name="lamNoi"/>: xem VanBanLamNoi.
+        /// </summary>
         public static void Hien(IWin32Window? chu, string tieuCuaSo, string tieuDe, string dongPhu, string noiDung,
-            string chuNut = "Đã hiểu", int rong = 620)
+            string chuNut = "Đã hiểu", int rong = 620, string? chuSaoChep = null, bool lamNoi = false)
         {
-            using var f = new FormHopThoaiXanh(tieuCuaSo, tieuDe, dongPhu, noiDung, Array.Empty<MucLuaChon>(), chuNut, rong: rong);
+            using var f = new FormHopThoaiXanh(tieuCuaSo, tieuDe, dongPhu, noiDung, Array.Empty<MucLuaChon>(), chuNut, rong: rong,
+                chuSaoChep: chuSaoChep, lamNoi: lamNoi);
             // Không có chủ sở hữu (lúc khởi động): cho hiện trên thanh tác vụ để hộp không bị lạc sau cửa sổ khác
             if (chu == null) f.ShowInTaskbar = true;
             f.ShowDialog(chu);
+        }
+
+        /// <summary>Báo lỗi: nút Đóng + nút sao chép nội dung lỗi để gửi người hỗ trợ.</summary>
+        public static void HienLoi(IWin32Window? chu, string tieuDe, string noiDung)
+            => Hien(chu, "Hệ thống ghi nhận sự cố", tieuDe, "Có sự cố xảy ra", noiDung, "Đóng", chuSaoChep: "Sao chép mã lỗi");
+
+        /// <summary>Hỏi Đồng ý / Hủy bỏ. Nút hủy được chọn sẵn nên Enter, Esc, đóng hộp đều trả false.</summary>
+        public static bool HoiDongY(IWin32Window? chu, string tieuCuaSo, string tieuDe, string dongPhu, string noiDung,
+            string chuDongY = "Đồng ý", string chuHuy = "Hủy bỏ", int rong = 680)
+        {
+            using var f = new FormHopThoaiXanh(tieuCuaSo, tieuDe, dongPhu, noiDung, Array.Empty<MucLuaChon>(), chuHuy, rong: rong,
+                chuDongY: chuDongY, lamNoi: true);
+            f.ShowDialog(chu);
+            return f.KetQua == 0;
         }
 
         /// <summary>Trả về chỉ số cách đã chọn; -1 nếu bấm hủy / Esc / đóng hộp.</summary>
@@ -112,6 +132,7 @@ namespace PhanMemThiDua2026
         private readonly Panel _chanTrang;
         private readonly NutBoGoc _nutDong;
         private readonly NutBoGoc? _nutBatDau;
+        private readonly NutBoGoc? _nutThem;   // "Đồng ý" (bên phải nút hủy) hoặc "Sao chép" (bên trái nút đóng)
         private readonly Panel _than;
         private readonly HopTich? _tick;
         private readonly ThanhTienTrinh3D? _thanh;
@@ -133,7 +154,8 @@ namespace PhanMemThiDua2026
 
         public FormHopThoaiXanh(string tieuCuaSo, string tieuDe, string dongPhu, string noiDung,
             IReadOnlyList<MucLuaChon> cacCach, string chuNut, string? chuTick = null,
-            Func<int, bool, FormHopThoaiXanh, Task<bool>>? chay = null, int rong = 620)
+            Func<int, bool, FormHopThoaiXanh, Task<bool>>? chay = null, int rong = 620,
+            string? chuDongY = null, string? chuSaoChep = null, bool lamNoi = false)
         {
             _noiDung = noiDung ?? "";
             _chay = chay;
@@ -168,11 +190,21 @@ namespace PhanMemThiDua2026
                 e.Graphics.DrawLine(but, 0, 0, _chanTrang.Width, 0);
             };
             bool coLuaChon = cacCach.Count > 0;
-            _nutDong = new NutBoGoc(chuNut, chinh: !coLuaChon);
+            _nutDong = new NutBoGoc(chuNut, chinh: !coLuaChon && chuDongY == null);
             int rongNut = TextRenderer.MeasureText(chuNut, _nutDong.Font).Width + (int)Math.Round(48 * k);
             _nutDong.Size = new Size(Math.Max(rongNut, (int)Math.Round((coLuaChon ? 120 : 150) * k)), (int)Math.Round(40 * k));
             _nutDong.Click += (_, _) => { if (!_dangChay) Dong(-1); };
             _chanTrang.Controls.Add(_nutDong);
+            if ((chuDongY ?? chuSaoChep) is { } chuThem)
+            {
+                var nutThem = new NutBoGoc(chuThem, chinh: chuDongY != null);
+                nutThem.Size = new Size(Math.Max(TextRenderer.MeasureText(chuThem, nutThem.Font).Width + (int)Math.Round(48 * k),
+                    (int)Math.Round(150 * k)), _nutDong.Height);
+                if (chuDongY != null) nutThem.Click += (_, _) => Dong(0);
+                else nutThem.Click += (_, _) => SaoChepNoiDung(nutThem);
+                _chanTrang.Controls.Add(nutThem);
+                _nutThem = nutThem;
+            }
             if (chay != null)
             {
                 _nutBatDau = new NutBoGoc("Bắt đầu", chinh: true);
@@ -195,7 +227,11 @@ namespace PhanMemThiDua2026
                 int leN = (int)Math.Round(LeNgang * k);
                 if (_thanh == null || _nhanBuoc == null || _nutBatDau == null)
                 {
-                    _nutDong.Location = new Point(_chanTrang.Width - _nutDong.Width - leN, (_chanTrang.Height - _nutDong.Height) / 2);
+                    int yGiua = (_chanTrang.Height - _nutDong.Height) / 2;
+                    NutBoGoc phai = chuDongY != null && _nutThem != null ? _nutThem : _nutDong;
+                    NutBoGoc? trai = phai == _nutDong ? _nutThem : _nutDong;
+                    phai.Location = new Point(_chanTrang.Width - phai.Width - leN, yGiua);
+                    if (trai != null) trai.Location = new Point(phai.Left - (int)Math.Round(12 * k) - trai.Width, yGiua);
                     return;
                 }
                 // Hàng nút (Hủy bỏ | Bắt đầu) ở trên; cách một khoảng rồi mới tới chữ trạng thái + thanh tiến trình ở dưới cùng
@@ -232,12 +268,13 @@ namespace PhanMemThiDua2026
             if (_noiDung.Length > 0)
             {
                 int rongChu = rongKhoi - (int)Math.Round((2 * 4 + 2 * 14) * k);
-                var kichThuoc = TextRenderer.MeasureText(_noiDung, _fontNoiDung, new Size(rongChu, int.MaxValue),
-                    TextFormatFlags.WordBreak | TextFormatFlags.NoPadding);
-                int caoKhung = kichThuoc.Height + (int)Math.Round((2 * 4 + 2 * 7 + 4) * k);
+                var vanBan = lamNoi ? new VanBanLamNoi(_noiDung, _fontNoiDung) : null;
+                int caoChu = vanBan?.DoCao(rongChu) ?? TextRenderer.MeasureText(_noiDung, _fontNoiDung, new Size(rongChu, int.MaxValue),
+                    TextFormatFlags.WordBreak | TextFormatFlags.NoPadding).Height;
+                int caoKhung = caoChu + (int)Math.Round((2 * 4 + 2 * 7 + 4) * k);
                 int caoToiDa = caoManHinhToiDa - caoCoDinh - caoCacThe - y - (int)Math.Round(18 * k);
                 caoToiDa = Math.Max(caoToiDa, (int)Math.Round(120 * k));
-                _theVan = new TheVanBan(_noiDung, _fontNoiDung, k) { Bounds = new Rectangle(le, y, rongKhoi, Math.Min(caoKhung, caoToiDa)) };
+                _theVan = new TheVanBan(_noiDung, _fontNoiDung, k, vanBan) { Bounds = new Rectangle(le, y, rongKhoi, Math.Min(caoKhung, caoToiDa)) };
                 _than.Controls.Add(_theVan);
                 y += _theVan.Height + (coLuaChon ? (int)Math.Round(14 * k) : 0);
             }
@@ -323,6 +360,19 @@ namespace PhanMemThiDua2026
             base.OnFormClosing(e);
         }
 
+        private void SaoChepNoiDung(NutBoGoc nut)
+        {
+            try
+            {
+                Clipboard.SetText(_noiDung.ReplaceLineEndings());
+                nut.Text = "Đã sao chép";
+            }
+            catch (System.Runtime.InteropServices.ExternalException)   // chương trình khác đang giữ bộ nhớ tạm
+            {
+                nut.Text = "Chưa chép được";
+            }
+        }
+
         private void Dong(int chiSo)
         {
             KetQua = chiSo;
@@ -343,9 +393,10 @@ namespace PhanMemThiDua2026
     {
         private readonly float _k;
 
-        public TheVanBan(string noiDung, Font font, float k)
+        public TheVanBan(string noiDung, Font font, float k, VanBanLamNoi? vanBan = null)
         {
             _k = k;
+            _vanBan = vanBan;
             BackColor = Module_GiaoDienXanhLa.Nen;
             DoubleBuffered = true;
             ResizeRedraw = true;
@@ -363,12 +414,20 @@ namespace PhanMemThiDua2026
         private readonly Panel _trong;
         private readonly string _noiDung;
         private readonly Font _font;
+        private readonly VanBanLamNoi? _vanBan;
         private Label? _nhan;
 
         private void DatNhan()
         {
             int le = (int)Math.Round(14 * _k), leTren = (int)Math.Round(7 * _k);
             int rong = Math.Max(10, _trong.ClientSize.Width - 2 * le);
+            if (_vanBan != null)
+            {
+                if (_vanBan.Parent == null) _trong.Controls.Add(_vanBan);
+                var cuon = _trong.AutoScrollPosition;
+                _vanBan.SetBounds(le + cuon.X, leTren + cuon.Y, rong, _vanBan.DoCao(rong));
+                return;
+            }
             var kt = TextRenderer.MeasureText(_noiDung, _font, new Size(rong, int.MaxValue), TextFormatFlags.WordBreak | TextFormatFlags.NoPadding);
             if (_nhan == null)
             {
@@ -395,6 +454,65 @@ namespace PhanMemThiDua2026
             using var but = new Pen(Module_GiaoDienXanhLa.Vien);
             g.FillPath(Brushes.White, duong);
             g.DrawPath(but, duong);
+        }
+    }
+
+    /// <summary>
+    /// Văn bản tự vẽ từng dòng, làm nổi dòng quan trọng:
+    /// "1. Tên mục:" => xanh lá đậm; dòng bắt đầu bằng ⚠ / CẢNH BÁO / Lưu ý => đỏ đậm.
+    /// </summary>
+    [DesignerCategory("Code")]
+    internal sealed class VanBanLamNoi : Control
+    {
+        private const TextFormatFlags CO_VE = TextFormatFlags.WordBreak | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix;
+        private readonly string[] _cacDong;
+        private readonly Font _fontThuong;
+        private readonly Font _fontDam;
+
+        public VanBanLamNoi(string noiDung, Font fontThuong)
+        {
+            _cacDong = noiDung.ReplaceLineEndings("\n").Split('\n');
+            _fontThuong = fontThuong;
+            _fontDam = new Font(Module_HeThong.TenFontHeThongDam, fontThuong.Size);
+            BackColor = Color.White;
+            TabStop = false;
+            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer
+                     | ControlStyles.ResizeRedraw, true);
+            SetStyle(ControlStyles.Selectable, false);
+        }
+
+        private (Font Font, Color Mau) Kieu(string dong)
+        {
+            string s = dong.TrimStart(' ', '•', '-');
+            if (s.StartsWith('⚠') || s.StartsWith("CẢNH BÁO", StringComparison.Ordinal)
+                || s.StartsWith("Lưu ý", StringComparison.OrdinalIgnoreCase))
+                return (_fontDam, Module_GiaoDienCapKhoa.Do);
+            if (dong.Length > 2 && char.IsDigit(dong[0]) && dong[1] == '.' && dong.EndsWith(':'))
+                return (_fontDam, Module_GiaoDienCapKhoa.XanhDam);
+            return (_fontThuong, Module_GiaoDienCapKhoa.Chu);
+        }
+
+        private static int CaoDong(string dong, Font font, int rong)
+            => TextRenderer.MeasureText(dong.Length == 0 ? " " : dong, font, new Size(rong, int.MaxValue), CO_VE).Height;
+
+        public int DoCao(int rong) => _cacDong.Sum(d => CaoDong(d, Kieu(d).Font, rong));
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            int y = 0;
+            foreach (string dong in _cacDong)
+            {
+                var (font, mau) = Kieu(dong);
+                int cao = CaoDong(dong, font, Width);
+                if (dong.Length > 0) TextRenderer.DrawText(e.Graphics, dong, font, new Rectangle(0, y, Width, cao), mau, CO_VE);
+                y += cao;
+            }
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) _fontDam.Dispose();
+            base.Dispose(disposing);
         }
     }
 

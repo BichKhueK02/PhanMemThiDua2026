@@ -1174,8 +1174,7 @@ namespace PhanMemThiDua2026
             }
             catch (Exception ex)
             {
-                HienThiFormAo_Loi(
-                    "LỖI KHỞI ĐỘNG MÀN HÌNH CHÀO",
+                Module_HopThoaiXanhLa.HienLoi(this, "Lỗi mở màn hình chào",
                     $"Hệ thống không thể mở màn hình chào.\nChi tiết kỹ thuật:\n{ex.Message}");
             }
         }
@@ -1205,136 +1204,6 @@ namespace PhanMemThiDua2026
                 if (!IsDisposed) pictureBox3.UseWaitCursor = false;
                 // Reset lại sau khi xong
                 Interlocked.Exchange(ref _isProcessing, 0);
-            }
-        }
-        private void HienThiFormAo_Loi(string tieuDe, string noiDungLoi)
-        {
-            // Tiêu chuẩn hóa ký tự xuống dòng để đảm bảo không bị lỗi font trên TextBox
-            string noiDungChuan = noiDungLoi.Replace("\n", Environment.NewLine);
-            using (var formAo = new Krypton.Toolkit.KryptonForm())
-            {
-                formAo.Text = "Hệ thống ghi nhận sự cố";
-                formAo.Size = new System.Drawing.Size(550, 320); // Kích thước rộng hơn để chứa Icon
-                formAo.StartPosition = FormStartPosition.CenterParent;
-                formAo.FormBorderStyle = FormBorderStyle.FixedDialog;
-                formAo.MaximizeBox = false;
-                formAo.MinimizeBox = false;
-                formAo.ShowIcon = false;
-                // --- 1. PANEL TIÊU ĐỀ (Đỏ Thẫm) ---
-                var panelTop = new Krypton.Toolkit.KryptonPanel
-                {
-                    Dock = DockStyle.Top,
-                    Height = 65,
-                    Padding = new Padding(25, 20, 20, 5)
-                };
-                panelTop.StateCommon.Color1 = System.Drawing.Color.White;
-                var lblTitle = new Krypton.Toolkit.KryptonLabel
-                {
-                    Text = tieuDe.ToUpper(),
-                    Dock = DockStyle.Fill,
-                    AutoSize = false
-                };
-                // Sử dụng màu Đỏ Thẫm (Crimson Red) để báo hiệu sự cố chuyên nghiệp
-                lblTitle.StateCommon.ShortText.Font = new System.Drawing.Font(Module_HeThong.TenFontHeThong, 12F, System.Drawing.FontStyle.Bold);
-                lblTitle.StateCommon.ShortText.Color1 = System.Drawing.Color.FromArgb(198, 40, 40);
-                // --- 2. ĐƯỜNG KẺ NGANG (Separator) ---
-                var separator = new System.Windows.Forms.Label
-                {
-                    Height = 1,
-                    Dock = DockStyle.Top,
-                    BackColor = System.Drawing.Color.FromArgb(240, 200, 200), // Kẻ ngang màu hồng nhạt
-                    Margin = new Padding(0, 5, 0, 10)
-                };
-                // --- 3. PANEL NỘI DUNG CHÍNH (Chứa Icon và Text) ---
-                var panelContent = new Krypton.Toolkit.KryptonPanel
-                {
-                    Dock = DockStyle.Fill,
-                    Padding = new Padding(20, 15, 25, 20)
-                };
-                panelContent.StateCommon.Color1 = System.Drawing.Color.White;
-                // Thêm Icon Lỗi mặc định của Windows
-                var picIcon = new PictureBox
-                {
-                    Image = System.Drawing.SystemIcons.Error.ToBitmap(),
-                    SizeMode = PictureBoxSizeMode.CenterImage,
-                    Size = new System.Drawing.Size(50, 50),
-                    Location = new System.Drawing.Point(20, 15) // Neo bên trái
-                };
-                var txtContent = new Krypton.Toolkit.KryptonTextBox
-                {
-                    Text = noiDungChuan,
-                    ReadOnly = true,
-                    Multiline = true,
-                    WordWrap = true,
-                    ScrollBars = ScrollBars.Vertical,
-                    // Neo TextBox bên phải Icon
-                    Location = new System.Drawing.Point(80, 15),
-                    Width = formAo.Width - 110,
-                    Height = panelContent.Height - 35,
-                    Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right
-                };
-                // 🔴 ĐIỂM SÁNG: TextBox Tàng Hình! Giống y hệt Label nhưng có thể bôi đen mã lỗi
-                txtContent.StateCommon.Back.Color1 = System.Drawing.Color.White;
-                txtContent.StateCommon.Border.DrawBorders = Krypton.Toolkit.PaletteDrawBorders.None;
-                txtContent.StateCommon.Content.Font = new System.Drawing.Font(Module_HeThong.TenFontHeThong, 10.5F, System.Drawing.FontStyle.Regular);
-                txtContent.StateCommon.Content.Color1 = System.Drawing.Color.FromArgb(40, 40, 40);
-                txtContent.StateCommon.Content.Padding = new Padding(0);
-                // --- 4. PANEL NÚT BẤM ---
-                var panelBottom = new Panel
-                {
-                    Dock = DockStyle.Bottom,
-                    Height = 60,
-                    BackColor = System.Drawing.Color.WhiteSmoke
-                };
-                // Nút Sao chép thông minh
-                var btnCopy = new Krypton.Toolkit.KryptonButton
-                {
-                    Text = "Sao chép chi tiết lỗi",
-                    Width = 160,
-                    Height = 35
-                };
-                btnCopy.StateCommon.Content.ShortText.Font = new System.Drawing.Font(Module_HeThong.TenFontHeThong, 9.5F, System.Drawing.FontStyle.Bold);
-                btnCopy.Click += (s, ev) =>
-                {
-                    try
-                    {
-                        Clipboard.SetText(noiDungChuan);
-                        MessageBox.Show(formAo, "Đã sao chép mã lỗi.\nVui lòng gửi nội dung này cho bộ phận kỹ thuật (Admin: TrungKien) để được hỗ trợ!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    }
-                    catch { }
-                };
-                var btnClose = new Krypton.Toolkit.KryptonButton
-                {
-                    Text = "Đóng",
-                    Width = 100,
-                    Height = 35,
-                    DialogResult = DialogResult.OK
-                };
-                btnClose.StateCommon.Content.ShortText.Font = new System.Drawing.Font(Module_HeThong.TenFontHeThong, 9.5F, System.Drawing.FontStyle.Bold);
-                // Căn giữa cụm 2 nút bấm
-                int totalWidth = btnCopy.Width + 15 + btnClose.Width;
-                int startX = (formAo.Width - totalWidth) / 2;
-                btnCopy.Location = new System.Drawing.Point(startX, 12);
-                btnClose.Location = new System.Drawing.Point(startX + btnCopy.Width + 15, 12);
-                panelBottom.Controls.Add(btnCopy);
-                panelBottom.Controls.Add(btnClose);
-                // --- 5. RÁP LAYER ---
-                panelContent.Controls.Add(picIcon);
-                panelContent.Controls.Add(txtContent);
-                panelContent.Controls.Add(separator);
-                panelTop.Controls.Add(lblTitle);
-                txtContent.BringToFront();
-                picIcon.BringToFront();
-                separator.SendToBack();
-                formAo.Controls.Add(panelContent);
-                formAo.Controls.Add(panelTop);
-                formAo.Controls.Add(panelBottom);
-                formAo.AcceptButton = btnClose;
-                formAo.CancelButton = btnClose;
-                formAo.Shown += (s, ev) => btnClose.Focus();
-                // Ghi Log ngầm hệ thống
-                System.Diagnostics.Debug.WriteLine($"[ERR_UI] {tieuDe} - {noiDungChuan}");
-                formAo.ShowDialog(this);
             }
         }
         public void CapNhatGiaoDienTheoPhienBan()

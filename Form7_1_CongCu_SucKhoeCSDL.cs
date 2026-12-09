@@ -26,11 +26,6 @@ namespace PhanMemThiDua2026
         // Quản lý Font tập trung dùng biến hệ thống, chống rò rỉ GDI handle
         //private static readonly Font _fontGridHeader9Bold = new Font(Module_HeThong.TenFontHeThong, 9F, FontStyle.Bold);
         //private static readonly Font _fontGridCell9 = new Font(Module_HeThong.TenFontHeThong, 9F, FontStyle.Regular);
-        private static readonly Font _fontFormAoTitle12Bold = new Font(Module_HeThong.TenFontHeThong, 12F, FontStyle.Bold);
-        private static readonly Font _fontFormAoMoTa105 = new Font(Module_HeThong.TenFontHeThong, 10.5F, FontStyle.Regular);
-        private static readonly Font _fontFormAoGrid10 = new Font(Module_HeThong.TenFontHeThong, 10F, FontStyle.Regular);
-        private static readonly Font _fontFormAoGrid10Bold = new Font(Module_HeThong.TenFontHeThong, 10F, FontStyle.Bold);
-        private static readonly Font _fontBtn95Bold = new Font(Module_HeThong.TenFontHeThong, 9.5F, FontStyle.Bold);
         // Cache kết quả kiểm tra toàn vẹn: chỉ quét lại khi tệp thật sự thay đổi
         private static readonly ConcurrentDictionary<string, (string Key, string Ok)> _cacheToanVen = new(StringComparer.OrdinalIgnoreCase);
         // Cache dung lượng thư mục (10 phút) – nút "Làm mới" sẽ xóa cache này
@@ -774,133 +769,9 @@ namespace PhanMemThiDua2026
             }
             // Lấy chuỗi thông tin kỹ thuật siêu dài
             string thongTinKiemTra = LayThongTinChuyenMonSQLite(dbPath);
-            // Lời mào đầu
-            string moTa = $"Dưới đây là thông số kỹ thuật nội hàm được trích xuất trực tiếp từ tệp tin [{dbName}].";
-            // Gọi Form Ảo DataGrid thay vì MessageBox
-            HienThiFormAo_ThongBaoLuoi($"CHI TIẾT CHUYÊN MÔN CSDL", moTa, thongTinKiemTra);
+            Module_GiaoDienHopThongTin.HienKyThuat(this, "Hệ thống thông báo", "Chi tiết chuyên môn CSDL",
+                "Thông số kỹ thuật được trích xuất trực tiếp từ tệp CSDL", dbName, thongTinKiemTra);
         }
-        #region BỘ THƯ VIỆN FORM ẢO CHỐNG GIẬT (DÙNG CHO FORM 33)
-        /// <summary>
-        /// Dựng Form ảo kế thừa FormAoBase. 
-        /// Tự động tách chuỗi thành Bảng lưới (DataGridView) và Tự động tô màu Xanh/Đỏ.
-        /// </summary>
-        private void HienThiFormAo_ThongBaoLuoi(string tieuDe, string moTa, string duLieuRaw)
-        {
-            using (var formAo = new FormAoBase())
-            {
-                formAo.Text = "Hệ thống thông báo";
-                formAo.Size = new System.Drawing.Size(1280, 850); // Nới form to ra để chứa đủ thông số DB
-                formAo.FormBorderStyle = FormBorderStyle.FixedDialog;
-                formAo.MaximizeBox = false; formAo.MinimizeBox = false;
-                formAo.ShowIcon = false; formAo.ShowInTaskbar = false;
-                // --- 1. PANEL TIÊU ĐỀ ---
-                var panelTop = new Krypton.Toolkit.KryptonPanel { Dock = DockStyle.Top, Height = 65, Padding = new Padding(25, 20, 20, 5) };
-                panelTop.StateCommon.Color1 = System.Drawing.Color.White;
-                var lblTitle = new Krypton.Toolkit.KryptonLabel { Text = tieuDe.ToUpper(), Dock = DockStyle.Fill, AutoSize = false };
-                lblTitle.StateCommon.ShortText.Font = _fontFormAoTitle12Bold;
-                lblTitle.StateCommon.ShortText.Color1 = System.Drawing.Color.FromArgb(0, 82, 155);
-                panelTop.Controls.Add(lblTitle);
-                // --- 2. PANEL NỘI DUNG ---
-                var panelContent = new Krypton.Toolkit.KryptonPanel { Dock = DockStyle.Fill, Padding = new Padding(25, 10, 25, 15) };
-                panelContent.StateCommon.Color1 = System.Drawing.Color.White;
-                // Đoạn mô tả mào đầu
-                var lblMoTa = new Krypton.Toolkit.KryptonWrapLabel
-                {
-                    Text = moTa,
-                    Dock = DockStyle.Top,
-                    AutoSize = true,
-                    Margin = new Padding(0, 0, 0, 10)
-                };
-                lblMoTa.StateCommon.Font = _fontFormAoMoTa105;
-                lblMoTa.StateCommon.TextColor = System.Drawing.Color.FromArgb(50, 50, 50);
-                // Tạo Grid siêu mượt
-                var grid = new Krypton.Toolkit.KryptonDataGridView
-                {
-                    Dock = DockStyle.Fill,
-                    ReadOnly = true,
-                    AllowUserToAddRows = false,
-                    AllowUserToDeleteRows = false,
-                    AllowUserToResizeRows = false,
-                    RowHeadersVisible = false,
-                    SelectionMode = DataGridViewSelectionMode.FullRowSelect,
-                    MultiSelect = false,
-                    BackgroundColor = System.Drawing.Color.White,
-                    BorderStyle = BorderStyle.None,
-                    AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
-                    Cursor = Cursors.Hand
-                };
-                grid.GridStyles.Style = Krypton.Toolkit.DataGridViewStyle.List;
-                grid.StateCommon.DataCell.Content.Font = _fontFormAoGrid10;
-                grid.StateCommon.HeaderColumn.Content.Font = _fontFormAoGrid10Bold;
-                grid.Columns.Add("Cot1", "Hạng mục kiểm tra");
-                grid.Columns.Add("Cot2", "Giá trị / Trạng thái");
-                grid.Columns[0].FillWeight = 50;
-                grid.Columns[1].FillWeight = 50;
-                grid.Columns[0].DefaultCellStyle.Font = _fontFormAoGrid10Bold;
-                // --- BỘ NÃO PHÂN TÍCH CHUỖI VÀ TÔ MÀU ---
-                string[] lines = duLieuRaw.Split(new[] { '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries);
-                foreach (var line in lines)
-                {
-                    int splitIdx = line.IndexOf(':');
-                    if (splitIdx > 0)
-                    {
-                        string key = line.Substring(0, splitIdx).Trim();
-                        // Nếu chuỗi key có chứa gạch đầu dòng "-", ta bỏ nó đi cho đẹp
-                        if (key.StartsWith("- ")) key = key.Substring(2);
-                        string val = line.Substring(splitIdx + 1).Trim();
-                        int rIdx = grid.Rows.Add(key, val);
-                        var cellVal = grid.Rows[rIdx].Cells[1];
-                        // 🔥 ĐỘNG CƠ TÔ MÀU THÔNG MINH
-                        string valLow = val.ToLower();
-                        if (valLow.Contains("tối ưu") || valLow.Contains("bật (an toàn") || valLow.Contains("full - đảm bảo"))
-                        {
-                            cellVal.Style.ForeColor = System.Drawing.Color.FromArgb(34, 139, 34); // Xanh lá đậm
-                            cellVal.Style.Font = _fontFormAoGrid10Bold;
-                        }
-                        else if (valLow.Contains("khuyến nghị") || valLow.Contains("nguy cơ") || valLow.Contains("thủ công"))
-                        {
-                            cellVal.Style.ForeColor = System.Drawing.Color.FromArgb(211, 47, 47); // Đỏ đô
-                            cellVal.Style.Font = _fontFormAoGrid10Bold;
-                        }
-                        else
-                        {
-                            cellVal.Style.ForeColor = System.Drawing.Color.FromArgb(45, 45, 45); // Xám đậm
-                        }
-                    }
-                    else
-                    {
-                        // Dòng Header (=== THÔNG SỐ... ===)
-                        string headerText = line.Replace("===", "").Trim();
-                        int rIdx = grid.Rows.Add(headerText, "");
-                        grid.Rows[rIdx].DefaultCellStyle.BackColor = System.Drawing.Color.FromArgb(240, 248, 255);
-                        grid.Rows[rIdx].DefaultCellStyle.ForeColor = System.Drawing.Color.FromArgb(0, 82, 155);
-                    }
-                }
-                // --- 3. PANEL NÚT ĐÓNG ---
-                var panelBottom = new Panel { Dock = DockStyle.Bottom, Height = 65, BackColor = System.Drawing.Color.WhiteSmoke };
-                var btnClose = new Krypton.Toolkit.KryptonButton { Text = "Đóng", Width = 120, Height = 38, DialogResult = DialogResult.OK };
-                btnClose.StateCommon.Content.ShortText.Font = new System.Drawing.Font(Module_HeThong.TenFontHeThong, 9.5F, System.Drawing.FontStyle.Bold);
-                btnClose.StateCommon.Border.Rounding = 5;
-                btnClose.Location = new System.Drawing.Point((formAo.Width - btnClose.Width) / 2, 13);
-                panelBottom.Controls.Add(btnClose);
-                // --- 4. RÁP LAYER LÊN FORM ---
-                panelContent.Controls.Add(grid);
-                if (!string.IsNullOrWhiteSpace(moTa))
-                {
-                    panelContent.Controls.Add(lblMoTa);
-                    lblMoTa.SendToBack();
-                }
-                grid.BringToFront();
-                formAo.Controls.Add(panelContent);
-                formAo.Controls.Add(panelTop);
-                formAo.Controls.Add(panelBottom);
-                formAo.AcceptButton = btnClose;
-                formAo.CancelButton = btnClose;
-                formAo.Shown += (s, ev) => grid.ClearSelection();
-                formAo.ShowDialog(this);
-            }
-        }
-        #endregion
         private void KryptonDataGridView1_CellMouseDown(object? sender, DataGridViewCellMouseEventArgs e)
         {
             if (e.Button == MouseButtons.Right && e.RowIndex >= 0 && e.ColumnIndex >= 0)
@@ -1150,9 +1021,11 @@ namespace PhanMemThiDua2026
                 _cacheLangPhi.Clear();
                 _cacheKichThuocThuMuc.Clear();
             }
-            HienThiFormAo_ThongBaoLuoi(coLoi ? "THU GỌN CSDL – CÓ MỤC CHƯA HOÀN TẤT" : "THU GỌN CSDL HOÀN TẤT",
+            Module_GiaoDienHopThongTin.HienKyThuat(this, "Hệ thống thông báo",
+                coLoi ? "Thu gọn CSDL: có mục chưa hoàn tất" : "Thu gọn CSDL hoàn tất",
                 coLoi ? "Mục nào chưa thu gọn được thì tệp CSDL đó vẫn được giữ NGUYÊN VẸN như trước."
                       : "Các tệp CSDL đã được kiểm tra toàn vẹn và đối chiếu từng bảng trước khi thay thế.",
+                "Kết quả",
                 string.Join("\n", dong));
             await RunCheckAsync();
         }
@@ -1198,14 +1071,11 @@ namespace PhanMemThiDua2026
                 // Nhường nhịp luồng UI một chút để Windows kịp vẽ lại tên nút
                 await Task.Delay(50);
                 // 3. THỰC THI TÁC VỤ MỞ FORM
-                FormManager.OpenOrBringToFront<Form7_2_CongCu_CauHinhCSDL>(this);
+                Module_HeThong.MoHoacDuaLenTruoc<Form7_2_CongCu_CauHinhCSDL>(this);
             }
             catch (Exception ex)
             {
-                Form7_1_CongCu_SucKhoeCSDL.HienThiFormAo_Loi(
-                    this,
-                    "KHÔNG THỂ MỞ CẤU HÌNH CSDL",
-                    ex.Message);
+                Module_HopThoaiXanhLa.HienLoi(this, "Không thể mở cấu hình CSDL", ex.Message);
             }
             finally
             {
@@ -1218,73 +1088,11 @@ namespace PhanMemThiDua2026
                 }
             }
         }
-        public static void HienThiFormAo_Loi(
-       IWin32Window? owner,
-       string tieuDe,
-       string noiDung)
-        {
-            try
-            {
-                using FormAoBase frm = new();
-                frm.Text = "Lỗi hệ thống";
-                frm.Size = new Size(620, 320);
-                frm.FormBorderStyle = FormBorderStyle.FixedDialog;
-                frm.MaximizeBox = false;
-                frm.MinimizeBox = false;
-                frm.ShowInTaskbar = false;
-                KryptonPanel panel = new()
-                {
-                    Dock = DockStyle.Fill
-                };
-                KryptonLabel lblTitle = new()
-                {
-                    Dock = DockStyle.Top,
-                    Height = 60,
-                    Text = tieuDe
-                };
-                lblTitle.StateCommon.ShortText.Font = _fontFormAoTitle12Bold;
-                lblTitle.StateCommon.ShortText.Color1 = Color.FromArgb(198, 40, 40);
-                KryptonRichTextBox txt = new()
-                {
-                    Dock = DockStyle.Fill,
-                    ReadOnly = true,
-                    Text = noiDung
-                };
-                txt.StateCommon.Border.Draw = InheritBool.False;
-                txt.StateCommon.Content.Font = _fontFormAoGrid10;
-                KryptonButton btn = new()
-                {
-                    Text = "Đóng",
-                    Width = 120,
-                    Height = 38
-                };
-                btn.Location = new Point(
-                    (frm.ClientSize.Width - btn.Width) / 2,
-                    240);
-                btn.Click += (_, _) => frm.Close();
-                panel.Controls.Add(txt);
-                panel.Controls.Add(lblTitle);
-                panel.Controls.Add(btn);
-                frm.Controls.Add(panel);
-                if (owner != null)
-                    frm.ShowDialog(owner);
-                else
-                    frm.ShowDialog();
-            }
-            catch
-            {
-                // Silent
-            }
-        }
         private void ToolStripMenuItem_ChiTietCSDL_Click(object? sender, EventArgs e)
         {
             // Thêm sự kiện để có thể thay hành động đúp chuột vào DataGridView
             KryptonDataGridView1_CellDoubleClick(sender, new DataGridViewCellEventArgs(0, 0));
         }
-        // Quản lý Font tập trung dùng biến hệ thống, chống rò rỉ GDI handle
-        private static readonly Font _fontTitle115Bold = new Font(Module_HeThong.TenFontHeThong, 11.5F, FontStyle.Bold);
-        private static readonly Font _fontGrid10Regular = new Font(Module_HeThong.TenFontHeThong, 10F, FontStyle.Regular);
-        private static readonly Font _fontGrid10Bold = new Font(Module_HeThong.TenFontHeThong, 10F, FontStyle.Bold);
         private async void kryptonButton1_KiemTraTaiNguyenLoi_Click(object? sender, EventArgs e)
         {
             string textGoc = kryptonButton1_KiemTraTaiNguyenLoi.Values.Text;
@@ -1295,37 +1103,24 @@ namespace PhanMemThiDua2026
                 kryptonButton1_KiemTraTaiNguyenLoi.Values.Text = "Đang kiểm tra...";
                 kryptonButton1_KiemTraTaiNguyenLoi.Values.Image = null;
                 await Task.Delay(50);
-                string ketQuaKiemTra = await Task.Run(() =>
+                var ketQuaKiemTra = await Task.Run(() =>
                 {
-                    StringBuilder sb = new StringBuilder();
-                    // Nhóm 1
-                    sb.AppendLine("▶ I. Tài nguyên hệ thống (System)");
-                    int stt = 1;
+                    var kq = new List<(string Ten, string? GiaTri)> { ("I. Tài nguyên hệ thống (System)", "") };
                     string thuMucCore = Path.Combine(Module_DanduongGPS.ThuMucCoSoDuLieu, "CongCuQuanLyCSDL", "CoreDatabaseRepository");
                     for (int i = 1; i <= 12; i++)
-                    {
-                        string tenFile = $"data{i}";
-                        string duongDanFile = Path.Combine(thuMucCore, tenFile);
-                        GhiNhanTrangThaiFile(sb, ref stt, duongDanFile, tenFile);
-                    }
-                    // Nhóm 2
-                    sb.AppendLine("▶ II. Phần mềm dịch vụ (Services)");
-                    stt = 1;
-                    string thuMucGoc = AppDomain.CurrentDomain.BaseDirectory;
-                    string[] danhSachExe = { "ServiceData.exe", "Uninstall_PhanMemThiDua2026.exe" };
-                    foreach (string tenExe in danhSachExe)
-                    {
-                        string duongDanExe = Path.Combine(thuMucGoc, tenExe);
-                        GhiNhanTrangThaiFile(sb, ref stt, duongDanExe, tenExe);
-                    }
-                    return sb.ToString();
+                        kq.Add(($"data{i}", TrangThaiTep(Path.Combine(thuMucCore, $"data{i}"))));
+                    kq.Add(("II. Phần mềm dịch vụ (Services)", ""));
+                    foreach (string tenExe in new[] { "ServiceData.exe", "Uninstall_PhanMemThiDua2026.exe" })
+                        kq.Add((tenExe, TrangThaiTep(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, tenExe))));
+                    return kq;
                 });
                 kryptonButton1_KiemTraTaiNguyenLoi.Values.Text = "Kết quả kiểm tra";
-                HienThiFormAo_KiemTraCSDL("BÁO CÁO TÀI NGUYÊN HỆ THỐNG", ketQuaKiemTra);
+                Module_GiaoDienHopThongTin.HienChiTiet(this, "Kết quả tra cứu", "Báo cáo tài nguyên hệ thống",
+                    "Dung lượng và trạng thái từng tệp", "Tài nguyên", ketQuaKiemTra);
             }
             catch (Exception ex)
             {
-                HienThiFormAo_KiemTraCSDL("LỖI KIỂM TRA", $"Có lỗi xảy ra:\n{ex.Message}");
+                Module_HopThoaiXanhLa.HienLoi(this, "Lỗi kiểm tra", $"Có lỗi xảy ra:\n{ex.Message}");
             }
             finally
             {
@@ -1337,169 +1132,8 @@ namespace PhanMemThiDua2026
                 }
             }
         }
-        private void GhiNhanTrangThaiFile(StringBuilder sb, ref int stt, string duongDan, string tenHienThi)
-        {
-            if (File.Exists(duongDan))
-            {
-                long dungLuong = new FileInfo(duongDan).Length;
-                // Phân tách 4 giá trị bằng dấu "|" (STT | Tên tài nguyên | Dung lượng | Trạng thái)
-                sb.AppendLine($"{stt}|{tenHienThi}|{DinhDangDungLuong(dungLuong)}|Bình thường");
-            }
-            else
-            {
-                sb.AppendLine($"{stt}|{tenHienThi}|0 KB|Không tồn tại");
-            }
-            stt++;
-        }
-        private void HienThiFormAo_KiemTraCSDL(string tieuDe, string rawData)
-        {
-            // ⭐ SỬ DỤNG LỚP CƠ SỞ FORMAOBASE ĐỂ TẠO GIAO DIỆN NỔI AN TOÀN VÀ TỰ ĐỘNG DISPOSE
-            using (var formAo = new FormAoBase())
-            {
-                formAo.Text = "Kết quả tra cứu";
-                formAo.Size = new System.Drawing.Size(950, 620); // Nới rộng Form đảm bảo không bao giờ bị cắt chữ
-                formAo.FormBorderStyle = FormBorderStyle.FixedDialog;
-                formAo.MaximizeBox = false;
-                formAo.MinimizeBox = false;
-                formAo.ShowIcon = false;
-                formAo.ShowInTaskbar = false;
-                formAo.StartPosition = FormStartPosition.CenterParent;
-                // --- 1. PANEL TIÊU ĐỀ (HEADER PANEL) ---
-                var panelTop = new Krypton.Toolkit.KryptonPanel { Dock = DockStyle.Top, Height = 65, Padding = new Padding(25, 20, 20, 5) };
-                panelTop.StateCommon.Color1 = System.Drawing.Color.White;
-                var lblTitle = new Krypton.Toolkit.KryptonLabel { Text = tieuDe.ToUpper(), Dock = DockStyle.Fill, AutoSize = false };
-                lblTitle.StateCommon.ShortText.Font = _fontTitle115Bold;
-                lblTitle.StateCommon.ShortText.Color1 = System.Drawing.Color.FromArgb(0, 82, 155); // Xanh Navy chuẩn doanh nghiệp
-                panelTop.Controls.Add(lblTitle);
-                // --- 2. ĐƯỜNG KẺ NGANG (SEPARATOR) ---
-                var separator = new Label { Height = 1, Dock = DockStyle.Top, BackColor = System.Drawing.Color.FromArgb(220, 220, 220), Margin = new Padding(0, 0, 0, 10) };
-                // --- 3. PANEL CHỨA LƯỚI (BODY PANEL) ---
-                var panelContent = new Krypton.Toolkit.KryptonPanel { Dock = DockStyle.Fill, Padding = new Padding(25, 10, 25, 15) };
-                panelContent.StateCommon.Color1 = System.Drawing.Color.White;
-                // --- 4. KHỞI TẠO LƯỚI GRID HIỆN ĐẠI (KRYPTON DATAGRIDVIEW) ---
-                var grid = new Krypton.Toolkit.KryptonDataGridView
-                {
-                    Dock = DockStyle.Fill,
-                    ReadOnly = true,
-                    AllowUserToAddRows = false,
-                    AllowUserToDeleteRows = false,
-                    AllowUserToResizeRows = false,
-                    RowHeadersVisible = false,
-                    SelectionMode = DataGridViewSelectionMode.FullRowSelect,
-                    MultiSelect = false,
-                    BackgroundColor = System.Drawing.Color.White,
-                    BorderStyle = BorderStyle.None,
-                    Cursor = Cursors.Hand
-                };
-                // Tinh chỉnh phong cách lưới
-                grid.GridStyles.Style = Krypton.Toolkit.DataGridViewStyle.List;
-                grid.StateCommon.Background.Color1 = System.Drawing.Color.White;
-                grid.StateCommon.DataCell.Content.Font = _fontGrid10Regular;
-                grid.StateCommon.HeaderColumn.Content.Font = _fontGrid10Bold;
-                // ⭐ TỐI ƯU CHIỀU CAO: DÒNG TIÊU ĐỀ & DÒNG DỮ LIỆU
-                // 1. Tăng chiều cao dòng TIÊU ĐỀ (Header) lên 45px để rộng rãi, rõ nét
-                grid.ColumnHeadersHeight = 45;
-                grid.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing; // Khóa cứng, không cho user kéo làm hỏng UI
-                // 2. Thêm Padding cho Header để chữ không sát lề trên/dưới
-                grid.StateCommon.HeaderColumn.Content.Padding = new Padding(3, 5, 3, 5);
-                // 3. Tăng chiều cao dòng DỮ LIỆU (Row) lên 36px cho thoáng mắt
-                grid.RowTemplate.Height = 36;
-                // ⭐ CẤU HÌNH TỶ LỆ 04 CỘT (CHỐNG CẮT CHỮ TUYỆT ĐỐI)
-                grid.Columns.Add("STT", "STT");
-                grid.Columns.Add("TenTaiNguyen", "Tên tài nguyên");
-                grid.Columns.Add("DungLuong", "Dung lượng");
-                grid.Columns.Add("TrangThai", "Trạng thái");
-                // Cột 0: STT (Khóa cứng 70px)
-                grid.Columns[0].AutoSizeMode = DataGridViewAutoSizeColumnMode.None;
-                grid.Columns[0].Width = 70;
-                grid.Columns[0].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
-                grid.Columns[0].HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleCenter;
-                // Cột 1: Tên tài nguyên (Bật chế độ Fill lấp đầy khoảng trống)
-                grid.Columns[1].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
-                grid.Columns[1].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleLeft;
-                grid.Columns[1].HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleLeft;
-                // Cột 2: Dung lượng (Khóa cứng 150px)
-                grid.Columns[2].AutoSizeMode = DataGridViewAutoSizeColumnMode.None;
-                grid.Columns[2].Width = 150;
-                grid.Columns[2].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
-                grid.Columns[2].HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleCenter;
-                // Cột 3: Trạng thái (Khóa cứng 160px để hiển thị dư dả chữ "Không tồn tại")
-                grid.Columns[3].AutoSizeMode = DataGridViewAutoSizeColumnMode.None;
-                grid.Columns[3].Width = 160;
-                grid.Columns[3].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
-                grid.Columns[3].HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleCenter;
-                // --- 5. LỌC CHUỖI VÀ ĐỔ DỮ LIỆU VÀO LƯỚI ---
-                string[] lines = rawData.Split(new[] { '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries);
-                foreach (var line in lines)
-                {
-                    string cleanLine = line.Trim();
-                    if (string.IsNullOrEmpty(cleanLine)) continue;
-                    // Xử lý dòng tiêu đề phân nhóm ("▶ ...")
-                    if (cleanLine.StartsWith("▶"))
-                    {
-                        int rHeader = grid.Rows.Add("", cleanLine.Replace("▶", "").Trim(), "", "");
-                        grid.Rows[rHeader].DefaultCellStyle.BackColor = System.Drawing.Color.FromArgb(232, 244, 253); // Nền xanh nhạt
-                        grid.Rows[rHeader].DefaultCellStyle.ForeColor = System.Drawing.Color.FromArgb(0, 82, 155); // Chữ xanh Navy
-                        grid.Rows[rHeader].Cells[1].Style.Font = _fontGrid10Bold; // In đậm tên Nhóm
-                        continue;
-                    }
-                    // Cắt chuỗi theo dấu "|" 
-                    string[] parts = cleanLine.Split('|');
-                    if (parts.Length == 4)
-                    {
-                        string stt = parts[0].Trim();
-                        string ten = parts[1].Trim();
-                        string dungLuong = parts[2].Trim();
-                        string trangThai = parts[3].Trim();
-                        int rIdx = grid.Rows.Add(stt, ten, dungLuong, trangThai);
-                        var cellSTT = grid.Rows[rIdx].Cells[0];
-                        var cellDungLuong = grid.Rows[rIdx].Cells[2];
-                        var cellTrangThai = grid.Rows[rIdx].Cells[3];
-                        // ⭐ CONDITIONAL FORMATTING (TÔ MÀU NHẬN DIỆN THÔNG MINH)
-                        string valLower = trangThai.ToLower();
-                        if (valLower.Contains("bình thường") || valLower.Contains("ok") || valLower.Contains("có"))
-                        {
-                            cellTrangThai.Style.ForeColor = System.Drawing.Color.FromArgb(34, 139, 34); // Forest Green (Xanh lá)
-                            cellTrangThai.Style.Font = _fontGrid10Bold;
-                        }
-                        else if (valLower.Contains("không tồn tại") || valLower.Contains("lỗi"))
-                        {
-                            // In Đậm Đỏ cả dòng (STT, Dung lượng, Trạng thái) khi có lỗi
-                            Color redAlert = System.Drawing.Color.FromArgb(211, 47, 47);
-                            cellTrangThai.Style.ForeColor = redAlert;
-                            cellTrangThai.Style.Font = _fontGrid10Bold;
-                            cellDungLuong.Style.ForeColor = redAlert;
-                            cellSTT.Style.ForeColor = redAlert;
-                        }
-                    }
-                    else
-                    {
-                        // Nếu dòng text tự do không chuẩn 4 cột, ép vào cột Tên
-                        grid.Rows.Add("", cleanLine, "", "");
-                    }
-                }
-                // --- 6. PANEL CHỨA NÚT ĐÓNG (FOOTER PANEL) ---
-                var panelBottom = new Panel { Dock = DockStyle.Bottom, Height = 65, BackColor = System.Drawing.Color.WhiteSmoke };
-                var btnClose = new Krypton.Toolkit.KryptonButton { Text = "Đóng", Width = 120, Height = 38, DialogResult = DialogResult.OK };
-                btnClose.StateCommon.Content.ShortText.Font = _fontBtn95Bold;
-                btnClose.StateCommon.Border.Rounding = 5;
-                btnClose.Location = new System.Drawing.Point((formAo.Width - btnClose.Width) / 2, 13);
-                panelBottom.Controls.Add(btnClose);
-                // --- 7. RÁP LAYER VÀO FORM VÀ HIỂN THỊ ---
-                panelContent.Controls.Add(grid);
-                formAo.Controls.Add(panelContent);
-                formAo.Controls.Add(separator);
-                formAo.Controls.Add(panelTop);
-                formAo.Controls.Add(panelBottom);
-                separator.BringToFront();
-                panelContent.BringToFront();
-                formAo.AcceptButton = btnClose;
-                formAo.CancelButton = btnClose;
-                // Bỏ chọn dòng đầu tiên để UI gọn gàng
-                formAo.Shown += (s, ev) => grid.ClearSelection();
-                formAo.ShowDialog(this);
-            }
-        }
+        private string TrangThaiTep(string duongDan)
+            => File.Exists(duongDan) ? DinhDangDungLuong(new FileInfo(duongDan).Length) + "  –  Bình thường" : "Không tồn tại";
         private string DinhDangDungLuong(long soByte)
         {
             if (soByte < 1024)

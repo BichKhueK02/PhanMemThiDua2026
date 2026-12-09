@@ -26,12 +26,6 @@ namespace PhanMemThiDua2026
         private bool _daChuanBi;
         private int _namDangApDung;                    // "Năm hiện tại" các trang đang dùng (khác bản vừa lưu => báo đổi năm)
         // 🔥 BIẾN CACHE FONT TĨNH (Tối ưu RAM & GDI+ handle cho toàn bộ Form ảo và thông báo)
-        private static readonly Font _fontTitle125Bold = new Font(Module_HeThong.TenFontHeThong, 12.5F, FontStyle.Bold);
-        private static readonly Font _fontTitle10Bold = new Font(Module_HeThong.TenFontHeThong, 10F, FontStyle.Bold);
-        private static readonly Font _fontContent115 = new Font(Module_HeThong.TenFontHeThong, 11.5F, FontStyle.Regular);
-        private static readonly Font _fontContent115B = new Font(Module_HeThong.TenFontHeThong, 11.5F, FontStyle.Bold);
-        private static readonly Font _fontContent105 = new Font(Module_HeThong.TenFontHeThong, 10.5F, FontStyle.Regular);
-        private static readonly Font _fontBtnBold = new Font(Module_HeThong.TenFontHeThong, 9.5F, FontStyle.Bold);
         //private Dictionary<KryptonButton, System.Windows.Forms.Label> _menuMap;
         //private Color _defaultLabelColor;
         // Biến dùng để chống lỗi ẩn nhầm thông báo nếu người dùng bấm Lưu liên tục
@@ -837,12 +831,12 @@ PRAGMA busy_timeout=15000;
             // Nếu người dùng vừa TICK chọn (bật tính năng)
             if (checkBox1_ChoPhepDupChuotVaoAnhGoiYssaP.Checked)
             {
-                string thongBao = "Tùy vào môi trường sử dụng, bạn có chắc chắn tin cậy máy tính này\n" +
+                string thongBao = "Tùy vào môi trường sử dụng, bạn có chắc chắn tin cậy máy tính này " +
                     "để cho phép hiển thị mật khẩu khi đúp chuột vào Lô gô Cảnh sát cơ động không?\n\n" +
-                    "CẢNH BÁO: Tính năng này có nguy cơ làm lộ mật khẩu nếu\n" +
+                    "CẢNH BÁO: Tính năng này có nguy cơ làm lộ mật khẩu nếu " +
                     "có người khác sử dụng chung máy tính.";
-                // Gọi Form ảo xác nhận bảo mật với RichText
-                bool rs = HienThiFormAo_XacNhanBaoMat("CẢNH BÁO BẢO MẬT", thongBao);
+                bool rs = Module_HopThoaiXanhLa.HoiDongY(this, "Xác nhận bảo mật", "Cảnh báo bảo mật",
+                    "Hiển thị mật khẩu khi đúp chuột vào lô gô", thongBao, chuDongY: "Vẫn bật");
                 if (!rs) // Nếu người dùng chọn Không/Hủy
                 {
                     // Tạm thời ngắt sự kiện để code tự động bỏ tick mà không bị lặp vòng lặp
@@ -854,107 +848,6 @@ PRAGMA busy_timeout=15000;
             // Cập nhật lại màu sắc Xanh/Đỏ của CheckBox
             checkBox1_ChoPhepDupChuotVaoAnhGoiYssaP.ForeColor = checkBox1_ChoPhepDupChuotVaoAnhGoiYssaP.Checked ? Color.Green : Color.Red;
         }
-        #region FORM ẢO XÁC NHẬN BẢO MẬT (RICH TEXT)
-        /// Dựng Form ảo chuyên hiển thị Cảnh báo bảo mật.  
-        private bool HienThiFormAo_XacNhanBaoMat(string tieuDe, string noiDung)
-        {
-            bool dongY = false;
-            using (var formAo = new FormAoBase())
-            {
-                formAo.Text = "Xác nhận bảo mật";
-                formAo.Size = new System.Drawing.Size(800, 480);
-                formAo.FormBorderStyle = FormBorderStyle.FixedDialog;
-                formAo.MaximizeBox = false; formAo.MinimizeBox = false; formAo.ShowIcon = false;
-                formAo.ShowInTaskbar = false;
-                // --- 1. PANEL TIÊU ĐỀ ---
-                var panelTop = new Krypton.Toolkit.KryptonPanel { Dock = DockStyle.Top, Height = 65, Padding = new Padding(25, 20, 20, 5) };
-                panelTop.StateCommon.Color1 = System.Drawing.Color.White;
-                var lblTitle = new Krypton.Toolkit.KryptonLabel { Text = tieuDe.ToUpper(), Dock = DockStyle.Fill, AutoSize = false };
-                lblTitle.StateCommon.ShortText.Font = _fontTitle125Bold;
-                lblTitle.StateCommon.ShortText.Color1 = System.Drawing.Color.FromArgb(198, 40, 40); // Tiêu đề Đỏ cảnh báo
-                panelTop.Controls.Add(lblTitle);
-                var separator = new Label { Height = 1, Dock = DockStyle.Top, BackColor = System.Drawing.Color.FromArgb(240, 200, 200), Margin = new Padding(0, 5, 0, 10) };
-                // --- 2. PANEL NỘI DUNG (RICH TEXT BOX) ---
-                var panelContent = new Krypton.Toolkit.KryptonPanel { Dock = DockStyle.Fill, Padding = new Padding(25, 15, 30, 20) };
-                panelContent.StateCommon.Color1 = System.Drawing.Color.White;
-                var picIcon = new PictureBox { Image = System.Drawing.SystemIcons.Warning.ToBitmap(), SizeMode = PictureBoxSizeMode.CenterImage, Size = new System.Drawing.Size(50, 50), Location = new System.Drawing.Point(25, 15) };
-                // Sử dụng RichTextBox thay vì TextBox để cho phép tô màu nhiều loại trong cùng 1 câu
-                var rtbContent = new Krypton.Toolkit.KryptonRichTextBox
-                {
-                    Text = noiDung.Replace("\n", Environment.NewLine),
-                    ReadOnly = true,
-                    WordWrap = true,
-                    ScrollBars = RichTextBoxScrollBars.Vertical,
-                    Location = new System.Drawing.Point(90, 15),
-                    Width = formAo.Width - 130,
-                    Height = panelContent.Height - 35,
-                    Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right
-                };
-                rtbContent.StateCommon.Back.Color1 = System.Drawing.Color.White;
-                rtbContent.StateCommon.Border.DrawBorders = Krypton.Toolkit.PaletteDrawBorders.None;
-                // Font gốc
-                Font defaultFont = _fontContent115;
-                Font boldFont = _fontContent115B;
-                rtbContent.Font = defaultFont;
-                rtbContent.ForeColor = System.Drawing.Color.FromArgb(40, 40, 40);
-                // ĐỘNG CƠ TÔ MÀU CHỮ THÔNG MINH
-                Action<string, Color, Font> HighlightText = (word, color, font) =>
-                {
-                    int startIndex = 0;
-                    while (startIndex < rtbContent.TextLength)
-                    {
-                        int wordStartIndex = rtbContent.Text.IndexOf(word, startIndex, StringComparison.OrdinalIgnoreCase);
-                        if (wordStartIndex != -1)
-                        {
-                            rtbContent.SelectionStart = wordStartIndex;
-                            rtbContent.SelectionLength = word.Length;
-                            rtbContent.SelectionColor = color;
-                            rtbContent.SelectionFont = font;
-                            startIndex = wordStartIndex + word.Length;
-                        }
-                        else break;
-                    }
-                };
-                // --- GỌI CÁC TỪ KHÓA CẦN NHẤN MẠNH ---
-                HighlightText("tin cậy", System.Drawing.Color.FromArgb(34, 139, 34), boldFont); // Xanh lá
-                HighlightText("CẢNH BÁO:", System.Drawing.Color.FromArgb(198, 40, 40), boldFont); // Đỏ đậm
-                HighlightText("lộ mật khẩu", System.Drawing.Color.FromArgb(198, 40, 40), boldFont); // Đỏ đậm
-                HighlightText("hiển thị mật khẩu", System.Drawing.Color.FromArgb(211, 84, 0), boldFont); // Cam đậm
-                // Xóa vết bôi đen
-                rtbContent.SelectionStart = 0;
-                rtbContent.SelectionLength = 0;
-                // --- 3. PANEL NÚT ---
-                var panelBottom = new Panel { Dock = DockStyle.Bottom, Height = 75, BackColor = System.Drawing.Color.WhiteSmoke };
-                var btnYes = new Krypton.Toolkit.KryptonButton { Text = "Vẫn bật", Width = 140, Height = 42, DialogResult = DialogResult.Yes };
-                btnYes.StateCommon.Content.ShortText.Font = _fontBtnBold;
-                btnYes.StateCommon.Border.Rounding = 6;
-                btnYes.Click += (s, ev) => dongY = true;
-                var btnNo = new Krypton.Toolkit.KryptonButton { Text = "Hủy bỏ", Width = 140, Height = 42, DialogResult = DialogResult.No };
-                btnNo.StateCommon.Content.ShortText.Font = _fontBtnBold;
-                btnNo.StateCommon.Border.Rounding = 6;
-                btnNo.Click += (s, ev) => dongY = false;
-                int totalWidth = btnYes.Width + 20 + btnNo.Width;
-                int startX = (formAo.Width - totalWidth) / 2;
-                btnYes.Location = new System.Drawing.Point(startX, 16);
-                btnNo.Location = new System.Drawing.Point(startX + btnYes.Width + 20, 16);
-                panelBottom.Controls.Add(btnYes);
-                panelBottom.Controls.Add(btnNo);
-                panelContent.Controls.Add(picIcon);
-                panelContent.Controls.Add(rtbContent);
-                panelContent.Controls.Add(separator);
-                rtbContent.BringToFront(); picIcon.BringToFront(); separator.SendToBack();
-                formAo.Controls.Add(panelContent);
-                formAo.Controls.Add(panelTop);
-                formAo.Controls.Add(panelBottom);
-                // An toàn tuyệt đối: Nhấn phím Enter hoặc Esc đều mặc định là "Hủy bỏ"
-                formAo.AcceptButton = btnNo;
-                formAo.CancelButton = btnNo;
-                formAo.Shown += (s, ev) => btnNo.Focus(); // Bắt chuột tự focus vào nút Hủy Bỏ
-                formAo.ShowDialog(this);
-            }
-            return dongY;
-        }
-        #endregion
         private readonly SemaphoreSlim _sqliteLock = new SemaphoreSlim(1, 1);
         private async Task<string> SaveToSQLiteAsync()
         {
@@ -1423,16 +1316,13 @@ PRAGMA busy_timeout=15000;
             {
                 // Lấy chuỗi thông tin từ Module hệ thống
                 string thongTin = Module_TaiKhoan.LayThongTinPhienBanVaToken();
-                // Gọi Form ảo DataGrid chuyên dụng
-                HienThiFormAo_ThongTinPhanMem_Luoi("Phiên bản và bản quyền", thongTin);
+                Module_GiaoDienHopThongTin.HienPhienBan(this, "Phiên bản và bản quyền", thongTin);
             }
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"[Lỗi hiển thị thông tin phần mềm] {ex.Message}");
             }
         }
-        private void HienThiFormAo_ThongTinPhanMem_Luoi(string tieuDe, string rawData)
-            => Module_GiaoDienHopThongTin.HienPhienBan(this, tieuDe, rawData);   // giao diện xanh lá
         private bool FileDangMo(string path)
         {
             try
@@ -1908,9 +1798,7 @@ PRAGMA busy_timeout=15000;
                     "  • Việc thay đổi nội dung sai quy cách có thể gây sai lệch hệ thống.\n\n" +
                     "Hệ thống sẽ yêu cầu xác thực quyền Admin.\n" +
                     $"{Module_HeThong.Tu_Dong_Chi} có muốn tiếp tục không?";
-                if (!HienThiFormAo_XacNhan(
-                    "CẤU HÌNH HIỂN THỊ EXCEL",
-                    msg))
+                if (!HoiDongY("Cấu hình hiển thị Excel", "Điều chỉnh kích thước trang in", msg))
                 {
                     return;
                 }
@@ -1925,357 +1813,18 @@ PRAGMA busy_timeout=15000;
             }
             catch (Exception ex)
             {
-                HienThiFormAo_Loi(
-                    "LỖI MỞ EXCEL",
+                BaoLoi("Lỗi mở Excel",
                     ex.Message);
             }
         }
         #endregion
-        #region FORM ẢO ENTERPRISE TỐI ƯU HIỆU SUẤT
-        private FormAoBase TaoFormAoCoBan(
-            string titleText,
-            Size formSize)
-        {
-            var formAo = new FormAoBase
-            {
-                Text = titleText,
-                Size = formSize,
-                StartPosition = FormStartPosition.CenterParent,
-                FormBorderStyle = FormBorderStyle.FixedDialog,
-                MaximizeBox = false,
-                MinimizeBox = false,
-                ShowIcon = false,
-                ShowInTaskbar = false,
-                KeyPreview = true,
-                TopMost = true
-            };
-            formAo.SuspendLayout();
-            return formAo;
-        }
-        private KryptonPanel TaoPanelTop(
-            string tieuDe,
-            Color mauChu)
-        {
-            var panelTop = new KryptonPanel
-            {
-                Dock = DockStyle.Top,
-                Height = 65,
-                Padding = new Padding(25, 20, 20, 5)
-            };
-            panelTop.StateCommon.Color1 = Color.White;
-            var lblTitle = new KryptonLabel
-            {
-                Text = tieuDe.ToUpper(),
-                Dock = DockStyle.Fill,
-                AutoSize = false
-            };
-            lblTitle.StateCommon.ShortText.Font =
-                _fontTitle10Bold;
-            lblTitle.StateCommon.ShortText.Color1 = mauChu;
-            panelTop.Controls.Add(lblTitle);
-            return panelTop;
-        }
-        private KryptonPanel TaoPanelNoiDung()
-        {
-            var panelContent = new KryptonPanel
-            {
-                Dock = DockStyle.Fill,
-                Padding = new Padding(20, 15, 25, 20)
-            };
-            panelContent.StateCommon.Color1 = Color.White;
-            return panelContent;
-        }
-        private KryptonTextBox TaoTextNoiDung(
-            string noiDung,
-            Point location,
-            Size size)
-        {
-            var txtContent = new KryptonTextBox
-            {
-                Text = noiDung,
-                ReadOnly = true,
-                Multiline = true,
-                WordWrap = true,
-                ScrollBars = ScrollBars.Vertical,
-                Location = location,
-                Size = size,
-                Anchor = AnchorStyles.Top |
-                         AnchorStyles.Bottom |
-                         AnchorStyles.Left |
-                         AnchorStyles.Right,
-                TabStop = false
-            };
-            txtContent.StateCommon.Back.Color1 = Color.White;
-            txtContent.StateCommon.Border.DrawBorders =
-                PaletteDrawBorders.None;
-            txtContent.StateCommon.Content.Font =
-                _fontContent105;
-            txtContent.StateCommon.Content.Color1 =
-                Color.FromArgb(40, 40, 40);
-            txtContent.StateCommon.Content.Padding =
-                new Padding(0);
-            return txtContent;
-        }
-        private PictureBox TaoIcon(
-            Bitmap bmp,
-            Point location)
-        {
-            return new PictureBox
-            {
-                Image = bmp,
-                SizeMode = PictureBoxSizeMode.CenterImage,
-                Size = new Size(50, 50),
-                Location = location
-            };
-        }
-        private Panel TaoPanelBottom(int height = 60)
-        {
-            return new Panel
-            {
-                Dock = DockStyle.Bottom,
-                Height = height,
-                BackColor = Color.WhiteSmoke
-            };
-        }
-        private KryptonButton TaoButton(
-            string text,
-            Size size,
-            DialogResult result)
-        {
-            var btn = new KryptonButton
-            {
-                Text = text,
-                Size = size,
-                DialogResult = result
-            };
-            btn.StateCommon.Content.ShortText.Font =
-                _fontBtnBold;
-            btn.StateCommon.Border.Rounding = 6;
-            return btn;
-        }
-        private void HienThiFormAo_ThongTin(
-            string tieuDe,
-            string noiDung)
-        {
-            string nd = noiDung.Replace("\n", Environment.NewLine);
-            using (var formAo = TaoFormAoCoBan(
-                "Thông báo hệ thống",
-                new Size(740, 420)))
-            {
-                var panelTop = TaoPanelTop(
-                    tieuDe,
-                    Color.FromArgb(0, 82, 155));
-                var panelContent = TaoPanelNoiDung();
-                var picIcon = TaoIcon(
-                    SystemIcons.Information.ToBitmap(),
-                    new Point(20, 15));
-                var txtContent = TaoTextNoiDung(
-                    nd,
-                    new Point(80, 15),
-                    new Size(620, 300));
-                var panelBottom = TaoPanelBottom();
-                var btnClose = TaoButton(
-                    "Đã hiểu",
-                    new Size(120, 35),
-                    DialogResult.OK);
-                btnClose.Location =
-                    new Point((formAo.Width - btnClose.Width) / 2, 12);
-                panelBottom.Controls.Add(btnClose);
-                panelContent.Controls.Add(picIcon);
-                panelContent.Controls.Add(txtContent);
-                formAo.Controls.Add(panelContent);
-                formAo.Controls.Add(panelTop);
-                formAo.Controls.Add(panelBottom);
-                formAo.AcceptButton = btnClose;
-                formAo.CancelButton = btnClose;
-                formAo.ResumeLayout(false);
-                formAo.Shown += (s, e) =>
-                {
-                    btnClose.Focus();
-                };
-                formAo.ShowDialog(this);
-            }
-        }
-        private bool HienThiFormAo_XacNhan(
-            string tieuDe,
-            string noiDung)
-        {
-            string nd = noiDung.Replace("\n", Environment.NewLine);
-            bool dongY = false;
-            using (var formAo = TaoFormAoCoBan(
-                "Xác nhận thao tác",
-                new Size(850, 620)))
-            {
-                var panelTop = TaoPanelTop(
-                    tieuDe,
-                    Color.FromArgb(0, 82, 155));
-                var panelContent = TaoPanelNoiDung();
-                var picIcon = TaoIcon(
-                    SystemIcons.Question.ToBitmap(),
-                    new Point(25, 15));
-                var txtContent = TaoTextNoiDung(
-                    nd,
-                    new Point(90, 15),
-                    new Size(700, 470));
-                var panelBottom = TaoPanelBottom(75);
-                var btnYes = TaoButton(
-                    "Đồng ý",
-                    new Size(140, 42),
-                    DialogResult.Yes);
-                var btnNo = TaoButton(
-                    "Hủy bỏ",
-                    new Size(140, 42),
-                    DialogResult.No);
-                btnYes.Click += (s, e) => dongY = true;
-                btnNo.Click += (s, e) => dongY = false;
-                int totalWidth = btnYes.Width + 20 + btnNo.Width;
-                int startX = (formAo.Width - totalWidth) / 2;
-                btnYes.Location = new Point(startX, 16);
-                btnNo.Location = new Point(
-                    startX + btnYes.Width + 20,
-                    16);
-                panelBottom.Controls.Add(btnYes);
-                panelBottom.Controls.Add(btnNo);
-                panelContent.Controls.Add(picIcon);
-                panelContent.Controls.Add(txtContent);
-                formAo.Controls.Add(panelContent);
-                formAo.Controls.Add(panelTop);
-                formAo.Controls.Add(panelBottom);
-                formAo.AcceptButton = btnYes;
-                formAo.CancelButton = btnNo;
-                formAo.ResumeLayout(false);
-                formAo.Shown += (s, e) =>
-                {
-                    btnNo.Focus();
-                };
-                formAo.ShowDialog(this);
-            }
-            return dongY;
-        }
-        private void HienThiFormAo_CanhBao(
-            string tieuDe,
-            string noiDung)
-        {
-            string nd = noiDung.Replace("\n", Environment.NewLine);
-            using (var formAo = TaoFormAoCoBan(
-                "Lưu ý thao tác",
-                new Size(800, 360)))
-            {
-                var panelTop = TaoPanelTop(
-                    tieuDe,
-                    Color.FromArgb(211, 84, 0));
-                var panelContent = TaoPanelNoiDung();
-                var picIcon = TaoIcon(
-                    SystemIcons.Warning.ToBitmap(),
-                    new Point(20, 10));
-                var txtContent = TaoTextNoiDung(
-                    nd,
-                    new Point(80, 15),
-                    new Size(660, 220));
-                var panelBottom = TaoPanelBottom();
-                var btnClose = TaoButton(
-                    "Quay lại",
-                    new Size(120, 35),
-                    DialogResult.OK);
-                btnClose.Location =
-                    new Point((formAo.Width - btnClose.Width) / 2, 12);
-                panelBottom.Controls.Add(btnClose);
-                panelContent.Controls.Add(picIcon);
-                panelContent.Controls.Add(txtContent);
-                formAo.Controls.Add(panelContent);
-                formAo.Controls.Add(panelTop);
-                formAo.Controls.Add(panelBottom);
-                formAo.AcceptButton = btnClose;
-                formAo.CancelButton = btnClose;
-                formAo.ResumeLayout(false);
-                formAo.Shown += (s, e) =>
-                {
-                    btnClose.Focus();
-                };
-                formAo.ShowDialog(this);
-            }
-        }
-        private void HienThiFormAo_Loi(
-            string tieuDe,
-            string noiDungLoi)
-        {
-            string nd = noiDungLoi.Replace("\n", Environment.NewLine);
-            using (var formAo = TaoFormAoCoBan(
-                "Hệ thống ghi nhận sự cố",
-                new Size(550, 320)))
-            {
-                var panelTop = TaoPanelTop(
-                    tieuDe,
-                    Color.FromArgb(198, 40, 40));
-                var panelContent = TaoPanelNoiDung();
-                var picIcon = TaoIcon(
-                    SystemIcons.Error.ToBitmap(),
-                    new Point(20, 15));
-                var txtContent = TaoTextNoiDung(
-                    nd,
-                    new Point(80, 15),
-                    new Size(400, 170));
-                var panelBottom = TaoPanelBottom();
-                var btnCopy = TaoButton(
-                    "Sao chép mã lỗi",
-                    new Size(160, 35),
-                    DialogResult.None);
-                var btnClose = TaoButton(
-                    "Đóng",
-                    new Size(100, 35),
-                    DialogResult.OK);
-                btnCopy.Click += (s, e) =>
-                {
-                    try
-                    {
-                        Clipboard.SetText(nd);
-                        MessageBox.Show(
-                            formAo,
-                            "Đã sao chép mã lỗi.",
-                            "Thông báo",
-                            MessageBoxButtons.OK,
-                            MessageBoxIcon.Information);
-                    }
-                    catch
-                    {
-                    }
-                };
-                int totalWidth = btnCopy.Width + 15 + btnClose.Width;
-                int startX = (formAo.Width - totalWidth) / 2;
-                btnCopy.Location = new Point(startX, 12);
-                btnClose.Location = new Point(
-                    startX + btnCopy.Width + 15,
-                    12);
-                panelBottom.Controls.Add(btnCopy);
-                panelBottom.Controls.Add(btnClose);
-                panelContent.Controls.Add(picIcon);
-                panelContent.Controls.Add(txtContent);
-                formAo.Controls.Add(panelContent);
-                formAo.Controls.Add(panelTop);
-                formAo.Controls.Add(panelBottom);
-                formAo.AcceptButton = btnClose;
-                formAo.CancelButton = btnClose;
-                formAo.ResumeLayout(false);
-                formAo.Shown += (s, e) =>
-                {
-                    btnClose.Focus();
-                };
-                System.Diagnostics.Debug.WriteLine(
-                    $"[ERR_UI] {tieuDe} - {nd}");
-                formAo.ShowDialog(this);
-            }
-        }
+        #region HỘP THOẠI (Module_HopThoaiXanhLa)
+        private bool HoiDongY(string tieuDe, string dongPhu, string noiDung)
+            => Module_HopThoaiXanhLa.HoiDongY(this, "Xác nhận thao tác", tieuDe, dongPhu, noiDung);
+        private void BaoThieu(string tieuDe, string noiDung)
+            => Module_HopThoaiXanhLa.Hien(this, "Lưu ý thao tác", tieuDe, "Cần kiểm tra lại", noiDung, "Quay lại");
+        private void BaoLoi(string tieuDe, string noiDung) => Module_HopThoaiXanhLa.HienLoi(this, tieuDe, noiDung);
         #endregion
-        //private void HienThiFormAo_ThongBaoNgan(string tieuDe, string noiDung)
-        //{
-            //string nd = noiDung.Replace("\n", Environment.NewLine);
-            //// Sử dụng size nhỏ gọn 450 x 220
-            //using (var formAo = TaoFormAoCoBan("Thông báo hệ thống", new Size(530, 310)))
-            //{
-                //var panelTop = TaoPanelTop(tieuDe, Color.FromArgb(0, 82, 155));
-                //var panelContent = TaoPanelNoiDung();
-                //var picIcon = TaoIcon(SystemIcons.Information.ToBitmap(), new Point(20, 15));
-                //// Khung chữ cũng thu nhỏ lại và đặt đúng tọa độ
         private void kryptonButton1_CapNhatDanhSachDonVi_Click(object? sender, EventArgs e) => FormManager.OpenModal<Form6_2_CaiDat_DanhSachDonVi>(this);
         private void kryptonButton1_CaiDatTyLePhanTramE29_Click(object? sender, EventArgs e) => FormManager.OpenModal<Form6_8_CaiDat_TyLeQuyDinhE29>(this);
         private void kryptonButton1_CapNhatChucVu_Click(object? sender, EventArgs e) => FormManager.OpenModal<Form6_4_CaiDat_DanhSachChucVu>(this);
@@ -2356,7 +1905,7 @@ PRAGMA busy_timeout=15000;
         {
             try
             {
-                const string tieuDe = "SAO LƯU DỮ LIỆU HỆ THỐNG";
+                const string tieuDe = "Sao lưu dữ liệu hệ thống";
                 string noiDung = "Hệ thống sẽ thực hiện sao lưu toàn bộ cơ sở dữ liệu hiện tại.\n\n" +
                     "Trong quá trình này:\n" +
                     "  • Phần mềm sẽ tự động đóng tạm thời.\n" +
@@ -2367,38 +1916,38 @@ PRAGMA busy_timeout=15000;
                     "  • Không chạy nhiều phiên bản phần mềm cùng lúc.\n" +
                     "  • Đảm bảo ổ đĩa còn đủ dung lượng.\n\n" +
                     $"{Module_HeThong.Tu_Dong_Chi} có muốn tiếp tục không?";
-                if (!HienThiFormAo_XacNhan(tieuDe, noiDung)) return;
+                if (!HoiDongY(tieuDe, "Phần mềm sẽ tạm đóng để sao lưu", noiDung)) return;
                 string thuMucDatabase = Path.Combine(AppContext.BaseDirectory, "Database");
                 if (!Directory.Exists(thuMucDatabase))
                 {
-                    HienThiFormAo_CanhBao("KHÔNG TÌM THẤY DỮ LIỆU", "Hệ thống không tìm thấy thư mục Database.\n\nVui lòng kiểm tra lại cấu trúc cài đặt.");
+                    BaoThieu("Không tìm thấy dữ liệu", "Hệ thống không tìm thấy thư mục Database.\n\nVui lòng kiểm tra lại cấu trúc cài đặt.");
                     return;
                 }
                 string[] dsBatBuoc = { "csdl1.db", "csdl2.db", "csdl3.db", "csdl4.db", "csdlex.xlsx" };
                 var dsThieu = dsBatBuoc.Where(f => !File.Exists(Path.Combine(thuMucDatabase, f))).ToList();
                 if (dsThieu.Count > 0)
                 {
-                    HienThiFormAo_CanhBao("CƠ SỞ DỮ LIỆU KHÔNG ĐẦY ĐỦ", "Hệ thống phát hiện thiếu các tệp dữ liệu sau:\n\n- " +
+                    BaoThieu("Cơ sở dữ liệu không đầy đủ", "Hệ thống phát hiện thiếu các tệp dữ liệu sau:\n\n- " +
                         string.Join("\n- ", dsThieu) + "\n\nVui lòng kiểm tra lại bộ cài hoặc dữ liệu hệ thống.");
                     return;
                 }
                 string exeSaoLuu = Path.Combine(AppContext.BaseDirectory, "ServiceData.exe");
                 if (!File.Exists(exeSaoLuu))
                 {
-                    HienThiFormAo_Loi("KHÔNG TÌM THẤY DỊCH VỤ SAO LƯU", "Hệ thống không tìm thấy tệp:\n\nServiceData.exe\n\nVui lòng kiểm tra lại thư mục cài đặt.");
+                    BaoLoi("Không tìm thấy dịch vụ sao lưu", "Hệ thống không tìm thấy tệp:\n\nServiceData.exe\n\nVui lòng kiểm tra lại thư mục cài đặt.");
                     return;
                 }
                 Module_NhatKy.GhiNhatKy(Module_TaiKhoan.TenTaiKhoan_RAM, "Sao lưu dữ liệu hệ thống", "Khởi chạy ServiceData (sao lưu), phần mềm tự đóng");
                 try { Module_NhatKy.XaHetNhatKy(); } catch { }   // ghi ngay xuống CSDL3 TRƯỚC khi checkpoint và giao tệp cho dịch vụ
                 if (!ChuanBiTruocKhiGoiDichVu(thuMucDatabase, out string loiChuanBi))
                 {
-                    HienThiFormAo_Loi("CHƯA SẴN SÀNG SAO LƯU", loiChuanBi);
+                    BaoLoi("Chưa sẵn sàng sao lưu", loiChuanBi);
                     return;
                 }
                 // Mẹ cấp khóa -> mở ServiceBackup và trao khóa qua stdin (không ghi đĩa), xong là xóa khóa trong RAM mẹ
                 if (!Module_CapKhoaDichVu.KhoiChay(exeSaoLuu, laKhoiPhuc: false, out string loiKhoiChay))
                 {
-                    HienThiFormAo_Loi("KHÔNG KHỞI CHẠY ĐƯỢC DỊCH VỤ SAO LƯU", loiKhoiChay);
+                    BaoLoi("Không khởi chạy được dịch vụ sao lưu", loiKhoiChay);
                     return;
                 }
                 Module_ManifestCSDL.BaoTruocDichVu(laKhoiPhuc: false);
@@ -2406,7 +1955,7 @@ PRAGMA busy_timeout=15000;
             }
             catch (Exception ex)
             {
-                HienThiFormAo_Loi("LỖI SAO LƯU DỮ LIỆU", ex.Message);
+                BaoLoi("Lỗi sao lưu dữ liệu", ex.Message);
                 System.Diagnostics.Debug.WriteLine($"[BACKUP_ERROR] {ex}");
             }
         }
@@ -2414,7 +1963,7 @@ PRAGMA busy_timeout=15000;
         {
             try
             {
-                const string tieuDe = "KHÔI PHỤC DỮ LIỆU HỆ THỐNG";
+                const string tieuDe = "Khôi phục dữ liệu hệ thống";
                 string noiDung = "Hệ thống sẽ tiến hành khôi phục dữ liệu từ bản sao lưu.\n\n" +
                     "Trong quá trình này:\n" +
                     "  • Phần mềm hiện tại sẽ tự động đóng.\n" +
@@ -2425,29 +1974,29 @@ PRAGMA busy_timeout=15000;
                     "  • Chỉ khôi phục từ nguồn dữ liệu tin cậy.\n" +
                     "  • Nên sao lưu dữ liệu hiện tại trước khi tiếp tục.\n\n" +
                     $"{Module_HeThong.Tu_Dong_Chi} có muốn tiếp tục không?";
-                if (!HienThiFormAo_XacNhan(tieuDe, noiDung)) return;
+                if (!HoiDongY(tieuDe, "Dữ liệu hiện tại có thể bị ghi đè", noiDung)) return;
                 if (!KiemTraDayDuCSDL(out string thongBaoThieu))
                 {
-                    HienThiFormAo_CanhBao("CƠ SỞ DỮ LIỆU KHÔNG HỢP LỆ", thongBaoThieu);
+                    BaoThieu("Cơ sở dữ liệu không hợp lệ", thongBaoThieu);
                     return;
                 }
                 string exeKhoiPhuc = Path.Combine(AppContext.BaseDirectory, "ServiceData.exe");
                 if (!File.Exists(exeKhoiPhuc))
                 {
-                    HienThiFormAo_Loi("KHÔNG TÌM THẤY DỊCH VỤ KHÔI PHỤC", "Hệ thống không tìm thấy tệp:\n\nServiceData.exe\n\nVui lòng kiểm tra lại thư mục cài đặt.");
+                    BaoLoi("Không tìm thấy dịch vụ khôi phục", "Hệ thống không tìm thấy tệp:\n\nServiceData.exe\n\nVui lòng kiểm tra lại thư mục cài đặt.");
                     return;
                 }
                 Module_NhatKy.GhiNhatKy(Module_TaiKhoan.TenTaiKhoan_RAM, "Khôi phục dữ liệu hệ thống", "Khởi chạy ServiceData (khôi phục), phần mềm tự đóng");
                 try { Module_NhatKy.XaHetNhatKy(); } catch { }   // ghi ngay xuống CSDL3 TRƯỚC khi checkpoint và giao tệp cho dịch vụ
                 if (!ChuanBiTruocKhiGoiDichVu(Path.Combine(AppContext.BaseDirectory, "Database"), out string loiChuanBi))
                 {
-                    HienThiFormAo_Loi("CHƯA SẴN SÀNG KHÔI PHỤC", loiChuanBi);
+                    BaoLoi("Chưa sẵn sàng khôi phục", loiChuanBi);
                     return;
                 }
                 // laKhoiPhuc: true => mẹ trao thêm khóa v1 cũ để còn mở được các bản .pmtd đời cũ
                 if (!Module_CapKhoaDichVu.KhoiChay(exeKhoiPhuc, laKhoiPhuc: true, out string loiKhoiChay))
                 {
-                    HienThiFormAo_Loi("KHÔNG KHỞI CHẠY ĐƯỢC DỊCH VỤ KHÔI PHỤC", loiKhoiChay);
+                    BaoLoi("Không khởi chạy được dịch vụ khôi phục", loiKhoiChay);
                     return;
                 }
                 Module_ManifestCSDL.BaoTruocDichVu(laKhoiPhuc: true);
@@ -2455,7 +2004,7 @@ PRAGMA busy_timeout=15000;
             }
             catch (Exception ex)
             {
-                HienThiFormAo_Loi("LỖI KHÔI PHỤC DỮ LIỆU", ex.Message);
+                BaoLoi("Lỗi khôi phục dữ liệu", ex.Message);
                 System.Diagnostics.Debug.WriteLine($"[RESTORE_ERROR] {ex}");
             }
         }
@@ -2653,17 +2202,18 @@ PRAGMA busy_timeout=15000;
         {
             try
             {
-                if (comboBox1_NamHienTai == null) { HienThiFormAo_Loi("LỖI HỆ THỐNG", "Không tìm thấy ô chọn năm hệ thống."); return; }
-                if (string.IsNullOrWhiteSpace(comboBox1_NamHienTai.Text)) { HienThiFormAo_CanhBao("THIẾU THÔNG TIN", $"{Module_HeThong.Tu_Dong_Chi} vui lòng chọn năm hệ thống trước khi sử dụng."); comboBox1_NamHienTai.Focus(); return; }
-                if (!int.TryParse(comboBox1_NamHienTai.Text.Trim(), out int namHeThong)) { HienThiFormAo_CanhBao("DỮ LIỆU KHÔNG HỢP LỆ", $"Giá trị [{comboBox1_NamHienTai.Text}] không phải là một năm hợp lệ."); comboBox1_NamHienTai.Focus(); return; }
+                if (comboBox1_NamHienTai == null) { BaoLoi("Lỗi hệ thống", "Không tìm thấy ô chọn năm hệ thống."); return; }
+                if (string.IsNullOrWhiteSpace(comboBox1_NamHienTai.Text)) { BaoThieu("Thiếu thông tin", $"{Module_HeThong.Tu_Dong_Chi} vui lòng chọn năm hệ thống trước khi sử dụng."); comboBox1_NamHienTai.Focus(); return; }
+                if (!int.TryParse(comboBox1_NamHienTai.Text.Trim(), out int namHeThong)) { BaoThieu("Dữ liệu không hợp lệ", $"Giá trị [{comboBox1_NamHienTai.Text}] không phải là một năm hợp lệ."); comboBox1_NamHienTai.Focus(); return; }
                 string message = $"Năm hệ thống hiện tại: {namHeThong}\n\n" +
                                  $"  • Đây là năm được sử dụng chung cho toàn bộ phần mềm.\n" +
                                  $"  • Đồng chí chỉ cần cài đặt một lần để đảm bảo dữ liệu đồng bộ.\n\n" +
-                                 $"Lưu ý: Nếu máy tính bị sai ngày giờ (do cạn pin CMOS), đồng chí\n" +
+                                 $"Lưu ý: Nếu máy tính bị sai ngày giờ (do cạn pin CMOS), đồng chí " +
                                  $"có thể chủ động chỉnh lại năm tại đây để hệ thống kết xuất chuẩn xác.";
-                HienThiFormAo_ThongTin("THÔNG TIN NĂM HỆ THỐNG", message);
+                Module_HopThoaiXanhLa.Hien(this, "Thông báo hệ thống", "Thông tin năm hệ thống",
+                    "Năm dùng chung cho toàn bộ phần mềm", message, lamNoi: true);
             }
-            catch (Exception ex) { HienThiFormAo_Loi("LỖI XỬ LÝ", $"Đã xảy ra lỗi trong quá trình kiểm tra năm hệ thống:\n{ex.Message}"); }
+            catch (Exception ex) { BaoLoi("Lỗi xử lý", $"Đã xảy ra lỗi trong quá trình kiểm tra năm hệ thống:\n{ex.Message}"); }
         }
         //TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026
     }

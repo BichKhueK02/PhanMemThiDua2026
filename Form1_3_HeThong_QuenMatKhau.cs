@@ -470,129 +470,6 @@ namespace PhanMemThiDua2026
             base.OnFormClosing(e);
         }
         /// <summary>
-        /// Dựng Form động kế thừa FormAoBase (Chống giật 100%).
-        /// Chuyên hiển thị Thông báo Liên hệ hỗ trợ.
-        /// Sử dụng tone màu Cam Đất (Warning), TextBox tàng hình để bôi đen và nút Copy danh thiếp.
-        /// </summary>
-        private void HienThiFormAo_LienHe(string tieuDe, string noiDung)
-        {
-            // Tiêu chuẩn hóa ký tự xuống dòng cho TextBox
-            string noiDungChuan = noiDung.Replace("\n", Environment.NewLine);
-            // ⭐ SỬ DỤNG CLASS FORMAOBASE ĐỂ KÍCH HOẠT CHỐNG GIẬT TẦNG HỆ ĐIỀU HÀNH
-            using (var formAo = new FormAoBase())
-            {
-                formAo.Text = "Hỗ trợ hệ thống";
-                formAo.Size = new System.Drawing.Size(780, 640); // Giữ nguyên kích thước lớn của bác
-                formAo.FormBorderStyle = FormBorderStyle.FixedDialog;
-                formAo.MaximizeBox = false;
-                formAo.MinimizeBox = false;
-                formAo.ShowIcon = false;
-                formAo.ShowInTaskbar = false; // Chuẩn UI hộp thoại
-                // --- 1. PANEL TIÊU ĐỀ (Tone màu Cam Đất - Warning) ---
-                var panelTop = new Krypton.Toolkit.KryptonPanel
-                {
-                    Dock = DockStyle.Top,
-                    Height = 70,
-                    Padding = new Padding(30, 25, 20, 5)
-                };
-                panelTop.StateCommon.Color1 = System.Drawing.Color.White;
-                var lblTitle = new Krypton.Toolkit.KryptonLabel
-                {
-                    Text = tieuDe.ToUpper(),
-                    Dock = DockStyle.Fill,
-                    AutoSize = false
-                };
-                lblTitle.StateCommon.ShortText.Font = new System.Drawing.Font(Module_HeThong.TenFontHeThong, 13F, System.Drawing.FontStyle.Bold);
-                lblTitle.StateCommon.ShortText.Color1 = System.Drawing.Color.FromArgb(211, 84, 0);
-                panelTop.Controls.Add(lblTitle);
-                // --- 2. ĐƯỜNG KẺ NGANG (Separator) ---
-                var separator = new Label
-                {
-                    Height = 1,
-                    Dock = DockStyle.Top,
-                    BackColor = System.Drawing.Color.FromArgb(240, 220, 200),
-                    Margin = new Padding(0, 5, 0, 10)
-                };
-                // --- 3. NỘI DUNG VĂN BẢN (TextBox TÀNG HÌNH) ---
-                var panelContent = new Krypton.Toolkit.KryptonPanel
-                {
-                    Dock = DockStyle.Fill,
-                    Padding = new Padding(30, 15, 30, 20)
-                };
-                panelContent.StateCommon.Color1 = System.Drawing.Color.White;
-                var txtContent = new Krypton.Toolkit.KryptonTextBox
-                {
-                    Text = noiDungChuan,
-                    ReadOnly = true,
-                    Multiline = true,
-                    Dock = DockStyle.Fill,
-                    WordWrap = true,
-                    ScrollBars = ScrollBars.Vertical
-                };
-                txtContent.StateCommon.Back.Color1 = System.Drawing.Color.White;
-                txtContent.StateCommon.Border.DrawBorders = Krypton.Toolkit.PaletteDrawBorders.None;
-                txtContent.StateCommon.Content.Font = new System.Drawing.Font(Module_HeThong.TenFontHeThong, 11.5F, System.Drawing.FontStyle.Regular);
-                txtContent.StateCommon.Content.Color1 = System.Drawing.Color.FromArgb(45, 45, 45);
-                txtContent.StateCommon.Content.Padding = new Padding(0);
-                // --- 4. PANEL NÚT BẤM (Nền xám nhạt) ---
-                var panelBottom = new Panel
-                {
-                    Dock = DockStyle.Bottom,
-                    Height = 75,
-                    BackColor = System.Drawing.Color.WhiteSmoke
-                };
-                // Nút 1: Copy thông tin
-                var btnCopy = new Krypton.Toolkit.KryptonButton
-                {
-                    Text = "Sao chép thông tin",
-                    Width = 190,
-                    Height = 42
-                };
-                btnCopy.StateCommon.Content.ShortText.Font = new System.Drawing.Font(Module_HeThong.TenFontHeThong, 10.5F, System.Drawing.FontStyle.Bold);
-                btnCopy.StateCommon.Border.Rounding = 6;
-                btnCopy.Click += (s, ev) =>
-                {
-                    try
-                    {
-                        Clipboard.SetText(noiDungChuan);
-                        MessageBox.Show(formAo, "Đã sao chép thông tin liên hệ vào bộ nhớ tạm!", "Thành công", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    }
-                    catch { }
-                };
-                // Nút 2: Đóng
-                var btnClose = new Krypton.Toolkit.KryptonButton
-                {
-                    Text = "Đóng",
-                    Width = 140,
-                    Height = 42
-                };
-                btnClose.StateCommon.Content.ShortText.Font = new System.Drawing.Font(Module_HeThong.TenFontHeThong, 10.5F, System.Drawing.FontStyle.Bold);
-                btnClose.StateCommon.Border.Rounding = 6;
-                // Căn giữa cụm 2 nút bấm với khoảng cách 20px
-                int totalWidth = btnCopy.Width + 20 + btnClose.Width;
-                int startX = (formAo.Width - totalWidth) / 2;
-                btnCopy.Location = new System.Drawing.Point(startX, 16);
-                btnClose.Location = new System.Drawing.Point(startX + btnCopy.Width + 20, 16);
-                panelBottom.Controls.Add(btnCopy);
-                panelBottom.Controls.Add(btnClose);
-                // --- 5. RÁP LAYER ---
-                panelContent.Controls.Add(txtContent);
-                panelContent.Controls.Add(separator);
-                panelTop.Controls.Add(lblTitle);
-                // Đẩy TextBox lên trên để không bị đè, đẩy Separator xuống dưới
-                txtContent.BringToFront();
-                separator.SendToBack();
-                formAo.Controls.Add(panelContent);
-                formAo.Controls.Add(panelTop);
-                formAo.Controls.Add(panelBottom);
-                formAo.AcceptButton = btnClose;
-                formAo.CancelButton = btnClose;
-                // Tránh TextBox bị bôi đen toàn bộ văn bản khi vừa hiển thị Form
-                formAo.Shown += (s, ev) => btnClose.Focus();
-                formAo.ShowDialog(this);
-            }
-        }
-        /// <summary>
         /// Hiển thị thông báo hướng dẫn khi người dùng chưa đăng nhập.
         /// </summary>
         private void HienThiThongBaoQuenThongTinKhoiPhuc()
@@ -609,7 +486,8 @@ namespace PhanMemThiDua2026
                 "  • Điện thoại: 0975 287 973\n" +
                 "  • Email: tramnamcodon535@gmail.com\n\n" +
                 "Trân trọng!";
-            HienThiFormAo_LienHe(tieuDe, msgTuChoi);
+            Module_HopThoaiXanhLa.Hien(this, "Hỗ trợ hệ thống", tieuDe, "Thông tin liên hệ hỗ trợ", msgTuChoi, "Đóng",
+                chuSaoChep: "Sao chép thông tin");
         }
         /// <summary>
         /// Sự kiện khi nhấn vào PictureBox.

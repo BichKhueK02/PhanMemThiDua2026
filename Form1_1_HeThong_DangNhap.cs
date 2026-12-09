@@ -1241,116 +1241,11 @@ namespace PhanMemThiDua2026
             {
                 // Lấy chuỗi thông tin từ Module hệ thống
                 string thongTin = Module_TaiKhoan.LayThongTinPhienBanVaToken();
-                // Gọi Form ảo chuyên dụng
-                HienThiFormAo_ThongTinPhanMem("THÔNG TIN PHIÊN BẢN VÀ TOKEN", thongTin);
+                Module_GiaoDienHopThongTin.HienPhienBan(this, "Phiên bản và Token", thongTin);
             }
             catch (Exception ex)
             {
                 Debug.WriteLine($"[Lỗi hiển thị thông tin phần mềm] {ex.Message}");
-            }
-        }
-        /// <summary>
-        /// Dựng Form động kế thừa từ FormAoBase (Anti-Flicker).
-        /// TextBox không viền để bôi đen, tích hợp trích xuất & copy Token.
-        /// Font tạo 1 lần và được Dispose khi đóng (trước đây mỗi lần mở rò 4–5 đối tượng Font GDI).
-        /// </summary>
-        private void HienThiFormAo_ThongTinPhanMem(string tieuDe, string noiDung)
-        {
-            string nl = Environment.NewLine;
-            // 1. Chuẩn hóa xuống dòng (tránh sinh "\r\r\n" khi nguồn đã có \r\n)
-            string noiDungChuan = noiDung.Replace("\r\n", "\n").Replace("\n", nl);
-            // 2. Cắt dòng "THÔNG TIN PHẦN MỀM" dư ở đầu (đã có tiêu đề Form)
-            string tienTo = "THÔNG TIN PHẦN MỀM" + nl + nl;
-            if (noiDungChuan.StartsWith(tienTo, StringComparison.Ordinal))
-                noiDungChuan = noiDungChuan.Substring(tienTo.Length);
-            string tenFont = Module_HeThong.TenFontHeThong;
-            using var fontTieuDe = new System.Drawing.Font(tenFont, 11.5F, System.Drawing.FontStyle.Bold);
-            using var fontNoiDung = new System.Drawing.Font(tenFont, 10.5F, System.Drawing.FontStyle.Regular);
-            using var fontNut = new System.Drawing.Font(tenFont, 9.5F, System.Drawing.FontStyle.Bold);
-            using (var formAo = new FormAoBase())
-            {
-                formAo.Text = "Thông tin phiên bản và Token";
-                formAo.Size = new System.Drawing.Size(780, 520);
-                formAo.ShowIcon = false;
-                formAo.ShowInTaskbar = false;
-                // --- 1. PANEL TIÊU ĐỀ ---
-                var panelTop = new Krypton.Toolkit.KryptonPanel { Dock = DockStyle.Top, Height = 65, Padding = new Padding(25, 20, 20, 5) };
-                panelTop.StateCommon.Color1 = System.Drawing.Color.White;
-                var lblTitle = new Krypton.Toolkit.KryptonLabel { Text = tieuDe.ToUpper(), Dock = DockStyle.Fill, AutoSize = false };
-                lblTitle.StateCommon.ShortText.Font = fontTieuDe;
-                lblTitle.StateCommon.ShortText.Color1 = System.Drawing.Color.FromArgb(0, 82, 155); // Xanh đại dương
-                panelTop.Controls.Add(lblTitle);
-                // --- 2. ĐƯỜNG KẺ NGANG ---
-                var separator = new Label { Height = 1, Dock = DockStyle.Top, BackColor = System.Drawing.Color.FromArgb(220, 220, 220), Margin = new Padding(0, 5, 0, 10) };
-                // --- 3. PANEL NỘI DUNG ---
-                var panelContent = new Krypton.Toolkit.KryptonPanel { Dock = DockStyle.Fill, Padding = new Padding(25, 10, 25, 20) };
-                panelContent.StateCommon.Color1 = System.Drawing.Color.White;
-                // --- 4. TEXTBOX (bôi đen copy được) ---
-                var txtContent = new Krypton.Toolkit.KryptonTextBox
-                {
-                    Text = noiDungChuan,
-                    ReadOnly = true,
-                    Multiline = true,
-                    WordWrap = true,
-                    ScrollBars = ScrollBars.Vertical,
-                    Dock = DockStyle.Fill
-                };
-                txtContent.StateCommon.Back.Color1 = System.Drawing.Color.White;
-                txtContent.StateCommon.Border.DrawBorders = Krypton.Toolkit.PaletteDrawBorders.None;
-                txtContent.StateCommon.Content.Font = fontNoiDung;
-                txtContent.StateCommon.Content.Color1 = System.Drawing.Color.FromArgb(45, 45, 45);
-                txtContent.StateCommon.Content.Padding = new Padding(0);
-                // --- 5. PANEL NÚT BẤM ---
-                var panelBottom = new Panel { Dock = DockStyle.Bottom, Height = 65, BackColor = System.Drawing.Color.WhiteSmoke };
-                var btnCopy = new Krypton.Toolkit.KryptonButton { Text = "Sao chép Token", Width = 150, Height = 38 };
-                btnCopy.StateCommon.Content.ShortText.Font = fontNut;
-                btnCopy.StateCommon.Border.Rounding = 5;
-                btnCopy.Click += (s, ev) =>
-                {
-                    try
-                    {
-                        // Trích xuất phần mã Token để copy
-                        const string keyword = "Token hệ thống: ";
-                        int idx = noiDungChuan.LastIndexOf(keyword, StringComparison.Ordinal);
-                        string tokenCopy = idx >= 0
-                            ? noiDungChuan.Substring(idx + keyword.Length).Trim()
-                            : noiDungChuan; // Fail-safe: không thấy chữ thì copy toàn bộ
-                        if (!string.IsNullOrWhiteSpace(tokenCopy))
-                        {
-                            Clipboard.SetText(tokenCopy);
-                            MessageBox.Show(formAo, "Đã sao chép Token nội bộ vào bộ nhớ tạm!", "Thành công", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                        }
-                    }
-                    catch { }
-                };
-                var btnClose = new Krypton.Toolkit.KryptonButton { Text = "Đóng", Width = 110, Height = 38, DialogResult = DialogResult.OK };
-                btnClose.StateCommon.Content.ShortText.Font = fontNut;
-                btnClose.StateCommon.Border.Rounding = 5;
-                // Căn giữa 2 nút theo bề rộng THỰC của panel (đúng cả khi form bị scale DPI)
-                void CanGiuaNut()
-                {
-                    int total = btnCopy.Width + 15 + btnClose.Width;
-                    int startX = Math.Max(0, (panelBottom.ClientSize.Width - total) / 2);
-                    btnCopy.Location = new System.Drawing.Point(startX, 12);
-                    btnClose.Location = new System.Drawing.Point(startX + btnCopy.Width + 15, 12);
-                }
-                panelBottom.Controls.Add(btnCopy);
-                panelBottom.Controls.Add(btnClose);
-                panelBottom.Resize += (s, ev) => CanGiuaNut();
-                CanGiuaNut();
-                // --- 6. XẾP LAYER ---
-                panelContent.Controls.Add(txtContent);
-                panelContent.Controls.Add(separator);
-                txtContent.BringToFront();
-                separator.SendToBack();
-                formAo.Controls.Add(panelContent);
-                formAo.Controls.Add(panelTop);
-                formAo.Controls.Add(panelBottom);
-                formAo.AcceptButton = btnClose;
-                formAo.CancelButton = btnClose;
-                // Tránh nháy nút / bôi đen toàn bộ text khi vừa mở
-                formAo.Shown += (s, ev) => btnClose.Focus();
-                formAo.ShowDialog(this);
             }
         }
     }

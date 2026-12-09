@@ -723,6 +723,65 @@ namespace PhanMemThiDua2026
             // 2. Bắn sự kiện cho các Form đang mở (Form2_2_PhanLoai_DanhSach, FormMain,...) reload
             SuKienThayDoiThoiGianHeThong?.Invoke();
         }
+        /// <summary>
+        /// Mở Form dạng tự do (Modeless) CHỐNG TRÙNG LẶP.
+        /// Nếu RAM đã có Form -> Kéo lên trên cùng. Chưa có -> Mở mới.
+        /// Dành cho Dashboard lớn, Bảng dữ liệu dài cần theo dõi liên tục.
+        /// </summary>
+        public static void MoHoacDuaLenTruoc<T>(Form? parent = null) where T : Form, new()
+        {
+            if (parent != null && !parent.IsDisposed && parent.InvokeRequired)
+            {
+                parent.Invoke(new Action(() => MoHoacDuaLenTruoc<T>(parent)));
+                return;
+            }
+            // 1. Quét RAM xem Form đã mở chưa (chụp snapshot để không lỗi nếu danh sách đổi giữa chừng)
+            foreach (Form frm in Application.OpenForms.Cast<Form>().ToArray())
+            {
+                if (frm is T && !frm.IsDisposed)
+                {
+                    try
+                    {
+                        if (!frm.Visible) frm.Show();   // form đang bị Hide() thì hiện lại
+                        if (frm.WindowState == FormWindowState.Minimized)
+                        {
+                            frm.WindowState = FormWindowState.Normal;
+                        }
+                        frm.BringToFront();
+                        frm.Activate();   // Activate đã bao gồm focus, bỏ Focus() thừa
+                    }
+                    catch (Exception ex)
+                    {
+                        Debug.WriteLine("[MoHoacDuaLenTruoc] " + ex.Message);
+                    }
+                    return; // Đã tìm thấy thì thoát hàm ngay, KHÔNG tạo mới.
+                }
+            }
+            // 2. Quét hết RAM không thấy -> Khởi tạo mới 1 lần duy nhất
+            T? newForm = null;
+            try
+            {
+                newForm = new T();
+                newForm.StartPosition = FormStartPosition.CenterScreen;
+                if (parent != null && !parent.IsDisposed)
+                {
+                    newForm.Show(parent);
+                }
+                else
+                {
+                    newForm.Show();
+                }
+            }
+            catch (Exception ex)
+            {
+                newForm?.Dispose();   // tạo dở dang thì giải phóng luôn, không để rò handle
+                MessageBox.Show(
+                    "Không thể khởi tạo giao diện.\nChi tiết: " + ex.Message,
+                    "Lỗi hệ thống",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
+        }
         public static class UIHelper
         {
             [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("ReflectionAnalysis", "IL2075",

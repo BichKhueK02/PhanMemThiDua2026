@@ -463,7 +463,7 @@ namespace PhanMemThiDua2026
                     data.GhiChu = GiaiMaAnToan(data.GhiChuRaw);
                     data.DaGiaiMa = true;
                 }
-                HienThiFormAo_ChiTietNhatKy(data);
+                HienChiTietNhatKy(data);
             }
             catch (Exception ex)
             {
@@ -475,119 +475,20 @@ namespace PhanMemThiDua2026
                     MessageBoxIcon.Error);
             }
         }
-        private void HienThiFormAo_ChiTietNhatKy(NhatKyModel data)
+        private void HienChiTietNhatKy(NhatKyModel data)
         {
-            if (data == null)
-                return;
-            Color mauNen = Color.White;
-            Color mauNhan = Color.FromArgb(245, 243, 255);
-            Color mauFooter = Color.FromArgb(248, 249, 250);
-            Color mauHanhDong = Color.FromArgb(109, 40, 217);
-            Color mauGhiChu = Color.FromArgb(80, 80, 80);
-            using (var formAo = new FormAoBase())
-            {
-                formAo.Text = "Chi tiết nhật ký phần mềm";
-                formAo.Size = new System.Drawing.Size(620, 560);
-                formAo.FormBorderStyle = FormBorderStyle.FixedDialog;
-                formAo.MaximizeBox = false;
-                formAo.MinimizeBox = false;
-                formAo.ShowIcon = false;
-                formAo.ShowInTaskbar = false;
-                formAo.StartPosition = FormStartPosition.CenterParent;
-                formAo.BackColor = mauNen;
-                var panelBottom = new Panel
+            static string Chu(string? s) => string.IsNullOrWhiteSpace(s) ? "—" : s.Trim();
+            Module_GiaoDienHopThongTin.HienChiTiet(this, "Chi tiết nhật ký phần mềm", "Chi tiết nhật ký", Chu(data.ThoiGian), "Nội dung",
+                new List<(string Ten, string? GiaTri)>
                 {
-                    Dock = DockStyle.Bottom,
-                    Height = 60,
-                    BackColor = mauFooter
-                };
-                var btnClose = new KryptonButton
-                {
-                    Text = "Đóng",
-                    Width = 120,
-                    Height = 38,
-                    DialogResult = DialogResult.OK,
-                    Anchor = AnchorStyles.None
-                };
-                btnClose.StateCommon.Content.ShortText.Font = _fontGridHeader;
-                btnClose.StateCommon.Border.Rounding = 5;
-                Module_GiaoDien_1_9_HeThong_NhatKy.KieuNutChinh(btnClose);   // nút tím như các nút khác của trang
-                btnClose.Location = new Point((formAo.ClientSize.Width - btnClose.Width) / 2, 11);
-                panelBottom.Controls.Add(btnClose);
-                var panelContent = new KryptonPanel
-                {
-                    Dock = DockStyle.Fill,
-                    Padding = new Padding(20, 20, 20, 10)
-                };
-                panelContent.StateCommon.Color1 = mauNen;
-                var grid = new KryptonDataGridView
-                {
-                    Dock = DockStyle.Fill,
-                    ReadOnly = true,
-                    AllowUserToAddRows = false,
-                    AllowUserToDeleteRows = false,
-                    AllowUserToResizeRows = false,
-                    AllowUserToResizeColumns = false,
-                    RowHeadersVisible = false,
-                    ColumnHeadersVisible = false,
-                    SelectionMode = DataGridViewSelectionMode.FullRowSelect,
-                    MultiSelect = false,
-                    BackgroundColor = mauNen,
-                    BorderStyle = BorderStyle.None,
-                    AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCells,
-                    AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.None
-                };
-                grid.GridStyles.Style = DataGridViewStyle.List;
-                grid.StateCommon.Background.Color1 = mauNen;
-                grid.StateCommon.DataCell.Content.Font = _fontGridCell;
-                grid.RowTemplate.MinimumHeight = 42;
-                grid.Columns.Add("Ten", "Thông tin");
-                var cotTen = grid.Columns[0];
-                cotTen.AutoSizeMode = DataGridViewAutoSizeColumnMode.None;
-                cotTen.Width = 210;
-                cotTen.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleLeft;
-                cotTen.DefaultCellStyle.Font = _fontGridHeader;
-                cotTen.DefaultCellStyle.BackColor = mauNhan;
-                cotTen.DefaultCellStyle.Padding = new Padding(15, 8, 10, 8);
-                grid.Columns.Add("GiaTri", "Nội dung");
-                var cotGiaTri = grid.Columns[1];
-                cotGiaTri.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
-                cotGiaTri.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleLeft;
-                cotGiaTri.DefaultCellStyle.WrapMode = DataGridViewTriState.True;
-                cotGiaTri.DefaultCellStyle.Padding = new Padding(10, 8, 15, 8);
-                int ThemDong(string ten, string giaTri, Color? mauGiaTri = null, Font? fontGiaTri = null)
-                {
-                    int rowIndex = grid.Rows.Add(
-                        string.IsNullOrWhiteSpace(ten) ? "" : ten.Trim(),
-                        string.IsNullOrWhiteSpace(giaTri) ? "—" : giaTri.Trim());
-                    var rowData = grid.Rows[rowIndex];
-                    if (mauGiaTri.HasValue)
-                        rowData.Cells[1].Style.ForeColor = mauGiaTri.Value;
-                    if (fontGiaTri != null)
-                        rowData.Cells[1].Style.Font = fontGiaTri;
-                    return rowIndex;
-                }
-                ThemDong("ID", data.ID.ToString("N0"));
-                ThemDong("Thời gian", data.ThoiGian);
-                ThemDong("Tên máy", data.TenMay);
-                ThemDong("ID My Computer", data.ID_CPU);
-                ThemDong("Tài khoản", data.TaiKhoan, Color.Green, _fontGridHeader);
-                ThemDong("Hành động", data.HanhDong, mauHanhDong, _fontGridHeader);
-                ThemDong(Module_HeThong.TieuDeCot.GhiChu, data.GhiChu, mauGhiChu);
-                panelContent.Controls.Add(grid);
-                formAo.Controls.Add(panelContent);
-                formAo.Controls.Add(panelBottom);
-                formAo.AcceptButton = btnClose;
-                formAo.CancelButton = btnClose;
-                formAo.Shown += (s, e) =>
-                {
-                    grid.ClearSelection();
-                    if (grid.Rows.Count > 0)
-                        grid.FirstDisplayedScrollingRowIndex = 0;
-                    btnClose.Focus();
-                };
-                formAo.ShowDialog(this);
-            }
+                    ("ID", data.ID.ToString("N0")),
+                    ("Thời gian", Chu(data.ThoiGian)),
+                    ("Tên máy", Chu(data.TenMay)),
+                    ("ID My Computer", Chu(data.ID_CPU)),
+                    ("Tài khoản", Chu(data.TaiKhoan)),
+                    ("Hành động", Chu(data.HanhDong)),
+                    (Module_HeThong.TieuDeCot.GhiChu, Chu(data.GhiChu))
+                }, toMau: false);
         }
         private void CapNhatStatusLabelTuDongXoaNgam()
         {
