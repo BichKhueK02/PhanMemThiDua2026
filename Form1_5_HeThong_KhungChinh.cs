@@ -774,6 +774,7 @@ namespace PhanMemThiDua2026
                     return;
                 }
                 var type = typeof(T);
+                DongTrinhXemIn();   // trình xem in (đè lên Trang chủ) đóng khi chuyển trang hoặc bấm lại Trang chủ
                 if (_currentChild != null &&
      !_currentChild.IsDisposed &&
      _currentChild.GetType() == type)
@@ -835,6 +836,12 @@ namespace PhanMemThiDua2026
                 lopChuyen?.KetThuc();   // trang mới đã vẽ xong phía sau => lớp phủ mờ dần (kể cả khi có lỗi)
                 Interlocked.Exchange(ref _switching, 0);
             }
+        }
+        /// <summary>Đóng (và giải phóng) trình xem trước khi in đang nằm trong vùng trang, nếu có.</summary>
+        public void DongTrinhXemIn()
+        {
+            foreach (var xem in PanelContainer.Controls.OfType<Form7_7_CongCu_XemTruocKhiIn>().ToList())
+                if (!xem.IsDisposed) xem.Close();
         }
         private Form2_11_PhanLoai_TraCuuThiDuaGanDay? TrangTraCuuGanDayDangMo() =>
             PanelContainer.Controls.OfType<Form2_11_PhanLoai_TraCuuThiDuaGanDay>().FirstOrDefault(f => f.Visible && !f.IsDisposed);

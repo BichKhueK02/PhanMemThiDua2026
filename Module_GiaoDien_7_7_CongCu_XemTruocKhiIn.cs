@@ -1,0 +1,1135 @@
+﻿//TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026
+// Phần vẽ của Form7_7_CongCu_XemTruocKhiIn: chụp MỘT trang tính ClosedXML (đang nằm trong RAM) thành mô hình trang in,
+// rồi vẽ từng trang giấy bằng GDI+. Cùng một hàm VeTrang dùng cho cả khung xem trước lẫn máy in thật,
+// nên bản in giống hệt bản xem. Không tạo tệp tạm, không cần Excel/Office.
+// Hỗ trợ: khổ giấy + hướng giấy, lề, tỷ lệ / vừa N trang, vùng in, dòng tiêu đề lặp lại, ngắt trang tay,
+// cột/dòng ẩn, ô gộp, viền, nền, phông chữ (cả rich text), căn lề, xuống dòng, thu nhỏ vừa ô, chữ tràn sang ô trống, chân trang.
+using ClosedXML.Excel;
+using System.Drawing.Drawing2D;
+using System.Drawing.Text;
+using System.Text.RegularExpressions;
+namespace PhanMemThiDua2026
+{
+    internal sealed class MoHinhTrangIn : IDisposable
+    {
+        // ======================= DỮ LIỆU CHỤP TỪ TRANG TÍNH =======================
+        private readonly record struct KieuChu(string Ten, float Co, FontStyle Kieu, Color Mau);
+        private readonly record struct Doan(string Chu, KieuChu Kieu);
+        private readonly record struct Vien(XLBorderStyleValues Kieu, Color Mau)
+        {
+            public bool Co => Kieu != XLBorderStyleValues.None;
+        }
+        private readonly record struct VungGop(int R1, int C1, int R2, int C2);
+        private sealed class O
+        {
+            public Doan[]? Chu;
+            public Color? Nen;
+            public Vien Tren, Duoi, Trai, Phai;
+            public XLAlignmentHorizontalValues CanNgang;
+            public XLAlignmentVerticalValues CanDoc;
+            public bool XuongDong, ThuNho, LaSo;
+            public int Thut;
+            public KieuChu KieuO;                 // phông của ô (chiều cao dòng trống)
+            public BoTri? BoTriDem;               // bố trí chữ đã tính cho chiều rộng BoTriRong
+            public float BoTriRong = -1;
+        }
+        private sealed class Manh { public string Chu = ""; public KieuChu Kieu; public float X, Rong; }
+        private sealed class DongChu { public readonly List<Manh> Manh = new(); public float Rong, Cao, Tren; }
+        private sealed class BoTri { public readonly List<DongChu> Dong = new(); public float Cao, RongMax; }
+        private sealed class TrangIn { public int[] Dong = Array.Empty<int>(); public int CotDau, CotCuoi; }
+
+        public string TenSheet { get; private set; } = "";
+        public float RongGiay { get; private set; }     // point (1/72 inch), đã tính hướng giấy
+        public float CaoGiay { get; private set; }
+        public bool Ngang { get; private set; }
+        public XLPaperSize KhoGiay { get; private set; }
+        public int SoTrang => _trang.Count;
+        private float _leTrai, _lePhai, _leTren, _leDuoi, _leChan, _tyLe = 1f, _heSoIn = 1f, _dpi = 96f;
+        private bool _giuaNgang, _giuaDoc;
+        private int _r1, _r2, _c1, _c2, _tdR1, _tdR2, _soTrangDau = 1;
+        private float[] _rong = Array.Empty<float>(), _cao = Array.Empty<float>();
+        private string _chanTrai = "", _chanGiua = "", _chanPhai = "";
+        private readonly Dictionary<long, O> _o = new();
+        private readonly Dictionary<long, VungGop> _gop = new();   // mọi ô thuộc vùng gộp -> vùng gộp
+        private readonly List<TrangIn> _trang = new();
+        private static long Khoa(int r, int c) => ((long)r << 20) | (uint)c;
+
+        // ======================= DỰNG MÔ HÌNH (chạy được ở luồng nền) =======================
+        public static MoHinhTrangIn Dung(IXLWorksheet ws)
+        {
+            var m = new MoHinhTrangIn { TenSheet = ws.Name };
+            var wb = ws.Workbook;
+            var ps = ws.PageSetup;
+            // ---- Khổ giấy, hướng, lề ----
+            m.KhoGiay = ps.PaperSize;
+            (float w, float h) = ps.PaperSize switch
+            {
+                XLPaperSize.LetterPaper => (612f, 792f),
+                XLPaperSize.LegalPaper => (612f, 1008f),
+                XLPaperSize.A3Paper => (842f, 1191f),
+                XLPaperSize.A5Paper => (420f, 595f),
+                _ => (595f, 842f)                      // A4
+            };
+            m.Ngang = ps.PageOrientation == XLPageOrientation.Landscape;
+            m.RongGiay = m.Ngang ? h : w;
+            m.CaoGiay = m.Ngang ? w : h;
+            m._leTrai = (float)ps.Margins.Left * 72f;
+            m._lePhai = (float)ps.Margins.Right * 72f;
+            m._leTren = (float)ps.Margins.Top * 72f;
+            m._leDuoi = (float)ps.Margins.Bottom * 72f;
+            m._leChan = (float)ps.Margins.Footer * 72f;
+            m._giuaNgang = ps.CenterHorizontally;
+            m._giuaDoc = ps.CenterVertically;
+            try { int d = Convert.ToInt32(ps.FirstPageNumber); if (d > 0) m._soTrangDau = d; } catch { }
+            try
+            {
+                m._chanTrai = ps.Footer.Left.GetText(XLHFOccurrence.OddPages) ?? "";
+                m._chanGiua = ps.Footer.Center.GetText(XLHFOccurrence.OddPages) ?? "";
+                m._chanPhai = ps.Footer.Right.GetText(XLHFOccurrence.OddPages) ?? "";
+                // (Chân trang không ghi mã vùng, vd. "Page &P": Excel in ở BÊN TRÁI - đã đối chiếu bản in PDF của Excel)
+            }
+            catch { }
+            // ---- Ô gộp ----
+            var cacVungGop = new List<VungGop>();
+            foreach (var rg in ws.MergedRanges)
+            {
+                var a = rg.RangeAddress;
+                cacVungGop.Add(new VungGop(a.FirstAddress.RowNumber, a.FirstAddress.ColumnNumber, a.LastAddress.RowNumber, a.LastAddress.ColumnNumber));
+            }
+            // ---- Vùng in: vùng in đã đặt, không có thì từ A1 tới ô cuối cùng có chữ / viền / nền ----
+            int r1 = 1, c1 = 1, r2 = 0, c2 = 0;
+            var vungIn = ps.PrintAreas.FirstOrDefault();
+            var cacO = ws.CellsUsed(XLCellsUsedOptions.All).ToList();
+            if (vungIn != null)
+            {
+                var a = vungIn.RangeAddress;
+                r1 = a.FirstAddress.RowNumber; c1 = a.FirstAddress.ColumnNumber;
+                r2 = a.LastAddress.RowNumber; c2 = a.LastAddress.ColumnNumber;
+            }
+            else
+            {
+                foreach (var cell in cacO)
+                {
+                    if (!CoHienThi(cell)) continue;
+                    var ad = cell.Address;
+                    r2 = Math.Max(r2, ad.RowNumber); c2 = Math.Max(c2, ad.ColumnNumber);
+                }
+                foreach (var g in cacVungGop)
+                {
+                    r2 = Math.Max(r2, g.R2); c2 = Math.Max(c2, g.C2);
+                }
+            }
+            if (r2 < r1 || c2 < c1) { r2 = r1; c2 = c1; }   // trang tính trống: vẫn có 1 trang trắng
+            m._r1 = r1; m._r2 = r2; m._c1 = c1; m._c2 = c2;
+            foreach (var g in cacVungGop)
+                for (int r = g.R1; r <= g.R2; r++)
+                    for (int c = g.C1; c <= g.C2; c++)
+                        m._gop[Khoa(r, c)] = g;
+            // ---- Độ rộng cột / chiều cao dòng (point) ----
+            // Excel đo độ rộng cột bằng điểm ảnh ở DPI MÀN HÌNH (chữ số làm tròn tới px), còn khi in thì phóng cả trang theo
+            // tỷ lệ "chữ số thật / chữ số đã làm tròn" (đo bản in PDF của Excel ở 125%: Aptos Narrow 11 => x1,046, khớp từng cột ±0,5%)
+            float dpi = DpiManHinh();
+            m._dpi = dpi;   // CaoTuCo đổi chữ ra px theo DPI này (trước đây quên gán => luôn tính như 100%: TNR 13 ra 16,5 thay vì 16,8 ở 125%)
+            float chuSoPt = ChuSoThatPoint(wb.Style.Font.FontName, (float)wb.Style.Font.FontSize);
+            float mdw = Math.Max(1f, MathF.Round(chuSoPt * dpi / 72f));
+            m._heSoIn = Math.Clamp(chuSoPt / (mdw * 72f / dpi), 0.8f, 1.25f);
+            // Dòng: Excel in cao hơn cột thêm một chút (đo ngắt trang thật: Aptos Narrow dòng x1,054 so với cột x1,046)
+            float heSoDong = HeSoDongTheoPhong.TryGetValue(wb.Style.Font.FontName ?? "", out var hd) ? hd : 1f;
+            m._rong = new float[c2 - c1 + 1];
+            for (int c = c1; c <= c2; c++)
+            {
+                var col = ws.Column(c);
+                m._rong[c - c1] = col.IsHidden ? 0f : RongCotPoint(col.Width, mdw, dpi);
+            }
+            // ---- Nội dung + kiểu từng ô ----
+            foreach (var cell in cacO)
+            {
+                var ad = cell.Address;
+                int r = ad.RowNumber, c = ad.ColumnNumber;
+                if (r < r1 || r > r2 || c < c1 || c > c2) continue;
+                var o = ChupO(cell, wb);
+                if (o != null) m._o[Khoa(r, c)] = o;
+            }
+            // Chiều cao dòng: dòng có đặt chiều cao riêng => giữ; dòng KHÔNG đặt (chỉ có chiều cao mặc định của trang tính) => lấy số NHỎ hơn
+            // giữa mặc định và chiều cao tự co theo chữ (đối chiếu số trang Excel: mặc định 21/18/16,65 => in 18/18/16,65), nhưng không thấp hơn
+            // chiều cao dòng chữ thật (khỏi cắt chữ). Dòng nào tự co sẽ được GHI CỐ ĐỊNH vào tệp (CoDinhChieuCaoDong) nên Excel in đúng số này.
+            m._cao = new float[r2 - r1 + 1];
+            m._caoTuDong = new float[r2 - r1 + 1];
+            for (int r = r1; r <= r2; r++)
+            {
+                var row = ws.Row(r);
+                float cao = row.IsHidden ? 0f : (float)row.Height;
+                if (!row.IsHidden && !DaDatCaoRieng(row))
+                {
+                    if (m.CaoTuCo(r) is float tuCo) cao = Math.Max(Math.Min(cao, tuCo), m.CaoChuThat(r));
+                    if (!m.CoChuXuongDong(r)) m._caoTuDong[r - r1] = cao;   // Excel tự co dòng này: cao ĐOÁN được, có thể cố định
+                }
+                m._cao[r - r1] = cao * heSoDong;
+            }
+            // ---- Dòng tiêu đề lặp lại ở đầu mỗi trang ----
+            m._tdR1 = ps.FirstRowToRepeatAtTop;
+            m._tdR2 = ps.LastRowToRepeatAtTop;
+            if (m._tdR1 <= 0 || m._tdR2 < m._tdR1 || m._tdR1 < r1 || m._tdR2 > r2) { m._tdR1 = 0; m._tdR2 = 0; }
+            m.ChiaTrang(ps);
+            return m;
+        }
+        private static bool CoHienThi(IXLCell cell)
+        {
+            if (!cell.IsEmpty()) return true;
+            var s = cell.Style;
+            if (s.Fill.PatternType != XLFillPatternValues.None) return true;
+            var b = s.Border;
+            return b.TopBorder != XLBorderStyleValues.None || b.BottomBorder != XLBorderStyleValues.None
+                || b.LeftBorder != XLBorderStyleValues.None || b.RightBorder != XLBorderStyleValues.None;
+        }
+        // Độ rộng chữ số (phần của 1 em) của phông chỉ có trong Office, GDI không đo được (Aptos Narrow: suy từ bản in PDF của Excel)
+        private static readonly Dictionary<string, float> ChuSoTheoEm = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Aptos Narrow"] = 0.5135f, ["Calibri"] = 0.5068f, ["Arial"] = 0.5562f,
+            ["Times New Roman"] = 0.5f, ["Cambria"] = 0.5552f, ["Tahoma"] = 0.5459f, ["Segoe UI"] = 0.5591f
+        };
+        private static readonly Dictionary<string, float> HeSoDongTheoPhong = new(StringComparer.OrdinalIgnoreCase) { ["Aptos Narrow"] = 1.008f };
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, float> _chuSoDaDo = new(StringComparer.OrdinalIgnoreCase);
+        /// <summary>Độ rộng THẬT (point, không làm tròn) của chữ số rộng nhất ở phông Normal.</summary>
+        private static float ChuSoThatPoint(string tenFont, float co)
+        {
+            if (co <= 0) co = 11f;
+            float em = _chuSoDaDo.GetOrAdd(tenFont ?? "", ten =>
+            {
+                if (ChuSoTheoEm.TryGetValue(ten, out var biet)) return biet;
+                try
+                {
+                    using var f = new Font(ten, 1000f, FontStyle.Regular, GraphicsUnit.Point);
+                    if (!f.Name.Equals(ten, StringComparison.OrdinalIgnoreCase)) return ChuSoTheoEm["Calibri"];   // máy không có phông
+                    using var bmp = new Bitmap(1, 1);
+                    using var g = Graphics.FromImage(bmp);
+                    g.PageUnit = GraphicsUnit.Point;
+                    float w = 0;
+                    foreach (char ch in "0123456789")
+                        w = Math.Max(w, g.MeasureString(ch.ToString(), f, PointF.Empty, StringFormat.GenericTypographic).Width);
+                    float kq = w / 1000f;
+                    return kq is > 0.3f and < 0.9f ? kq : ChuSoTheoEm["Calibri"];
+                }
+                catch { return ChuSoTheoEm["Calibri"]; }
+            });
+            return em * co;
+        }
+        private static readonly System.Reflection.PropertyInfo? _ppDaDoiCao =
+            typeof(XLWorkbook).Assembly.GetType("ClosedXML.Excel.XLRow")?.GetProperty("HeightChanged",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
+        /// <summary>Dòng có chiều cao đặt riêng (customHeight) hay không. Không đọc được cờ => coi như có (giữ chiều cao ClosedXML trả).</summary>
+        private static bool DaDatCaoRieng(IXLRow row)
+        {
+            try { return _ppDaDoiCao?.GetValue(row) is not bool b || b; }
+            catch { return true; }
+        }
+        /// <summary>
+        /// Chiều cao Excel tự co cho 1 dòng chữ: khoảng cách dòng của phông đổi ra px ở DPI màn hình, làm tròn lên, cộng đệm 2 px (96 dpi);
+        /// lấy phông cao nhất trong dòng. Ô gộp NHIỀU dòng thì bỏ qua; ô gộp trong 1 dòng vẫn tính (Excel cũng tính).
+        /// Dòng không có chữ => null (dùng chiều cao mặc định). Đối chiếu Excel ở 125%: Times New Roman 14 => 18 pt, 13 => 16,8 pt
+        /// (TNR 14 đậm không nghiêng Excel in 17,4: tính theo phông thường ra 18, dư chút, không cắt chữ).
+        /// </summary>
+        /// <summary>Chiều cao dòng chữ thật (point, không đệm) của phông cao nhất trong dòng: dòng thấp hơn số này là cắt chữ.</summary>
+        private float CaoChuThat(int r)
+        {
+            float max = 0;
+            for (int c = _c1; c <= _c2; c++)
+            {
+                if (!_o.TryGetValue(Khoa(r, c), out var o) || o.Chu == null) continue;
+                if (_gop.TryGetValue(Khoa(r, c), out var g) && g.R2 > g.R1) continue;
+                foreach (var d in o.Chu)
+                    if (d.Chu.Length > 0) max = Math.Max(max, d.Kieu.Co * KhoangDongTheoEm(d.Kieu.Ten));
+            }
+            return max;
+        }
+        private float? CaoTuCo(int r)
+        {
+            float pxMax = 0;
+            float dem = MathF.Ceiling(2f * _dpi / 96f);
+            for (int c = _c1; c <= _c2; c++)
+            {
+                if (!_o.TryGetValue(Khoa(r, c), out var o) || o.Chu == null || o.Chu.Length == 0) continue;
+                if (_gop.TryGetValue(Khoa(r, c), out var g) && g.R2 > g.R1) continue;
+                foreach (var d in o.Chu)
+                {
+                    if (d.Chu.Length == 0) continue;
+                    float px = MathF.Ceiling(d.Kieu.Co * KhoangDongTheoEm(d.Kieu.Ten) * _dpi / 72f - 0.01f) + dem;
+                    pxMax = Math.Max(pxMax, px);
+                }
+            }
+            return pxMax <= 0 ? null : pxMax * 72f / _dpi;
+        }
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, float> _khoangDong = new(StringComparer.OrdinalIgnoreCase);
+        /// <summary>Khoảng cách dòng (phần của 1 em) theo số đo của phông; máy không có phông => 1,22 (Calibri).</summary>
+        private static float KhoangDongTheoEm(string ten) => _khoangDong.GetOrAdd(ten ?? "", t =>
+        {
+            try
+            {
+                using var f = new Font(t, 10f);
+                if (!f.Name.Equals(t, StringComparison.OrdinalIgnoreCase)) return 1.2207f;
+                var ff = f.FontFamily;
+                float kq = (float)ff.GetLineSpacing(FontStyle.Regular) / ff.GetEmHeight(FontStyle.Regular);
+                return kq is > 0.8f and < 2f ? kq : 1.2207f;
+            }
+            catch { return 1.2207f; }
+        });
+        /// <summary>DPI màn hình hệ thống (Excel đặt độ rộng cột theo điểm ảnh ở DPI này).</summary>
+        private static float DpiManHinh()
+        {
+            try { using var g = Graphics.FromHwnd(IntPtr.Zero); return g.DpiX is >= 72 and <= 480 ? g.DpiX : 96f; }
+            catch { return 96f; }
+        }
+        private static float RongCotPoint(double rongKyTu, float mdw, float dpi)
+        {
+            rongKyTu += 0.710625;   // ClosedXML trả độ rộng đã trừ phần đệm ô (ColumnWidthOffset); Excel tính cả phần này
+            double px = Math.Truncate((256 * rongKyTu + Math.Truncate(128 / mdw)) / 256 * mdw);
+            return (float)(Math.Max(0, px) * 72.0 / dpi);
+        }
+        private static O? ChupO(IXLCell cell, XLWorkbook wb)
+        {
+            var s = cell.Style;
+            var o = new O();
+            var f = s.Font;
+            o.KieuO = new KieuChu(f.FontName, (float)f.FontSize, KieuPhong(f.Bold, f.Italic, f.Underline != XLFontUnderlineValues.None, f.Strikethrough),
+                                  DoiMau(f.FontColor, wb, Color.Black));
+            if (s.Fill.PatternType != XLFillPatternValues.None)
+            {
+                var nen = DoiMau(s.Fill.BackgroundColor, wb, Color.Empty);
+                if (!nen.IsEmpty && nen.A > 0) o.Nen = nen;
+            }
+            var b = s.Border;
+            o.Tren = new Vien(b.TopBorder, DoiMau(b.TopBorderColor, wb, Color.Black));
+            o.Duoi = new Vien(b.BottomBorder, DoiMau(b.BottomBorderColor, wb, Color.Black));
+            o.Trai = new Vien(b.LeftBorder, DoiMau(b.LeftBorderColor, wb, Color.Black));
+            o.Phai = new Vien(b.RightBorder, DoiMau(b.RightBorderColor, wb, Color.Black));
+            var al = s.Alignment;
+            o.CanNgang = al.Horizontal;
+            o.CanDoc = al.Vertical;
+            o.XuongDong = al.WrapText;
+            o.ThuNho = al.ShrinkToFit;
+            o.Thut = al.Indent;
+            if (!cell.IsEmpty())
+            {
+                try { o.LaSo = cell.Value.IsNumber; } catch { }
+                if (cell.HasRichText)
+                {
+                    var ds = new List<Doan>();
+                    foreach (var rs in cell.GetRichText())
+                    {
+                        if (string.IsNullOrEmpty(rs.Text)) continue;
+                        ds.Add(new Doan(rs.Text, new KieuChu(rs.FontName, (float)rs.FontSize,
+                            KieuPhong(rs.Bold, rs.Italic, rs.Underline != XLFontUnderlineValues.None, rs.Strikethrough),
+                            DoiMau(rs.FontColor, wb, o.KieuO.Mau))));
+                    }
+                    if (ds.Count > 0) o.Chu = ds.ToArray();
+                }
+                else
+                {
+                    string chu;
+                    try { chu = cell.GetFormattedString(); }
+                    catch { try { chu = cell.CachedValue.ToString(); } catch { chu = ""; } }
+                    if (chu.Length > 0) o.Chu = new[] { new Doan(chu, o.KieuO) };
+                }
+            }
+            bool coVien = o.Tren.Co || o.Duoi.Co || o.Trai.Co || o.Phai.Co;
+            return o.Chu != null || o.Nen != null || coVien ? o : null;
+        }
+        private static FontStyle KieuPhong(bool dam, bool nghieng, bool gach, bool ngang)
+            => (dam ? FontStyle.Bold : 0) | (nghieng ? FontStyle.Italic : 0) | (gach ? FontStyle.Underline : 0) | (ngang ? FontStyle.Strikeout : 0);
+        private static Color DoiMau(XLColor? c, XLWorkbook wb, Color macDinh)
+        {
+            if (c == null) return macDinh;
+            try
+            {
+                switch (c.ColorType)
+                {
+                    case XLColorType.Color:
+                        return Color.FromArgb(255, c.Color);          // Excel bỏ qua kênh alpha (vd. "00000000" vẫn là đen)
+                    case XLColorType.Indexed:
+                        return c.Indexed == 64 ? macDinh : Color.FromArgb(255, c.Color);   // 64 = màu chữ hệ thống
+                    case XLColorType.Theme:
+                        var goc = wb.Theme.ResolveThemeColor(c.ThemeColor).Color;
+                        return ApTint(Color.FromArgb(255, goc), c.ThemeTint);
+                }
+            }
+            catch { }
+            return macDinh;
+        }
+        private static Color ApTint(Color c, double tint)
+        {
+            if (Math.Abs(tint) < 1e-6) return c;
+            int Kenh(int v) => (int)Math.Round(tint < 0 ? v * (1 + tint) : v + (255 - v) * tint);
+            return Color.FromArgb(c.A, Math.Clamp(Kenh(c.R), 0, 255), Math.Clamp(Kenh(c.G), 0, 255), Math.Clamp(Kenh(c.B), 0, 255));
+        }
+
+        // ======================= CHIA TRANG =======================
+        private float Rong(int c) => _rong[c - _c1];
+        private float Cao(int r) => _cao[r - _r1];
+        private readonly List<(int Dau, int Cuoi)> _khoiDong = new();   // các khối dòng theo trang (kết quả ChiaTrang)
+        private float _chuaCao, _caoTieuDe;
+        private float[] _caoTuDong = Array.Empty<float>();   // > 0: dòng Excel tự co (không đặt cao riêng, không xuống dòng) và cao đã đoán (point, chưa nhân hệ số dòng)
+        private bool CoChuXuongDong(int r)
+        {
+            for (int c = _c1; c <= _c2; c++)
+                if (_o.TryGetValue(Khoa(r, c), out var o) && o.XuongDong && o.Chu != null) return true;
+            return false;
+        }
+        /// <summary>
+        /// Ghi CỐ ĐỊNH chiều cao các dòng đang để Excel tự co (đúng số mô hình đã tính). Excel tự co theo DPI của máy MỞ tệp
+        /// (125% khác 100%), ô gộp có luật riêng... => vị trí sang trang lệch với mô hình và chữ ký lại rơi sang trang riêng.
+        /// Cố định rồi thì máy nào in cũng y hệt mô hình. Dòng có chữ xuống dòng giữ tự co (cố định sẽ cắt mất chữ).
+        /// </summary>
+        private void CoDinhChieuCaoDong(IXLWorksheet ws)
+        {
+            for (int i = 0; i < _caoTuDong.Length; i++)
+                if (_caoTuDong[i] > 0) ws.Row(_r1 + i).Height = Math.Round(_caoTuDong[i], 2);
+        }
+        /// <summary>Sức chứa (point, chưa phóng) của trang bắt đầu ở dòng batDau: trang sau trang đầu chừa chỗ cho dòng tiêu đề lặp lại.</summary>
+        private float Suc(int batDau) => _tdR1 > 0 && batDau > _tdR2 ? Math.Max(_chuaCao * 0.25f, _chuaCao - _caoTieuDe) : _chuaCao;
+
+        // ======================= GIỮ CHÂN BẢNG CÙNG TRANG =======================
+        // Quy định trình bày: phần sau bảng (dòng "Tổng cộng" + khối chữ ký) KHÔNG được đứng một mình ở trang cuối,
+        // và khối chữ ký không được tách đôi (chức vụ trang trước, tên người ký trang sau).
+        // => Trang chứa phần chân phải có ít nhất 1 dòng dữ liệu của bảng; không đủ chỗ thì chèn ngắt trang tay
+        //    TRƯỚC dòng dữ liệu cuối cùng để dòng đó qua trang sau cùng phần chân.
+        private const float DuPhongNgat = 6f;   // point: chân bảng còn dư ít hơn mức này thì vẫn ngắt (bù sai số nhỏ so với Excel)
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<IXLWorksheet, MoHinhTrangIn> _daDung = new();
+        /// <summary>Mô hình đã dựng sẵn khi xử lý ngắt trang (xem trước khi in) thì lấy lại, không dựng lần 2.</summary>
+        public static MoHinhTrangIn LayHoacDung(IXLWorksheet ws)
+        {
+            if (_daDung.TryGetValue(ws, out var m)) { _daDung.Remove(ws); return m; }
+            return Dung(ws);
+        }
+        /// <summary>
+        /// Áp quy định giữ chân bảng cho trang tính danh sách. dongDauBang/dongCuoiBang: dòng dữ liệu đầu/cuối của bảng
+        /// (không gồm tiêu đề cột). Chân bảng là mọi dòng sau dongCuoiBang tới hết vùng in.
+        /// giuMoHinh: giữ mô hình cho LayHoacDung (xem trước) thay vì giải phóng (xuất tệp). Trả về true nếu đã chèn ngắt trang.
+        /// </summary>
+        public static bool GiuChanBangCungTrang(IXLWorksheet ws, int dongDauBang, int dongCuoiBang, bool giuMoHinh)
+        {
+            var m = Dung(ws);
+            bool daNgat = false;
+            try
+            {
+                m.CoDinhChieuCaoDong(ws);   // chiều cao trong tệp = chiều cao mô hình dùng để chia trang (không phụ thuộc máy mở tệp)
+                int ngatSau = m.DongNgatGiuChanBang(dongDauBang, dongCuoiBang);
+                if (ngatSau > 0)
+                {
+                    ws.PageSetup.AddHorizontalPageBreak(ngatSau);
+                    m.ChiaTrang(ws.PageSetup);
+                    daNgat = true;
+                }
+            }
+            finally
+            {
+                if (giuMoHinh) _daDung.AddOrUpdate(ws, m); else m.Dispose();
+            }
+            return daNgat;
+        }
+        /// <summary>Dòng cần chèn ngắt trang SAU nó (0 = không cần / không làm được).</summary>
+        private int DongNgatGiuChanBang(int dongDauBang, int dongCuoiBang)
+        {
+            if (dongCuoiBang < _r1 || dongCuoiBang >= _r2 || dongCuoiBang < dongDauBang) return 0;   // không có chân bảng
+            int b = _khoiDong.FindIndex(k => k.Dau <= dongCuoiBang && dongCuoiBang <= k.Cuoi);
+            if (b < 0) return 0;
+            var khoi = _khoiDong[b];
+            if (khoi.Cuoi >= _r2)
+            {
+                // Dòng cuối bảng và toàn bộ chân bảng đã cùng một trang: chỉ ngắt khi trang gần như đầy (sai số so với Excel)
+                float dung = 0;
+                for (int r = khoi.Dau; r <= _r2; r++) dung += Cao(r);
+                if (Suc(khoi.Dau) - dung >= DuPhongNgat) return 0;
+            }
+            // Đưa dòng dữ liệu cuối sang trang mới cùng chân bảng. Bảng chỉ có 1 dòng thì không ngắt (trang trước chỉ còn tiêu đề cột).
+            if (dongCuoiBang - 1 < dongDauBang) return 0;
+            float duoi = 0;
+            for (int r = dongCuoiBang; r <= _r2; r++) duoi += Cao(r);
+            if (duoi > Suc(dongCuoiBang) + 0.01f) return 0;   // chân bảng tự nó dài hơn 1 trang: không có cách xếp hợp lệ
+            return dongCuoiBang - 1;
+        }
+        private void ChiaTrang(IXLPageSetup ps)
+        {
+            float vungRong = Math.Max(36f, RongGiay - _leTrai - _lePhai);
+            float vungCao = Math.Max(36f, CaoGiay - _leTren - _leDuoi);
+            float tongRong = _rong.Sum(), tongCao = _cao.Sum();
+            // Cỡ in thật = cỡ màn hình x _heSoIn (xem Dung); "vừa N trang" của Excel không phóng quá 100% cỡ in thật
+            float k = _heSoIn;
+            float s = 1f;
+            if (ps.PagesWide > 0 || ps.PagesTall > 0)
+            {
+                if (ps.PagesWide > 0 && tongRong > 0) s = Math.Min(s, vungRong * ps.PagesWide / (tongRong * k));
+                if (ps.PagesTall > 0 && tongCao > 0) s = Math.Min(s, vungCao * ps.PagesTall / (tongCao * k));
+            }
+            else if (ps.Scale > 0) s = ps.Scale / 100f;
+            _tyLe = Math.Clamp(s * k, 0.1f, 4f);
+            float chuaRong = vungRong / _tyLe, chuaCao = vungCao / _tyLe;
+            var ngatDong = new HashSet<int>(ps.RowBreaks);
+            var ngatCot = new HashSet<int>(ps.ColumnBreaks);
+            // Khối cột
+            var khoiCot = new List<(int Dau, int Cuoi)>();
+            int dau = _c1; float cong = 0;
+            for (int c = _c1; c <= _c2; c++)
+            {
+                if (c > dau && cong + Rong(c) > chuaRong + 0.01f) { khoiCot.Add((dau, c - 1)); dau = c; cong = 0; }
+                cong += Rong(c);
+                if (ngatCot.Contains(c) && c < _c2) { khoiCot.Add((dau, c)); dau = c + 1; cong = 0; }
+            }
+            if (dau <= _c2) khoiCot.Add((dau, _c2));
+            // Khối dòng (trang sau chừa chỗ cho dòng tiêu đề lặp lại)
+            _caoTieuDe = 0;
+            if (_tdR1 > 0) for (int r = _tdR1; r <= _tdR2; r++) _caoTieuDe += Cao(r);
+            _chuaCao = chuaCao;
+            var khoiDong = _khoiDong;
+            khoiDong.Clear();
+            dau = _r1; cong = 0;
+            for (int r = _r1; r <= _r2; r++)
+            {
+                if (r > dau && cong + Cao(r) > Suc(dau) + 0.01f) { khoiDong.Add((dau, r - 1)); dau = r; cong = 0; }
+                cong += Cao(r);
+                if (ngatDong.Contains(r) && r < _r2) { khoiDong.Add((dau, r)); dau = r + 1; cong = 0; }
+            }
+            if (dau <= _r2) khoiDong.Add((dau, _r2));
+            TrangIn Tao((int Dau, int Cuoi) kc, (int Dau, int Cuoi) kd)
+            {
+                var dong = new List<int>();
+                if (_tdR1 > 0 && kd.Dau > _tdR2)
+                    for (int r = _tdR1; r <= _tdR2; r++) dong.Add(r);
+                for (int r = kd.Dau; r <= kd.Cuoi; r++) dong.Add(r);
+                return new TrangIn { Dong = dong.ToArray(), CotDau = kc.Dau, CotCuoi = kc.Cuoi };
+            }
+            _trang.Clear();
+            if (ps.PageOrder == XLPageOrderValues.OverThenDown)
+            {
+                foreach (var kd in khoiDong) foreach (var kc in khoiCot) _trang.Add(Tao(kc, kd));
+            }
+            else
+            {
+                foreach (var kc in khoiCot) foreach (var kd in khoiDong) _trang.Add(Tao(kc, kd));
+            }
+        }
+
+        // ======================= VẼ MỘT TRANG =======================
+        private const float DemNgang = 1.5f;   // khoảng cách chữ - mép ô (point), như Excel
+        private readonly Dictionary<(string, float, FontStyle), Font> _phong = new();
+        private readonly Dictionary<Color, SolidBrush> _co = new();
+        private readonly Dictionary<(XLBorderStyleValues, Color), Pen> _but = new();
+        private Bitmap? _bmpDo;
+        private Graphics? _gDo;
+        private static readonly Regex RxTu = new(@"\r?\n|[ \t]+|[^ \t\r\n]+", RegexOptions.Compiled);
+        private static readonly StringFormat KieuDo = TaoKieuDo();
+        private static StringFormat TaoKieuDo()
+        {
+            var f = (StringFormat)StringFormat.GenericTypographic.Clone();
+            f.FormatFlags |= StringFormatFlags.MeasureTrailingSpaces | StringFormatFlags.NoWrap | StringFormatFlags.NoClip;
+            return f;
+        }
+        private Font Phong(KieuChu k)
+        {
+            var khoa = (k.Ten, k.Co, k.Kieu);
+            if (!_phong.TryGetValue(khoa, out var f))
+            {
+                // Đơn vị World: 1 đơn vị phông = 1 đơn vị tọa độ = 1 point, đúng cả khi khung xem co giãn bằng ScaleTransform
+                // (phông Point trên Graphics đơn vị pixel sẽ bị nhân thêm 96/72 => chữ to, đè lên nhau)
+                try { f = new Font(string.IsNullOrWhiteSpace(k.Ten) ? "Times New Roman" : k.Ten, k.Co <= 0 ? 11f : k.Co, k.Kieu, GraphicsUnit.World); }
+                catch { f = new Font("Times New Roman", k.Co <= 0 ? 11f : k.Co, k.Kieu, GraphicsUnit.World); }
+                _phong[khoa] = f;
+            }
+            return f;
+        }
+        private SolidBrush Co(Color c)
+        {
+            if (!_co.TryGetValue(c, out var b)) _co[c] = b = new SolidBrush(c);
+            return b;
+        }
+        private Graphics GDo()
+        {
+            if (_gDo == null)
+            {
+                _bmpDo = new Bitmap(1, 1);
+                _gDo = Graphics.FromImage(_bmpDo);
+                _gDo.PageUnit = GraphicsUnit.Point;
+                _gDo.TextRenderingHint = TextRenderingHint.AntiAlias;
+            }
+            return _gDo;
+        }
+        private float Do(string s, Font f) => s.Length == 0 ? 0 : GDo().MeasureString(s, f, PointF.Empty, KieuDo).Width;
+        private static (float Cao, float Tren) SoDoDong(Font f)
+        {
+            var ff = f.FontFamily;
+            float em = ff.GetEmHeight(f.Style);
+            float co = f.Size;   // phông đơn vị World = point
+            return (co * ff.GetLineSpacing(f.Style) / em, co * ff.GetCellAscent(f.Style) / em);
+        }
+        /// <summary>Bố trí chữ của ô thành các dòng (đơn vị point). rongToiDa &lt;= 0: không xuống dòng.</summary>
+        private BoTri BoTriChu(O o, float rongToiDa)
+        {
+            var bt = new BoTri();
+            var dong = new DongChu();
+            bool xuong = rongToiDa > 0;
+            void Day()
+            {
+                // bỏ khoảng trắng cuối dòng khi xuống dòng
+                while (dong.Manh.Count > 0 && string.IsNullOrWhiteSpace(dong.Manh[^1].Chu) && bt.Dong.Count >= 0 && xuong)
+                { dong.Rong -= dong.Manh[^1].Rong; dong.Manh.RemoveAt(dong.Manh.Count - 1); }
+                bt.Dong.Add(dong);
+                dong = new DongChu();
+            }
+            void Them(string chu, KieuChu k, float rong)
+            {
+                var cuoi = dong.Manh.Count > 0 ? dong.Manh[^1] : null;
+                if (cuoi != null && cuoi.Kieu == k) { cuoi.Chu += chu; cuoi.Rong += rong; }
+                else dong.Manh.Add(new Manh { Chu = chu, Kieu = k, X = dong.Rong, Rong = rong });
+                dong.Rong += rong;
+            }
+            foreach (var d in o.Chu!)
+            {
+                var f = Phong(d.Kieu);
+                foreach (Match mt in RxTu.Matches(d.Chu))
+                {
+                    string t = mt.Value;
+                    if (t[0] == '\n' || t[0] == '\r')
+                    {
+                        if (xuong) Day(); else Them(" ", d.Kieu, Do(" ", f));
+                        continue;
+                    }
+                    bool trang = t[0] == ' ' || t[0] == '\t';
+                    if (trang && xuong && dong.Manh.Count == 0 && bt.Dong.Count > 0) continue;   // đầu dòng ngắt mềm: bỏ dấu cách
+                    float w = Do(t, f);
+                    if (!trang && xuong && dong.Rong + w > rongToiDa && dong.Manh.Count > 0) Day();
+                    if (!trang && xuong && w > rongToiDa)
+                    {
+                        // Một từ dài hơn cả ô: ngắt theo ký tự
+                        int i = 0;
+                        while (i < t.Length)
+                        {
+                            int j = i + 1;
+                            while (j < t.Length && Do(t[i..(j + 1)], f) + dong.Rong <= rongToiDa) j++;
+                            string phan = t[i..j];
+                            Them(phan, d.Kieu, Do(phan, f));
+                            i = j;
+                            if (i < t.Length) Day();
+                        }
+                        continue;
+                    }
+                    Them(t, d.Kieu, w);
+                }
+            }
+            if (dong.Manh.Count > 0 || bt.Dong.Count == 0) bt.Dong.Add(dong);
+            foreach (var dg in bt.Dong)
+            {
+                float cao = 0, tren = 0;
+                if (dg.Manh.Count == 0) (cao, tren) = SoDoDong(Phong(o.KieuO));
+                foreach (var mh in dg.Manh)
+                {
+                    var (c, t) = SoDoDong(Phong(mh.Kieu));
+                    cao = Math.Max(cao, c); tren = Math.Max(tren, t);
+                }
+                dg.Cao = cao; dg.Tren = tren;
+                bt.Cao += cao;
+                bt.RongMax = Math.Max(bt.RongMax, dg.Rong);
+            }
+            return bt;
+        }
+        private O? LayO(int r, int c) => _o.TryGetValue(Khoa(r, c), out var o) ? o : null;
+        private bool CoChu(int r, int c) => _o.TryGetValue(Khoa(r, c), out var o) && o.Chu != null;
+
+        /// <summary>
+        /// Vẽ trang thứ chiSo (0..SoTrang-1) lên g. Đơn vị của g phải là point, gốc tọa độ ở góc trên-trái tờ giấy.
+        /// </summary>
+        public void VeTrang(Graphics g, int chiSo)
+        {
+            if (chiSo < 0 || chiSo >= _trang.Count) return;
+            var tr = _trang[chiSo];
+            int soCot = tr.CotCuoi - tr.CotDau + 1;
+            var x = new float[soCot + 1];
+            for (int i = 0; i < soCot; i++) x[i + 1] = x[i] + Rong(tr.CotDau + i);
+            var yTheoDong = new Dictionary<int, int>(tr.Dong.Length);   // số dòng -> vị trí trong trang
+            var y = new float[tr.Dong.Length + 1];
+            for (int i = 0; i < tr.Dong.Length; i++)
+            {
+                yTheoDong[tr.Dong[i]] = i;
+                y[i + 1] = y[i] + Cao(tr.Dong[i]);
+            }
+            float rongND = x[soCot] * _tyLe, caoND = y[^1] * _tyLe;
+            float ox = _leTrai, oy = _leTren;
+            if (_giuaNgang) ox += Math.Max(0, (RongGiay - _leTrai - _lePhai - rongND) / 2);
+            if (_giuaDoc) oy += Math.Max(0, (CaoGiay - _leTren - _leDuoi - caoND) / 2);
+            var trangThai = g.Save();
+            g.TranslateTransform(ox, oy);
+            g.ScaleTransform(_tyLe, _tyLe);
+            // Khung (point, đã co theo tỷ lệ) của ô (r, c) — ô gộp thì lấy cả vùng gộp phần nằm trên trang này
+            RectangleF Khung(int iDong, int iCot, int r, int c)
+            {
+                if (_gop.TryGetValue(Khoa(r, c), out var gp))
+                {
+                    int cotCuoi = Math.Min(gp.C2, tr.CotCuoi) - tr.CotDau;
+                    int dongCuoi = iDong;
+                    while (dongCuoi + 1 < tr.Dong.Length && tr.Dong[dongCuoi + 1] <= gp.R2 && tr.Dong[dongCuoi + 1] == tr.Dong[dongCuoi] + 1) dongCuoi++;
+                    return RectangleF.FromLTRB(x[iCot], y[iDong], x[cotCuoi + 1], y[dongCuoi + 1]);
+                }
+                return RectangleF.FromLTRB(x[iCot], y[iDong], x[iCot + 1], y[iDong + 1]);
+            }
+            // Ô gộp: chỉ ô đầu vùng (hoặc ô đầu tiên của vùng xuất hiện trên trang) mang nền + chữ
+            bool LaODauVung(int r, int c, out bool laGop)
+            {
+                laGop = _gop.TryGetValue(Khoa(r, c), out var gp);
+                if (!laGop) return true;
+                int rDau = gp.R1, cDau = Math.Max(gp.C1, tr.CotDau);
+                if (!yTheoDong.ContainsKey(rDau))
+                {
+                    // dòng đầu vùng không có trên trang (vùng gộp vắt qua ngắt trang): dòng đầu tiên của vùng trên trang thay thế
+                    rDau = tr.Dong.Where(d => d >= gp.R1 && d <= gp.R2).DefaultIfEmpty(r).First();
+                }
+                return r == rDau && c == cDau;
+            }
+            // ---- 1. Nền ----
+            for (int i = 0; i < tr.Dong.Length; i++)
+            {
+                int r = tr.Dong[i];
+                if (Cao(r) <= 0) continue;
+                for (int j = 0; j < soCot; j++)
+                {
+                    int c = tr.CotDau + j;
+                    var o = LayO(r, c);
+                    if (o?.Nen == null || !LaODauVung(r, c, out _)) continue;
+                    var k = Khung(i, j, r, c);
+                    g.FillRectangle(Co(o.Nen.Value), k);
+                }
+            }
+            // ---- 2. Chữ ----
+            for (int i = 0; i < tr.Dong.Length; i++)
+            {
+                int r = tr.Dong[i];
+                if (Cao(r) <= 0) continue;
+                for (int j = 0; j < soCot; j++)
+                {
+                    int c = tr.CotDau + j;
+                    var o = LayO(r, c);
+                    if (o?.Chu == null || Rong(c) <= 0 || !LaODauVung(r, c, out bool laGop)) continue;
+                    VeChu(g, o, Khung(i, j, r, c), laGop, r, j, tr, x);
+                }
+            }
+            // ---- 3. Viền ----
+            for (int i = 0; i < tr.Dong.Length; i++)
+            {
+                int r = tr.Dong[i];
+                for (int j = 0; j < soCot; j++)
+                {
+                    int c = tr.CotDau + j;
+                    var o = LayO(r, c);
+                    if (o == null) continue;
+                    bool laGop = _gop.TryGetValue(Khoa(r, c), out var gp);
+                    float x1 = x[j], x2 = x[j + 1], y1 = y[i], y2 = y[i + 1];
+                    if (o.Tren.Co && (!laGop || r == gp.R1)) KeNgang(g, o.Tren, x1, x2, y1);
+                    if (o.Duoi.Co && (!laGop || r == gp.R2)) KeNgang(g, o.Duoi, x1, x2, y2);
+                    if (o.Trai.Co && (!laGop || c == gp.C1)) KeDoc(g, o.Trai, x1, y1, y2);
+                    if (o.Phai.Co && (!laGop || c == gp.C2)) KeDoc(g, o.Phai, x2, y1, y2);
+                }
+            }
+            g.Restore(trangThai);
+            VeChanTrang(g, chiSo);
+        }
+        private void VeChu(Graphics g, O o, RectangleF k, bool laGop, int r, int iCot, TrangIn tr, float[] x)
+        {
+            float thut = o.Thut * 7.5f;
+            float rongKhaDung = Math.Max(1f, k.Width - 2 * DemNgang - thut);
+            if (o.BoTriDem == null || Math.Abs(o.BoTriRong - (o.XuongDong ? rongKhaDung : 0)) > 0.01f)
+            {
+                o.BoTriDem = BoTriChu(o, o.XuongDong ? rongKhaDung : 0);
+                o.BoTriRong = o.XuongDong ? rongKhaDung : 0;
+            }
+            var bt = o.BoTriDem;
+            var canNgang = o.CanNgang switch
+            {
+                XLAlignmentHorizontalValues.General => o.LaSo ? XLAlignmentHorizontalValues.Right : XLAlignmentHorizontalValues.Left,
+                XLAlignmentHorizontalValues.Justify or XLAlignmentHorizontalValues.Fill => XLAlignmentHorizontalValues.Left,
+                XLAlignmentHorizontalValues.CenterContinuous or XLAlignmentHorizontalValues.Distributed => XLAlignmentHorizontalValues.Center,
+                _ => o.CanNgang
+            };
+            float co = 1f;
+            if (o.ThuNho && !o.XuongDong && bt.RongMax > rongKhaDung) co = rongKhaDung / bt.RongMax;
+            // Vùng được vẽ: chữ không xuống dòng tràn sang ô trống bên cạnh (như Excel), còn lại cắt trong ô
+            var vung = k;
+            if (!o.XuongDong && !laGop && !o.LaSo && co >= 1f && bt.RongMax > rongKhaDung)
+            {
+                float thieu = bt.RongMax - rongKhaDung;
+                int soCot = tr.CotCuoi - tr.CotDau + 1;
+                float trai = vung.Left, phai = vung.Right;
+                bool sangPhai = canNgang != XLAlignmentHorizontalValues.Right, sangTrai = canNgang != XLAlignmentHorizontalValues.Left;
+                float canPhai = canNgang == XLAlignmentHorizontalValues.Center ? thieu / 2 : thieu;
+                for (int j = iCot + 1; sangPhai && j < soCot && phai - k.Right < canPhai; j++)
+                {
+                    int c = tr.CotDau + j;
+                    if (CoChu(r, c) || _gop.ContainsKey(Khoa(r, c))) break;
+                    phai = x[j + 1];
+                }
+                for (int j = iCot - 1; sangTrai && j >= 0 && k.Left - trai < canPhai; j--)
+                {
+                    int c = tr.CotDau + j;
+                    if (CoChu(r, c) || _gop.ContainsKey(Khoa(r, c))) break;
+                    trai = x[j];
+                }
+                vung = RectangleF.FromLTRB(trai, k.Top, phai, k.Bottom);
+            }
+            float caoChu = bt.Cao * co;
+            float y0 = o.CanDoc switch
+            {
+                XLAlignmentVerticalValues.Top or XLAlignmentVerticalValues.Justify or XLAlignmentVerticalValues.Distributed => k.Top + 1f,
+                XLAlignmentVerticalValues.Center => k.Top + (k.Height - caoChu) / 2,
+                _ => k.Bottom - caoChu - 1f
+            };
+            var st = g.Save();
+            g.IntersectClip(vung);
+            float yd = y0;
+            foreach (var dong in bt.Dong)
+            {
+                float rongDong = dong.Rong * co;
+                float xd = canNgang switch
+                {
+                    XLAlignmentHorizontalValues.Center => k.Left + (k.Width - rongDong) / 2,
+                    XLAlignmentHorizontalValues.Right => k.Right - DemNgang - thut - rongDong,
+                    _ => k.Left + DemNgang + thut
+                };
+                float chanChu = yd + dong.Tren * co;
+                foreach (var mh in dong.Manh)
+                {
+                    if (string.IsNullOrWhiteSpace(mh.Chu) && (mh.Kieu.Kieu & (FontStyle.Underline | FontStyle.Strikeout)) == 0) continue;
+                    var f = Phong(mh.Kieu);
+                    var (_, tren) = SoDoDong(f);
+                    float px = xd + mh.X * co, py = chanChu - tren * co;
+                    if (co < 1f)
+                    {
+                        var st2 = g.Save();
+                        g.TranslateTransform(px, py);
+                        g.ScaleTransform(co, co);
+                        g.DrawString(mh.Chu, f, Co(mh.Kieu.Mau), 0, 0, KieuDo);
+                        g.Restore(st2);
+                    }
+                    else g.DrawString(mh.Chu, f, Co(mh.Kieu.Mau), px, py, KieuDo);
+                }
+                yd += dong.Cao * co;
+            }
+            g.Restore(st);
+        }
+        private Pen But(Vien v)
+        {
+            var khoa = (v.Kieu, v.Mau);
+            if (_but.TryGetValue(khoa, out var p)) return p;
+            float w = v.Kieu switch
+            {
+                XLBorderStyleValues.Hair => 0.25f,
+                XLBorderStyleValues.Medium or XLBorderStyleValues.MediumDashed or XLBorderStyleValues.MediumDashDot
+                    or XLBorderStyleValues.MediumDashDotDot or XLBorderStyleValues.SlantDashDot => 1.25f,
+                XLBorderStyleValues.Thick => 2f,
+                _ => 0.6f
+            };
+            p = new Pen(v.Mau, w);
+            p.DashStyle = v.Kieu switch
+            {
+                XLBorderStyleValues.Dotted or XLBorderStyleValues.Hair => DashStyle.Dot,
+                XLBorderStyleValues.Dashed or XLBorderStyleValues.MediumDashed => DashStyle.Dash,
+                XLBorderStyleValues.DashDot or XLBorderStyleValues.MediumDashDot or XLBorderStyleValues.SlantDashDot => DashStyle.DashDot,
+                XLBorderStyleValues.DashDotDot or XLBorderStyleValues.MediumDashDotDot => DashStyle.DashDotDot,
+                _ => DashStyle.Solid
+            };
+            _but[khoa] = p;
+            return p;
+        }
+        private void KeNgang(Graphics g, Vien v, float x1, float x2, float yv)
+        {
+            var p = But(v);
+            if (v.Kieu == XLBorderStyleValues.Double) { g.DrawLine(p, x1, yv - 0.75f, x2, yv - 0.75f); g.DrawLine(p, x1, yv + 0.75f, x2, yv + 0.75f); }
+            else g.DrawLine(p, x1, yv, x2, yv);
+        }
+        private void KeDoc(Graphics g, Vien v, float xv, float y1, float y2)
+        {
+            var p = But(v);
+            if (v.Kieu == XLBorderStyleValues.Double) { g.DrawLine(p, xv - 0.75f, y1, xv - 0.75f, y2); g.DrawLine(p, xv + 0.75f, y1, xv + 0.75f, y2); }
+            else g.DrawLine(p, xv, y1, xv, y2);
+        }
+        private static readonly Regex RxMaChan = new(@"&""[^""]*""|&\d+|&[BIUSEXYKbiusexyk](?:[0-9A-Fa-f]{6})?", RegexOptions.Compiled);
+        private string ThayMaChan(string s, int chiSo)
+        {
+            if (string.IsNullOrEmpty(s)) return "";
+            s = s.Replace("&&", "\u0001");
+            s = RxMaChan.Replace(s, "");
+            s = s.Replace("&P", (chiSo + _soTrangDau).ToString()).Replace("&N", (_trang.Count + _soTrangDau - 1).ToString())
+                 .Replace("&D", DateTime.Now.ToString("dd/MM/yyyy")).Replace("&T", DateTime.Now.ToString("HH:mm"))
+                 .Replace("&A", TenSheet).Replace("&F", TenSheet).Replace("&Z", "").Replace("&G", "");
+            return s.Replace("\u0001", "&");
+        }
+        private void VeChanTrang(Graphics g, int chiSo)
+        {
+            if (_chanTrai.Length + _chanGiua.Length + _chanPhai.Length == 0) return;
+            var f = Phong(new KieuChu("Times New Roman", 11f, FontStyle.Regular, Color.Black));
+            float cao = SoDoDong(f).Cao;
+            float yv = CaoGiay - _leChan - cao;
+            var b = Co(Color.Black);
+            string t = ThayMaChan(_chanTrai, chiSo), giua = ThayMaChan(_chanGiua, chiSo), p = ThayMaChan(_chanPhai, chiSo);
+            if (t.Length > 0) g.DrawString(t, f, b, _leTrai, yv, KieuDo);
+            if (giua.Length > 0) g.DrawString(giua, f, b, (RongGiay - Do(giua, f)) / 2, yv, KieuDo);
+            if (p.Length > 0) g.DrawString(p, f, b, RongGiay - _lePhai - Do(p, f), yv, KieuDo);
+        }
+        public void Dispose()
+        {
+            foreach (var f in _phong.Values) f.Dispose();
+            foreach (var b in _co.Values) b.Dispose();
+            foreach (var p in _but.Values) p.Dispose();
+            _phong.Clear(); _co.Clear(); _but.Clear();
+            _gDo?.Dispose(); _bmpDo?.Dispose();
+            _gDo = null; _bmpDo = null;
+        }
+    }
+
+    /// <summary>Khung cuộn hiển thị các trang giấy xếp dọc, có bóng đổ; thu phóng bằng Ctrl + lăn chuột.</summary>
+    internal sealed class KhungXemTrangIn : ScrollableControl
+    {
+        // TuDong: rộng gần bằng khung (tối đa 100%) nhưng không nhỏ hơn "Vừa trang" => trang dọc không bị bé giữa khoảng trống lớn
+        public enum CheDoVua { KhongVua, VuaTrang, VuaRong, TuDong }
+        private MoHinhTrangIn? _m;
+        private float _zoom = 1f;
+        private CheDoVua _vua = CheDoVua.TuDong;
+        public event EventHandler? DaDoiHienThi;
+        public static readonly Color MauNen = Color.FromArgb(226, 230, 236);
+        private int Khe => LogicalToDeviceUnits(18);
+        public KhungXemTrangIn()
+        {
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint
+                     | ControlStyles.ResizeRedraw | ControlStyles.Selectable, true);
+            AutoScroll = true;
+            BackColor = MauNen;
+            TabStop = true;
+        }
+        public MoHinhTrangIn? MoHinh
+        {
+            get => _m;
+            set { _m = value; CapNhatCo(); AutoScrollPosition = Point.Empty; Invalidate(); DaDoiHienThi?.Invoke(this, EventArgs.Empty); }
+        }
+        public float Zoom => _zoom;
+        public CheDoVua Vua => _vua;
+        private float HeSo => _zoom * DeviceDpi / 72f;   // px trên 1 point
+        private Size CoTrang => _m == null ? Size.Empty : new Size((int)Math.Round(_m.RongGiay * HeSo), (int)Math.Round(_m.CaoGiay * HeSo));
+        public int TrangHienTai
+        {
+            get
+            {
+                if (_m == null || _m.SoTrang == 0) return 0;
+                int buoc = CoTrang.Height + Khe;
+                int giua = -AutoScrollPosition.Y + ClientSize.Height / 3;
+                return Math.Clamp((giua - Khe / 2) / Math.Max(1, buoc), 0, _m.SoTrang - 1);
+            }
+        }
+        public void DatZoom(float zoom, CheDoVua vua = CheDoVua.KhongVua)
+        {
+            _vua = vua;
+            int trang = TrangHienTai;
+            _zoom = Math.Clamp(zoom, 0.1f, 5f);
+            CapNhatCo();
+            DenTrang(trang);
+            Invalidate();
+            DaDoiHienThi?.Invoke(this, EventArgs.Empty);
+        }
+        public void DatVua(CheDoVua vua)
+        {
+            if (_m == null) { _vua = vua; return; }
+            float px1 = DeviceDpi / 72f;
+            int rongKhung = ClientSize.Width - 2 * Khe - SystemInformation.VerticalScrollBarWidth;
+            int caoKhung = ClientSize.Height - 2 * Khe;
+            float vuaRong = rongKhung / (_m.RongGiay * px1);
+            float vuaTrang = Math.Min(vuaRong, caoKhung / (_m.CaoGiay * px1));
+            float z = vua switch
+            {
+                CheDoVua.VuaRong => vuaRong,
+                CheDoVua.TuDong => Math.Max(vuaTrang, Math.Min(vuaRong, 1f)),
+                _ => vuaTrang
+            };
+            DatZoom(z, vua);
+        }
+        public void DenTrang(int i)
+        {
+            if (_m == null) return;
+            i = Math.Clamp(i, 0, Math.Max(0, _m.SoTrang - 1));
+            AutoScrollPosition = new Point(-AutoScrollPosition.X, i * (CoTrang.Height + Khe));
+            Invalidate();
+            DaDoiHienThi?.Invoke(this, EventArgs.Empty);
+        }
+        private void CapNhatCo()
+        {
+            if (_m == null) { AutoScrollMinSize = Size.Empty; return; }
+            var co = CoTrang;
+            AutoScrollMinSize = new Size(co.Width + 2 * Khe, _m.SoTrang * (co.Height + Khe) + Khe);
+        }
+        protected override void OnResize(EventArgs e)
+        {
+            base.OnResize(e);
+            if (_vua != CheDoVua.KhongVua && _m != null && ClientSize.Width > 50 && ClientSize.Height > 50) DatVua(_vua);
+        }
+        protected override void OnScroll(ScrollEventArgs se)
+        {
+            base.OnScroll(se);
+            Invalidate();
+            DaDoiHienThi?.Invoke(this, EventArgs.Empty);
+        }
+        protected override void OnMouseWheel(MouseEventArgs e)
+        {
+            if ((ModifierKeys & Keys.Control) != 0)
+            {
+                DatZoom(_zoom * (e.Delta > 0 ? 1.1f : 1 / 1.1f));
+                return;
+            }
+            base.OnMouseWheel(e);
+            Invalidate();
+            DaDoiHienThi?.Invoke(this, EventArgs.Empty);
+        }
+        protected override void OnMouseDown(MouseEventArgs e) { base.OnMouseDown(e); Focus(); }
+        protected override bool IsInputKey(Keys keyData)
+            => (keyData & Keys.KeyCode) is Keys.Up or Keys.Down or Keys.Left or Keys.Right or Keys.PageUp or Keys.PageDown or Keys.Home or Keys.End
+               || base.IsInputKey(keyData);
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            base.OnKeyDown(e);
+            int buoc = LogicalToDeviceUnits(40);
+            var p = new Point(-AutoScrollPosition.X, -AutoScrollPosition.Y);
+            switch (e.KeyCode)
+            {
+                case Keys.Down: p.Y += buoc; break;
+                case Keys.Up: p.Y -= buoc; break;
+                case Keys.Right: p.X += buoc; break;
+                case Keys.Left: p.X -= buoc; break;
+                case Keys.PageDown: DenTrang(TrangHienTai + 1); return;
+                case Keys.PageUp: DenTrang(TrangHienTai - 1); return;
+                case Keys.Home: DenTrang(0); return;
+                case Keys.End: DenTrang(int.MaxValue); return;
+                default: return;
+            }
+            AutoScrollPosition = p;
+            Invalidate();
+            DaDoiHienThi?.Invoke(this, EventArgs.Empty);
+        }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            g.Clear(MauNen);
+            if (_m == null) return;
+            var co = CoTrang;
+            int khe = Khe;
+            int x0 = Math.Max(khe, (ClientSize.Width - co.Width) / 2) + AutoScrollPosition.X;
+            int buoc = co.Height + khe;
+            int dau = Math.Max(0, (-AutoScrollPosition.Y - khe) / Math.Max(1, buoc));
+            using var bong = new SolidBrush(Color.FromArgb(40, 15, 23, 42));
+            using var vien = new Pen(Color.FromArgb(203, 213, 225));
+            for (int i = dau; i < _m.SoTrang; i++)
+            {
+                int y0 = khe + i * buoc + AutoScrollPosition.Y;
+                if (y0 > ClientSize.Height) break;
+                var trang = new Rectangle(x0, y0, co.Width, co.Height);
+                if (!trang.IntersectsWith(e.ClipRectangle) && !Rectangle.Inflate(trang, 6, 6).IntersectsWith(e.ClipRectangle)) continue;
+                g.FillRectangle(bong, trang.X + 3, trang.Y + 4, trang.Width, trang.Height);
+                g.FillRectangle(Brushes.White, trang);
+                var st = g.Save();
+                g.SetClip(trang);
+                g.TranslateTransform(trang.X, trang.Y);
+                g.ScaleTransform(HeSo, HeSo);
+                g.SmoothingMode = SmoothingMode.None;
+                g.PixelOffsetMode = PixelOffsetMode.Half;
+                g.TextRenderingHint = TextRenderingHint.AntiAlias;
+                try { _m.VeTrang(g, i); }
+                catch (Exception ex) { System.Diagnostics.Debug.WriteLine("[KhungXemTrangIn] " + ex.Message); }
+                g.Restore(st);
+                g.DrawRectangle(vien, trang.X, trang.Y, trang.Width - 1, trang.Height - 1);
+            }
+        }
+    }
+    /// <summary>
+    /// Kho bản xem trước khi in DỰNG SẴN: dựng ở luồng nền (ưu tiên thấp) khi Trang chủ vừa có dữ liệu / người dùng mở ô "Xem tệp",
+    /// giữ lại theo chữ ký dữ liệu => bấm "Xem" là mở ngay. Dữ liệu đổi (CSDL, tệp mẫu, chế độ, ngày) thì chữ ký đổi => dựng lại.
+    /// Cùng loại thì dựng LẦN LƯỢT (Trình ký ghi số BCH vào biến tĩnh); Trình ký và Tất cả chạy song song để bấm loại này không phải chờ loại kia. Không tạo tệp nào.
+    /// </summary>
+    internal static class KhoXemTruocKhiIn
+    {
+        internal sealed class KetQua
+        {
+            public readonly Dictionary<string, MoHinhTrangIn> TheoSheet = new(StringComparer.OrdinalIgnoreCase);
+            public string? ThongBao;   // Trình ký: lý do không có dữ liệu
+        }
+        private sealed class Viec
+        {
+            public string Khoa = "";
+            public Task<KetQua> Task = null!;
+            public volatile Thread? Luong;
+        }
+        private static readonly object _khoa = new();
+        private static readonly SemaphoreSlim _lanLuotTrinhKy = new(1, 1), _lanLuotTatCa = new(1, 1);
+        private static Viec? _trinhKy, _tatCa;
+
+        /// <summary>Bản xem (đã dựng hoặc đang dựng) đúng với dữ liệu hiện tại; chưa có thì bắt đầu dựng. nguoiDungCho: nâng ưu tiên.</summary>
+        public static Task<KetQua> Lay(bool trinhKy, bool nguoiDungCho)
+        {
+            string khoa = TinhKhoa(trinhKy);
+            lock (_khoa)
+            {
+                if (nguoiDungCho) { NangUuTien(_trinhKy); NangUuTien(_tatCa); }
+                var v = trinhKy ? _trinhKy : _tatCa;
+                if (v != null && v.Khoa == khoa && !v.Task.IsFaulted && !v.Task.IsCanceled) return v.Task;
+                var moi = new Viec { Khoa = khoa };
+                moi.Task = System.Threading.Tasks.Task.Run(() => Dung(moi, trinhKy, nguoiDungCho));
+                if (trinhKy) _trinhKy = moi; else _tatCa = moi;   // bản cũ bỏ lại cho GC (có thể đang hiện trên trình xem)
+                return moi.Task;
+            }
+        }
+        /// <summary>Dựng sẵn ở nền nếu chưa có bản đúng dữ liệu hiện tại (không chờ, lỗi bỏ qua - lúc bấm Xem sẽ dựng lại và báo lỗi).</summary>
+        public static void DungSan(bool trinhKy)
+        {
+            try { _ = Lay(trinhKy, nguoiDungCho: false).ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted); }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("[KhoXemTruocKhiIn] " + ex.Message); }
+        }
+        private static string TinhKhoa(bool trinhKy)
+        {
+            string mau = "";
+            try
+            {
+                var fi = new FileInfo(Module_DanduongGPS.DuongDanCSDL4ex ?? "");
+                if (fi.Exists) mau = fi.Length + ":" + fi.LastWriteTimeUtc.Ticks;
+            }
+            catch { }
+            bool tanBinh = Module_TaiKhoan.LayPhienBanPhanMem()?.LaCheDoTanBinh() == true;
+            return string.Join("|", trinhKy ? "TK" : "TC", Module_ChuKyCSDL.Lay(), mau, tanBinh, Module_HeThong.IsCheDoXetThiDuaNam(), DateTime.Today.Ticks);
+        }
+        private static void NangUuTien(Viec? v)
+        {
+            try { var l = v?.Luong; if (l != null && l.IsAlive) l.Priority = ThreadPriority.Normal; } catch { }
+        }
+        private static KetQua Dung(Viec v, bool trinhKy, bool uuTien)
+        {
+            var lanLuot = trinhKy ? _lanLuotTrinhKy : _lanLuotTatCa;
+            lanLuot.Wait();
+            var luong = Thread.CurrentThread;
+            var uuTienCu = luong.Priority;
+            try
+            {
+                v.Luong = luong;
+                if (!uuTien) luong.Priority = ThreadPriority.BelowNormal;   // dựng sẵn: không giành CPU với giao diện
+                using var _do = Module_DoHieuNang.Khoang("Dựng bản xem trước khi in " + (trinhKy ? "Trình ký" : "Tất cả"));
+                var kq = new KetQua();
+                void Chup(XLWorkbook wb)
+                {
+                    foreach (var ws in wb.Worksheets)
+                    {
+                        if (ws.Visibility != XLWorksheetVisibility.Visible) continue;
+                        if (trinhKy && !ws.Name.Equals("DE XUAT", StringComparison.OrdinalIgnoreCase)) continue;
+                        kq.TheoSheet[ws.Name] = MoHinhTrangIn.LayHoacDung(ws);   // sheet danh sách: mô hình đã dựng khi giữ chân bảng cùng trang
+                    }
+                }
+                if (trinhKy) kq.ThongBao = Module_XuatPhanLoai.XemTrinhKyTrongRam(Chup);
+                else Module_XuatPhanLoai.XemTatCaTrongRam(Chup);
+                Module_ExcelAnToan.LamNongLuu();   // 1 lần/phiên: biên dịch sẵn đường lưu tệp cho lần bấm Xuất đầu tiên
+                return kq;
+            }
+            finally
+            {
+                v.Luong = null;
+                try { luong.Priority = uuTienCu; } catch { }
+                lanLuot.Release();
+            }
+        }
+    }}

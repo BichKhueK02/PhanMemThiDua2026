@@ -25,6 +25,7 @@ namespace PhanMemThiDua2026
         private string _nam = "";
         private Dictionary<string, string> _mapQuyDinhTenPdf = new(StringComparer.OrdinalIgnoreCase);
         private volatile bool _dangXuatFile;
+        private bool _dangNapExcel;                       // đang phân tích tệp Excel: chặn kéo thả tệp khác chen vào
         private int _soFileDaXong;
         private int _tongSoFile;
         private bool _dangDongBoCheck;                     // true khi CODE đang đổi trạng thái tick (không phải người dùng bấm)
@@ -64,6 +65,11 @@ namespace PhanMemThiDua2026
             clb.DrawMode = DrawMode.OwnerDrawFixed;
             clb.DrawItem += CheckedListBox1_DrawItem;
             clb.ItemCheck += CheckedListBox1_ItemCheck;
+            // Kéo thả tệp Excel từ File Explorer vào danh sách sheet (cùng đường nạp với nút chọn tệp)
+            clb.AllowDrop = true;
+            clb.DragEnter += CheckedListBox1_DragEnter;
+            clb.DragOver += CheckedListBox1_DragEnter;
+            clb.DragDrop += CheckedListBox1_DragDrop;
             checkBox1_ChonTatCa.Visible = false;
             checkBox1_ChonTatCa.CheckedChanged += CheckBox1_ChonTatCa_CheckedChanged;
             FormClosing += Form7_4_CongCu_XuatTepPdf_FormClosing;
@@ -214,6 +220,35 @@ namespace PhanMemThiDua2026
             }
             if (IsHandleCreated) BeginInvoke(new Action(() => { if (!clb.IsDisposed) clb.Invalidate(); }));
         }
+        // =====================================================================================
+        //  KÉO THẢ TỆP EXCEL
+        // =====================================================================================
+        /// <summary>Đúng 1 tệp .xlsx/.xlsm đang tồn tại thì trả về đường dẫn, ngược lại null.</summary>
+        private static string? LayTepExcelKeoTha(IDataObject? duLieu)
+        {
+            if (duLieu?.GetData(DataFormats.FileDrop) is not string[] tep || tep.Length != 1) return null;
+            string ext = Path.GetExtension(tep[0]);
+            bool laExcel = ext.Equals(".xlsx", StringComparison.OrdinalIgnoreCase) || ext.Equals(".xlsm", StringComparison.OrdinalIgnoreCase);
+            return laExcel && File.Exists(tep[0]) ? tep[0] : null;
+        }
+        private void CheckedListBox1_DragEnter(object? sender, DragEventArgs e)
+        {
+            bool nhan = !_dangXuatFile && !_dangNapExcel && LayTepExcelKeoTha(e.Data) != null;
+            e.Effect = nhan ? DragDropEffects.Copy : DragDropEffects.None;
+        }
+        private async void CheckedListBox1_DragDrop(object? sender, DragEventArgs e)
+        {
+            string? tep = LayTepExcelKeoTha(e.Data);
+            if (tep == null || _dangXuatFile || _dangNapExcel) return;
+            // Explorer đang chờ DragDrop trả về: nạp sau khi sự kiện kết thúc để Explorer không bị treo lúc phân tích tệp
+            await Task.Yield();
+            if (IsDisposed || _dangXuatFile || _dangNapExcel) return;
+            Activate();
+            // Đang có tệp khác: thả tệp mới = thay tệp (làm sạch như bấm nút "−" rồi nạp tệp mới)
+            if (!label_DuongDanExcel.Text.Equals(ChuaChonExcel, StringComparison.OrdinalIgnoreCase))
+                ReloadGiaoDienVaDuLieu();
+            await NapTepExcelAsync(tep);
+        }
         private void CheckedListBox1_DrawItem(object? sender, DrawItemEventArgs e)
         {
             if (e.Index < 0 || sender is not CheckedListBox clb) return;
@@ -330,7 +365,12 @@ namespace PhanMemThiDua2026
                 CheckFileExists = true
             };
             if (ofd.ShowDialog(this) != DialogResult.OK) return;
-            string tep = ofd.FileName;
+            await NapTepExcelAsync(ofd.FileName);
+        }
+        /// <summary>Nạp một tệp Excel (từ hộp chọn tệp hoặc kéo thả): ghi đường dẫn, tự gán thư mục lưu, liệt kê sheet.</summary>
+        private async Task NapTepExcelAsync(string tep)
+        {
+            _dangNapExcel = true;
             label_DuongDanExcel.Text = tep;
             label_DuongDanExcel.ForeColor = Color.DarkGreen;
             // Tự gán thư mục chứa tệp Excel làm nơi lưu PDF
@@ -351,6 +391,7 @@ namespace PhanMemThiDua2026
             }
             finally
             {
+                _dangNapExcel = false;
                 if (!IsDisposed)
                 {
                     kryptonButton1_ChonDuongDanTepExcel.Enabled = true;

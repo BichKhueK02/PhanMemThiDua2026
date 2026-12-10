@@ -1,0 +1,309 @@
+﻿//TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026
+using System.Drawing.Printing;
+namespace PhanMemThiDua2026
+{
+    /// <summary>
+    /// Xem trước khi in một trang tính dựng trong RAM (không tạo tệp). Mở từ ô "Xem tệp" ở Trang chủ.
+    /// Phần vẽ trang nằm ở Module_GiaoDien_7_7_CongCu_XemTruocKhiIn (MoHinhTrangIn, KhungXemTrangIn).
+    /// </summary>
+    public partial class Form7_7_CongCu_XemTruocKhiIn : Form
+    {
+        private static readonly Color MauThanhCongCu = Color.White;
+        private static readonly Color MauVien = Color.FromArgb(218, 222, 229);
+        private static readonly Color MauNhan = Color.FromArgb(37, 99, 235);
+        private static readonly Color MauNhanNhat = Color.FromArgb(232, 240, 254);
+        private static readonly Color MauNhanDam = Color.FromArgb(207, 222, 252);
+        private static readonly Color MauChuChinh = Color.FromArgb(31, 41, 55);
+        private static readonly Color MauChuPhu = Color.FromArgb(100, 116, 139);
+        private static readonly float[] MucZoom = { 0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f };
+        private readonly MoHinhTrangIn _m;
+        private readonly string _tieuDe;
+        private readonly KhungXemTrangIn _khung;
+        private readonly ToolStripLabel _lblTrang;
+        private readonly ToolStripComboBox _cbZoom;
+        private readonly Label _lblTrangThai;
+        private bool _dangDatZoom;
+
+        internal Form7_7_CongCu_XemTruocKhiIn(MoHinhTrangIn moHinh, string tieuDe)
+        {
+            _m = moHinh;
+            _tieuDe = tieuDe;
+            SuspendLayout();
+            AutoScaleMode = AutoScaleMode.Dpi;
+            AutoScaleDimensions = new SizeF(96F, 96F);
+            Text = "Xem trước khi in - " + tieuDe;
+            StartPosition = FormStartPosition.Manual;   // cỡ + vị trí tính ở Load, khi đã biết DPI thật của màn hình
+            ShowInTaskbar = false;
+            ShowIcon = false;
+            MinimizeBox = false;
+            KeyPreview = true;
+            Font = new Font(Module_HeThong.TenFontHeThong, 10F);
+            BackColor = KhungXemTrangIn.MauNen;
+            Load += (_, _) =>
+            {
+                if (!TopLevel) return;   // nhúng trong khung chính: cỡ theo vùng trang (Dock = Fill)
+                // Vừa màn hình đang chứa cửa sổ chủ (cỡ đặt trong constructor bị WinForms nhân thêm theo DPI => tràn màn hình ở 125%)
+                var man = (Owner != null ? Screen.FromControl(Owner) : Screen.FromPoint(Cursor.Position)).WorkingArea;
+                int le = LogicalToDeviceUnits(20);
+                MinimumSize = new Size(Math.Min(LogicalToDeviceUnits(640), man.Width), Math.Min(LogicalToDeviceUnits(420), man.Height));
+                Size = new Size(Math.Min(man.Width - 2 * le, LogicalToDeviceUnits(1280)), Math.Min(man.Height - 2 * le, LogicalToDeviceUnits(900)));
+                Location = new Point(man.Left + (man.Width - Width) / 2, man.Top + (man.Height - Height) / 2);
+            };
+
+            _khung = new KhungXemTrangIn { Dock = DockStyle.Fill };
+            _khung.DaDoiHienThi += (_, _) => CapNhatThanhTrangThai();
+
+            // ---- Thanh công cụ ----
+            var ts = new ToolStrip
+            {
+                Dock = DockStyle.Fill,
+                AutoSize = false,
+                GripStyle = ToolStripGripStyle.Hidden,
+                Renderer = new ToolStripProfessionalRenderer(new BangMau()) { RoundedEdges = false },
+                BackColor = MauThanhCongCu,
+                Padding = new Padding(8, 4, 8, 4),
+                ShowItemToolTips = false   // gợi ý riêng của ToolStrip bị cắt chữ ở màn hình 125%+ => dùng ToolTip thường (GanGoiY)
+            };
+            ts.Items.Add(new ToolStripLabel(tieuDe) { ForeColor = MauNhan, Font = new Font(Module_HeThong.TenFontHeThong, 10F, FontStyle.Bold), Margin = new Padding(2, 1, 10, 1) });
+            ts.Items.Add(new ToolStripSeparator());
+            var nutIn = TaoNut("In tài liệu", "Chọn máy in và in (Ctrl + P)", In);
+            nutIn.DisplayStyle = ToolStripItemDisplayStyle.ImageAndText;
+            nutIn.ImageScaling = ToolStripItemImageScaling.None;
+            nutIn.TextImageRelation = TextImageRelation.ImageBeforeText;
+            ts.Items.Add(nutIn);
+            Load += (_, _) => nutIn.Image = Module_BieuTuongNut.VeBieuTuong("MayIn", LogicalToDeviceUnits(18), Color.FromArgb(22, 163, 74));
+            GanGoiY(ts);
+            ts.Items.Add(new ToolStripSeparator());
+            ts.Items.Add(TaoNut("|◀", "Trang đầu (Home)", () => _khung.DenTrang(0)));
+            ts.Items.Add(TaoNut("◀", "Trang trước (Page Up)", () => _khung.DenTrang(_khung.TrangHienTai - 1)));
+            _lblTrang = new ToolStripLabel("Trang – / –") { ForeColor = MauChuChinh, Margin = new Padding(6, 1, 6, 1) };
+            ts.Items.Add(_lblTrang);
+            ts.Items.Add(TaoNut("▶", "Trang sau (Page Down)", () => _khung.DenTrang(_khung.TrangHienTai + 1)));
+            ts.Items.Add(TaoNut("▶|", "Trang cuối (End)", () => _khung.DenTrang(int.MaxValue)));
+            ts.Items.Add(new ToolStripSeparator());
+            ts.Items.Add(TaoNut("−", "Thu nhỏ (Ctrl + lăn chuột)", () => _khung.DatZoom(_khung.Zoom / 1.2f)));
+            _cbZoom = new ToolStripComboBox { DropDownStyle = ComboBoxStyle.DropDownList, AutoSize = false, Width = 120, FlatStyle = FlatStyle.System };
+            _cbZoom.Items.AddRange(new object[] { "Tự động", "Vừa trang", "Vừa chiều rộng" });
+            foreach (var z in MucZoom) _cbZoom.Items.Add($"{z * 100:0}%");
+            _cbZoom.SelectedIndexChanged += (_, _) => ChonZoom();
+            ts.Items.Add(_cbZoom);
+            ts.Items.Add(TaoNut("+", "Phóng to (Ctrl + lăn chuột)", () => _khung.DatZoom(_khung.Zoom * 1.2f)));
+
+            // ---- Thanh trên: thanh công cụ (trái) + nút Thoát (phải: về trang trước / đóng cửa sổ) ----
+            var tren = new Panel { Dock = DockStyle.Top, Height = 46, BackColor = MauThanhCongCu, Padding = new Padding(0, 6, 12, 7) };
+            tren.Paint += (_, e) => { using var p = new Pen(MauVien); e.Graphics.DrawLine(p, 0, tren.Height - 1, tren.Width, tren.Height - 1); };
+            var thoat = new Krypton.Toolkit.KryptonButton { Dock = DockStyle.Right, Width = 110 };
+            thoat.Values.Text = "Thoát";
+            thoat.Click += (_, _) => Close();
+            Module_GiaoDienXanhLa.KieuNutPhu(thoat);
+            thoat.Values.Image = Module_BieuTuongNut.VeBieuTuong("DongX", 16, Color.FromArgb(100, 116, 139));
+            Module_BieuTuongNut.TuCoGianBieuTuong(thoat);   // chữ "Thoát" => biểu tượng dấu X, vẽ lại theo cỡ nút
+            tren.Controls.Add(ts);
+            tren.Controls.Add(thoat);
+
+            // ---- Thanh dưới: chỉ còn dòng trạng thái ----
+            var duoi = new Panel { Dock = DockStyle.Bottom, Height = 30, BackColor = Color.White, Padding = new Padding(12, 0, 12, 0) };
+            duoi.Paint += (_, e) => { using var p = new Pen(MauVien); e.Graphics.DrawLine(p, 0, 0, duoi.Width, 0); };
+            _lblTrangThai = new Label { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, ForeColor = MauChuPhu, AutoEllipsis = true };
+            duoi.Controls.Add(_lblTrangThai);
+
+            Controls.Add(_khung);
+            Controls.Add(duoi);
+            Controls.Add(tren);
+            ResumeLayout(true);
+
+            // Load chạy cả khi là cửa sổ riêng lẫn khi nhúng trong khung chính (Shown chỉ có ở cửa sổ riêng)
+            Load += (_, _) =>
+            {
+                _khung.MoHinh = _m;
+                _cbZoom.SelectedIndex = 0;   // mở ra là "Tự động"
+                ChonKhungXem();
+            };
+            // Mô hình trang thuộc KhoXemTruocKhiIn (giữ để lần sau mở ngay) => trình xem KHÔNG giải phóng
+        }
+        /// <summary>
+        /// Gọi khi trình xem vừa hiện (đã có cỡ thật): tính lại thu phóng "Vừa trang/Vừa chiều rộng" theo cỡ khung, về trang 1,
+        /// rồi đưa con trỏ bàn phím vào khung trang (lăn chuột, Page Up/Down, Esc dùng được ngay).
+        /// </summary>
+        public void ChonKhungXem()
+        {
+            if (IsDisposed) return;
+            if (_khung.Vua != KhungXemTrangIn.CheDoVua.KhongVua) _khung.DatVua(_khung.Vua);
+            _khung.DenTrang(0);
+            if (_khung.CanFocus) _khung.Focus();
+        }
+        private void ChonZoom()
+        {
+            if (_dangDatZoom) return;
+            int i = _cbZoom.SelectedIndex;
+            if (i == 0) _khung.DatVua(KhungXemTrangIn.CheDoVua.TuDong);
+            else if (i == 1) _khung.DatVua(KhungXemTrangIn.CheDoVua.VuaTrang);
+            else if (i == 2) _khung.DatVua(KhungXemTrangIn.CheDoVua.VuaRong);
+            else if (i >= 3) _khung.DatZoom(MucZoom[i - 3]);
+            _khung.Focus();
+        }
+        private void CapNhatThanhTrangThai()
+        {
+            int n = _m.SoTrang;
+            _lblTrang.Text = n == 0 ? "Trang – / –" : $"Trang {_khung.TrangHienTai + 1} / {n}";
+            string kho = _m.KhoGiay switch
+            {
+                ClosedXML.Excel.XLPaperSize.A3Paper => "A3",
+                ClosedXML.Excel.XLPaperSize.A5Paper => "A5",
+                ClosedXML.Excel.XLPaperSize.LetterPaper => "Letter",
+                ClosedXML.Excel.XLPaperSize.LegalPaper => "Legal",
+                _ => "A4"
+            };
+            _lblTrangThai.Text = $"Khổ giấy {kho} {(_m.Ngang ? "nằm ngang" : "đứng")}  •  {n} trang  •  Thu phóng {_khung.Zoom * 100:0}%  •  Bản xem trong bộ nhớ, không tạo tệp";
+            // Ô thu phóng phản ánh mức hiện tại (Ctrl + lăn chuột / nút +, −)
+            _dangDatZoom = true;
+            try
+            {
+                if (_khung.Vua == KhungXemTrangIn.CheDoVua.TuDong) _cbZoom.SelectedIndex = 0;
+                else if (_khung.Vua == KhungXemTrangIn.CheDoVua.VuaTrang) _cbZoom.SelectedIndex = 1;
+                else if (_khung.Vua == KhungXemTrangIn.CheDoVua.VuaRong) _cbZoom.SelectedIndex = 2;
+                else
+                {
+                    int k = Array.FindIndex(MucZoom, z => Math.Abs(z - _khung.Zoom) < 0.005f);
+                    _cbZoom.SelectedIndex = k >= 0 ? k + 3 : -1;   // mức lẻ (Ctrl + lăn chuột): ô trống, % hiện ở thanh dưới
+                }
+            }
+            finally { _dangDatZoom = false; }
+        }
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            switch (keyData)
+            {
+                case Keys.Control | Keys.P: In(); return true;
+                case Keys.Escape: Close(); return true;
+                case Keys.Control | Keys.Oemplus or Keys.Control | Keys.Add: _khung.DatZoom(_khung.Zoom * 1.2f); return true;
+                case Keys.Control | Keys.OemMinus or Keys.Control | Keys.Subtract: _khung.DatZoom(_khung.Zoom / 1.2f); return true;
+            }
+            return base.ProcessCmdKey(ref msg, keyData);
+        }
+        // ======================= IN =======================
+        private void In()
+        {
+            if (_m.SoTrang == 0) return;
+            try
+            {
+                using var pd = new PrintDocument { DocumentName = _tieuDe };
+                if (!pd.PrinterSettings.IsValid || PrinterSettings.InstalledPrinters.Count == 0)
+                {
+                    Module_HopThoaiXanhLa.HienLoi(this, "Không tìm thấy máy in", "Máy tính chưa cài máy in nào. Hãy cài máy in rồi thử lại.");
+                    return;
+                }
+                using var hop = new PrintDialog
+                {
+                    Document = pd,
+                    UseEXDialog = true,
+                    AllowSomePages = true,
+                    AllowCurrentPage = true,
+                    AllowSelection = false
+                };
+                pd.PrinterSettings.MinimumPage = 1;
+                pd.PrinterSettings.MaximumPage = _m.SoTrang;
+                pd.PrinterSettings.FromPage = 1;
+                pd.PrinterSettings.ToPage = _m.SoTrang;
+                if (hop.ShowDialog(this) != DialogResult.OK) return;
+                int dau = 0, cuoi = _m.SoTrang - 1;
+                switch (pd.PrinterSettings.PrintRange)
+                {
+                    case PrintRange.SomePages:
+                        dau = Math.Clamp(pd.PrinterSettings.FromPage, 1, _m.SoTrang) - 1;
+                        cuoi = Math.Clamp(pd.PrinterSettings.ToPage, dau + 1, _m.SoTrang) - 1;
+                        break;
+                    case PrintRange.CurrentPage:
+                        dau = cuoi = _khung.TrangHienTai;
+                        break;
+                }
+                DatKhoGiay(pd.DefaultPageSettings);
+                pd.QueryPageSettings += (_, e) => DatKhoGiay(e.PageSettings);
+                int trang = dau;
+                pd.PrintPage += (_, e) =>
+                {
+                    var g = e.Graphics!;
+                    g.PageUnit = GraphicsUnit.Point;
+                    // Gốc tọa độ máy in nằm ở mép vùng in được (lề cứng) => lùi về mép giấy
+                    g.TranslateTransform(-e.PageSettings.HardMarginX * 0.72f, -e.PageSettings.HardMarginY * 0.72f);
+                    _m.VeTrang(g, trang);
+                    trang++;
+                    e.HasMorePages = trang <= cuoi;
+                };
+                Cursor = Cursors.WaitCursor;
+                pd.Print();
+                Module_ThongBao.ThanhCong($"Đã gửi {cuoi - dau + 1} trang tới máy in.");
+            }
+            catch (Exception ex)
+            {
+                Module_HopThoaiXanhLa.HienLoi(this, "Không in được", ex.Message);
+            }
+            finally { Cursor = Cursors.Default; }
+        }
+        private void DatKhoGiay(PageSettings ps)
+        {
+            ps.Landscape = _m.Ngang;
+            ps.Margins = new Margins(0, 0, 0, 0);
+            var loai = _m.KhoGiay switch
+            {
+                ClosedXML.Excel.XLPaperSize.A3Paper => PaperKind.A3,
+                ClosedXML.Excel.XLPaperSize.A5Paper => PaperKind.A5,
+                ClosedXML.Excel.XLPaperSize.LetterPaper => PaperKind.Letter,
+                ClosedXML.Excel.XLPaperSize.LegalPaper => PaperKind.Legal,
+                _ => PaperKind.A4
+            };
+            try
+            {
+                foreach (PaperSize kho in ps.PrinterSettings.PaperSizes)
+                    if (kho.Kind == loai) { ps.PaperSize = kho; break; }
+            }
+            catch { }
+        }
+        /// <summary>Gợi ý khi rê chuột lên nút thanh công cụ, bằng ToolTip thường (hiện đủ chữ ở mọi mức DPI).</summary>
+        private void GanGoiY(ToolStrip ts)
+        {
+            var goiY = new ToolTip { InitialDelay = 400, ReshowDelay = 100, AutoPopDelay = 8000 };
+            ToolStripItem? dangChi = null;
+            ts.MouseMove += (_, e) =>
+            {
+                var muc = ts.GetItemAt(e.Location);
+                if (ReferenceEquals(muc, dangChi)) return;
+                dangChi = muc;
+                goiY.SetToolTip(ts, muc?.ToolTipText ?? "");
+            };
+            ts.MouseLeave += (_, _) => { dangChi = null; goiY.SetToolTip(ts, ""); };
+            Disposed += (_, _) => goiY.Dispose();
+        }
+        private static ToolStripButton TaoNut(string chu, string tip, Action bam)
+        {
+            var b = new ToolStripButton(chu)
+            {
+                DisplayStyle = ToolStripItemDisplayStyle.Text,
+                ToolTipText = tip,
+                ForeColor = MauChuChinh,
+                Margin = new Padding(2, 1, 2, 1),
+                Padding = new Padding(4, 0, 4, 0)
+            };
+            b.Click += (_, _) => bam();
+            return b;
+        }
+        private sealed class BangMau : ProfessionalColorTable
+        {
+            public override Color ToolStripGradientBegin => MauThanhCongCu;
+            public override Color ToolStripGradientMiddle => MauThanhCongCu;
+            public override Color ToolStripGradientEnd => MauThanhCongCu;
+            public override Color ToolStripBorder => MauVien;
+            public override Color ButtonSelectedHighlight => MauNhanNhat;
+            public override Color ButtonSelectedGradientBegin => MauNhanNhat;
+            public override Color ButtonSelectedGradientMiddle => MauNhanNhat;
+            public override Color ButtonSelectedGradientEnd => MauNhanNhat;
+            public override Color ButtonSelectedBorder => MauNhan;
+            public override Color ButtonPressedGradientBegin => MauNhanDam;
+            public override Color ButtonPressedGradientMiddle => MauNhanDam;
+            public override Color ButtonPressedGradientEnd => MauNhanDam;
+            public override Color ButtonPressedBorder => MauNhan;
+            public override Color SeparatorDark => MauVien;
+            public override Color SeparatorLight => MauThanhCongCu;
+        }
+    }
+}

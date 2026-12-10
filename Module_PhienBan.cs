@@ -9,7 +9,7 @@ namespace PhanMemThiDua2026
         public static readonly string SoftwareVersion =
             typeof(Module_PhienBan).Assembly.GetCustomAttribute<AssemblyFileVersionAttribute>()?.Version
             ?? typeof(Module_PhienBan).Assembly.GetName().Version?.ToString()
-            ?? "1.2.352.0";
+            ?? "1.3.375.0";
         // ================= DATE (GIỮ NGUYÊN CHUỖI GỐC) =================
         public const string NgayThangNamHeThong = "22/11/2026";
         public const string NgayThangNamCapNhat = "Cập nhật lần cuối ngày " + NgayThangNamHeThong;

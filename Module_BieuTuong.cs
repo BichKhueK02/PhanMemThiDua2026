@@ -292,6 +292,7 @@ namespace PhanMemThiDua2026
             };
             string s = " " + BoDau(chu) + " " + BoDau(TachTen(ten)) + " ";
             bool Co(params string[] tu) => tu.Any(t => s.Contains(t, StringComparison.Ordinal));
+            if (Co("xem tep", "xem truoc", "xem in")) return "XemIn";
             if (Co("xoa tim kiem", "lam moi cac o tim kiem")) return "XoaLoc";
             if (Co("sao luu")) return "SaoLuu";
             if (Co("khoi phuc")) return "KhoiPhuc";
@@ -369,7 +370,7 @@ namespace PhanMemThiDua2026
         }
         private static Color MauCua(string loai) => loai switch
         {
-            "Luu" or "KinhLup" or "NguoiDung" or "ThongTin" or "QuanSo" => Color.FromArgb(37, 99, 235),
+            "Luu" or "KinhLup" or "XemIn" or "NguoiDung" or "ThongTin" or "QuanSo" => Color.FromArgb(37, 99, 235),
             "SaoLuu" or "XuatTep" or "Cong" or "KiemTra" => Color.FromArgb(22, 163, 74),
             "KhoiPhuc" or "BieuDoCot" => Color.FromArgb(234, 88, 12),
             "ThungRac" or "Pdf" => Color.FromArgb(220, 38, 38),
@@ -551,6 +552,27 @@ namespace PhanMemThiDua2026
                     g.DrawLines(but, new PointF[] { new(6f, 6.5f), new(7f, 20.5f), new(17f, 20.5f), new(18f, 6.5f) });
                     g.DrawLine(but, 10.2f, 10.5f, 10.2f, 16.8f);
                     g.DrawLine(but, 13.8f, 10.5f, 13.8f, 16.8f);
+                    break;
+                case "XemIn":      // máy in TÔ ĐẶC xanh lá (khay giấy, thân, tờ in ra) + kính lúp viền màu nút ở góc dưới phải = xem trước khi in
+                case "MayIn":      // chỉ máy in (nút "In tài liệu")
+                    {
+                        var xanhLa = trang ? Color.White : Color.FromArgb(22, 163, 74);
+                        var nenGiay = trang ? Color.FromArgb(0, 0, 0, 0) : Color.White;
+                        using var butXL = new Pen(xanhLa, net) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
+                        using var toXL = new SolidBrush(xanhLa);
+                        using var toGiay = new SolidBrush(nenGiay);
+                        using (var kp = BoGoc(new RectangleF(6.5f, 3f, 11f, 5.5f), 1f)) { g.FillPath(toXL, kp); g.DrawPath(butXL, kp); }
+                        using (var than = BoGoc(new RectangleF(2.5f, 7.5f, 19f, 9.5f), 2.2f)) { g.FillPath(toXL, than); g.DrawPath(butXL, than); }
+                        using (var to = BoGoc(new RectangleF(6.5f, 13.5f, 11f, 7.5f), 1f)) { g.FillPath(toGiay, to); g.DrawPath(butXL, to); }
+                        if (!trang) using (var den = new SolidBrush(Color.White)) g.FillEllipse(den, 17f, 9.6f, 2f, 2f);
+                        if (loai == "XemIn")
+                        {
+                            if (!trang) using (var vien = new SolidBrush(Color.White)) g.FillEllipse(vien, 11.2f, 10.8f, 9.6f, 9.6f);   // tách kính lúp khỏi máy in
+                            using (var kinh = new SolidBrush(trang ? Color.FromArgb(0, 0, 0, 0) : Color.FromArgb(235, 243, 255))) g.FillEllipse(kinh, 12.4f, 12f, 7.2f, 7.2f);
+                            g.DrawEllipse(but, 12.4f, 12f, 7.2f, 7.2f);
+                            g.DrawLine(but, 18.6f, 18.2f, 21.4f, 21f);
+                        }
+                    }
                     break;
                 case "KinhLup":
                     g.DrawEllipse(but, 4f, 4f, 11.5f, 11.5f);

@@ -176,6 +176,36 @@ namespace PhanMemThiDua2026
             public string ThongBaoKhongDuLieu = null!;   // khác null => không có dữ liệu để xuất
         }
         private static KetQuaXuat TaoKetQuaKhongDuLieu(string thongBao) => new() { ThongBaoKhongDuLieu = thongBao };
+        /// <summary>
+        /// Mở tệp mẫu Excel ở luồng khác ngay từ đầu, chạy song song với bước đọc CSDL (mở mẫu ~150-300 ms).
+        /// Lay() nhận workbook (lỗi mở mẫu ném ra y như gọi new XLWorkbook trực tiếp); không Lay() (dừng sớm/lỗi) thì Dispose tự giải phóng.
+        /// Mẫu không tồn tại => không mở trước, Lay() mở như cũ (nơi gọi đã kiểm tra và báo lỗi trước đó).
+        /// </summary>
+        private sealed class MauMoSong : IDisposable
+        {
+            private Task<XLWorkbook>? _viec;
+            public MauMoSong(string fileMau)
+            {
+                if (!string.IsNullOrWhiteSpace(fileMau) && File.Exists(fileMau))
+                    _viec = Task.Run(() => new XLWorkbook(fileMau));
+            }
+            public XLWorkbook Lay(string fileMau)
+            {
+                var v = _viec;
+                _viec = null;
+                return v != null ? v.GetAwaiter().GetResult() : new XLWorkbook(fileMau);
+            }
+            public void Dispose()
+            {
+                var v = _viec;
+                _viec = null;
+                v?.ContinueWith(t =>
+                {
+                    if (t.Status == TaskStatus.RanToCompletion) t.Result.Dispose();
+                    else _ = t.Exception;   // đã quan sát lỗi: không thành lỗi "chưa quan sát"
+                }, TaskScheduler.Default);
+            }
+        }
         /// <summary>Ảnh chụp bối cảnh (đọc từ các module/UI) lấy trên luồng gọi, để phần xử lý nặng chạy nền an toàn.</summary>
         private readonly record struct BoiCanh(string DuongDanDB, string FileMau, bool LaTanBinh, bool CheDoNam, string[] DonViHopLe);
         private static BoiCanh ChupBoiCanh(bool canDonViHopLe = false)
@@ -283,13 +313,26 @@ namespace PhanMemThiDua2026
             }
             return tt;
         }
+        /// <summary>
+        /// Đọc cả bảng danh sách. Không dùng DataTable.Load (10.000 dòng ~300 ms: dựng khóa chính + ràng buộc + đổi kiểu từng ô);
+        /// cột kiểu object giữ nguyên giá trị SQLite trả về (chuỗi/số/null) nên LayChuoi ra đúng chuỗi như trước (~55 ms).
+        /// </summary>
         private static DataTable DocDanhSach(SqliteConnection conn)
         {
             var dt = new DataTable();
             using var cmd = conn.CreateCommand();
             cmd.CommandText = $"SELECT * FROM {Module_TaiKhoan.BangDanhSach}";
             using var rd = cmd.ExecuteReader();
-            dt.Load(rd);
+            int soCot = rd.FieldCount;
+            for (int i = 0; i < soCot; i++) dt.Columns.Add(rd.GetName(i), typeof(object));
+            var giaTri = new object[soCot];
+            dt.BeginLoadData();
+            while (rd.Read())
+            {
+                rd.GetValues(giaTri);
+                dt.Rows.Add(giaTri);
+            }
+            dt.EndLoadData();
             return dt;
         }
         /// <summary>
@@ -524,15 +567,15 @@ namespace PhanMemThiDua2026
         }
         private static void DinhDangKhoiDuLieu(IXLWorksheet ws, int tuDong, int denDong, int soCot)
         {
-            if (denDong < tuDong) return;
-            var st = ws.Range(tuDong, 1, denDong, soCot).Style;
-            st.Font.FontName = Module_HeThong.Font_Times_New_Roman;
-            st.Font.FontSize = 13;
-            st.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
-            st.Alignment.Vertical = XLAlignmentVerticalValues.Center;
-            st.Border.OutsideBorder = XLBorderStyleValues.Thin;
-            st.Border.InsideBorder = XLBorderStyleValues.Thin;
-            st.NumberFormat.Format = "@";
+            Module_ExcelAnToan.ApKieuKhoi(ws, tuDong, 1, denDong, soCot, st =>
+            {
+                st.Font.FontName = Module_HeThong.Font_Times_New_Roman;
+                st.Font.FontSize = 13;
+                st.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+                st.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+                Module_ExcelAnToan.VienManh(st);
+                st.NumberFormat.Format = "@";
+            });
         }
         private static void ThuNhoGhiChuDai(IXLWorksheet ws, List<int> cacDong, int cot)
         {
@@ -673,31 +716,36 @@ namespace PhanMemThiDua2026
             if (row > rowStart)
             {
                 int cuoi = row - 1;
-                var stSTT = ws.Range(rowStart, 1, cuoi, 1).Style;
-                stSTT.Font.FontName = Module_HeThong.Font_Times_New_Roman;
-                stSTT.Font.FontSize = coChuSTT;
-                stSTT.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
-                stSTT.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+                // ApKieuKhoi: cùng kết quả gán Range(...).Style nhưng không duyệt lại cả khối cho mỗi thuộc tính
+                Module_ExcelAnToan.ApKieuKhoi(ws, rowStart, 1, cuoi, 1, stSTT =>
+                {
+                    stSTT.Font.FontName = Module_HeThong.Font_Times_New_Roman;
+                    stSTT.Font.FontSize = coChuSTT;
+                    stSTT.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+                    stSTT.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+                });
                 if (cols.Count > 0)
                 {
-                    var stBody = ws.Range(rowStart, 2, cuoi, cols.Count + 1).Style;
-                    stBody.NumberFormat.Format = "@";
-                    stBody.Font.FontName = Module_HeThong.Font_Times_New_Roman;
-                    stBody.Font.FontSize = 13;
-                    stBody.Alignment.Vertical = XLAlignmentVerticalValues.Center;
-                    stBody.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+                    Module_ExcelAnToan.ApKieuKhoi(ws, rowStart, 2, cuoi, cols.Count + 1, stBody =>
+                    {
+                        stBody.NumberFormat.Format = "@";
+                        stBody.Font.FontName = Module_HeThong.Font_Times_New_Roman;
+                        stBody.Font.FontSize = 13;
+                        stBody.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+                        stBody.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+                    });
                     ws.Range(rowStart, 2, cuoi, 2).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
                     if (cols.Count >= 4)
                         ws.Range(rowStart, 5, cuoi, 5).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
                 }
-                var stJ = ws.Range(rowStart, 10, cuoi, 10).Style;
-                stJ.Font.FontName = Module_HeThong.Font_Times_New_Roman;
-                stJ.Font.FontSize = 13;
-                stJ.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
-                stJ.Alignment.Vertical = XLAlignmentVerticalValues.Center;
-                var stBorder = ws.Range(rowStart, 1, cuoi, 11).Style;
-                stBorder.Border.OutsideBorder = XLBorderStyleValues.Thin;
-                stBorder.Border.InsideBorder = XLBorderStyleValues.Thin;
+                Module_ExcelAnToan.ApKieuKhoi(ws, rowStart, 10, cuoi, 10, stJ =>
+                {
+                    stJ.Font.FontName = Module_HeThong.Font_Times_New_Roman;
+                    stJ.Font.FontSize = 13;
+                    stJ.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+                    stJ.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+                });
+                Module_ExcelAnToan.ApKieuKhoi(ws, rowStart, 1, cuoi, 11, Module_ExcelAnToan.VienManh);
             }
             ws.Range(row, 1, row, 11).Merge();
             var tong = ws.Cell(row, 1);
@@ -738,13 +786,14 @@ namespace PhanMemThiDua2026
             if (list.Count == 0) return false;
             ws.Cell(rowStart, 1).InsertData(list);
             int rowEnd = rowStart + list.Count - 1;
-            var st = ws.Range(rowStart, 1, rowEnd, 11).Style;
-            st.Font.FontName = Module_HeThong.Font_Times_New_Roman;
-            st.Font.FontSize = 13;
-            st.Alignment.Vertical = XLAlignmentVerticalValues.Center;
-            st.Border.OutsideBorder = XLBorderStyleValues.Thin;
-            st.Border.InsideBorder = XLBorderStyleValues.Thin;
-            st.NumberFormat.Format = "@";
+            Module_ExcelAnToan.ApKieuKhoi(ws, rowStart, 1, rowEnd, 11, st =>
+            {
+                st.Font.FontName = Module_HeThong.Font_Times_New_Roman;
+                st.Font.FontSize = 13;
+                st.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+                Module_ExcelAnToan.VienManh(st);
+                st.NumberFormat.Format = "@";
+            });
             ws.Range(rowStart, 2, rowEnd, 2).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
             ws.Range(rowStart, 5, rowEnd, 5).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
             foreach (int col in new[] { 1, 3, 4, 6, 7, 8, 9, 10, 11 })
@@ -1028,13 +1077,36 @@ namespace PhanMemThiDua2026
             }
             catch (Exception ex) { Module_ThongBao.Loi("Lỗi xuất tất cả phân loại:\n" + ex.Message); }
         }
+        /// <summary>
+        /// Nút "Xuất tất cả": danh sách tất cả phân loại + Báo cáo tổng hợp trong MỘT lần mở mẫu / MỘT lần lưu.
+        /// Trước đây lưu tệp xong lại mở tệp đó ra ghi báo cáo tổng hợp rồi lưu lần 2 (10.000 người: thêm ~1 s, lần đầu ~2 s).
+        /// Báo cáo tổng hợp lỗi thì vẫn lưu phần danh sách, chỉ báo lỗi (như trước). Trả về true khi đã tạo được tệp.
+        /// </summary>
+        public static bool XuatTatCaVaTongHop(string fileXuat)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(fileXuat)) throw new Exception("Đường dẫn file xuất không hợp lệ.");
+                Module_XuatTongHop.LinkDanTep = null;
+                HienKetQuaTatCa(TaoFileTatCaCore(ChupBoiCanh(), fileXuat, ghiTongHop: true));
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Module_ThongBao.Loi("Lỗi xuất tất cả phân loại:\n" + ex.Message);
+                return false;
+            }
+        }
         private static void HienKetQuaTatCa(KetQuaXuat kq)
         {
             GhiNhanTep(kq);
             Module_ThongBao.ThanhCong("Xuất tất cả phân loại thành công!");
         }
-        private static KetQuaXuat TaoFileTatCaCore(BoiCanh ctx, string fileXuat)
+        // xemTrongRam khác null: KHÔNG tạo thư mục/tệp nào, dựng xong thì trao workbook cho xemTrongRam (xem trước khi in) rồi giải phóng.
+        // ghiTongHop: ghi luôn Báo cáo tổng hợp vào workbook trước khi lưu (nút Xuất tất cả).
+        private static KetQuaXuat TaoFileTatCaCore(BoiCanh ctx, string fileXuat, Action<XLWorkbook>? xemTrongRam = null, bool ghiTongHop = false)
         {
+            using var mau = new MauMoSong(ctx.FileMau);
             var gm = new GiaiMaCache();
             DataTable dt;
             ThongTinXuat tt;
@@ -1043,8 +1115,9 @@ namespace PhanMemThiDua2026
                 dt = DocDanhSach(conn);
                 tt = DocThongTinXuat(conn, gm, ctx.LaTanBinh, canNguoiKy: true, canDonViBanHanh: false);
             }
-            string thuMucDich, fileDich;
-            if (string.IsNullOrWhiteSpace(fileXuat))
+            string thuMucDich = "", fileDich = "";
+            if (xemTrongRam != null) { }
+            else if (string.IsNullOrWhiteSpace(fileXuat))
             {
                 string thuMucGoc = GetLinkLuuDuongDanTepXuat(true);
                 if (string.IsNullOrWhiteSpace(thuMucGoc)) throw new Exception("Bạn chưa chọn thư mục lưu!");
@@ -1060,7 +1133,7 @@ namespace PhanMemThiDua2026
                 thuMucDich = "";
             }
             if (string.IsNullOrWhiteSpace(ctx.FileMau) || !File.Exists(ctx.FileMau)) throw new Exception("Không tìm thấy file mẫu Excel!");
-            using var wb = new XLWorkbook(ctx.FileMau);
+            using var wb = mau.Lay(ctx.FileMau);
             string tenSheetTongHop = ctx.CheDoNam ? "BAOCAOTONGHOP_NAM" : "BAO CAO TONG HOP";
             if (wb.Worksheets.Contains(tenSheetTongHop))
             {
@@ -1083,6 +1156,7 @@ namespace PhanMemThiDua2026
             }
             string[] phanLoaiArr = { Module_HeThong.Loai_1, Module_HeThong.Loai_2, Module_HeThong.Loai_3, Module_HeThong.Loai_4, Module_HeThong.PL_KHONG_PL };
             var usedSheets = new HashSet<string>(StringComparer.Ordinal);
+            var chanBang = new List<(IXLWorksheet Ws, int DongTong)>();
             foreach (string pl in phanLoaiArr)
             {
                 if (!theoLoai.TryGetValue(pl.Trim(), out var data) || data.Count == 0) continue;
@@ -1101,12 +1175,21 @@ namespace PhanMemThiDua2026
                 }
                 GhiTieuDeVaKyTen(ws, tt, phanLoaiHeader, dongTong, inHoaChucVu: false, gachMotPhanHai: false, gm);
                 usedSheets.Add(ws.Name);
+                chanBang.Add((ws, dongTong));
             }
             AnhXaCheDoNamCore(wb, null, ctx.CheDoNam, "Không xét");
             foreach (var s in wb.Worksheets.Where(s => !usedSheets.Contains(s.Name) && s.Name != tenSheetTongHop && s.Name != "GIOI_THIEU").ToList())
                 wb.Worksheets.Delete(s.Name);
+            // Quy định trình bày: "Tổng cộng" + chữ ký không đứng một mình ở trang cuối, chữ ký không bị tách đôi
+            // => trang cuối luôn có ít nhất 1 dòng danh sách (chèn ngắt trang tay khi cần). Dùng chung cho xem trước và xuất tệp.
+            foreach (var (wsDs, dongTongDs) in chanBang)
+                MoHinhTrangIn.GiuChanBangCungTrang(wsDs, 10, dongTongDs - 1, giuMoHinh: xemTrongRam != null);
             Module_BanQuyen.DongDauExcel(wb);
+            if (xemTrongRam != null) { xemTrongRam(wb); return new KetQuaXuat(); }
+            // Cùng thứ tự với bản cũ (báo cáo tổng hợp ghi SAU đóng dấu), chỉ khác là ghi trong RAM thay vì mở lại tệp đã lưu
+            bool coTongHop = ghiTongHop && Module_XuatTongHop.GhiBaoCaoTongHop(wb, "Lỗi xuất báo cáo tổng hợp: ");
             LuuAnToan(wb, fileDich);
+            if (coTongHop) Module_XuatTongHop.LinkDanTep = fileDich;
             return new KetQuaXuat { FilePath = fileDich, ThuMuc = thuMucDich };
         }
         #endregion
@@ -1128,8 +1211,9 @@ namespace PhanMemThiDua2026
             Module_ThongBao.DangXuLy("Lỗi xuất Trình Ký:\n" + ex.Message);
             MessageBox.Show(ex.Message, Module_HeThong.TieuDe_Loi, MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
-        private static KetQuaXuat TaoTrinhKyTanBinhCore(BoiCanh ctx, string duongDanLuu, bool xoaXinYKien)
+        private static KetQuaXuat TaoTrinhKyTanBinhCore(BoiCanh ctx, string duongDanLuu, bool xoaXinYKien, Action<XLWorkbook>? xemTrongRam = null)
         {
+            using var mau = new MauMoSong(ctx.FileMau);
             var gm = new GiaiMaCache();
             DataTable dt, dtTyLe;
             ThongTinXuat tt;
@@ -1140,13 +1224,17 @@ namespace PhanMemThiDua2026
                 tt = DocThongTinXuat(conn, gm, ctx.LaTanBinh, canNguoiKy: false, canDonViBanHanh: true);
                 dtTyLe = DocBangTyLe(conn);
             }
-            if (string.IsNullOrWhiteSpace(duongDanLuu)) throw new Exception("Bạn chưa chọn thư mục lưu!");
+            if (xemTrongRam == null && string.IsNullOrWhiteSpace(duongDanLuu)) throw new Exception("Bạn chưa chọn thư mục lưu!");
             if (string.IsNullOrWhiteSpace(ctx.FileMau) || !File.Exists(ctx.FileMau)) throw new Exception("Không tìm thấy file mẫu Excel!");
-            string thuMucDich = Path.Combine(duongDanLuu, LamSachTenTep($"DANH SÁCH PHÂN LOẠI THI ĐUA THÁNG {tt.ThangHT} NĂM {DateTime.Now.Year}"));
-            Directory.CreateDirectory(thuMucDich);
-            int soThuTu = Directory.EnumerateFiles(thuMucDich, "*.xlsx").Count() + 1;
-            string fileDich = Path.Combine(thuMucDich, $"{soThuTu}. DANH SÁCH TỜ TRÌNH - {DateTime.Now:yyyyMMdd_HHmmss}.xlsx");
-            using var wb = new XLWorkbook(ctx.FileMau);
+            string thuMucDich = "", fileDich = "";
+            if (xemTrongRam == null)
+            {
+                thuMucDich = Path.Combine(duongDanLuu, LamSachTenTep($"DANH SÁCH PHÂN LOẠI THI ĐUA THÁNG {tt.ThangHT} NĂM {DateTime.Now.Year}"));
+                Directory.CreateDirectory(thuMucDich);
+                int soThuTu = Directory.EnumerateFiles(thuMucDich, "*.xlsx").Count() + 1;
+                fileDich = Path.Combine(thuMucDich, $"{soThuTu}. DANH SÁCH TỜ TRÌNH - {DateTime.Now:yyyyMMdd_HHmmss}.xlsx");
+            }
+            using var wb = mau.Lay(ctx.FileMau);
             // Giữ sheet DE XUAT + GIOI_THIEU (ẩn)
             foreach (var s in wb.Worksheets.Where(s =>
                          !s.Name.Equals("DE XUAT", StringComparison.OrdinalIgnoreCase) &&
@@ -1204,7 +1292,7 @@ namespace PhanMemThiDua2026
             // Tổng QS (A7) + Ghi chú tỷ lệ
             int startRow = GhiTongQSVaGhiChu(ws, dtTyLe, tt, "đồng chí",
                 Module_HeThong.Loai_1, Module_HeThong.Loai_2, Module_HeThong.Loai_3, thayLoaiTrongMoTa: false);
-            ws.Rows(12, startRow).AdjustToContents();   // gọi 1 lần (bản cũ gọi lại trong từng vòng lặp => chậm bình phương)
+            Module_ExcelAnToan.TuCoDongNhanh(ws, 12, startRow);   // = Rows(12, startRow).AdjustToContents() 1 lần, mỗi kiểu dòng chỉ đo 1 dòng
             NangChieuCaoDongGhiChu(ws, tatCaDongDai);
             if (xoaXinYKien)
             {
@@ -1214,6 +1302,7 @@ namespace PhanMemThiDua2026
                         ws.Cell(r, 7).Clear(XLClearOptions.Contents);
             }
             Module_BanQuyen.DongDauExcel(wb);
+            if (xemTrongRam != null) { xemTrongRam(wb); return new KetQuaXuat { SoLuong = dt.Rows.Count }; }
             LuuAnToan(wb, fileDich);
             return new KetQuaXuat { FilePath = fileDich, ThuMuc = thuMucDich, SoLuong = dt.Rows.Count };
         }
@@ -1243,7 +1332,7 @@ namespace PhanMemThiDua2026
             Module_ThongBao.Loi("Lỗi xuất Trình Ký:\n" + ex.Message);
             MessageBox.Show("Lỗi xuất Trình Ký: \n" + ex.Message, Module_HeThong.TieuDe_Loi, MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
-        private static KetQuaXuat TaoTrinhKyCBCSCore(BoiCanh ctx, string duongDanLuu)
+        private static KetQuaXuat TaoTrinhKyCBCSCore(BoiCanh ctx, string duongDanLuu, Action<XLWorkbook>? xemTrongRam = null)
         {
             bool isCheDoNam = ctx.CheDoNam;
             string GetTenDanhHieu(string loaiGoc)
@@ -1259,6 +1348,7 @@ namespace PhanMemThiDua2026
                     _ => loaiGoc
                 };
             }
+            using var mau = new MauMoSong(ctx.FileMau);
             var gm = new GiaiMaCache();
             DataTable dt, dtTyLe;
             ThongTinXuat tt;
@@ -1271,7 +1361,7 @@ namespace PhanMemThiDua2026
                 ts = DocThamSoBCH(conn, gm, tt);
                 dtTyLe = DocBangTyLe(conn);
             }
-            if (string.IsNullOrWhiteSpace(duongDanLuu)) throw new Exception("Bạn chưa chọn thư mục lưu!");
+            if (xemTrongRam == null && string.IsNullOrWhiteSpace(duongDanLuu)) throw new Exception("Bạn chưa chọn thư mục lưu!");
             if (string.IsNullOrWhiteSpace(ctx.FileMau) || !File.Exists(ctx.FileMau)) throw new Exception("Không tìm thấy file mẫu Excel!");
             // ===== Giải mã PhanLoai/DonVi + khoá STT đúng 1 lần/dòng, rồi gom nhóm (bản cũ giải mã lại ~5 lần/dòng/cột) =====
             int n = dt.Rows.Count;
@@ -1307,13 +1397,17 @@ namespace PhanMemThiDua2026
             string tenThuMuc = isCheDoNam
                 ? $"DANH SÁCH PHÂN LOẠI THI ĐUA NĂM {DateTime.Now.Year}"
                 : $"DANH SÁCH PHÂN LOẠI THI ĐUA THÁNG {tt.ThangHT} NĂM {DateTime.Now.Year}";
-            string thuMucDich = Path.Combine(duongDanLuu, LamSachTenTep(tenThuMuc));
-            Directory.CreateDirectory(thuMucDich);
-            int soThuTu = Directory.EnumerateFiles(thuMucDich, "*.xlsx").Count() + 1;
-            string fileDich = Path.Combine(thuMucDich, $"{soThuTu}. DANH SÁCH TỜ TRÌNH - {DateTime.Now:yyyyMMdd_HHmmss}.xlsx");
+            string thuMucDich = "", fileDich = "";
+            if (xemTrongRam == null)
+            {
+                thuMucDich = Path.Combine(duongDanLuu, LamSachTenTep(tenThuMuc));
+                Directory.CreateDirectory(thuMucDich);
+                int soThuTu = Directory.EnumerateFiles(thuMucDich, "*.xlsx").Count() + 1;
+                fileDich = Path.Combine(thuMucDich, $"{soThuTu}. DANH SÁCH TỜ TRÌNH - {DateTime.Now:yyyyMMdd_HHmmss}.xlsx");
+            }
             // So tên đơn vị NGUYÊN VĂN (dvGoc) với danh sách khai báo — bản cũ so bản đã viết HOA nên "Trung đội 1" bị loại khỏi tờ trình
             var donViHopLe = new HashSet<string>(ctx.DonViHopLe, Module_DonVi.SoSanhBang);
-            using var wb = new XLWorkbook(ctx.FileMau);
+            using var wb = mau.Lay(ctx.FileMau);
             foreach (var s in wb.Worksheets.Where(s => !s.Name.Equals("DE XUAT", StringComparison.OrdinalIgnoreCase)).ToList())
                 wb.Worksheets.Delete(s.Name);
             var ws = wb.Worksheet("DE XUAT");
@@ -1424,14 +1518,44 @@ namespace PhanMemThiDua2026
             int startRow = GhiTongQSVaGhiChu(ws, dtTyLe, tt, Module_HeThong.Tu_dong_chi, lblL1, lblL2, lblL3, thayLoaiTrongMoTa: isCheDoNam);
             // GIỮ NGUYÊN: TinhVaGhiChiHuyCore đã xoá dòng 11 khi không có BCH; lệnh xoá thứ hai dưới đây khép kín khoảng trống do dữ liệu bắt đầu từ dòng 12.
             if (chiMucBCH.Count == 0) ws.Row(11).Delete();
-            ws.Rows(12, startRow).AdjustToContents();
+            Module_ExcelAnToan.TuCoDongNhanh(ws, 12, startRow);   // = Rows(12, startRow).AdjustToContents(), mỗi kiểu dòng chỉ đo 1 dòng
             if (chiMucBCH.Count == 0) tatCaDongDaiCBCS = tatCaDongDaiCBCS.ConvertAll(d => d - 1);   // dòng 11 đã bị xoá phía trên
             NangChieuCaoDongGhiChu(ws, tatCaDongDaiCBCS);
             Module_BanQuyen.DongDauExcel(wb);
             AnhXaCheDoNamCore(wb, null, isCheDoNam, "Không xét");
+            if (xemTrongRam != null) { xemTrongRam(wb); return new KetQuaXuat { SoLuong = n }; }
             LuuAnToan(wb, fileDich);
             return new KetQuaXuat { FilePath = fileDich, ThuMuc = thuMucDich, SoLuong = n };
         }
+        #endregion
+        #region 11b. XEM TRƯỚC KHI IN (dựng trong RAM, không tạo tệp)
+        /// <summary>
+        /// Dựng tờ trình ký trong RAM (không tạo thư mục/tệp) rồi trao workbook cho xuLy trước khi giải phóng.
+        /// Trả về thông báo khi không có dữ liệu (null = đã gọi xuLy). Lỗi dựng tệp ném ra cho nơi gọi. Chạy ở luồng nền.
+        /// </summary>
+        public static string? XemTrinhKyTrongRam(Action<XLWorkbook> xuLy)
+        {
+            bool laTanBinh = Module_TaiKhoan.LayPhienBanPhanMem()?.LaCheDoTanBinh() == true;
+            KetQuaXuat kq;
+            if (laTanBinh) kq = TaoTrinhKyTanBinhCore(ChupBoiCanh(), "", xoaXinYKien: false, xemTrongRam: xuLy);
+            else
+            {
+                NapThongTinDonVi();
+                kq = TaoTrinhKyCBCSCore(ChupBoiCanh(canDonViHopLe: true), "", xuLy);
+            }
+            return kq.ThongBaoKhongDuLieu;
+        }
+        /// <summary>Dựng "Tất cả phân loại" + Báo cáo tổng hợp trong RAM (như nút Xuất tất cả nhưng không tạo tệp) rồi trao cho xuLy.</summary>
+        public static void XemTatCaTrongRam(Action<XLWorkbook> xuLy)
+        {
+            TaoFileTatCaCore(ChupBoiCanh(), "", wb =>
+            {
+                Module_XuatTongHop.GhiBaoCaoTongHop(wb);
+                xuLy(wb);
+            });
+        }
+        /// <summary>Tên trang tính chứa báo cáo tổng hợp theo chế độ xét Tháng / Năm.</summary>
+        public static string TenSheetBaoCaoTongHop() => Module_HeThong.IsCheDoXetThiDuaNam() ? "BAOCAOTONGHOP_NAM" : "BAO CAO TONG HOP";
         #endregion
         #region 12. Đường dẫn lưu tệp, tiêu đề, tháng/năm hệ thống
         public static string GetLinkLuuDuongDanTepXuat(bool forceReload = false)

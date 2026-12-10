@@ -1,4 +1,4 @@
-// Tệp gộp (2026-11-30) từ 2 module: Module_ExcelAnToan, Module_BanQuyen. Mỗi phần sau phần đầu bắt đầu bằng dòng "═══ Phần gộp từ ...".
+﻿// Tệp gộp (2026-11-30) từ 2 module: Module_ExcelAnToan, Module_BanQuyen. Mỗi phần sau phần đầu bắt đầu bằng dòng "═══ Phần gộp từ ...".
 using ClosedXML.Excel;
 using System.IO.Compression;
 //TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026
@@ -60,6 +60,39 @@ namespace PhanMemThiDua2026
                     catch (UnauthorizedAccessException) { }
                 }
             }
+        }
+        private static int _daLamNongLuu;
+        /// <summary>
+        /// Lưu thử MỘT lần mỗi phiên một sổ tính tí hon vào RAM (đủ các loại phần tử tệp xuất có: kiểu chữ, viền, nền, ô gộp,
+        /// chữ định dạng riêng, công thức, ngắt trang, trang ẩn) để .NET biên dịch sẵn đường lưu của ClosedXML ở nền.
+        /// Lần bấm Xuất đầu tiên đỡ ~0,5 s biên dịch. Không ghi đĩa; lỗi bỏ qua.
+        /// </summary>
+        public static void LamNongLuu()
+        {
+            if (Interlocked.Exchange(ref _daLamNongLuu, 1) != 0) return;
+            try
+            {
+                using var wb = new XLWorkbook();
+                var ws = wb.AddWorksheet("A");
+                var o = ws.Cell(1, 1);
+                o.Value = "Thử";
+                o.Style.Font.FontName = "Times New Roman";
+                o.Style.Font.Bold = true;
+                o.Style.Alignment.WrapText = true;
+                o.Style.Fill.BackgroundColor = XLColor.LightGray;
+                o.Style.NumberFormat.Format = "@";
+                VienManh(o.Style);
+                ws.Range(2, 1, 2, 3).Merge().Value = "Gộp";
+                ws.Cell(3, 1).GetRichText().AddText("Chữ ").SetBold().AddText("riêng").SetUnderline();
+                ws.Cell(4, 1).Value = 1;
+                ws.Cell(4, 2).FormulaA1 = "=A4*2";
+                ws.Row(1).Height = 20;
+                ws.Column(1).Width = 12;
+                ws.PageSetup.AddHorizontalPageBreak(2);
+                wb.AddWorksheet("B").Visibility = XLWorksheetVisibility.Hidden;
+                wb.SaveAs(new MemoryStream());
+            }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("[LamNongLuu] " + ex.Message); }
         }
         /// <summary>
         /// Ném IOException có thông báo dễ hiểu nếu tệp đích đang bị chương trình khác (thường là Excel) mở.
@@ -170,6 +203,118 @@ namespace PhanMemThiDua2026
             }
             ws.Cell(hangDau, cotDau).InsertData(dong);
             return ws.Range(hangDau, cotDau, hangDau + dong.Count - 1, cotDau + Math.Max(soCot, 1) - 1);
+        }
+        // ===================== ĐỊNH DẠNG KHỐI LỚN NHANH =====================
+        private static readonly System.Reflection.PropertyInfo? PpKieuGocO =
+            typeof(XLWorkbook).Assembly.GetType("ClosedXML.Excel.XLCell")?
+                .GetProperty("StyleValue", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
+        /// <summary>
+        /// Áp cùng một thay đổi kiểu cho mọi ô của khối [r1..r2] x [c1..c2] — kết quả y hệt gán qua Range(...).Style.
+        /// range.Style của ClosedXML duyệt lại TOÀN khối cho MỖI thuộc tính gán (10.000 dòng x 7 thuộc tính ~ 0,5 giây);
+        /// ở đây ô cùng kiểu gốc chỉ tính kiểu mới 1 lần rồi chép (~20 ms). Viền: gán đủ 4 cạnh trong <paramref name="doi"/>
+        /// (= OutsideBorder + InsideBorder của cả khối). Không đọc được kiểu gốc (ClosedXML đổi cấu trúc) thì quay về cách cũ.
+        /// </summary>
+        public static void ApKieuKhoi(IXLWorksheet ws, int r1, int c1, int r2, int c2, Action<IXLStyle> doi)
+        {
+            if (r2 < r1 || c2 < c1) return;
+            if (PpKieuGocO == null) { doi(ws.Range(r1, c1, r2, c2).Style); return; }
+            var daTinh = new Dictionary<object, IXLStyle>(ReferenceEqualityComparer.Instance);
+            for (int r = r1; r <= r2; r++)
+                for (int c = c1; c <= c2; c++)
+                {
+                    var o = ws.Cell(r, c);
+                    var goc = PpKieuGocO.GetValue(o);
+                    if (goc == null) { doi(o.Style); continue; }
+                    if (daTinh.TryGetValue(goc, out var moi)) { o.Style = moi; continue; }
+                    doi(o.Style);                // ô đầu tiên của nhóm: đổi thật, các ô sau chép kiểu của nó
+                    daTinh[goc] = o.Style;
+                }
+        }
+        /// <summary>Viền mảnh đủ 4 cạnh mọi ô (dùng trong ApKieuKhoi thay OutsideBorder + InsideBorder).</summary>
+        public static void VienManh(IXLStyle st)
+        {
+            st.Border.TopBorder = XLBorderStyleValues.Thin;
+            st.Border.BottomBorder = XLBorderStyleValues.Thin;
+            st.Border.LeftBorder = XLBorderStyleValues.Thin;
+            st.Border.RightBorder = XLBorderStyleValues.Thin;
+        }
+        /// <summary>
+        /// Tự co chiều cao dòng [tu..den] — kết quả y hệt Rows(tu, den).AdjustToContents().
+        /// AdjustToContents đo chữ từng ô bằng GDI (10.000 dòng ~ 0,8 giây). Chiều cao tự co của một dòng chỉ phụ thuộc kiểu các ô +
+        /// số dòng chữ (ô không xuống dòng) hoặc nguyên văn chữ (ô xuống dòng: cùng cột => cùng độ rộng), nên các dòng cùng "chữ ký"
+        /// chỉ đo 1 dòng đại diện rồi chép chiều cao. Dòng có ô gộp/chữ định dạng riêng/công thức/co chữ/xoay chữ vẫn đo riêng.
+        /// </summary>
+        public static void TuCoDongNhanh(IXLWorksheet ws, int tu, int den)
+        {
+            if (den < tu) return;
+            var dongGop = new HashSet<int>();
+            foreach (var g in ws.MergedRanges)
+            {
+                int a = g.RangeAddress.FirstAddress.RowNumber, b = g.RangeAddress.LastAddress.RowNumber;
+                if (b < tu || a > den) continue;
+                for (int r = Math.Max(a, tu); r <= Math.Min(b, den); r++) dongGop.Add(r);
+            }
+            // Chữ ký từng dòng: duyệt ô MỘT lần cho cả vùng (CellsUsed theo từng dòng chậm gấp ~5 lần)
+            int soDong = den - tu + 1;
+            var chuKy = new System.Text.StringBuilder?[soDong];
+            var rieng = new bool[soDong];
+            var theoKieu = new Dictionary<object, int>(ReferenceEqualityComparer.Instance);   // kiểu gốc -> mã
+            var maPhong = new Dictionary<string, int>(StringComparer.Ordinal);                 // phông -> mã
+            foreach (var o in ws.Range(tu, 1, den, XLHelper.MaxColumnNumber).CellsUsed(XLCellsUsedOptions.All))
+            {
+                int i = o.Address.RowNumber - tu;
+                if (rieng[i]) continue;
+                int maKieu = o.HasRichText || o.HasFormula ? DoRieng : MaKieuChieuCao(o, theoKieu, maPhong);
+                if (maKieu == DoRieng) { rieng[i] = true; continue; }
+                var v = o.Value;
+                string chu = v.IsText ? v.GetText() : "";
+                var sb = (chuKy[i] ??= new System.Text.StringBuilder(64));
+                sb.Append(o.Address.ColumnNumber).Append(':').Append(v.IsBlank || (v.IsText && chu.Length == 0) ? '-' : '+').Append(maKieu).Append('/');
+                if ((maKieu & CoXuongDong) != 0)
+                    sb.Append(v.IsText ? chu.Length : -1).Append('"').Append(v.IsText ? chu : o.GetFormattedString());   // độ dài trước => không lẫn ranh giới
+                else
+                {
+                    int soDongChu = 1;
+                    foreach (char ch in chu) if (ch == '\n') soDongChu++;
+                    sb.Append(soDongChu);
+                }
+                sb.Append(';');
+            }
+            var daiDien = new Dictionary<string, double>(StringComparer.Ordinal);
+            for (int r = tu; r <= den; r++)
+            {
+                int i = r - tu;
+                var dong = ws.Row(r);
+                if (rieng[i] || dongGop.Contains(r)) { dong.AdjustToContents(); continue; }
+                var fd = dong.Style.Font;   // dòng không có ô nào: chiều cao theo phông của dòng
+                string khoa = fd.FontName + "/" + fd.FontSize.ToString(System.Globalization.CultureInfo.InvariantCulture) + "|" + chuKy[i];
+                if (daiDien.TryGetValue(khoa, out double cao)) { dong.Height = cao; continue; }
+                dong.AdjustToContents();
+                daiDien[khoa] = dong.Height;
+            }
+        }
+        private const int DoRieng = -1, CoXuongDong = 1 << 24;
+        /// <summary>
+        /// Mã nhóm kiểu của ô cho chữ ký chiều cao. Ô không xuống dòng: cùng phông (tên, cỡ, đậm, nghiêng, gạch chân, chỉ số trên/dưới) cùng mã.
+        /// Ô xuống dòng: mã riêng cho từng kiểu gốc (thụt lề/căn lề cũng ảnh hưởng chỗ ngắt dòng) + cờ CoXuongDong.
+        /// DoRieng = co chữ/xoay chữ, hoặc xuống dòng mà không đọc được kiểu gốc. Kiểu gốc ClosedXML dùng chung giữa các ô giống nhau nên mỗi kiểu chỉ xét 1 lần.
+        /// </summary>
+        private static int MaKieuChieuCao(IXLCell o, Dictionary<object, int> theoKieu, Dictionary<string, int> maPhong)
+        {
+            object? goc = PpKieuGocO?.GetValue(o);
+            if (goc != null && theoKieu.TryGetValue(goc, out int ma)) return ma;
+            var s = o.Style;
+            var al = s.Alignment;
+            if (al.ShrinkToFit || al.TextRotation != 0) ma = DoRieng;
+            else if (al.WrapText) ma = goc == null ? DoRieng : (theoKieu.Count + 1) | CoXuongDong;
+            else
+            {
+                var f = s.Font;
+                string ten = $"{f.FontName}/{f.FontSize}/{f.Bold}{f.Italic}{f.Underline}{f.VerticalAlignment}";
+                if (!maPhong.TryGetValue(ten, out ma)) maPhong[ten] = ma = maPhong.Count + 1;
+            }
+            if (goc != null) theoKieu[goc] = ma;
+            return ma;
         }
         /// <summary>
         /// Nạp dãy dòng LƯỜI (stream thẳng từ DataReader/DataView) bằng 1 lệnh InsertData, không tạo List trung gian.

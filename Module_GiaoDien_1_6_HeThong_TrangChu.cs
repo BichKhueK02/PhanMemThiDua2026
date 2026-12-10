@@ -292,7 +292,7 @@ namespace PhanMemThiDua2026
             foreach (var ten in new[] { "kryptonButton_MoThuMuc", "kryptonButton_XuatPhieu",
                                         "kryptonButton_XuatTrinhKy", "kryptonButton_XuatTatCa", "kryptonButton1_XuatTepPdf",
                                         "kryptonButton1_TomTatThanhTich", "kryptonButton_Refresh", "kryptonButton_KiemTraTLvaQS",
-                                        "kryptonButton_MayTinh", "kryptonButton_ChonDuongDanLuu" })
+                                        "kryptonButton_MayTinh", "kryptonButton_ChonDuongDanLuu", "kryptonButton_XemTep" })
                 if (Tim<Krypton.Toolkit.KryptonButton>(f, ten) is { } b) yield return b;
         }
         // Nút không đủ chỗ cho "biểu tượng + chữ" => cất biểu tượng (chữ không bị cắt "..."); đủ chỗ lại thì trả biểu tượng
@@ -462,6 +462,10 @@ namespace PhanMemThiDua2026
             var moFile = Tim<CheckBox>(f, "Check_MoThuMuc");  // màu xanh/đỏ do logic điều khiển
             if (moFile != null) { moFile.Font = FontNhan; moFile.Anchor = AnchorStyles.Left; moFile.Margin = new Padding(8, 0, 8, 0); }
             NutTrongO(f, "kryptonButton_MoThuMuc", NutTim, new Padding(0));
+            // Hàng "Xem tệp": nhãn + ô chọn tệp xem trước khi in (tạo ở Form1_6_HeThong_TrangChu.TaoHangXemTep)
+            DinhNhan(Tim<Label>(f, "label_XemTep"), true);
+            DinhOCombo(Tim<ComboBox>(f, "comboBox_XemTep"));
+            NutTrongO(f, "kryptonButton_XemTep", NutTimDam, new Padding(0));
             // Hàng 2: [Xuất phiếu] [Xuất trình họp] [Xuất tất cả] [Xuất tệp (*.pdf)] — cùng bố cục hàng 3 (4 cột, lề phải 8, cao 32)
             DatCot(f, "tableLayoutPanel12", (SizeType.Percent, 25F), (SizeType.Percent, 25F), (SizeType.Percent, 25F), (SizeType.Percent, 25F));
             NutTrongO(f, "kryptonButton_XuatPhieu", NutTim, new Padding(0, 0, 8, 0));
@@ -917,9 +921,19 @@ namespace PhanMemThiDua2026
         private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ComboBox, Action> _napKhiCanDung = new();
         public static void NapKhiCanDung(ComboBox cb, Action nap) => _napKhiCanDung.AddOrUpdate(cb, nap);
         private void NapDanhSachNeuCan() { if (_napKhiCanDung.TryGetValue(_cb, out var nap)) nap(); }
+        // Mở danh sách bo tròn từ code. KHÔNG gán cb.DroppedDown = true: lệnh đó bung danh sách VUÔNG của ComboBox gốc.
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ComboBox, OComboWebF4> _theoCombo = new();
+        public static bool MoDanhSachCua(ComboBox cb)
+        {
+            if (!_theoCombo.TryGetValue(cb, out var o) || o.IsDisposed || !o.Visible) return false;
+            o.Focus();
+            o.MoDanhSach();
+            return true;
+        }
         private OComboWebF4(ComboBox cb)
         {
             _cb = cb;
+            _theoCombo.AddOrUpdate(cb, this);
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
                      ControlStyles.ResizeRedraw | ControlStyles.Selectable | ControlStyles.StandardClick, true);
             TabStop = true;

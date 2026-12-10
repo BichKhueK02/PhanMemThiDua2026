@@ -102,6 +102,7 @@ Form mới: lấy số tiếp theo trong nhóm của nó.
 | `Form7_4_CongCu_XuatTepPdf` | `Form48_XuatTepPdf` | Tạo tệp PDF gửi trình ký | Trang chủ |
 | `Form7_5_CongCu_HuongDanPDF` | `Form32_HuongDanPDF` | Hướng dẫn sử dụng (PDF) | Khung chính |
 | `Form7_6_CongCu_MayTinh` | `Form14_MayTinh` | Máy tính | Trang chủ |
+| `Form7_7_CongCu_XemTruocKhiIn` | (mới 09/12/2026) | Xem trước khi in (Trình ký, Loại 1-4, Không PL, Báo cáo tổng hợp) dựng trong RAM, không tạo tệp | Trang chủ, ô Xem tệp |
 
 Form ngoài bảng (không đánh số): `FormWelcome`, `Form_Loading`, `Form_CapKhoa`.
 Module giao diện cùng số: `Module_GiaoDien_<Nhóm>_<Số>_...`.

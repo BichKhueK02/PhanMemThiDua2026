@@ -562,6 +562,38 @@ namespace PhanMemThiDua2026
                 if (string.IsNullOrWhiteSpace(fileXuat) || !File.Exists(fileXuat))
                     throw new Exception("File Excel tổng hợp không tồn tại.");
                 using var wb = new XLWorkbook(fileXuat);
+                GhiBaoCaoTongHopCore(wb);
+                // ---- LƯU FILE AN TOÀN ----
+                LuuAnToan(wb, fileXuat);
+                LinkDanTep = fileXuat;   // chỉ gán khi đã lưu thành công
+            }
+            catch (Exception ex)
+            {
+                LinkDanTep = null;       // tránh nơi khác mở nhầm tệp lỗi / tệp cũ
+                Module_ThongBao.DangXuLy("Lỗi xuất báo cáo tổng hợp: " + ex.Message);
+            }
+        }
+        /// <summary>
+        /// Ghi báo cáo tổng hợp vào workbook đang mở trong RAM (xem trước khi in; nút Xuất tất cả ghi xong mới lưu tệp).
+        /// Lỗi chỉ báo (tiền tố <paramref name="tienToLoi"/>), không chặn phần còn lại. Trả về true nếu ghi được.
+        /// </summary>
+        public static bool GhiBaoCaoTongHop(XLWorkbook wb, string tienToLoi = "Lỗi dựng báo cáo tổng hợp: ")
+        {
+            try
+            {
+                NapThongTinDonVi(); // BẮT BUỘC PHẢI CÓ
+                GhiBaoCaoTongHopCore(wb);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Module_ThongBao.DangXuLy(tienToLoi + ex.Message);
+                return false;
+            }
+        }
+        private static void GhiBaoCaoTongHopCore(XLWorkbook wb)
+        {
+            {
                 // Chốt chế độ Năm/Tháng MỘT LẦN cho cả lần xuất
                 bool laNam = Module_HeThong.IsCheDoXetThiDuaNam();
                 // Chọn sheet đổ dữ liệu tự động theo chế độ Năm / Tháng
@@ -600,14 +632,6 @@ namespace PhanMemThiDua2026
                     try { GhiKhenThuongMucII(ws); }
                     catch (Exception ex) { Debug.WriteLine("[XuatBaoCaoTongHop] Lỗi mục II khen thưởng: " + ex.Message); }
                 }
-                // ---- LƯU FILE AN TOÀN ----
-                LuuAnToan(wb, fileXuat);
-                LinkDanTep = fileXuat;   // chỉ gán khi đã lưu thành công
-            }
-            catch (Exception ex)
-            {
-                LinkDanTep = null;       // tránh nơi khác mở nhầm tệp lỗi / tệp cũ
-                Module_ThongBao.DangXuLy("Lỗi xuất báo cáo tổng hợp: " + ex.Message);
             }
         }
         // ===================== MỤC II – KHEN THƯỞNG (sheet BAOCAOTONGHOP_NAM, chế độ Năm) =====================

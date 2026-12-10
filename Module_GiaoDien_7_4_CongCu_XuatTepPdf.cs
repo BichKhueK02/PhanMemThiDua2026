@@ -167,6 +167,7 @@ namespace PhanMemThiDua2026
             clb.Font = FontDanhSach;
             clb.IntegralHeight = false;
             BocTheTieuDe(groupBox1, clb, new Padding(16, 4, 16, 4));
+            VeKhiDanhSachTrong.Gan(clb);   // chưa có sheet nào => vẽ hình tệp PDF + lời nhắc chọn tệp Excel
         }
         // ---------- Thanh hành động: [Chọn tất cả]                         [Tạo tệp (*.pdf)] ----------
         private void DinhThanhHanhDong()
@@ -320,6 +321,156 @@ namespace PhanMemThiDua2026
                 gb.TextChanged += (_, _) => the.TieuDe = gb.Text;
             }
             finally { cha.ResumeLayout(true); }
+        }
+        /// <summary>
+        /// Danh sách sheet đang trống (chưa chọn tệp Excel): vẽ hình biểu tượng tệp PDF + lời nhắc ở giữa.
+        /// ListBox không có sự kiện Paint => móc WM_PAINT, để ListBox vẽ xong rồi mới vẽ thêm lên trên. Có sheet thì không vẽ gì.
+        /// </summary>
+        private sealed class VeKhiDanhSachTrong : NativeWindow
+        {
+            private const int WM_PAINT = 0x000F;
+            private static readonly Font FontTieuDe = new Font(Module_HeThong.TenFontHeThongDam, 11F, FontStyle.Regular, GraphicsUnit.Point);
+            private static readonly Font FontGoiY = new Font(Module_HeThong.TenFontHeThong, 9.5F, FontStyle.Regular, GraphicsUnit.Point);
+            private readonly CheckedListBox _o;
+            private VeKhiDanhSachTrong(CheckedListBox o) { _o = o; }
+            public static void Gan(CheckedListBox o)
+            {
+                var v = new VeKhiDanhSachTrong(o);
+                void Moc()
+                {
+                    if (o.IsDisposed || !o.IsHandleCreated || v.Handle == o.Handle) return;
+                    if (v.Handle != IntPtr.Zero) v.ReleaseHandle();
+                    v.AssignHandle(o.Handle);
+                }
+                Moc();
+                o.HandleCreated += (_, __) => Moc();   // NativeWindow tự nhả khi handle bị hủy (WM_NCDESTROY)
+                o.Resize += (_, __) => { if (o.Items.Count == 0) o.Invalidate(); };   // hình nằm giữa => đổi cỡ phải vẽ lại cả vùng
+                o.EnabledChanged += (_, __) => o.Invalidate();
+                // Đang kéo tệp Excel hợp lệ qua danh sách => viền nét đứt xanh. Form đăng ký DragEnter trước (constructor) nên e.Effect đã có kết quả kiểm tra.
+                void DatKeo(bool keo) { if (v._dangKeo == keo) return; v._dangKeo = keo; o.Invalidate(); }
+                o.DragEnter += (_, e) => DatKeo(e.Effect != DragDropEffects.None);
+                o.DragLeave += (_, __) => DatKeo(false);
+                o.DragDrop += (_, __) => DatKeo(false);
+            }
+            private bool _dangKeo;
+            protected override void WndProc(ref Message m)
+            {
+                base.WndProc(ref m);
+                if (m.Msg != WM_PAINT || _o.IsDisposed || (_o.Items.Count > 0 && !_dangKeo)) return;
+                try
+                {
+                    using var g = Graphics.FromHwnd(m.HWnd);
+                    var rc = _o.ClientRectangle;
+                    if (_dangKeo)
+                    {
+                        // Có sheet rồi: phủ trắng để báo "thả vào là thay tệp", không vẽ chồng lên tên sheet
+                        if (_o.Items.Count > 0) g.Clear(Color.White);
+                        VeVienKeoTha(g, rc, _o);
+                    }
+                    Ve(g, rc, _o, _dangKeo);
+                }
+                catch { /* chỉ là hình minh họa: lỗi vẽ không được làm hỏng danh sách */ }
+            }
+            private static void VeVienKeoTha(Graphics g, Rectangle rc, Control o)
+            {
+                int le = o.LogicalToDeviceUnits(4);
+                var r = Rectangle.Inflate(rc, -le, -le);
+                if (r.Width < 10 || r.Height < 10) return;
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                using var nen = new SolidBrush(Color.FromArgb(239, 246, 255));
+                using var vien = new Pen(MauChinh, Math.Max(1.5f, o.LogicalToDeviceUnits(2))) { DashStyle = DashStyle.Dash };
+                using var p = BoGocBanKinh(r, o.LogicalToDeviceUnits(10));
+                g.FillPath(nen, p);
+                g.DrawPath(vien, p);
+            }
+            private static void Ve(Graphics g, Rectangle rc, Control o, bool dangKeo)
+            {
+                if (rc.Width < 40 || rc.Height < 40) return;
+                int Px(int v) => o.LogicalToDeviceUnits(v);
+                int cao1 = TextRenderer.MeasureText(g, "Ag", FontTieuDe).Height;
+                int cao2 = TextRenderer.MeasureText(g, "Ag", FontGoiY).Height;
+                // Cỡ hình co theo chỗ trống (danh sách thấp ở DPI lớn vẫn đủ chỗ cho chữ); quá thấp thì chỉ vẽ hình
+                int caoHinh = Math.Min(Px(84), rc.Height - cao1 - cao2 - Px(24));
+                bool coChu = caoHinh >= Px(36);
+                if (!coChu) caoHinh = Math.Min(Px(84), rc.Height - Px(8));
+                if (caoHinh < Px(24)) return;
+                int rongHinh = caoHinh * 3 / 4;
+                int tong = caoHinh + (coChu ? Px(12) + cao1 + Px(4) + cao2 : 0);
+                int y0 = rc.Top + (rc.Height - tong) / 2;
+                var hinh = new Rectangle(rc.Left + (rc.Width - rongHinh) / 2, y0, rongHinh, caoHinh);
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                VeHinhTepPdf(g, hinh, o.Enabled);
+                if (!coChu) return;
+                var mau1 = dangKeo ? MauChinh : o.Enabled ? Color.FromArgb(51, 65, 85) : Color.FromArgb(148, 163, 184);
+                var mau2 = Color.FromArgb(148, 163, 184);
+                const TextFormatFlags canGiua = TextFormatFlags.HorizontalCenter | TextFormatFlags.Top | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis;
+                bool coTep = o is ListBox lb && lb.Items.Count > 0;
+                string tieuDe = !dangKeo ? "Chưa có tệp Excel nào" : coTep ? "Thả tệp vào đây để thay tệp Excel hiện tại" : "Thả tệp vào đây";
+                string goiY = dangKeo ? "Các sheet của tệp sẽ hiện tại đây để tạo tệp (*.pdf)"
+                                      : "Bấm nút chọn tệp Excel ở trên hoặc kéo thả tệp (*.xlsx, *.xlsm) vào đây";
+                int y = hinh.Bottom + Px(12);
+                TextRenderer.DrawText(g, tieuDe, FontTieuDe, new Rectangle(rc.Left, y, rc.Width, cao1), mau1, canGiua);
+                y += cao1 + Px(4);
+                TextRenderer.DrawText(g, goiY, FontGoiY,
+                    new Rectangle(rc.Left + Px(8), y, Math.Max(10, rc.Width - Px(16)), cao2), mau2, canGiua);
+            }
+            /// <summary>Tờ giấy gấp góc trên-phải, vài dòng chữ mờ, dải đỏ chữ "PDF" thò ra mép trái.</summary>
+            private static void VeHinhTepPdf(Graphics g, Rectangle r, bool sang)
+            {
+                float w = r.Width, h = r.Height, x = r.Left, y = r.Top;
+                float gap = w * 0.30f;          // cạnh góc gấp
+                float bk = Math.Max(2f, w * 0.08f);
+                var mauVien = sang ? Color.FromArgb(203, 213, 225) : Color.FromArgb(226, 232, 240);
+                var mauDo = sang ? Color.FromArgb(220, 38, 38) : Color.FromArgb(252, 165, 165);
+                float net = Math.Max(1.2f, w / 40f);
+                // Bóng mờ phía dưới
+                using (var bong = new SolidBrush(Color.FromArgb(18, 15, 23, 42)))
+                    g.FillEllipse(bong, x + w * 0.1f, y + h - h * 0.02f, w * 0.8f, h * 0.06f);
+                // Thân tờ giấy (góc trên-phải cắt chéo)
+                using (var p = new GraphicsPath())
+                {
+                    p.AddArc(x, y, bk * 2, bk * 2, 180, 90);
+                    p.AddLine(x + bk, y, x + w - gap, y);
+                    p.AddLine(x + w - gap, y, x + w, y + gap);
+                    p.AddArc(x + w - bk * 2, y + h - bk * 2, bk * 2, bk * 2, 0, 90);
+                    p.AddArc(x, y + h - bk * 2, bk * 2, bk * 2, 90, 90);
+                    p.CloseFigure();
+                    using var nen = new SolidBrush(Color.White);
+                    using var vien = new Pen(mauVien, net);
+                    g.FillPath(nen, p);
+                    g.DrawPath(vien, p);
+                }
+                // Góc gấp
+                using (var p = new GraphicsPath())
+                {
+                    p.AddLine(x + w - gap, y, x + w - gap, y + gap - bk * 0.6f);
+                    p.AddLine(x + w - gap + bk * 0.6f, y + gap, x + w, y + gap);
+                    p.CloseFigure();
+                    using var nen = new SolidBrush(Color.FromArgb(241, 245, 249));
+                    using var vien = new Pen(mauVien, net) { LineJoin = LineJoin.Round };
+                    g.FillPath(nen, p);
+                    g.DrawPath(vien, p);
+                }
+                // Vài dòng chữ mờ trên trang
+                using (var but = new Pen(Color.FromArgb(226, 232, 240), Math.Max(1.5f, h * 0.035f)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                {
+                    float le = w * 0.18f;
+                    g.DrawLine(but, x + le, y + h * 0.22f, x + w - gap - w * 0.08f, y + h * 0.22f);
+                    g.DrawLine(but, x + le, y + h * 0.34f, x + w - le, y + h * 0.34f);
+                    g.DrawLine(but, x + le, y + h * 0.46f, x + w - le * 1.8f, y + h * 0.46f);
+                }
+                // Dải đỏ chữ PDF thò ra mép trái
+                var dai = new RectangleF(x - w * 0.14f, y + h * 0.58f, w * 0.92f, h * 0.24f);
+                using (var p = BoGocBanKinhThuc(dai, Math.Max(2f, dai.Height * 0.22f)))
+                using (var nen = new SolidBrush(mauDo))
+                    g.FillPath(nen, p);
+                using var font = new Font(Module_HeThong.TenFontHeThongDam, Math.Max(6f, dai.Height * 0.62f), FontStyle.Bold, GraphicsUnit.Pixel);
+                using var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+                var tr = g.TextRenderingHint;
+                g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+                g.DrawString("PDF", font, Brushes.White, dai, sf);
+                g.TextRenderingHint = tr;
+            }
         }
         private static void KieuNut(Krypton.Toolkit.KryptonButton b, Font font,
             (Color Nen, Color Hover, Color Down, Color Vien, Color Chu) m)

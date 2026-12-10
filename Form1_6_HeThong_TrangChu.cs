@@ -66,6 +66,7 @@ namespace PhanMemThiDua2026
         {
             InitializeComponent();
             TaoNutXuatPhieu();   // TRƯỚC 2 module giao diện: để nút mới có cùng biểu tượng + kiểu với các nút xuất khác
+            TaoHangXemTep();     // TRƯỚC module giao diện: ô chọn được bo góc + kiểu chữ như các ô khác
             Module_BieuTuongNut.ApDung(this);   // biểu tượng nút: Hiện đại = tự vẽ, Cổ điển = ảnh gốc nhúng trong exe
             Module_HeThong.BocBoTronGiaoDien(listBox1);
             Module_GiaoDien_1_6_HeThong_TrangChu.ApDung(this);
@@ -521,6 +522,7 @@ namespace PhanMemThiDua2026
                 _cachedTongBCH = kq.TongBCH;
                 _cauHinhChiHuy = kq.ChiHuy;
                 _anhQuanSo = kq.Anh;
+                if (comboBox_XemTep != null) NapMucXemTep();   // Loại 4/Không PL có hay không tùy quân số mới
                 // Biểu đồ tròn KHÔNG lấy số ở đây nữa: Bang2_Async (chạy ngay sau) vẽ biểu đồ từ đúng kết quả Bảng 2 (VeBieuDoTuBang2)
                 using (Module_DoHieuNang.Doan("Form1_6_HeThong_TrangChu Bảng 1: đổ lưới HienThiBang1Grid")) HienThiBang1Grid(kq.Bang);
             }
@@ -2468,6 +2470,224 @@ WHERE ID = 1", conn);
             t.ResumeLayout(false);
         }
 
+        // ===================== HÀNG "XEM TỆP": xem trước khi in, không tạo tệp =====================
+        // Tạo bằng code (không sửa Designer), nằm TRÊN hàng nút Xuất phiếu / Xuất trình họp / Xuất tất cả.
+        private Label label_XemTep = null!;
+        private ComboBox comboBox_XemTep = null!;
+        private Krypton.Toolkit.KryptonButton kryptonButton_XemTep = null!;
+        private const string XemTep_GoiY = "— Chọn tệp để xem trước khi in —";
+        private const string XemTep_BaoCaoTongHop = "Báo cáo tổng hợp";
+        private const string XemTep_KhongXet = "Không xét";
+        private void TaoHangXemTep()
+        {
+            label_XemTep = new Label
+            {
+                Name = "label_XemTep",
+                Text = "Xem tệp minh họa",
+                AutoSize = true,
+                Anchor = AnchorStyles.Left,
+                Margin = new Padding(0, 0, 10, 0)
+            };
+            comboBox_XemTep = new ComboBox
+            {
+                Name = "comboBox_XemTep",
+                DropDownStyle = ComboBoxStyle.DropDownList,
+                Anchor = AnchorStyles.Left | AnchorStyles.Right,
+                Margin = new Padding(0, 3, 0, 3),
+                IntegralHeight = false,
+                MaxDropDownItems = 12
+            };
+            NapMucXemTep();
+            // Ô được vẽ bo tròn (OComboWebF4): danh sách sổ xuống là cửa sổ riêng, sự kiện DropDown gốc không chạy => nạp mục qua NapKhiCanDung
+            OComboWebF4.NapKhiCanDung(comboBox_XemTep, () => { NapMucXemTep(); KhoXemTruocKhiIn.DungSan(false); });   // mục theo chế độ xét Năm/Tháng
+            kryptonButton_XemTep = new Krypton.Toolkit.KryptonButton
+            {
+                Name = "kryptonButton_XemTep",
+                Anchor = kryptonButton1_XuatTepPdf.Anchor,
+                Margin = new Padding(0),
+                Size = kryptonButton1_XuatTepPdf.Size,
+                TabIndex = 1
+            };
+            kryptonButton_XemTep.StateCommon.Border.Rounding = 4F;
+            kryptonButton_XemTep.Values.Text = "Xem";
+            kryptonButton_XemTep.Click += kryptonButton_XemTep_Click;
+            // Nút tạo bằng mã bị co giãn DPI thêm một lần => luôn giữ cao bằng nút "Xuất tệp (*.pdf)" ngay bên dưới
+            void CaoBangNutDuoi(object? s, EventArgs e)
+            {
+                if (kryptonButton_XemTep.Height != kryptonButton1_XuatTepPdf.Height) kryptonButton_XemTep.Height = kryptonButton1_XuatTepPdf.Height;
+            }
+            kryptonButton_XemTep.SizeChanged += CaoBangNutDuoi;
+            kryptonButton1_XuatTepPdf.SizeChanged += CaoBangNutDuoi;
+            // Biểu tượng máy in + kính lúp (xanh dương), vẽ lại đúng cỡ mỗi khi nút đổi chiều cao
+            kryptonButton_XemTep.Values.Image = Module_BieuTuongNut.VeBieuTuong("XemIn", 18, Color.FromArgb(37, 99, 235));
+            Module_BieuTuongNut.TuCoGianBieuTuong(kryptonButton_XemTep);
+            // [Xem tệp | ô chọn] chiếm 3 cột, nút "Xem" ở cột 4: thẳng hàng với nút "Xuất tệp (*.pdf)" bên dưới
+            var oChon = new TableLayoutPanel { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 8, 0), ColumnCount = 2, RowCount = 1 };
+            oChon.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            oChon.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+            oChon.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            oChon.Controls.Add(label_XemTep, 0, 0);
+            oChon.Controls.Add(comboBox_XemTep, 1, 0);
+            var hang = new TableLayoutPanel
+            {
+                Name = "tableLayoutPanel_XemTep",
+                Dock = DockStyle.Fill,
+                Margin = new Padding(0),
+                ColumnCount = 4,
+                RowCount = 1
+            };
+            for (int i = 0; i < 4; i++) hang.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
+            hang.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            hang.Controls.Add(oChon, 0, 0);
+            hang.SetColumnSpan(oChon, 3);
+            hang.Controls.Add(kryptonButton_XemTep, 3, 0);
+            // Thẻ "Lệnh": 3 hàng -> 4 hàng [đường dẫn] [Xem tệp] [nút xuất] [nút tiện ích]
+            var t = tableLayoutPanel6;
+            t.SuspendLayout();
+            t.RowCount = 4;
+            t.RowStyles.Clear();
+            for (int i = 0; i < 4; i++) t.RowStyles.Add(new RowStyle(SizeType.Percent, 25F));
+            t.SetRow(tableLayoutPanel7, 3);   // dời hàng dưới cùng trước để không trùng ô
+            t.SetRow(tableLayoutPanel12, 2);
+            t.Controls.Add(hang, 0, 1);
+            t.ResumeLayout(false);
+        }
+        private void NapMucXemTep()
+        {
+            // CSDL lưu "Loại 1..4" ở cả 2 chế độ (Năm chỉ đổi tên hiển thị) => KHTNV = Loại 4, Không xét = Không PL.
+            // Loại 4/KHTNV và Không PL/Không xét chỉ hiện khi danh sách có người thuộc nhóm đó.
+            var cheDo = Module_CheDoDoiTuong.Hien;
+            var tong = _anhQuanSo is { } a && a.CheDo == cheDo ? a.Tong : null;
+            bool coLoai4 = tong is { Loai4: > 0 }, coKhongPL = tong is { KhongPL: > 0 };
+            List<string> muc;
+            if (Module_HeThong.IsCheDoXetThiDuaNam())
+            {
+                muc = new List<string> { XemTep_GoiY, Module_HeThong.PL_CSTD, Module_HeThong.PL_CSTT, Module_HeThong.PL_HTNV };
+                if (coLoai4) muc.Add(Module_HeThong.PL_KHTNV);
+                if (coKhongPL) muc.Add(XemTep_KhongXet);
+            }
+            else
+            {
+                muc = new List<string> { XemTep_GoiY, Module_HeThong.Loai_1, Module_HeThong.Loai_2, Module_HeThong.Loai_3 };
+                if (coLoai4) muc.Add(Module_HeThong.Loai_4);
+                if (coKhongPL) muc.Add(Module_HeThong.PL_KHONG_PL);
+                muc.Add(XemTep_BaoCaoTongHop);
+            }
+            if (comboBox_XemTep.Items.Cast<string>().SequenceEqual(muc)) { if (comboBox_XemTep.SelectedIndex < 0) comboBox_XemTep.SelectedIndex = 0; return; }
+            comboBox_XemTep.BeginUpdate();
+            comboBox_XemTep.Items.Clear();
+            comboBox_XemTep.Items.AddRange(muc.ToArray());
+            comboBox_XemTep.SelectedIndex = 0;
+            comboBox_XemTep.EndUpdate();
+        }
+        /// <summary>
+        /// Nút "Xem": dựng tệp đang chọn trong RAM (y như khi xuất) rồi mở trình xem in NGAY TRONG khung chính (đè lên Trang chủ).
+        /// Không ghi tệp nào xuống đĩa. Trình xem có nút Thoát để quay lại Trang chủ.
+        /// </summary>
+        private async void kryptonButton_XemTep_Click(object? sender, EventArgs e)
+        {
+            string muc = comboBox_XemTep.SelectedItem as string ?? "";
+            if (muc.Length == 0 || muc == XemTep_GoiY)
+            {
+                Module_ThongBao.DangXuLy("Hãy chọn tệp cần xem trong ô \"Xem tệp minh họa\".");
+                if (!OComboWebF4.MoDanhSachCua(comboBox_XemTep)) comboBox_XemTep.Focus();   // danh sách bo tròn, không bung danh sách vuông gốc
+                return;
+            }
+            const bool trinhKy = false;
+            // Chế độ năm hiển thị CSTĐ/CSTT/HTNV/KHTNV/Không xét nhưng sheet trong tệp vẫn là LOAI_1..4/KHONG_PL
+            string tenSheet = muc switch
+            {
+                XemTep_BaoCaoTongHop => Module_XuatPhanLoai.TenSheetBaoCaoTongHop(),
+                Module_HeThong.PL_CSTD => Module_XuatPhanLoai.GetTenSheet(Module_HeThong.Loai_1),
+                Module_HeThong.PL_CSTT => Module_XuatPhanLoai.GetTenSheet(Module_HeThong.Loai_2),
+                Module_HeThong.PL_HTNV => Module_XuatPhanLoai.GetTenSheet(Module_HeThong.Loai_3),
+                Module_HeThong.PL_KHTNV => Module_XuatPhanLoai.GetTenSheet(Module_HeThong.Loai_4),
+                _ => Module_XuatPhanLoai.GetTenSheet(muc)   // Loại 1..4; "Không PL"/"Không xét" => KHONG_PL
+            };
+            // Bản xem thường đã DỰNG SẴN ở nền (KhoXemTruocKhiIn) => mở ngay; chưa xong thì chờ phần còn lại
+            var viec = KhoXemTruocKhiIn.Lay(trinhKy, nguoiDungCho: true);
+            Form_Loading? frmLoad = null;
+            try
+            {
+                if (!viec.IsCompleted)
+                {
+                    comboBox_XemTep.Enabled = false;
+                    kryptonButton_XemTep.Enabled = false;
+                    this.Enabled = false;
+                    frmLoad = new Form_Loading($"Đang dựng bản xem trước \"{muc}\", vui lòng đợi...");
+                    frmLoad.Show(this);
+                }
+                var kq = await viec;
+                frmLoad?.Close();
+                this.Enabled = true;
+                if (kq.ThongBao != null) { Module_ThongBao.DangXuLy(kq.ThongBao); return; }
+                if (!kq.TheoSheet.TryGetValue(tenSheet, out var moHinh))
+                {
+                    Module_ThongBao.DangXuLy($"Không có dữ liệu \"{muc}\" để xem.");
+                    return;
+                }
+                MoTrinhXemTrongKhungChinh(new Form7_7_CongCu_XemTruocKhiIn(moHinh, muc), muc);
+            }
+            catch (Exception ex)
+            {
+                Module_NhatKy.GhiNhatKy(Module_TaiKhoan.TenTaiKhoan_RAM, "Lỗi xem trước khi in", $"{muc}: {ex.Message}");
+                Module_NhatKyNhaPhatTrien.GhiDongNen("error", "Lỗi xem trước khi in (" + muc + ")\n" + ex);
+                Module_ThongBao.Loi("Lỗi khi dựng bản xem trước:\n" + ex.Message);
+            }
+            finally
+            {
+                frmLoad?.Dispose();
+                this.Enabled = true;
+                comboBox_XemTep.Enabled = kryptonButton_XemTep.Enabled = kryptonButton_XuatTatCa.Enabled;
+            }
+        }
+        /// <summary>
+        /// Dựng sẵn bản xem ở nền sau khi Trang chủ có dữ liệu (trễ 0,8 s, gộp nhiều lần gọi): người dùng bấm "Xem" là mở ngay.
+        /// Dữ liệu không đổi thì kho đã có sẵn, không dựng lại.
+        /// </summary>
+        private System.Windows.Forms.Timer? _henDungSan;
+        private void HenDungSanXemTruoc()
+        {
+            if (IsDisposed) return;
+            if (_henDungSan == null)
+            {
+                _henDungSan = new System.Windows.Forms.Timer { Interval = 800 };
+                _henDungSan.Tick += (_, _) =>
+                {
+                    _henDungSan!.Stop();
+                    if (IsDisposed || !kryptonButton_XemTep.Enabled) return;
+                    KhoXemTruocKhiIn.DungSan(trinhKy: false);   // ô xem không còn mục "Trình ký" => không dựng sẵn bản đó
+                };
+                Disposed += (_, _) => _henDungSan?.Dispose();
+            }
+            _henDungSan.Stop();
+            _henDungSan.Start();
+        }
+        /// <summary>Đặt trình xem in đè lên Trang chủ trong vùng trang của khung chính; Thoát thì quay lại Trang chủ.</summary>
+        private void MoTrinhXemTrongKhungChinh(Form7_7_CongCu_XemTruocKhiIn xem, string muc)
+        {
+            var khung = Application.OpenForms.OfType<Form1_5_HeThong_KhungChinh>().FirstOrDefault(f => !f.IsDisposed);
+            if (khung == null)
+            {
+                // Không có khung chính (chạy riêng Trang chủ): mở thành cửa sổ
+                using (xem) xem.ShowDialog(this);
+                return;
+            }
+            khung.DongTrinhXemIn();   // chỉ một trình xem tại một thời điểm
+            xem.TopLevel = false;
+            xem.FormBorderStyle = FormBorderStyle.None;
+            xem.Dock = DockStyle.Fill;
+            xem.FormClosed += (_, _) =>
+            {
+                if (IsDisposed || khung.IsDisposed) return;
+                khung.CapNhatTieuDe($"PHẦN MỀM THI ĐUA NĂM {Module_HeThong.LayNamHeThong()}");
+                if (Visible) kryptonButton_XemTep.Focus();
+            };
+            khung.HienTrangPhu(xem);
+            khung.CapNhatTieuDe("XEM TRƯỚC KHI IN - " + muc.ToUpperInvariant());
+            xem.ChonKhungXem();
+        }
+
         // Xuất theo chế độ xét Tháng / Năm đã lưu ở Trang chủ, lưu thẳng vào thư mục người dùng đã chọn.
         private async void kryptonButton_XuatPhieu_Click(object? sender, EventArgs e)
         {
@@ -2540,7 +2760,7 @@ WHERE ID = 1", conn);
                 kryptonButton_XuatTrinhKy.Enabled = false;
                 kryptonButton_XuatTrinhKy.Values.Text = "Đang xử lý...";
                 kryptonButton_XuatTrinhKy.Values.Image = null;
-                await Task.Delay(100);
+                kryptonButton_XuatTrinhKy.Update();   // vẽ ngay chữ "Đang xử lý..." (thay cho chờ cứng 100 ms)
                 // BẮT ĐẦU CODE GỐC (Kiểm tra điều kiện trên luồng chính)
                 string? duongDanLuu = label11.Text?.Trim();
                 if (string.IsNullOrWhiteSpace(duongDanLuu) || duongDanLuu.Equals("Chọn đường dẫn lưu", StringComparison.OrdinalIgnoreCase))
@@ -2651,7 +2871,7 @@ WHERE ID = 1", conn);
                 kryptonButton_XuatTatCa.Enabled = false;
                 kryptonButton_XuatTatCa.Values.Text = "Đang xử lý...";
                 kryptonButton_XuatTatCa.Values.Image = null;
-                await Task.Delay(100);
+                kryptonButton_XuatTatCa.Update();   // vẽ ngay chữ "Đang xử lý..." (thay cho chờ cứng 100 ms)
                 if (string.IsNullOrWhiteSpace(label11.Text) || label11.Text == "Chọn đường dẫn lưu")
                 {
                     Module_ThongBao.DangXuLy("Bạn chưa chọn thư mục lưu!");
@@ -2679,9 +2899,8 @@ WHERE ID = 1", conn);
                     int sttFile = Directory.GetFiles(fullThuMuc, "*.xlsx").Length + 1;
                     string fileName = $"{sttFile}. DANH SÁCH TẤT CẢ PHÂN LOẠI - {DateTime.Now:yyyyMMdd-HHmmss}.xlsx";
                     string fileXuat = Path.Combine(fullThuMuc, fileName);
-                    Module_XuatPhanLoai.XuatTatCaPhanLoai(fileXuat);
-                    Module_XuatPhanLoai.LinkDanTep = fileXuat;
-                    Module_XuatTongHop.XuatBaoCaoTongHop(fileXuat);
+                    // Danh sách + Báo cáo tổng hợp: 1 lần mở mẫu, 1 lần lưu. Lỗi đã báo trong lúc xuất => không mở thư mục, không ghi "thành công".
+                    if (!Module_XuatPhanLoai.XuatTatCaVaTongHop(fileXuat)) return;
                     try
                     {
                         string csdlPath = _csdl2Path;
@@ -2965,6 +3184,9 @@ WHERE ID = 1", conn);
             kryptonButton_XuatPhieu.Enabled = coDuLieu;
             kryptonButton_XuatTrinhKy.Enabled = coDuLieu;
             kryptonButton_XuatTatCa.Enabled = coDuLieu;
+            comboBox_XemTep.Enabled = coDuLieu;
+            kryptonButton_XemTep.Enabled = coDuLieu;
+            if (coDuLieu) HenDungSanXemTruoc();
             Color mau = coDuLieu ? Color.Black : Color.Gray;
             kryptonButton_XuatPhieu.StateCommon.Content.ShortText.Color1 = mau;
             kryptonButton_XuatTrinhKy.StateCommon.Content.ShortText.Color1 = mau;
@@ -3354,6 +3576,7 @@ WHERE ID = 1", conn);
                 if (laNamTruoc != Module_HeThong.IsCheDoXetThiDuaNam())   // chỉ ghi khi thật sự đổi (nạp combo lúc mở form cũng kích hoạt sự kiện này)
                     Module_NhatKy.GhiNhatKy(Module_TaiKhoan.TenTaiKhoan_RAM, "Đổi chế độ xét thi đua", $"Chế độ: {val}");
                 LoadComboBoxDeNghi();           // Đổi danh sách đề nghị theo Tháng/Năm
+                if (comboBox_XemTep != null) NapMucXemTep();   // ô Xem tệp minh họa: mục theo Tháng/Năm
                 LoadQuyDinhTheoDeNghi();        // Nạp lại tỷ lệ theo bảng tương ứng
                 AnhXaGiaoDienThiDua();          // Ánh xạ lại tiêu đề cột, giao diện[cite: 4]
                 kryptonDataGridView1.Invalidate();
