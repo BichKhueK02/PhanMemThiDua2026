@@ -1302,6 +1302,7 @@ namespace PhanMemThiDua2026
                         ws.Cell(r, 7).Clear(XLClearOptions.Contents);
             }
             Module_BanQuyen.DongDauExcel(wb);
+            GiuChanBangTrinhKy(ws, xemTrongRam != null);
             if (xemTrongRam != null) { xemTrongRam(wb); return new KetQuaXuat { SoLuong = dt.Rows.Count }; }
             LuuAnToan(wb, fileDich);
             return new KetQuaXuat { FilePath = fileDich, ThuMuc = thuMucDich, SoLuong = dt.Rows.Count };
@@ -1523,11 +1524,30 @@ namespace PhanMemThiDua2026
             NangChieuCaoDongGhiChu(ws, tatCaDongDaiCBCS);
             Module_BanQuyen.DongDauExcel(wb);
             AnhXaCheDoNamCore(wb, null, isCheDoNam, "Không xét");
+            GiuChanBangTrinhKy(ws, xemTrongRam != null);
             if (xemTrongRam != null) { xemTrongRam(wb); return new KetQuaXuat { SoLuong = n }; }
             LuuAnToan(wb, fileDich);
             return new KetQuaXuat { FilePath = fileDich, ThuMuc = thuMucDich, SoLuong = n };
         }
         #endregion
+        /// <summary>
+        /// Tờ trình (sheet DE XUAT): quy định trình bày - trang cuối phải có ít nhất 1 dòng danh sách đi cùng phần "Ghi chú",
+        /// không để "Ghi chú" đứng một mình. Chia trang dè dặt + ghi ngắt trang ở mọi trang (Excel tự chia lệch mô hình với dòng
+        /// 2 hàng chữ, đo 10/12/2026) => Excel in và bản xem trước giống hệt nhau. Bảng: dòng 11 (sau tiêu đề cột) tới dòng trên
+        /// dòng trống ngay trước "Ghi chú:". Dùng chung xuất tệp và xem trước.
+        /// </summary>
+        private static void GiuChanBangTrinhKy(IXLWorksheet ws, bool giuMoHinh)
+        {
+            int cuoi = ws.LastRowUsed()?.RowNumber() ?? 0;
+            int dongGhiChu = 0;
+            for (int r = cuoi; r > 11; r--)
+                if (ws.Cell(r, 1).GetString().StartsWith("Ghi chú", StringComparison.Ordinal)) { dongGhiChu = r; break; }
+            if (dongGhiChu == 0) return;
+            int dongCuoiBang = dongGhiChu - 1;
+            while (dongCuoiBang > 11 && ws.Cell(dongCuoiBang, 1).GetString().Length == 0 && ws.Cell(dongCuoiBang, 2).GetString().Length == 0) dongCuoiBang--;   // bỏ dòng trống ngăn cách
+            if (dongCuoiBang <= 11) return;
+            MoHinhTrangIn.GiuChanBangCungTrang(ws, 11, dongCuoiBang, giuMoHinh, coDinhMoiTrang: true);
+        }
         #region 11b. XEM TRƯỚC KHI IN (dựng trong RAM, không tạo tệp)
         /// <summary>
         /// Dựng tờ trình ký trong RAM (không tạo thư mục/tệp) rồi trao workbook cho xuLy trước khi giải phóng.

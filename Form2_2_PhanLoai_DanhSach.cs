@@ -498,6 +498,7 @@ namespace PhanMemThiDua2026
         }
         // Bộ nhớ đệm giải mã tăng dần theo thời gian (10 năm dùng) -> chặn trần để không phình RAM
         private const int TRAN_CACHE_AES = 150_000;
+        private static int _soMucCacheAes;   // số mục ước lượng của _aesCache: tăng khi thêm, về 0 khi Clear
         // Nạp nóng cache giải mã cho các cột KHÔNG giải mã sẵn (số hiệu, quê quán, chức vụ...) ở luồng nền,
         // để lúc cuộn lưới luồng giao diện chỉ tra cache, không phải chạy AES.
         private void NapNongCacheGiaiMaNen()
@@ -533,22 +534,23 @@ namespace PhanMemThiDua2026
         private static string GiaiMaSafeCoCache(string? input)
         {
             if (string.IsNullOrWhiteSpace(input)) return "";
-            return _aesCache.GetOrAdd(input, key =>
+            if (_aesCache.TryGetValue(input, out string? daCo)) return daCo;
+            string kq;
+            try
             {
-                try
-                {
-                    // Gọi Module V2
-                    string result = Module_BaoMatAES.GiaiMa(key);
-                    // Trả về chuỗi gốc (key) nếu giải mã ra rỗng. 
-                    // Điều này cứu sống các cột đang lưu dạng plain-text (chữ thường)
-                    return string.IsNullOrWhiteSpace(result) ? key : result;
-                }
-                catch
-                {
-                    // Nếu lỗi (do không phải chuỗi mã hóa) -> Trả về nguyên văn bản gốc
-                    return key;
-                }
-            });
+                string result = Module_BaoMatAES.GiaiMa(input);
+                // Trả về chuỗi gốc nếu giải mã ra rỗng: cứu các cột đang lưu dạng chữ thường (plain-text)
+                kq = string.IsNullOrWhiteSpace(result) ? input : result;
+            }
+            catch
+            {
+                kq = input;   // không phải chuỗi mã hóa -> nguyên văn
+            }
+            // Trần cứng ngay lúc thêm (lượt nạp lại chỉ dọn khi > TRAN_CACHE_AES): dùng lâu không nạp lại thì cache cũng không phình mãi.
+            // Đếm bằng Interlocked vì ConcurrentDictionary.Count khóa mọi phân vùng, quá đắt cho mỗi ô lưới.
+            if (Volatile.Read(ref _soMucCacheAes) < TRAN_CACHE_AES * 2 && _aesCache.TryAdd(input, kq))
+                Interlocked.Increment(ref _soMucCacheAes);
+            return kq;
         }
         // HÀM BẢO VỆ DELEGATE (TRÁNH LỖI CRASH KHI GỌI UI)
         private Action SafeAction(Action action)
@@ -4372,7 +4374,7 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
                         _thuTuDonVi = snap.UuTien;
                         TamDungVeLuoi();
                         daTamDungVe = true;
-                        if (_aesCache.Count > TRAN_CACHE_AES) _aesCache.Clear();
+                        if (_aesCache.Count > TRAN_CACHE_AES) { _aesCache.Clear(); Interlocked.Exchange(ref _soMucCacheAes, 0); }
                         if (kryptonDataGridView1.Columns.Contains("GhiChu"))
                             kryptonDataGridView1.Columns["GhiChu"].AutoSizeMode = DataGridViewAutoSizeColumnMode.None;
                         kryptonDataGridView1.DataSource = null;

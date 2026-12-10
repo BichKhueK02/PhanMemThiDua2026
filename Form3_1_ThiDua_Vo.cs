@@ -305,12 +305,7 @@
             }
         }
         private readonly Dictionary<Type, string> _chuKyLanTai = new();
-        /// <summary>Tối đa bao lâu thì vẫn làm mới dù CSDL không đổi (an toàn).</summary>
-        private const int TuoiDuLieuKhongDoiToiDaPhut = 10;
-        private bool DuLieuChuaDoi(Type t, long lanTai)
-            => Environment.TickCount64 - lanTai < TuoiDuLieuKhongDoiToiDaPhut * 60_000L
-               && _chuKyLanTai.TryGetValue(t, out string? ck)
-               && string.Equals(ck, ChuKyDuLieu(), StringComparison.Ordinal);
+        private bool DuLieuChuaDoi(Type t, long lanTai) => Module_HeThong.DuLieuChuaDoi(_chuKyLanTai, t, lanTai, ChuKyDuLieu);
         /// <summary>
         /// Chữ ký csdl1/2/4 + các tệp năm cũ (LuuTruThiDua_LichSu\*.db kèm -wal). Form3_4_ThiDua_CaNhanNamCu xóa/sửa bảng trong tệp năm cũ không chạm
         /// csdl nào => trước đây Form3_5_ThiDua_TapTheNamCu (cùng tệp, bảng tập thể) bị coi là "còn tươi" và không tự nạp lại khi quay về.

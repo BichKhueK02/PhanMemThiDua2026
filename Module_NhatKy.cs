@@ -12,6 +12,11 @@ namespace PhanMemThiDua2026
         private const int MAX_BATCH_SIZE = 500;
         // CSDL bị khóa lâu / hỏng: hàng đợi không được phình mãi, đầy thì bỏ dòng cũ nhất
         private const int MAX_HANG_DOI = 20_000;
+        private const int NGUONG_CANH_BAO_HANG_DOI = MAX_HANG_DOI * 8 / 10;
+        // Không để mất nhật ký âm thầm: đếm dòng bị bỏ và báo vào error-*.log (mỗi đợt nghẽn/lỗi chỉ báo 1 lần, không gây "bão" nhật ký)
+        private static long _soDongBiBo;
+        private static int _daBaoHangDoiGanDay;
+        private static int _daBaoLoiGhi;
         // Lô đã lấy khỏi hàng đợi nhưng CHƯA commit được => lượt xả sau ghi lại. Chỉ gán khi đang giữ _isFlushing.
         private static volatile List<LogItem>? _loChuaGhi;
         private static bool CoDongChoGhi => _loChuaGhi != null || !_logQueue.IsEmpty;
@@ -190,7 +195,12 @@ namespace PhanMemThiDua2026
                 HanhDong = hanhDong ?? "",   // null làm lệnh INSERT lỗi mãi => kẹt cả lô ghi lại
                 GhiChu = ghiChu ?? ""
             });
-            while (_logQueue.Count > MAX_HANG_DOI && _logQueue.TryDequeue(out _)) { }
+            int soDongCho = _logQueue.Count;
+            if (soDongCho > NGUONG_CANH_BAO_HANG_DOI && Interlocked.Exchange(ref _daBaoHangDoiGanDay, 1) == 0)
+                Module_NhatKyNhaPhatTrien.GhiDongNen("error",
+                    $"Nhật ký thao tác: hàng đợi gần đầy ({soDongCho}/{MAX_HANG_DOI} dòng chưa ghi được xuống csdl3). Quá {MAX_HANG_DOI} dòng sẽ bỏ dòng cũ nhất.");
+            while (_logQueue.Count > MAX_HANG_DOI && _logQueue.TryDequeue(out _))
+                Interlocked.Increment(ref _soDongBiBo);
             // Sự kiện OnNhatKyDaThayDoi được báo SAU KHI dòng đã ghi xuống CSDL (xem FlushQueueToDatabase / ThongBaoDaGhi).
             // Bản cũ báo ngay lúc xếp hàng đợi: Form1_9_HeThong_NhatKy nạp lại toàn bộ khi dòng mới còn CHƯA có trong CSDL.
         }
@@ -317,6 +327,7 @@ VALUES
                         transaction.Commit();
                         _loChuaGhi = null;
                         daGhi = true;
+                        BaoCaoSauKhiGhiDuoc();
                     }
                     catch
                     {
@@ -343,11 +354,26 @@ VALUES
             {
                 Debug.WriteLine(
                     $"[FlushQueueToDatabase] {ex}");
+                // Lỗi lặp lại mỗi 750 ms khi CSDL bị khóa/hỏng: chỉ ghi lần đầu của đợt lỗi
+                if (Interlocked.Exchange(ref _daBaoLoiGhi, 1) == 0)
+                    Module_NhatKyNhaPhatTrien.GhiDong("error",
+                        $"Nhật ký thao tác: không ghi được xuống csdl3 ({_logQueue.Count} dòng đang chờ, sẽ thử lại)\n{ex}");
             }
             finally
             {
                 Interlocked.Exchange(ref _isFlushing, 0);
             }
+        }
+        private static void BaoCaoSauKhiGhiDuoc()
+        {
+            if (Interlocked.Exchange(ref _daBaoLoiGhi, 0) != 0)
+                Module_NhatKyNhaPhatTrien.GhiDong("error", "Nhật ký thao tác: đã ghi lại được xuống csdl3.");
+            long biBo = Interlocked.Exchange(ref _soDongBiBo, 0);
+            if (biBo > 0)
+                Module_NhatKyNhaPhatTrien.GhiDong("error",
+                    $"Nhật ký thao tác: đã bỏ {biBo} dòng cũ nhất vì hàng đợi vượt {MAX_HANG_DOI} dòng trong lúc không ghi được csdl3.");
+            if (_logQueue.Count < NGUONG_CANH_BAO_HANG_DOI / 2)
+                Interlocked.Exchange(ref _daBaoHangDoiGanDay, 0);
         }
         /// <summary>
         /// Gọi NGAY TRƯỚC khi tiến trình kết thúc (Environment.Exit không chạy khối finally của Program.Main, dòng còn trong

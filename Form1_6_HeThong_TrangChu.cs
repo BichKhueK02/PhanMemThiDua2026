@@ -2478,6 +2478,8 @@ WHERE ID = 1", conn);
         private const string XemTep_GoiY = "— Chọn tệp để xem trước khi in —";
         private const string XemTep_BaoCaoTongHop = "Báo cáo tổng hợp";
         private const string XemTep_KhongXet = "Không xét";
+        private const string XemTep_TatCa = "Tất cả tài liệu";
+        private const string XemTep_TrinhKy = "Danh sách trình ký";   // sheet DE XUAT, dựng như nút "Xuất trình ký" (bản riêng trong KhoXemTruocKhiIn)   // xem mọi tài liệu trong ô nối tiếp nhau, khỏi chọn từng tệp
         private void TaoHangXemTep()
         {
             label_XemTep = new Label
@@ -2499,7 +2501,7 @@ WHERE ID = 1", conn);
             };
             NapMucXemTep();
             // Ô được vẽ bo tròn (OComboWebF4): danh sách sổ xuống là cửa sổ riêng, sự kiện DropDown gốc không chạy => nạp mục qua NapKhiCanDung
-            OComboWebF4.NapKhiCanDung(comboBox_XemTep, () => { NapMucXemTep(); KhoXemTruocKhiIn.DungSan(false); });   // mục theo chế độ xét Năm/Tháng
+            OComboWebF4.NapKhiCanDung(comboBox_XemTep, () => { NapMucXemTep(); KhoXemTruocKhiIn.DungSan(false); KhoXemTruocKhiIn.DungSan(true); });   // mục theo chế độ xét Năm/Tháng
             kryptonButton_XemTep = new Krypton.Toolkit.KryptonButton
             {
                 Name = "kryptonButton_XemTep",
@@ -2562,13 +2564,13 @@ WHERE ID = 1", conn);
             List<string> muc;
             if (Module_HeThong.IsCheDoXetThiDuaNam())
             {
-                muc = new List<string> { XemTep_GoiY, Module_HeThong.PL_CSTD, Module_HeThong.PL_CSTT, Module_HeThong.PL_HTNV };
+                muc = new List<string> { XemTep_GoiY, XemTep_TatCa, XemTep_TrinhKy, Module_HeThong.PL_CSTD, Module_HeThong.PL_CSTT, Module_HeThong.PL_HTNV };
                 if (coLoai4) muc.Add(Module_HeThong.PL_KHTNV);
                 if (coKhongPL) muc.Add(XemTep_KhongXet);
             }
             else
             {
-                muc = new List<string> { XemTep_GoiY, Module_HeThong.Loai_1, Module_HeThong.Loai_2, Module_HeThong.Loai_3 };
+                muc = new List<string> { XemTep_GoiY, XemTep_TatCa, XemTep_TrinhKy, Module_HeThong.Loai_1, Module_HeThong.Loai_2, Module_HeThong.Loai_3 };
                 if (coLoai4) muc.Add(Module_HeThong.Loai_4);
                 if (coKhongPL) muc.Add(Module_HeThong.PL_KHONG_PL);
                 muc.Add(XemTep_BaoCaoTongHop);
@@ -2593,19 +2595,27 @@ WHERE ID = 1", conn);
                 if (!OComboWebF4.MoDanhSachCua(comboBox_XemTep)) comboBox_XemTep.Focus();   // danh sách bo tròn, không bung danh sách vuông gốc
                 return;
             }
-            const bool trinhKy = false;
+            // "Tất cả tài liệu" = mọi mục còn lại của ô chọn, đúng thứ tự trong ô
+            var dsMuc = muc == XemTep_TatCa
+                ? comboBox_XemTep.Items.Cast<string>().Where(x => x != XemTep_GoiY && x != XemTep_TatCa).ToList()
+                : new List<string> { muc };
             // Chế độ năm hiển thị CSTĐ/CSTT/HTNV/KHTNV/Không xét nhưng sheet trong tệp vẫn là LOAI_1..4/KHONG_PL
-            string tenSheet = muc switch
+            static string TenSheetXemTep(string m) => m switch
             {
+                XemTep_TrinhKy => "DE XUAT",
                 XemTep_BaoCaoTongHop => Module_XuatPhanLoai.TenSheetBaoCaoTongHop(),
                 Module_HeThong.PL_CSTD => Module_XuatPhanLoai.GetTenSheet(Module_HeThong.Loai_1),
                 Module_HeThong.PL_CSTT => Module_XuatPhanLoai.GetTenSheet(Module_HeThong.Loai_2),
                 Module_HeThong.PL_HTNV => Module_XuatPhanLoai.GetTenSheet(Module_HeThong.Loai_3),
                 Module_HeThong.PL_KHTNV => Module_XuatPhanLoai.GetTenSheet(Module_HeThong.Loai_4),
-                _ => Module_XuatPhanLoai.GetTenSheet(muc)   // Loại 1..4; "Không PL"/"Không xét" => KHONG_PL
+                _ => Module_XuatPhanLoai.GetTenSheet(m)   // Loại 1..4; "Không PL"/"Không xét" => KHONG_PL
             };
-            // Bản xem thường đã DỰNG SẴN ở nền (KhoXemTruocKhiIn) => mở ngay; chưa xong thì chờ phần còn lại
-            var viec = KhoXemTruocKhiIn.Lay(trinhKy, nguoiDungCho: true);
+            // Bản xem đã DỰNG SẴN ở nền (KhoXemTruocKhiIn) => mở ngay; chưa xong thì chờ phần còn lại.
+            // Trình ký là bản dựng riêng (sheet DE XUAT); các loại + báo cáo tổng hợp chung một bản. Cần bản nào thì lấy bản đó, chạy song song.
+            bool canTrinhKy = dsMuc.Contains(XemTep_TrinhKy), canTatCa = dsMuc.Any(x => x != XemTep_TrinhKy);
+            var viecTK = canTrinhKy ? KhoXemTruocKhiIn.Lay(true, nguoiDungCho: true) : null;
+            var viecTC = canTatCa ? KhoXemTruocKhiIn.Lay(false, nguoiDungCho: true) : null;
+            var viec = Task.WhenAll(new[] { viecTK, viecTC }.Where(v => v != null).Select(v => v!));
             Form_Loading? frmLoad = null;
             try
             {
@@ -2617,16 +2627,31 @@ WHERE ID = 1", conn);
                     frmLoad = new Form_Loading($"Đang dựng bản xem trước \"{muc}\", vui lòng đợi...");
                     frmLoad.Show(this);
                 }
-                var kq = await viec;
+                try { await viec; } catch { /* xét lỗi từng bản ngay dưới */ }
                 frmLoad?.Close();
                 this.Enabled = true;
-                if (kq.ThongBao != null) { Module_ThongBao.DangXuLy(kq.ThongBao); return; }
-                if (!kq.TheoSheet.TryGetValue(tenSheet, out var moHinh))
+                var kqTC = viecTC != null ? await viecTC : null;   // lỗi bản chính => ném ra, báo như trước
+                KhoXemTruocKhiIn.KetQua? kqTK = null;
+                if (viecTK != null)
                 {
-                    Module_ThongBao.DangXuLy($"Không có dữ liệu \"{muc}\" để xem.");
+                    if (!viecTK.IsFaulted || dsMuc.Count == 1) kqTK = await viecTK;   // xem riêng trình ký: lỗi thì báo
+                    else Module_NhatKyNhaPhatTrien.GhiDongNen("error", "Lỗi dựng bản xem Danh sách trình ký (bỏ qua trong Tất cả)\n" + viecTK.Exception);
+                }
+                if (kqTC?.ThongBao != null) { Module_ThongBao.DangXuLy(kqTC.ThongBao); return; }
+                // Trình ký không có dữ liệu: xem riêng thì báo lý do; trong "Tất cả" thì bỏ qua, vẫn xem các tài liệu còn lại
+                if (kqTK?.ThongBao != null && dsMuc.Count == 1) { Module_ThongBao.DangXuLy(kqTK.ThongBao); return; }
+                var bo = new BoTrangIn();
+                foreach (var m in dsMuc)
+                {
+                    var nguon = m == XemTep_TrinhKy ? (kqTK?.ThongBao == null ? kqTK : null) : kqTC;
+                    if (nguon != null && nguon.TheoSheet.TryGetValue(TenSheetXemTep(m), out var moHinh)) bo.Them(m, moHinh);
+                }
+                if (bo.DanhSach.Count == 0)
+                {
+                    Module_ThongBao.DangXuLy(kqTK?.ThongBao ?? $"Không có dữ liệu \"{muc}\" để xem.");
                     return;
                 }
-                MoTrinhXemTrongKhungChinh(new Form7_7_CongCu_XemTruocKhiIn(moHinh, muc), muc);
+                MoTrinhXemTrongKhungChinh(new Form7_7_CongCu_XemTruocKhiIn(bo, muc), muc);
             }
             catch (Exception ex)
             {
@@ -2656,7 +2681,8 @@ WHERE ID = 1", conn);
                 {
                     _henDungSan!.Stop();
                     if (IsDisposed || !kryptonButton_XemTep.Enabled) return;
-                    KhoXemTruocKhiIn.DungSan(trinhKy: false);   // ô xem không còn mục "Trình ký" => không dựng sẵn bản đó
+                    KhoXemTruocKhiIn.DungSan(trinhKy: false);
+                    KhoXemTruocKhiIn.DungSan(trinhKy: true);    // mục "Danh sách trình ký" (dựng song song, khóa riêng)
                 };
                 Disposed += (_, _) => _henDungSan?.Dispose();
             }
@@ -2684,7 +2710,7 @@ WHERE ID = 1", conn);
                 if (Visible) kryptonButton_XemTep.Focus();
             };
             khung.HienTrangPhu(xem);
-            khung.CapNhatTieuDe("XEM TRƯỚC KHI IN - " + muc.ToUpperInvariant());
+            khung.CapNhatTieuDe("Xem file trước khi xuất tệp và in - " + muc);
             xem.ChonKhungXem();
         }
 

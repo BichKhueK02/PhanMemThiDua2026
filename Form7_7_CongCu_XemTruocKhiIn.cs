@@ -3,9 +3,13 @@ using System.Drawing.Printing;
 namespace PhanMemThiDua2026
 {
     /// <summary>
-    /// Xem trước khi in một trang tính dựng trong RAM (không tạo tệp). Mở từ ô "Xem tệp" ở Trang chủ.
-    /// Phần vẽ trang nằm ở Module_GiaoDien_7_7_CongCu_XemTruocKhiIn (MoHinhTrangIn, KhungXemTrangIn).
+    /// Xem trước khi in một hoặc nhiều trang tính dựng trong RAM (không tạo tệp). Mở từ ô "Xem tệp" ở Trang chủ;
+    /// mục "Tất cả tài liệu" xếp mọi tài liệu nối tiếp nhau, ô "Đến" nhảy tới trang đầu từng tài liệu.
+    /// Phần vẽ trang nằm ở Module_GiaoDien_7_7_CongCu_XemTruocKhiIn (MoHinhTrangIn, BoTrangIn, KhungXemTrangIn).
+    /// Form chỉ có mã (không có .Designer.cs): DesignerCategory("Code") để Visual Studio mở trình soạn mã thay vì trình thiết kế,
+    /// tránh VS tự thêm InitializeComponent() rỗng + tệp .resx.
     /// </summary>
+    [System.ComponentModel.DesignerCategory("Code")]
     public partial class Form7_7_CongCu_XemTruocKhiIn : Form
     {
         private static readonly Color MauThanhCongCu = Color.White;
@@ -16,15 +20,17 @@ namespace PhanMemThiDua2026
         private static readonly Color MauChuChinh = Color.FromArgb(31, 41, 55);
         private static readonly Color MauChuPhu = Color.FromArgb(100, 116, 139);
         private static readonly float[] MucZoom = { 0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f };
-        private readonly MoHinhTrangIn _m;
+        private readonly BoTrangIn _m;
         private readonly string _tieuDe;
         private readonly KhungXemTrangIn _khung;
         private readonly ToolStripLabel _lblTrang;
         private readonly ToolStripComboBox _cbZoom;
+        private readonly ToolStripComboBox? _cbTaiLieu;   // chỉ có khi xem nhiều tài liệu
         private readonly Label _lblTrangThai;
         private bool _dangDatZoom;
 
-        internal Form7_7_CongCu_XemTruocKhiIn(MoHinhTrangIn moHinh, string tieuDe)
+        internal Form7_7_CongCu_XemTruocKhiIn(MoHinhTrangIn moHinh, string tieuDe) : this(new BoTrangIn(tieuDe, moHinh), tieuDe) { }
+        internal Form7_7_CongCu_XemTruocKhiIn(BoTrangIn moHinh, string tieuDe)
         {
             _m = moHinh;
             _tieuDe = tieuDe;
@@ -88,6 +94,23 @@ namespace PhanMemThiDua2026
             _cbZoom.SelectedIndexChanged += (_, _) => ChonZoom();
             ts.Items.Add(_cbZoom);
             ts.Items.Add(TaoNut("+", "Phóng to (Ctrl + lăn chuột)", () => _khung.DatZoom(_khung.Zoom * 1.2f)));
+            if (_m.DanhSach.Count(t => t.MoHinh.SoTrang > 0) > 1)
+            {
+                // Xem nhiều tài liệu: ô chọn nhảy tới trang đầu của tài liệu; tự đổi theo trang đang xem khi cuộn
+                ts.Items.Add(new ToolStripSeparator());
+                ts.Items.Add(new ToolStripLabel("Đến") { ForeColor = MauChuChinh, Margin = new Padding(4, 1, 2, 1) });
+                _cbTaiLieu = new ToolStripComboBox { DropDownStyle = ComboBoxStyle.DropDownList, AutoSize = false, Width = 220, FlatStyle = FlatStyle.System };
+                foreach (var t in _m.DanhSach) _cbTaiLieu.Items.Add(t.MoHinh.SoTrang > 0 ? $"{t.Ten} ({t.MoHinh.SoTrang} trang)" : $"{t.Ten} (trống)");
+                _cbTaiLieu.SelectedIndexChanged += (_, _) =>
+                {
+                    if (_dangDatZoom) return;
+                    int k = _cbTaiLieu.SelectedIndex;
+                    if (k < 0 || k >= _m.DanhSach.Count || _m.DanhSach[k].MoHinh.SoTrang == 0) { CapNhatThanhTrangThai(); return; }
+                    _khung.DenTrang(_m.DanhSach[k].TrangDau);
+                    _khung.Focus();
+                };
+                ts.Items.Add(_cbTaiLieu);
+            }
 
             // ---- Thanh trên: thanh công cụ (trái) + nút Thoát (phải: về trang trước / đóng cửa sổ) ----
             var tren = new Panel { Dock = DockStyle.Top, Height = 46, BackColor = MauThanhCongCu, Padding = new Padding(0, 6, 12, 7) };
@@ -144,9 +167,11 @@ namespace PhanMemThiDua2026
         }
         private void CapNhatThanhTrangThai()
         {
-            int n = _m.SoTrang;
-            _lblTrang.Text = n == 0 ? "Trang – / –" : $"Trang {_khung.TrangHienTai + 1} / {n}";
-            string kho = _m.KhoGiay switch
+            int n = _m.SoTrang, hienTai = _khung.TrangHienTai;
+            _lblTrang.Text = n == 0 ? "Trang – / –" : $"Trang {hienTai + 1} / {n}";
+            var tl = _m.TaiLieuCuaTrang(hienTai);
+            var mh = tl?.MoHinh;
+            string kho = mh?.KhoGiay switch
             {
                 ClosedXML.Excel.XLPaperSize.A3Paper => "A3",
                 ClosedXML.Excel.XLPaperSize.A5Paper => "A5",
@@ -154,7 +179,12 @@ namespace PhanMemThiDua2026
                 ClosedXML.Excel.XLPaperSize.LegalPaper => "Legal",
                 _ => "A4"
             };
-            _lblTrangThai.Text = $"Khổ giấy {kho} {(_m.Ngang ? "nằm ngang" : "đứng")}  •  {n} trang  •  Thu phóng {_khung.Zoom * 100:0}%  •  Bản xem trong bộ nhớ, không tạo tệp";
+            string ngang = mh?.Ngang == true ? "nằm ngang" : "đứng";
+            // Nhiều tài liệu: cho biết trang đang xem thuộc tài liệu nào và là trang thứ mấy của tài liệu đó
+            string taiLieu = _cbTaiLieu != null && tl != null && n > 0
+                ? $"{tl.Ten}: trang {hienTai - tl.TrangDau + 1} / {tl.MoHinh.SoTrang}  •  "
+                : "";
+            _lblTrangThai.Text = $"{taiLieu}Khổ giấy {kho} {ngang}  •  {n} trang  •  Thu phóng {_khung.Zoom * 100:0}%  •  Bản xem trong bộ nhớ, không tạo tệp";
             // Ô thu phóng phản ánh mức hiện tại (Ctrl + lăn chuột / nút +, −)
             _dangDatZoom = true;
             try
@@ -166,6 +196,11 @@ namespace PhanMemThiDua2026
                 {
                     int k = Array.FindIndex(MucZoom, z => Math.Abs(z - _khung.Zoom) < 0.005f);
                     _cbZoom.SelectedIndex = k >= 0 ? k + 3 : -1;   // mức lẻ (Ctrl + lăn chuột): ô trống, % hiện ở thanh dưới
+                }
+                if (_cbTaiLieu != null && n > 0)
+                {
+                    int k = _m.ChiSoTaiLieu(hienTai);
+                    if (_cbTaiLieu.SelectedIndex != k) _cbTaiLieu.SelectedIndex = k;
                 }
             }
             finally { _dangDatZoom = false; }
@@ -217,9 +252,10 @@ namespace PhanMemThiDua2026
                         dau = cuoi = _khung.TrangHienTai;
                         break;
                 }
-                DatKhoGiay(pd.DefaultPageSettings);
-                pd.QueryPageSettings += (_, e) => DatKhoGiay(e.PageSettings);
                 int trang = dau;
+                // Mỗi trang lấy khổ + hướng giấy của tài liệu chứa nó (xem nhiều tài liệu có thể lẫn ngang/đứng)
+                DatKhoGiay(pd.DefaultPageSettings, _m.MoHinhCuaTrang(dau));
+                pd.QueryPageSettings += (_, e) => DatKhoGiay(e.PageSettings, _m.MoHinhCuaTrang(trang));
                 pd.PrintPage += (_, e) =>
                 {
                     var g = e.Graphics!;
@@ -240,11 +276,12 @@ namespace PhanMemThiDua2026
             }
             finally { Cursor = Cursors.Default; }
         }
-        private void DatKhoGiay(PageSettings ps)
+        private static void DatKhoGiay(PageSettings ps, MoHinhTrangIn? m)
         {
-            ps.Landscape = _m.Ngang;
+            if (m == null) return;
+            ps.Landscape = m.Ngang;
             ps.Margins = new Margins(0, 0, 0, 0);
-            var loai = _m.KhoGiay switch
+            var loai = m.KhoGiay switch
             {
                 ClosedXML.Excel.XLPaperSize.A3Paper => PaperKind.A3,
                 ClosedXML.Excel.XLPaperSize.A5Paper => PaperKind.A5,

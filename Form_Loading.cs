@@ -18,6 +18,7 @@ namespace PhanMemThiDua2026
     /// Không cấp phát đối tượng GDI mới mỗi khung hình, giải phóng đầy đủ DIB/DC khi đóng.
     /// API giữ nguyên: new Form_Loading(msg), CapNhatThongBao(txt), CapNhatPhanTram(percent)
     /// </summary>
+    [System.ComponentModel.DesignerCategory("Code")]   // chỉ có mã: không cho VS mở trình thiết kế (tự sinh .resx + InitializeComponent rỗng)
     public class Form_Loading : Form
     {
         // ====== Trạng thái ======

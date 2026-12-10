@@ -385,7 +385,15 @@ namespace PhanMemThiDua2026
                 if (_caoTuDong[i] > 0) ws.Row(_r1 + i).Height = Math.Round(_caoTuDong[i], 2);
         }
         /// <summary>Sức chứa (point, chưa phóng) của trang bắt đầu ở dòng batDau: trang sau trang đầu chừa chỗ cho dòng tiêu đề lặp lại.</summary>
-        private float Suc(int batDau) => _tdR1 > 0 && batDau > _tdR2 ? Math.Max(_chuaCao * 0.25f, _chuaCao - _caoTieuDe) : _chuaCao;
+        private float Suc(int batDau) => (_tdR1 > 0 && batDau > _tdR2 ? Math.Max(_chuaCao * 0.25f, _chuaCao - _caoTieuDe) : _chuaCao) - _duPhongTrang;
+        // > 0 chỉ khi chia trang "dè dặt" để ghi ngắt trang cố định (GiuChanBangCungTrang, coDinhMoiTrang).
+        // Excel tự chia trang có sai số theo TỪNG DÒNG, tùy chiều cao dòng (đo 10/12/2026 ở 125%, máy in 600 dpi: -0,01..+0,09 pt/dòng,
+        // dòng 15,75 => +0,087; 30 => +0,08), nên trang mô hình còn dư ít có thể bị Excel đẩy 1 dòng sang trang sau => mọi trang sau lệch theo.
+        // Chừa theo số dòng (không chừa cố định 6 pt: dòng 30 pt làm trang nào cũng mất 1 dòng, tờ trình Năm 400 -> 416 trang).
+        private float _duPhongTrang, _duPhongDong;
+        private const float DuPhongDongDeDat = 0.1f, DuPhongTrangDeDat = 1f;
+        private float CaoChia(int r) => Cao(r) + (Cao(r) > 0 ? _duPhongDong : 0f);   // chiều cao dùng để chia trang (có dư phòng khi dè dặt)
+        private const int ToiDaNgatTay = 1000;   // Excel giữ tối đa 1026 ngắt trang tay / trang tính
 
         // ======================= GIỮ CHÂN BẢNG CÙNG TRANG =======================
         // Quy định trình bày: phần sau bảng (dòng "Tổng cộng" + khối chữ ký) KHÔNG được đứng một mình ở trang cuối,
@@ -404,14 +412,34 @@ namespace PhanMemThiDua2026
         /// Áp quy định giữ chân bảng cho trang tính danh sách. dongDauBang/dongCuoiBang: dòng dữ liệu đầu/cuối của bảng
         /// (không gồm tiêu đề cột). Chân bảng là mọi dòng sau dongCuoiBang tới hết vùng in.
         /// giuMoHinh: giữ mô hình cho LayHoacDung (xem trước) thay vì giải phóng (xuất tệp). Trả về true nếu đã chèn ngắt trang.
+        /// coDinhMoiTrang: chia trang "dè dặt" (mỗi trang chừa DuPhongNgat) rồi GHI ngắt trang tay ở MỌI trang => Excel không còn tự
+        /// chia trang, ngắt đúng chỗ mô hình chọn (bản xem trước = bản in Excel, chân bảng chắc chắn có dòng dữ liệu đi kèm).
+        /// Dùng cho trang tính mà Excel tự chia lệch mô hình (tờ trình có dòng 2 hàng chữ). Quá ToiDaNgatTay trang thì như cách thường.
         /// </summary>
-        public static bool GiuChanBangCungTrang(IXLWorksheet ws, int dongDauBang, int dongCuoiBang, bool giuMoHinh)
+        public static bool GiuChanBangCungTrang(IXLWorksheet ws, int dongDauBang, int dongCuoiBang, bool giuMoHinh, bool coDinhMoiTrang = false)
         {
             var m = Dung(ws);
             bool daNgat = false;
             try
             {
                 m.CoDinhChieuCaoDong(ws);   // chiều cao trong tệp = chiều cao mô hình dùng để chia trang (không phụ thuộc máy mở tệp)
+                if (coDinhMoiTrang && m.SoTrang <= ToiDaNgatTay && m._trang.All(t => t.CotDau == m._c1))   // chỉ 1 khối cột (không tràn ngang)
+                {
+                    m._duPhongTrang = DuPhongTrangDeDat;
+                    m._duPhongDong = DuPhongDongDeDat;
+                    try
+                    {
+                        m.ChiaTrang(ws.PageSetup);
+                        int ngat = m.DongNgatGiuChanBang(dongDauBang, dongCuoiBang, duPhongCuoi: 0f);   // đã chừa dư phòng trong sức chứa
+                        if (ngat > 0) { ws.PageSetup.AddHorizontalPageBreak(ngat); m.ChiaTrang(ws.PageSetup); }
+                        var daCo = new HashSet<int>(ws.PageSetup.RowBreaks);
+                        foreach (var kd in m._khoiDong.Take(m._khoiDong.Count - 1))
+                            if (daCo.Add(kd.Cuoi)) ws.PageSetup.AddHorizontalPageBreak(kd.Cuoi);
+                    }
+                    finally { m._duPhongTrang = 0f; m._duPhongDong = 0f; }
+                    m.ChiaTrang(ws.PageSetup);   // sức chứa thật + ngắt tay ở mọi trang => đúng các khối vừa chọn
+                    return true;
+                }
                 int ngatSau = m.DongNgatGiuChanBang(dongDauBang, dongCuoiBang);
                 if (ngatSau > 0)
                 {
@@ -427,7 +455,7 @@ namespace PhanMemThiDua2026
             return daNgat;
         }
         /// <summary>Dòng cần chèn ngắt trang SAU nó (0 = không cần / không làm được).</summary>
-        private int DongNgatGiuChanBang(int dongDauBang, int dongCuoiBang)
+        private int DongNgatGiuChanBang(int dongDauBang, int dongCuoiBang, float duPhongCuoi = DuPhongNgat)
         {
             if (dongCuoiBang < _r1 || dongCuoiBang >= _r2 || dongCuoiBang < dongDauBang) return 0;   // không có chân bảng
             int b = _khoiDong.FindIndex(k => k.Dau <= dongCuoiBang && dongCuoiBang <= k.Cuoi);
@@ -437,13 +465,13 @@ namespace PhanMemThiDua2026
             {
                 // Dòng cuối bảng và toàn bộ chân bảng đã cùng một trang: chỉ ngắt khi trang gần như đầy (sai số so với Excel)
                 float dung = 0;
-                for (int r = khoi.Dau; r <= _r2; r++) dung += Cao(r);
-                if (Suc(khoi.Dau) - dung >= DuPhongNgat) return 0;
+                for (int r = khoi.Dau; r <= _r2; r++) dung += CaoChia(r);
+                if (Suc(khoi.Dau) - dung >= duPhongCuoi) return 0;
             }
             // Đưa dòng dữ liệu cuối sang trang mới cùng chân bảng. Bảng chỉ có 1 dòng thì không ngắt (trang trước chỉ còn tiêu đề cột).
             if (dongCuoiBang - 1 < dongDauBang) return 0;
             float duoi = 0;
-            for (int r = dongCuoiBang; r <= _r2; r++) duoi += Cao(r);
+            for (int r = dongCuoiBang; r <= _r2; r++) duoi += CaoChia(r);
             if (duoi > Suc(dongCuoiBang) + 0.01f) return 0;   // chân bảng tự nó dài hơn 1 trang: không có cách xếp hợp lệ
             return dongCuoiBang - 1;
         }
@@ -477,15 +505,15 @@ namespace PhanMemThiDua2026
             if (dau <= _c2) khoiCot.Add((dau, _c2));
             // Khối dòng (trang sau chừa chỗ cho dòng tiêu đề lặp lại)
             _caoTieuDe = 0;
-            if (_tdR1 > 0) for (int r = _tdR1; r <= _tdR2; r++) _caoTieuDe += Cao(r);
+            if (_tdR1 > 0) for (int r = _tdR1; r <= _tdR2; r++) _caoTieuDe += CaoChia(r);
             _chuaCao = chuaCao;
             var khoiDong = _khoiDong;
             khoiDong.Clear();
             dau = _r1; cong = 0;
             for (int r = _r1; r <= _r2; r++)
             {
-                if (r > dau && cong + Cao(r) > Suc(dau) + 0.01f) { khoiDong.Add((dau, r - 1)); dau = r; cong = 0; }
-                cong += Cao(r);
+                if (r > dau && cong + CaoChia(r) > Suc(dau) + 0.01f) { khoiDong.Add((dau, r - 1)); dau = r; cong = 0; }
+                cong += CaoChia(r);
                 if (ngatDong.Contains(r) && r < _r2) { khoiDong.Add((dau, r)); dau = r + 1; cong = 0; }
             }
             if (dau <= _r2) khoiDong.Add((dau, _r2));
@@ -881,14 +909,63 @@ namespace PhanMemThiDua2026
         }
     }
 
-    /// <summary>Khung cuộn hiển thị các trang giấy xếp dọc, có bóng đổ; thu phóng bằng Ctrl + lăn chuột.</summary>
+    /// <summary>
+    /// Các trang của một hoặc NHIỀU tài liệu (sheet) xếp nối tiếp: trình xem/in đi qua chỉ số trang chung 0..SoTrang-1.
+    /// Mỗi tài liệu giữ khổ + hướng giấy riêng (vd. danh sách nằm ngang, báo cáo tổng hợp đứng).
+    /// </summary>
+    internal sealed class BoTrangIn
+    {
+        internal sealed class TaiLieu
+        {
+            public string Ten = "";
+            public MoHinhTrangIn MoHinh = null!;
+            public int TrangDau;   // chỉ số trang chung của trang đầu tài liệu này
+        }
+        private readonly List<TaiLieu> _ds = new();
+        public IReadOnlyList<TaiLieu> DanhSach => _ds;
+        public int SoTrang { get; private set; }
+        public BoTrangIn() { }
+        public BoTrangIn(string ten, MoHinhTrangIn moHinh) { Them(ten, moHinh); }
+        /// <summary>Thêm tài liệu vào cuối. Tài liệu không có trang nào vẫn giữ (để ô chọn khổ giấy không rỗng) nhưng không chiếm trang.</summary>
+        public void Them(string ten, MoHinhTrangIn moHinh)
+        {
+            _ds.Add(new TaiLieu { Ten = ten, MoHinh = moHinh, TrangDau = SoTrang });
+            SoTrang += moHinh.SoTrang;
+        }
+        /// <summary>Vị trí (trong danh sách tài liệu) của tài liệu chứa trang chung i; -1 nếu không có tài liệu nào.</summary>
+        public int ChiSoTaiLieu(int i)
+        {
+            if (_ds.Count == 0) return -1;
+            int k = 0;
+            for (int j = 1; j < _ds.Count; j++)
+                if (_ds[j].MoHinh.SoTrang > 0 && _ds[j].TrangDau <= i) k = j;
+            return k;
+        }
+        public TaiLieu? TaiLieuCuaTrang(int i) { int k = ChiSoTaiLieu(i); return k < 0 ? null : _ds[k]; }
+        public MoHinhTrangIn? MoHinhCuaTrang(int i) => TaiLieuCuaTrang(i)?.MoHinh;
+        public float RongGiay(int i) => MoHinhCuaTrang(i)?.RongGiay ?? 0;
+        public float CaoGiay(int i) => MoHinhCuaTrang(i)?.CaoGiay ?? 0;
+        public float RongGiayMax => _ds.Count == 0 ? 0 : _ds.Where(t => t.MoHinh.SoTrang > 0).Select(t => t.MoHinh.RongGiay).DefaultIfEmpty(0).Max();
+        public float CaoGiayMax => _ds.Count == 0 ? 0 : _ds.Where(t => t.MoHinh.SoTrang > 0).Select(t => t.MoHinh.CaoGiay).DefaultIfEmpty(0).Max();
+        /// <summary>Vẽ trang chung i (đơn vị point, gốc góc trên-trái tờ giấy).</summary>
+        public void VeTrang(Graphics g, int i)
+        {
+            var t = TaiLieuCuaTrang(i);
+            t?.MoHinh.VeTrang(g, i - t.TrangDau);
+        }
+    }
+
+    /// <summary>Khung cuộn hiển thị các trang giấy xếp dọc, có bóng đổ; thu phóng bằng Ctrl + lăn chuột. Trang khác khổ/hướng giấy vẫn xếp đúng.</summary>
     internal sealed class KhungXemTrangIn : ScrollableControl
     {
         // TuDong: rộng gần bằng khung (tối đa 100%) nhưng không nhỏ hơn "Vừa trang" => trang dọc không bị bé giữa khoảng trống lớn
         public enum CheDoVua { KhongVua, VuaTrang, VuaRong, TuDong }
-        private MoHinhTrangIn? _m;
+        private BoTrangIn? _m;
         private float _zoom = 1f;
         private CheDoVua _vua = CheDoVua.TuDong;
+        // Cỡ (px) + vị trí trên (px, tính từ đầu vùng cuộn) của từng trang ở mức thu phóng hiện tại
+        private int[] _w = Array.Empty<int>(), _h = Array.Empty<int>(), _y = Array.Empty<int>();
+        private int _wMax;
         public event EventHandler? DaDoiHienThi;
         public static readonly Color MauNen = Color.FromArgb(226, 230, 236);
         private int Khe => LogicalToDeviceUnits(18);
@@ -900,7 +977,7 @@ namespace PhanMemThiDua2026
             BackColor = MauNen;
             TabStop = true;
         }
-        public MoHinhTrangIn? MoHinh
+        public BoTrangIn? MoHinh
         {
             get => _m;
             set { _m = value; CapNhatCo(); AutoScrollPosition = Point.Empty; Invalidate(); DaDoiHienThi?.Invoke(this, EventArgs.Empty); }
@@ -908,15 +985,22 @@ namespace PhanMemThiDua2026
         public float Zoom => _zoom;
         public CheDoVua Vua => _vua;
         private float HeSo => _zoom * DeviceDpi / 72f;   // px trên 1 point
-        private Size CoTrang => _m == null ? Size.Empty : new Size((int)Math.Round(_m.RongGiay * HeSo), (int)Math.Round(_m.CaoGiay * HeSo));
+        private int SoTrang => _m?.SoTrang ?? 0;
         public int TrangHienTai
         {
             get
             {
-                if (_m == null || _m.SoTrang == 0) return 0;
-                int buoc = CoTrang.Height + Khe;
-                int giua = -AutoScrollPosition.Y + ClientSize.Height / 3;
-                return Math.Clamp((giua - Khe / 2) / Math.Max(1, buoc), 0, _m.SoTrang - 1);
+                int n = Math.Min(SoTrang, _y.Length);
+                if (n == 0) return 0;
+                int giua = -AutoScrollPosition.Y + ClientSize.Height / 3 + Khe / 2;
+                // Trang cuối cùng có mép trên <= điểm dò (tìm nhị phân trên _y tăng dần)
+                int lo = 0, hi = n - 1;
+                while (lo < hi)
+                {
+                    int mid = (lo + hi + 1) / 2;
+                    if (_y[mid] <= giua) lo = mid; else hi = mid - 1;
+                }
+                return lo;
             }
         }
         public void DatZoom(float zoom, CheDoVua vua = CheDoVua.KhongVua)
@@ -931,12 +1015,13 @@ namespace PhanMemThiDua2026
         }
         public void DatVua(CheDoVua vua)
         {
-            if (_m == null) { _vua = vua; return; }
+            if (_m == null || _m.SoTrang == 0) { _vua = vua; return; }
             float px1 = DeviceDpi / 72f;
             int rongKhung = ClientSize.Width - 2 * Khe - SystemInformation.VerticalScrollBarWidth;
             int caoKhung = ClientSize.Height - 2 * Khe;
-            float vuaRong = rongKhung / (_m.RongGiay * px1);
-            float vuaTrang = Math.Min(vuaRong, caoKhung / (_m.CaoGiay * px1));
+            // Nhiều tài liệu khác khổ: vừa theo trang rộng nhất / cao nhất để trang nào cũng nằm gọn
+            float vuaRong = rongKhung / (_m.RongGiayMax * px1);
+            float vuaTrang = Math.Min(vuaRong, caoKhung / (_m.CaoGiayMax * px1));
             float z = vua switch
             {
                 CheDoVua.VuaRong => vuaRong,
@@ -948,16 +1033,40 @@ namespace PhanMemThiDua2026
         public void DenTrang(int i)
         {
             if (_m == null) return;
-            i = Math.Clamp(i, 0, Math.Max(0, _m.SoTrang - 1));
-            AutoScrollPosition = new Point(-AutoScrollPosition.X, i * (CoTrang.Height + Khe));
+            int n = Math.Min(SoTrang, _y.Length);
+            i = Math.Clamp(i, 0, Math.Max(0, n - 1));
+            AutoScrollPosition = new Point(-AutoScrollPosition.X, n == 0 ? 0 : _y[i] - Khe);
             Invalidate();
             DaDoiHienThi?.Invoke(this, EventArgs.Empty);
         }
         private void CapNhatCo()
         {
-            if (_m == null) { AutoScrollMinSize = Size.Empty; return; }
-            var co = CoTrang;
-            AutoScrollMinSize = new Size(co.Width + 2 * Khe, _m.SoTrang * (co.Height + Khe) + Khe);
+            int n = SoTrang;
+            if (_m == null || n == 0)
+            {
+                _w = _h = _y = Array.Empty<int>();
+                _wMax = 0;
+                AutoScrollMinSize = Size.Empty;
+                return;
+            }
+            float hs = HeSo;
+            int khe = Khe;
+            _w = new int[n]; _h = new int[n]; _y = new int[n];
+            _wMax = 0;
+            int y = khe;
+            // Tính theo từng tài liệu (mọi trang của một tài liệu cùng khổ) => không phải dò tài liệu cho từng trang
+            foreach (var t in _m.DanhSach)
+            {
+                int w = (int)Math.Round(t.MoHinh.RongGiay * hs), h = (int)Math.Round(t.MoHinh.CaoGiay * hs);
+                for (int k = 0; k < t.MoHinh.SoTrang; k++)
+                {
+                    int i = t.TrangDau + k;
+                    _w[i] = w; _h[i] = h; _y[i] = y;
+                    y += h + khe;
+                }
+                if (t.MoHinh.SoTrang > 0) _wMax = Math.Max(_wMax, w);
+            }
+            AutoScrollMinSize = new Size(_wMax + 2 * khe, y);
         }
         protected override void OnResize(EventArgs e)
         {
@@ -1010,26 +1119,33 @@ namespace PhanMemThiDua2026
         {
             var g = e.Graphics;
             g.Clear(MauNen);
-            if (_m == null) return;
-            var co = CoTrang;
+            int n = Math.Min(SoTrang, _y.Length);
+            if (_m == null || n == 0) return;
             int khe = Khe;
-            int x0 = Math.Max(khe, (ClientSize.Width - co.Width) / 2) + AutoScrollPosition.X;
-            int buoc = co.Height + khe;
-            int dau = Math.Max(0, (-AutoScrollPosition.Y - khe) / Math.Max(1, buoc));
+            float hs = HeSo;
+            // Trang đầu có thể chạm vùng nhìn: trang cuối có mép trên <= đỉnh vùng nhìn
+            int dinh = -AutoScrollPosition.Y, dau = 0, hi = n - 1;
+            while (dau < hi)
+            {
+                int mid = (dau + hi + 1) / 2;
+                if (_y[mid] <= dinh) dau = mid; else hi = mid - 1;
+            }
             using var bong = new SolidBrush(Color.FromArgb(40, 15, 23, 42));
             using var vien = new Pen(Color.FromArgb(203, 213, 225));
-            for (int i = dau; i < _m.SoTrang; i++)
+            for (int i = dau; i < n; i++)
             {
-                int y0 = khe + i * buoc + AutoScrollPosition.Y;
+                int y0 = _y[i] + AutoScrollPosition.Y;
                 if (y0 > ClientSize.Height) break;
-                var trang = new Rectangle(x0, y0, co.Width, co.Height);
+                // Căn giữa theo khung; trang hẹp hơn trang rộng nhất thì căn giữa trong cột trang rộng nhất
+                int x0 = Math.Max(khe + (_wMax - _w[i]) / 2, (ClientSize.Width - _w[i]) / 2) + AutoScrollPosition.X;
+                var trang = new Rectangle(x0, y0, _w[i], _h[i]);
                 if (!trang.IntersectsWith(e.ClipRectangle) && !Rectangle.Inflate(trang, 6, 6).IntersectsWith(e.ClipRectangle)) continue;
                 g.FillRectangle(bong, trang.X + 3, trang.Y + 4, trang.Width, trang.Height);
                 g.FillRectangle(Brushes.White, trang);
                 var st = g.Save();
                 g.SetClip(trang);
                 g.TranslateTransform(trang.X, trang.Y);
-                g.ScaleTransform(HeSo, HeSo);
+                g.ScaleTransform(hs, hs);
                 g.SmoothingMode = SmoothingMode.None;
                 g.PixelOffsetMode = PixelOffsetMode.Half;
                 g.TextRenderingHint = TextRenderingHint.AntiAlias;

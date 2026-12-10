@@ -405,15 +405,11 @@ namespace PhanMemThiDua2026
             _ => GoiReloadAsync(form)
         };
         private readonly Dictionary<Type, string> _chuKyLanTai = new();
-        private const int TuoiDuLieuKhongDoiToiDaPhut = 10;
         private bool ChuKyChuaDoi(Type t)
             => _lanTaiCuoi.ContainsKey(t)
                && _chuKyLanTai.TryGetValue(t, out string? ck)
                && string.Equals(ck, Module_ChuKyCSDL.Lay(), StringComparison.Ordinal);
-        private bool DuLieuChuaDoi(Type t, long lanTai)
-            => Environment.TickCount64 - lanTai < TuoiDuLieuKhongDoiToiDaPhut * 60_000L
-               && _chuKyLanTai.TryGetValue(t, out string? ck)
-               && string.Equals(ck, Module_ChuKyCSDL.Lay(), StringComparison.Ordinal);
+        private bool DuLieuChuaDoi(Type t, long lanTai) => Module_HeThong.DuLieuChuaDoi(_chuKyLanTai, t, lanTai, Module_ChuKyCSDL.Lay);
         /// <summary>Chờ trang đầu (Form4_2_KhenThuong_CaNhan) nạp xong lần đầu (dùng sau khi Form4_1_KhenThuong_Vo được Show trong kho giao diện).</summary>
         internal Task ChoTrangDauNapXongAsync()
             => _boNho.TryGetValue(typeof(Form4_2_KhenThuong_CaNhan), out Form? f) && f is Form4_2_KhenThuong_CaNhan f34 && !f34.IsDisposed

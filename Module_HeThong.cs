@@ -1396,6 +1396,18 @@ namespace PhanMemThiDua2026
             return cmd.ExecuteScalar() != null;
         }
 
+        /// <summary>Dữ liệu một trang con vẫn coi là "tươi" tối đa bao lâu khi CSDL không đổi (sau đó vẫn làm mới cho an toàn).</summary>
+        public const int TuoiDuLieuKhongDoiToiDaPhut = 10;
+
+        /// <summary>
+        /// Dữ liệu trang con chưa đổi kể từ lần tải trước: chưa quá TuoiDuLieuKhongDoiToiDaPhut và chữ ký lúc tải bằng chữ ký hiện tại.
+        /// Dùng chung cho vỏ Thi đua (Form3_1) và Khen thưởng (Form4_1). Chữ ký hiện tại chỉ tính khi còn trong thời hạn.
+        /// </summary>
+        public static bool DuLieuChuaDoi(Dictionary<Type, string> chuKyLanTai, Type t, long lanTai, Func<string> chuKyHienTai)
+            => Environment.TickCount64 - lanTai < TuoiDuLieuKhongDoiToiDaPhut * 60_000L
+               && chuKyLanTai.TryGetValue(t, out string? ck)
+               && string.Equals(ck, chuKyHienTai(), StringComparison.Ordinal);
+
         /// <summary>
         /// VACUUM sau khi thao tác chính ĐÃ Commit xong: chỉ là bước thu gọn tệp, không bắt buộc.
         /// Lỗi ở bước này (CSDL đang có kết nối khác đọc, ổ đầy...) KHÔNG được làm thao tác chính bị báo thất bại:
