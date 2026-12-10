@@ -645,6 +645,16 @@ namespace PhanMemThiDua2026
                         g.Restore(st);
                     }
                     break;
+                case "RaNgoai":    // nút Thoát: ô vuông bo góc tô đặc + khung cửa và mũi tên đi ra (nét trắng)
+                {
+                    using (var nen = new SolidBrush(mau))
+                    using (var p = BoGoc(new RectangleF(2.5f, 2.5f, 19f, 19f), 4.6f)) g.FillPath(nen, p);
+                    using var ra = new Pen(trang ? Color.FromArgb(220, 38, 38) : Color.White, 1.8f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
+                    g.DrawLines(ra, new PointF[] { new(11.2f, 7f), new(7.4f, 7f), new(7.4f, 17f), new(11.2f, 17f) });
+                    g.DrawLine(ra, 10.6f, 12f, 17.4f, 12f);
+                    g.DrawLines(ra, new PointF[] { new(14.6f, 9.2f), new(17.4f, 12f), new(14.6f, 14.8f) });
+                    break;
+                }
                 case "DongX":
                     g.DrawEllipse(but, 3.5f, 3.5f, 17f, 17f);
                     g.DrawLine(but, 9f, 9f, 15f, 15f);

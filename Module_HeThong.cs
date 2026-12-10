@@ -64,6 +64,7 @@ namespace PhanMemThiDua2026
         public static readonly Guid NhoThuMuc_TaiKhoan = new("b5bdfaff-0eda-46cd-a113-63c8bc700c27");
         public static readonly Guid NhoThuMuc_DanhSachCBCS = new("1ac8c00e-8a07-49ba-a4ff-150e0752c12a");
         public static readonly Guid NhoThuMuc_TraCuu = new("3c05b236-da27-4543-a0c3-4da213339297");
+        public static readonly Guid NhoThuMuc_XemTruocKhiIn = new("c43bbd06-6df5-4fbc-8eae-9984901500a6");   // Xuất PDF từ trình xem trước khi in
         public static readonly Guid NhoThuMuc_QuyetDinhThiDua = new("8f0c2a6e-5b1d-4c7a-9e3b-6a4d1f2c7b90");
         public static readonly Guid NhoThuMuc_TinhThanhPho = new("3569dbd3-83c9-415c-b1dd-de1b0098d037");
         /// <summary>Tiêu đề cột hiển thị trên lưới / xuất Excel.

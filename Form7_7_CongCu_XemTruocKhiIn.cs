@@ -78,6 +78,12 @@ namespace PhanMemThiDua2026
             nutIn.TextImageRelation = TextImageRelation.ImageBeforeText;
             ts.Items.Add(nutIn);
             Load += (_, _) => nutIn.Image = Module_BieuTuongNut.VeBieuTuong("MayIn", LogicalToDeviceUnits(18), Color.FromArgb(22, 163, 74));
+            var nutPdf = TaoNut("Xuất PDF", "Lưu các trang đang xem thành tệp PDF (Ctrl + S)", XuatPdf);
+            nutPdf.DisplayStyle = ToolStripItemDisplayStyle.ImageAndText;
+            nutPdf.ImageScaling = ToolStripItemImageScaling.None;
+            nutPdf.TextImageRelation = TextImageRelation.ImageBeforeText;
+            ts.Items.Add(nutPdf);
+            Load += (_, _) => nutPdf.Image = Module_BieuTuongNut.VeBieuTuong("Pdf", LogicalToDeviceUnits(18), Color.FromArgb(220, 38, 38));
             GanGoiY(ts);
             ts.Items.Add(new ToolStripSeparator());
             ts.Items.Add(TaoNut("|◀", "Trang đầu (Home)", () => _khung.DenTrang(0)));
@@ -115,14 +121,16 @@ namespace PhanMemThiDua2026
             // ---- Thanh trên: thanh công cụ (trái) + nút Thoát (phải: về trang trước / đóng cửa sổ) ----
             var tren = new Panel { Dock = DockStyle.Top, Height = 46, BackColor = MauThanhCongCu, Padding = new Padding(0, 6, 12, 7) };
             tren.Paint += (_, e) => { using var p = new Pen(MauVien); e.Graphics.DrawLine(p, 0, tren.Height - 1, tren.Width, tren.Height - 1); };
-            var thoat = new Krypton.Toolkit.KryptonButton { Dock = DockStyle.Right, Width = 110 };
-            thoat.Values.Text = "Thoát";
-            thoat.Click += (_, _) => Close();
-            Module_GiaoDienXanhLa.KieuNutPhu(thoat);
-            thoat.Values.Image = Module_BieuTuongNut.VeBieuTuong("DongX", 16, Color.FromArgb(100, 116, 139));
-            Module_BieuTuongNut.TuCoGianBieuTuong(thoat);   // chữ "Thoát" => biểu tượng dấu X, vẽ lại theo cỡ nút
+            // Nút Thoát cùng kiểu với "In tài liệu" / "Xuất PDF": nút của thanh công cụ, biểu tượng vẽ + chữ, nằm sát mép phải
+            var thoat = TaoNut("Thoát trình xem", "Đóng bản xem, về trang trước (Esc)", Close);
+            thoat.DisplayStyle = ToolStripItemDisplayStyle.ImageAndText;
+            thoat.ImageScaling = ToolStripItemImageScaling.None;
+            thoat.TextImageRelation = TextImageRelation.ImageBeforeText;
+            thoat.Alignment = ToolStripItemAlignment.Right;
+            thoat.Overflow = ToolStripItemOverflow.Never;   // cửa sổ hẹp: các nút khác vào menu tràn, Thoát luôn hiện
+            ts.Items.Add(thoat);
+            Load += (_, _) => thoat.Image = Module_BieuTuongNut.VeBieuTuong("RaNgoai", LogicalToDeviceUnits(18), Color.FromArgb(220, 38, 38));
             tren.Controls.Add(ts);
-            tren.Controls.Add(thoat);
 
             // ---- Thanh dưới: chỉ còn dòng trạng thái ----
             var duoi = new Panel { Dock = DockStyle.Bottom, Height = 30, BackColor = Color.White, Padding = new Padding(12, 0, 12, 0) };
@@ -210,6 +218,7 @@ namespace PhanMemThiDua2026
             switch (keyData)
             {
                 case Keys.Control | Keys.P: In(); return true;
+                case Keys.Control | Keys.S: XuatPdf(); return true;
                 case Keys.Escape: Close(); return true;
                 case Keys.Control | Keys.Oemplus or Keys.Control | Keys.Add: _khung.DatZoom(_khung.Zoom * 1.2f); return true;
                 case Keys.Control | Keys.OemMinus or Keys.Control | Keys.Subtract: _khung.DatZoom(_khung.Zoom / 1.2f); return true;
@@ -252,20 +261,7 @@ namespace PhanMemThiDua2026
                         dau = cuoi = _khung.TrangHienTai;
                         break;
                 }
-                int trang = dau;
-                // Mỗi trang lấy khổ + hướng giấy của tài liệu chứa nó (xem nhiều tài liệu có thể lẫn ngang/đứng)
-                DatKhoGiay(pd.DefaultPageSettings, _m.MoHinhCuaTrang(dau));
-                pd.QueryPageSettings += (_, e) => DatKhoGiay(e.PageSettings, _m.MoHinhCuaTrang(trang));
-                pd.PrintPage += (_, e) =>
-                {
-                    var g = e.Graphics!;
-                    g.PageUnit = GraphicsUnit.Point;
-                    // Gốc tọa độ máy in nằm ở mép vùng in được (lề cứng) => lùi về mép giấy
-                    g.TranslateTransform(-e.PageSettings.HardMarginX * 0.72f, -e.PageSettings.HardMarginY * 0.72f);
-                    _m.VeTrang(g, trang);
-                    trang++;
-                    e.HasMorePages = trang <= cuoi;
-                };
+                GanTrang(pd, dau, cuoi);
                 Cursor = Cursors.WaitCursor;
                 pd.Print();
                 Module_ThongBao.ThanhCong($"Đã gửi {cuoi - dau + 1} trang tới máy in.");
@@ -275,6 +271,104 @@ namespace PhanMemThiDua2026
                 Module_HopThoaiXanhLa.HienLoi(this, "Không in được", ex.Message);
             }
             finally { Cursor = Cursors.Default; }
+        }
+        /// <summary>Gắn việc vẽ trang dau..cuoi (chỉ số trang chung) vào PrintDocument; dùng chung cho In và Xuất PDF.</summary>
+        private void GanTrang(PrintDocument pd, int dau, int cuoi)
+        {
+            int trang = dau;
+            // Mỗi trang lấy khổ + hướng giấy của tài liệu chứa nó (xem nhiều tài liệu có thể lẫn ngang/đứng)
+            DatKhoGiay(pd.DefaultPageSettings, _m.MoHinhCuaTrang(dau));
+            pd.QueryPageSettings += (_, e) => DatKhoGiay(e.PageSettings, _m.MoHinhCuaTrang(trang));
+            pd.PrintPage += (_, e) =>
+            {
+                var g = e.Graphics!;
+                g.PageUnit = GraphicsUnit.Point;
+                // Gốc tọa độ máy in nằm ở mép vùng in được (lề cứng) => lùi về mép giấy
+                g.TranslateTransform(-e.PageSettings.HardMarginX * 0.72f, -e.PageSettings.HardMarginY * 0.72f);
+                _m.VeTrang(g, trang);
+                trang++;
+                e.HasMorePages = trang <= cuoi;
+            };
+        }
+        // ======================= XUẤT PDF =======================
+        private bool _dangXuatPdf;
+        private CancellationTokenSource? _huyXuatPdf;
+        /// <summary>
+        /// Lưu MỌI trang đang xem (cả khi xem "Tất cả tài liệu") thành một tệp PDF: ghi thẳng bằng đúng hàm vẽ của bản xem
+        /// (GhiPdf, C# thuần) trên luồng nền — không qua máy in ảo, không cần Office, không thêm thư viện. Chữ là chữ thật
+        /// (tìm kiếm / chép được), phông TrueType của Windows chỉ nhúng các ký tự đã dùng.
+        /// </summary>
+        private async void XuatPdf()
+        {
+            if (_m.SoTrang == 0 || _dangXuatPdf) return;
+            string tenGoc = Module_XuatPdfOffice.TenTepHopLe($"{_tieuDe} - {DateTime.Now:yyyyMMdd_HHmmss}");
+            string tep;
+            using (var hop = new SaveFileDialog
+            {
+                ClientGuid = Module_HeThong.NhoThuMuc_XemTruocKhiIn,
+                Filter = "Tệp PDF (*.pdf)|*.pdf",
+                DefaultExt = "pdf",
+                AddExtension = true,
+                OverwritePrompt = true,
+                FileName = tenGoc,   // TenTepHopLe đã gắn sẵn đuôi .pdf
+                Title = "Lưu bản xem thành tệp PDF"
+            })
+            {
+                if (hop.ShowDialog(this) != DialogResult.OK) return;
+                tep = hop.FileName;
+                // Người dùng gõ thêm ".pdf" => bỏ đuôi lặp (vd. "A.pdf.pdf" -> "A.pdf")
+                while (tep.EndsWith(".pdf.pdf", StringComparison.OrdinalIgnoreCase)) tep = tep[..^4];
+            }
+            string chuCu = _lblTrangThai.Text;
+            int tong = _m.SoTrang, daGhi = 0, daHien = -1;
+            var bo = _m;
+            _dangXuatPdf = true;
+            _huyXuatPdf = new CancellationTokenSource();
+            var huy = _huyXuatPdf.Token;
+            var dongHo = System.Diagnostics.Stopwatch.StartNew();
+            // Tiến độ: luồng nền chỉ ghi số trang, đồng hồ giao diện đọc 5 lần/giây (không BeginInvoke từng trang)
+            using var hen = new System.Windows.Forms.Timer { Interval = 200 };
+            hen.Tick += (_, _) =>
+            {
+                int n = Volatile.Read(ref daGhi);
+                if (n == daHien || IsDisposed) return;
+                daHien = n;
+                _lblTrangThai.Text = $"Đang xuất PDF: {n} / {tong} trang...";
+            };
+            try
+            {
+                _lblTrangThai.Text = $"Đang xuất PDF: 0 / {tong} trang...";
+                hen.Start();
+                await Task.Run(() => bo.XuatPdf(tep, n => Volatile.Write(ref daGhi, n), huy, _tieuDe), huy);
+                hen.Stop();
+                if (IsDisposed) return;
+                _lblTrangThai.Text = chuCu;
+                Module_NhatKyNhaPhatTrien.GhiDongNen("info", $"Xuất PDF xem trước ({_tieuDe}): {tong} trang, {dongHo.ElapsedMilliseconds} ms");
+                Module_ThongBao.ThanhCong($"Đã xuất {tong} trang ra PDF.");
+                if (Module_HopThoaiXanhLa.HoiDongY(this, "Xuất PDF", "Đã xuất tệp PDF", Path.GetFileName(tep),
+                        $"Đã lưu {tong} trang vào:\n{tep}\n\nMở thư mục chứa tệp PDF?", "Mở thư mục", "Để sau"))
+                {
+                    Module_XuatPhanLoai.MoThuMucVaChonTep(tep);   // mở thư mục, chọn sẵn tệp (không mở tệp)
+                }
+            }
+            catch (OperationCanceledException) { }   // trang xem bị đóng giữa chừng: tệp tạm đã xóa, không báo gì
+            catch (Exception ex)
+            {
+                Module_NhatKyNhaPhatTrien.GhiDongNen("error", "Lỗi xuất PDF từ xem trước khi in (" + _tieuDe + ")\n" + ex);
+                if (!IsDisposed)
+                    Module_HopThoaiXanhLa.HienLoi(this, "Không xuất được tệp PDF",
+                        ex is IOException or UnauthorizedAccessException
+                            ? "Không ghi được tệp (tệp đang mở ở chương trình khác hoặc thư mục không cho ghi):\n" + ex.Message
+                            : ex.Message);
+            }
+            finally
+            {
+                hen.Stop();
+                _dangXuatPdf = false;
+                _huyXuatPdf?.Dispose();
+                _huyXuatPdf = null;
+                if (!IsDisposed && _lblTrangThai.Text.StartsWith("Đang xuất PDF", StringComparison.Ordinal)) _lblTrangThai.Text = chuCu;
+            }
         }
         private static void DatKhoGiay(PageSettings ps, MoHinhTrangIn? m)
         {
@@ -309,7 +403,7 @@ namespace PhanMemThiDua2026
                 goiY.SetToolTip(ts, muc?.ToolTipText ?? "");
             };
             ts.MouseLeave += (_, _) => { dangChi = null; goiY.SetToolTip(ts, ""); };
-            Disposed += (_, _) => goiY.Dispose();
+            Disposed += (_, _) => { goiY.Dispose(); try { _huyXuatPdf?.Cancel(); } catch (ObjectDisposedException) { } };
         }
         private static ToolStripButton TaoNut(string chu, string tip, Action bam)
         {

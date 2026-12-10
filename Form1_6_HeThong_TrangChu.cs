@@ -2567,6 +2567,7 @@ WHERE ID = 1", conn);
                 muc = new List<string> { XemTep_GoiY, XemTep_TatCa, XemTep_TrinhKy, Module_HeThong.PL_CSTD, Module_HeThong.PL_CSTT, Module_HeThong.PL_HTNV };
                 if (coLoai4) muc.Add(Module_HeThong.PL_KHTNV);
                 if (coKhongPL) muc.Add(XemTep_KhongXet);
+                muc.Add(XemTep_BaoCaoTongHop);   // sheet BAOCAOTONGHOP_NAM (TenSheetBaoCaoTongHop theo chế độ)
             }
             else
             {
