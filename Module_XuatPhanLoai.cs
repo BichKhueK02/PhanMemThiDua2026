@@ -830,10 +830,12 @@ namespace PhanMemThiDua2026
             string pt1 = kq != null ? SoPT(kq.TyLeLoai1) : tt.PTLoai1;
             string pt2 = kq != null ? SoPT(kq.TyLeLoai2) : tt.PTLoai2;
             string pt3 = kq != null ? SoPT(kq.TyLeLoai3) : tt.PTLoai3;
+            // Chỉ tiêu theo số lượng cụ thể (Tân binh / Học viên): không có % để ghi, chỉ ghi số đồng chí (Loại 2 là Loại 2 riêng)
+            string Pt(string pt) => kq?.TheoSoLuong == true ? "" : $" {pt}%";
             rangeTQS.Value = $"Tổng QS {TyLeStr(dtTyLe, 0, "KQ Can dat")} {tuTongQS} (Trong đó: " +
-                             $"{nhan1} {pt1}% = {TyLeStr(dtTyLe, 1, "KQ Can dat")} đ/c, " +
-                             $"{nhan2} {pt2}% = {TyLeStr(dtTyLe, 2, "KQ Can dat")} đ/c, " +
-                             $"{nhan3} {pt3}% = {TyLeStr(dtTyLe, 3, "KQ Can dat")} đ/c)";
+                             $"{nhan1}{Pt(pt1)} = {TyLeStr(dtTyLe, 1, "KQ Can dat")} đ/c, " +
+                             $"{nhan2}{Pt(pt2)} = {TyLeStr(dtTyLe, 2, "KQ Can dat")} đ/c, " +
+                             $"{nhan3}{Pt(pt3)} = {TyLeStr(dtTyLe, 3, "KQ Can dat")} đ/c)";
             stQS.Font.FontSize = ChonCoChuVuaMotDong(ws, 1, 7, rangeTQS.FirstCell().GetString(), 14, 7);
             int lastRowB = ws.Column(2).LastCellUsed()?.Address.RowNumber ?? 11;
             int startRow = lastRowB + 2;

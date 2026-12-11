@@ -66,6 +66,9 @@
             tableLayoutPanel9 = new TableLayoutPanel();
             label13 = new Label();
             kryptonTextBox1_DonViBanHanhToTrinh = new Krypton.Toolkit.KryptonTextBox();
+            tableLayoutPanel_CanBoLapDanhSach = new TableLayoutPanel();
+            label_CanBoLapDanhSach = new Label();
+            kryptonTextBox_CanBoLapDanhSach = new Krypton.Toolkit.KryptonTextBox();
             tableLayoutPanel15 = new TableLayoutPanel();
             label1_ThongBaoThanhCong = new Label();
             kryptonButton_LuuThongTin = new Krypton.Toolkit.KryptonButton();
@@ -137,6 +140,7 @@
             tableLayoutPanel6.SuspendLayout();
             tableLayoutPanel5.SuspendLayout();
             tableLayoutPanel9.SuspendLayout();
+            tableLayoutPanel_CanBoLapDanhSach.SuspendLayout();
             tableLayoutPanel15.SuspendLayout();
             tabPage2.SuspendLayout();
             tableLayoutPanel7.SuspendLayout();
@@ -320,7 +324,8 @@
             tableLayoutPanel12.ColumnCount = 1;
             tableLayoutPanel12.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
             tableLayoutPanel12.Controls.Add(tableLayoutPanel11, 0, 0);
-            tableLayoutPanel12.Controls.Add(tableLayoutPanel10, 0, 5);
+            tableLayoutPanel12.Controls.Add(tableLayoutPanel_CanBoLapDanhSach, 0, 5);
+            tableLayoutPanel12.Controls.Add(tableLayoutPanel10, 0, 6);
             tableLayoutPanel12.Controls.Add(tableLayoutPanel2, 0, 3);
             tableLayoutPanel12.Controls.Add(tableLayoutPanel6, 0, 2);
             tableLayoutPanel12.Controls.Add(tableLayoutPanel5, 0, 1);
@@ -329,12 +334,13 @@
             tableLayoutPanel12.Location = new Point(2, 21);
             tableLayoutPanel12.Margin = new Padding(2, 4, 2, 4);
             tableLayoutPanel12.Name = "tableLayoutPanel12";
-            tableLayoutPanel12.RowCount = 6;
+            tableLayoutPanel12.RowCount = 7;
             tableLayoutPanel12.RowStyles.Add(new RowStyle(SizeType.Percent, 16.6795177F));
             tableLayoutPanel12.RowStyles.Add(new RowStyle(SizeType.Percent, 17.2659016F));
             tableLayoutPanel12.RowStyles.Add(new RowStyle(SizeType.Percent, 15.9628191F));
             tableLayoutPanel12.RowStyles.Add(new RowStyle(SizeType.Percent, 16.6529083F));
             tableLayoutPanel12.RowStyles.Add(new RowStyle(SizeType.Percent, 16.7859516F));
+            tableLayoutPanel12.RowStyles.Add(new RowStyle(SizeType.Percent, 16.6529045F));
             tableLayoutPanel12.RowStyles.Add(new RowStyle(SizeType.Percent, 16.6529045F));
             tableLayoutPanel12.Size = new Size(1240, 332);
             tableLayoutPanel12.TabIndex = 0;
@@ -691,6 +697,48 @@
             kryptonTextBox1_DonViBanHanhToTrinh.StateCommon.Border.Rounding = 3F;
             kryptonTextBox1_DonViBanHanhToTrinh.StateCommon.Border.Width = 1;
             kryptonTextBox1_DonViBanHanhToTrinh.TabIndex = 0;
+            // 
+            // tableLayoutPanel_CanBoLapDanhSach
+            // 
+            tableLayoutPanel_CanBoLapDanhSach.ColumnCount = 3;
+            tableLayoutPanel_CanBoLapDanhSach.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 20.4692554F));
+            tableLayoutPanel_CanBoLapDanhSach.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 48.13916F));
+            tableLayoutPanel_CanBoLapDanhSach.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 31.2878151F));
+            tableLayoutPanel_CanBoLapDanhSach.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 20F));
+            tableLayoutPanel_CanBoLapDanhSach.Controls.Add(label_CanBoLapDanhSach, 0, 0);
+            tableLayoutPanel_CanBoLapDanhSach.Controls.Add(kryptonTextBox_CanBoLapDanhSach, 1, 0);
+            tableLayoutPanel_CanBoLapDanhSach.Dock = DockStyle.Fill;
+            tableLayoutPanel_CanBoLapDanhSach.Location = new Point(2, 278);
+            tableLayoutPanel_CanBoLapDanhSach.Margin = new Padding(2, 4, 2, 4);
+            tableLayoutPanel_CanBoLapDanhSach.Name = "tableLayoutPanel_CanBoLapDanhSach";
+            tableLayoutPanel_CanBoLapDanhSach.RowCount = 1;
+            tableLayoutPanel_CanBoLapDanhSach.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            tableLayoutPanel_CanBoLapDanhSach.Size = new Size(1236, 47);
+            tableLayoutPanel_CanBoLapDanhSach.TabIndex = 6;
+            // 
+            // label_CanBoLapDanhSach
+            // 
+            label_CanBoLapDanhSach.Anchor = AnchorStyles.Right;
+            label_CanBoLapDanhSach.AutoSize = true;
+            label_CanBoLapDanhSach.Font = new Font("Segoe UI Semibold", 9.216F, FontStyle.Bold | FontStyle.Italic, GraphicsUnit.Point, 0);
+            label_CanBoLapDanhSach.ForeColor = Color.Green;
+            label_CanBoLapDanhSach.Location = new Point(110, 15);
+            label_CanBoLapDanhSach.Margin = new Padding(2, 0, 2, 0);
+            label_CanBoLapDanhSach.Name = "label_CanBoLapDanhSach";
+            label_CanBoLapDanhSach.Size = new Size(141, 17);
+            label_CanBoLapDanhSach.TabIndex = 26;
+            label_CanBoLapDanhSach.Text = "Cán bộ lập danh sách";
+            // 
+            // kryptonTextBox_CanBoLapDanhSach
+            // 
+            kryptonTextBox_CanBoLapDanhSach.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+            kryptonTextBox_CanBoLapDanhSach.Location = new Point(255, 11);
+            kryptonTextBox_CanBoLapDanhSach.Margin = new Padding(2);
+            kryptonTextBox_CanBoLapDanhSach.Name = "kryptonTextBox_CanBoLapDanhSach";
+            kryptonTextBox_CanBoLapDanhSach.Size = new Size(591, 25);
+            kryptonTextBox_CanBoLapDanhSach.StateCommon.Border.Rounding = 3F;
+            kryptonTextBox_CanBoLapDanhSach.StateCommon.Border.Width = 1;
+            kryptonTextBox_CanBoLapDanhSach.TabIndex = 0;
             // 
             // tableLayoutPanel15
             // 
@@ -1499,6 +1547,8 @@
             tableLayoutPanel5.PerformLayout();
             tableLayoutPanel9.ResumeLayout(false);
             tableLayoutPanel9.PerformLayout();
+            tableLayoutPanel_CanBoLapDanhSach.ResumeLayout(false);
+            tableLayoutPanel_CanBoLapDanhSach.PerformLayout();
             tableLayoutPanel15.ResumeLayout(false);
             tableLayoutPanel15.PerformLayout();
             tabPage2.ResumeLayout(false);
@@ -1605,6 +1655,9 @@
         internal Krypton.Toolkit.KryptonButton kryptonButton1_CapNhatTinhThanhPho;
         private TableLayoutPanel tableLayoutPanel2;
         private Krypton.Toolkit.KryptonTextBox kryptonTextBox1_DonViBanHanhToTrinh;
+        private TableLayoutPanel tableLayoutPanel_CanBoLapDanhSach;
+        private Label label_CanBoLapDanhSach;
+        private Krypton.Toolkit.KryptonTextBox kryptonTextBox_CanBoLapDanhSach;
         private Label label13;
         private Label label7;
         private TableLayoutPanel tableLayoutPanel10;

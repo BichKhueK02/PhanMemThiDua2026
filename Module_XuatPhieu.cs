@@ -324,7 +324,7 @@ namespace PhanMemThiDua2026
         }
 
         /// <summary>Thay đoạn khớp mẫu trong ô, GIỮ định dạng từng đoạn chữ (kể cả khi đoạn khớp bị tách làm nhiều đoạn định dạng).</summary>
-        private static void ThayTrongO(IXLCell o, string mau, string moi)
+        internal static void ThayTrongO(IXLCell o, string mau, string moi)
         {
             var rx = new Regex(mau, RegexOptions.IgnoreCase);
             if (!o.HasRichText)

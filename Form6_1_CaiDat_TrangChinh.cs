@@ -51,6 +51,7 @@ namespace PhanMemThiDua2026
             public string KyHieuTrungDoan { get; set; } = "";
             public string KyHieuTieuDoan { get; set; } = "";
             public string NamHeThong { get; set; } = "";
+            public string CanBoLapDanhSach { get; set; } = "";
             // Tab 2 & Cài đặt hệ thống
             public string SoLanChoPhepHienThi { get; set; } = "";
             public string ChoPhepGoiYMatKhau { get; set; } = "";
@@ -89,6 +90,8 @@ namespace PhanMemThiDua2026
             // csdl2 – Load_DonViBanHanhToTrinh
             public bool CoDonViBanHanh;
             public string DonViBanHanh = "";
+            // csdl2 – CanBoLapDanhSach (họ tên cán bộ cấp phát trên danh sách cấp phát Giấy khen CSTĐ cơ sở)
+            public string CanBoLapDanhSach = "";
         }
         private CauHinhData CaptureUIData()
         {
@@ -103,6 +106,7 @@ namespace PhanMemThiDua2026
                 KyHieuTrungDoan = comboBox_KyHieu_TenTrungDoan.Text?.Trim() ?? "",
                 KyHieuTieuDoan = comboBox_KyHieu_TenTieuDoan.Text?.Trim() ?? "",
                 NamHeThong = comboBox1_NamHienTai.Text?.Trim() ?? "",
+                CanBoLapDanhSach = kryptonTextBox_CanBoLapDanhSach.Text?.Trim() ?? "",
                 SoLanChoPhepHienThi = comboBox_SoLuongDongChoPhepHienThi.Text?.Trim() ?? "",
                 ChoPhepGoiYMatKhau = checkBox1_ChoPhepGoiYTenTaiKhoan.Checked ? "TRUE" : "FALSE",
                 ChoPhepDupChuotVaoAnh = checkBox1_ChoPhepDupChuotVaoAnhGoiYssaP.Checked ? "TRUE" : "FALSE",
@@ -124,6 +128,8 @@ namespace PhanMemThiDua2026
             Module_GiaoDien_6_1_CaiDat_TrangChinh.ApDung(this);   // giao diện kiểu web (Module_GiaoDien_6_1_CaiDat_TrangChinh.cs, gồm cả phần vẽ tab TabWeb) - chỉ trình bày
             // Biểu tượng nút + bánh răng đầu trang: Hiện đại = tự vẽ (bỏ GIF động); Cổ điển = ảnh gốc nhúng trong exe
             Module_BieuTuongCaiDat.ApDung(this);
+            // Chữ mờ gợi ý (chữ mờ gốc của Windows, không dùng CueHint của Krypton - xem GanChuMoTimKiem)
+            Module_GiaoDien_5_2_3_BaNhat_QuanLyVaSoVang.GanChuMoTimKiem(kryptonTextBox_CanBoLapDanhSach, "Ví dụ ghi: \"Trung úy Nguyễn Văn Hậu\"");
             // Đã bỏ this.UpdateStyles(): không có lệnh SetStyle nào đi trước nên gọi nó chỉ tốn thêm
             // một lượt gửi WM_STYLECHANGED / vẽ lại toàn form.
         }
@@ -212,6 +218,7 @@ namespace PhanMemThiDua2026
             InitFocusHighlightCaiDat();
             if (d.CoDonViBanHanh)                                   // gốc: Load_DonViBanHanhToTrinh
                 kryptonTextBox1_DonViBanHanhToTrinh.Text = d.DonViBanHanh;
+            kryptonTextBox_CanBoLapDanhSach.Text = d.CanBoLapDanhSach;
             if (comboBox1_ThoiGianThayDoiAnh != null)
             {
                 if (comboBox1_ThoiGianThayDoiAnh.Items.Count == 0)
@@ -325,6 +332,8 @@ namespace PhanMemThiDua2026
                 DocCauHinhChung(cn, d);
                 DocThongTin(cn, d);
                 DocDonViBanHanh(cn, d);
+                try { d.CanBoLapDanhSach = Module_XuatBienBan.DocCanBoLapDanhSach(cn); }
+                catch (Exception ex) { Debug.WriteLine($"[DocDuLieuKhoiTao] Cán bộ lập danh sách: {ex.Message}"); }
             }
             catch (Exception ex)
             {
@@ -513,7 +522,8 @@ namespace PhanMemThiDua2026
         textBox1_TenTrungDoanDong1,
         textBox_TrungDoanCSCD,
         textBox1_KyHieuBaoCao,
-        kryptonTextBox1_DonViBanHanhToTrinh
+        kryptonTextBox1_DonViBanHanhToTrinh,
+        kryptonTextBox_CanBoLapDanhSach
     };
             foreach (KryptonTextBox textBox in textBoxes)
             {
@@ -947,6 +957,10 @@ PRAGMA busy_timeout=15000;
                     string textGoc = kryptonTextBox1_DonViBanHanhToTrinh.Text ?? string.Empty;
                     string textDaMaHoa = Module_BaoMatAES.MaHoa(textGoc);
                     cmdBatch.Parameters.AddWithValue("@TenDonViBanHanh", textDaMaHoa);
+                    // Cán bộ lập danh sách (ID = 1, mã hóa AES): họ tên cán bộ cấp phát trên danh sách cấp phát Giấy khen CSTĐ cơ sở
+                    sqlBatch.AppendLine(Module_XuatBienBan.TaoBangCanBoLapDanhSach + ";");
+                    sqlBatch.AppendLine($"INSERT INTO {Module_XuatBienBan.BangCanBoLapDanhSach} (ID, HoVaTen) VALUES (1, @CanBoLapDanhSach) ON CONFLICT(ID) DO UPDATE SET HoVaTen = excluded.HoVaTen;");
+                    cmdBatch.Parameters.AddWithValue("@CanBoLapDanhSach", SafeEncrypt(uiData.CanBoLapDanhSach));
                     cmdBatch.CommandText = sqlBatch.ToString();
                     cmdBatch.ExecuteNonQuery();
                 }

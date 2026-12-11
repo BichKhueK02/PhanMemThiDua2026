@@ -236,6 +236,118 @@ namespace PhanMemThiDua2026
                 it.ForeColor = MauChuNhan;
             }
         }
+        // ===================== CÁCH TÍNH CHỈ TIÊU (chỉ Tân binh / Học viên, control dựng bằng mã) =====================
+        private const int CaoTheCachTinh = 84;     // thẻ chọn cách tính (gồm 8px khe dưới)
+
+        /// <summary>Các control chọn cách tính + bảng nhập số lượng; nạp / lưu / kiểm tra do Form6_8_CaiDat_TyLeQuyDinhE29 làm.</summary>
+        internal sealed class PhanSoLuong
+        {
+            public RadioButton RdoTyLe = null!, RdoSoLuong = null!;
+            public readonly Krypton.Toolkit.KryptonTextBox[] TxtSo = new Krypton.Toolkit.KryptonTextBox[3];   // Loại 1, Loại 2 riêng, Loại 3
+            public Label LblTong = null!;
+            internal Control BangTyLe = null!, BangSoLuong = null!;
+            internal TheBoGocF4? TheBang;
+            private string? _tieuDeTyLe;
+            private string TieuDeSoLuong => $"CHỈ TIÊU THEO SỐ LƯỢNG CỤ THỂ - THI ĐUA {Module_CheDoDoiTuong.TenDoiTuongHienTai.ToUpperInvariant()}";
+            /// <summary>Chỉ hiện đúng một trong hai bảng nhập; tiêu đề thẻ theo cách tính. Gọi lại sau khi form đặt tiêu đề (DoiTenGroupBox).</summary>
+            public void HienCachTinh(bool soLuong)
+            {
+                BangSoLuong.Visible = soLuong;
+                BangTyLe.Visible = !soLuong;
+                if (TheBang == null) return;
+                if (TheBang.TieuDe != TieuDeSoLuong) _tieuDeTyLe = TheBang.TieuDe;   // nhớ tiêu đề bảng tỷ lệ (tên đơn vị + QUY ĐỊNH)
+                TheBang.TieuDe = soLuong ? TieuDeSoLuong : _tieuDeTyLe ?? TheBang.TieuDe;
+                TheBang.Invalidate();
+            }
+        }
+
+        /// <summary>Gọi SAU ApDung(f): thêm thẻ "cách tính chỉ tiêu" lên trên và bảng nhập số lượng cùng chỗ với bảng tỷ lệ.</summary>
+        public static PhanSoLuong ThemPhanSoLuong(Form f)
+        {
+            var t1 = Tim<TableLayoutPanel>(f, "tableLayoutPanel1") ?? throw new InvalidOperationException("Form6_8_CaiDat_TyLeQuyDinhE29 thiếu tableLayoutPanel1.");
+            var luoi = Tim<TableLayoutPanel>(f, "tableLayoutPanel12") ?? throw new InvalidOperationException("Form6_8_CaiDat_TyLeQuyDinhE29 thiếu tableLayoutPanel12.");
+            float k = f.DeviceDpi / 96f;
+            int S(int v) => (int)Math.Round(v * k);
+            var p = new PhanSoLuong { BangTyLe = luoi };
+            Label Nhan(string chu, Font? font = null) => new()
+            {
+                Text = chu, AutoSize = true, Anchor = AnchorStyles.Left, Font = font ?? FontNhanBang,
+                ForeColor = MauChuDam, BackColor = Color.White, Margin = new Padding(S(4), 0, S(6), 0)
+            };
+
+            // ---- Thẻ trên: cách tính ----
+            var the = new TheBoGocF4
+            {
+                Name = "the_CachTinhChiTieu",
+                Dock = DockStyle.Fill,
+                Margin = new Padding(0, 0, 0, S(8)),
+                TieuDe = "Cách tính chỉ tiêu phân loại",
+                Padding = new Padding(S(12), S(34), S(12), S(6))
+            };
+            var tren = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, BackColor = Color.White, Margin = new Padding(0) };
+            tren.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, S(160)));
+            tren.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+            tren.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            var chon = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Anchor = AnchorStyles.Left, BackColor = Color.White, Margin = new Padding(0) };
+            RadioButton Radio(string ten, string chu) => new()
+            {
+                Name = ten, Text = chu, AutoSize = true, Font = FontNhan, ForeColor = MauChuDam, BackColor = Color.White,
+                Cursor = Cursors.Hand, Margin = new Padding(S(4), 0, S(24), 0)
+            };
+            p.RdoTyLe = Radio("radioButton_TheoTyLe", "Theo tỷ lệ % quy định");
+            p.RdoSoLuong = Radio("radioButton_TheoSoLuong", "Theo số lượng cụ thể (chung cả đơn vị)");
+            chon.Controls.Add(p.RdoTyLe);
+            chon.Controls.Add(p.RdoSoLuong);
+            tren.Controls.Add(Nhan("Cách tính chỉ tiêu"), 0, 0);
+            tren.Controls.Add(chon, 1, 0);
+            the.Controls.Add(tren);
+
+            // ---- Bảng nhập số lượng (nằm cùng thẻ với bảng tỷ lệ) ----
+            var so = new TableLayoutPanel
+            {
+                Name = "tableLayoutPanel_SoLuong", Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 4,
+                BackColor = Color.White, Margin = new Padding(0), Visible = false
+            };
+            so.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, S(230)));
+            so.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, S(110)));
+            so.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+            for (int i = 0; i < 4; i++) so.RowStyles.Add(new RowStyle(SizeType.Percent, 25F));
+            string[] nhan = { Module_HeThong.Loai_1, $"{Module_HeThong.Loai_2} (không gồm {Module_HeThong.Loai_1})", Module_HeThong.Loai_3 };
+            for (int i = 0; i < 3; i++)
+            {
+                var o = new Krypton.Toolkit.KryptonTextBox
+                {
+                    Name = $"textBox_SoLoai{i + 1}", Width = S(90), MaxLength = 5, Anchor = AnchorStyles.Left,
+                    TextAlign = HorizontalAlignment.Center, Margin = new Padding(S(3), 0, S(3), 0), TabIndex = i
+                };
+                o.StateCommon.Back.Color1 = Color.White;
+                KieuOKrypton(o.StateCommon.Border, o.StateActive.Border);
+                o.StateCommon.Content.Font = FontO;
+                o.StateCommon.Content.Color1 = MauChuDam;
+                p.TxtSo[i] = o;
+                so.Controls.Add(Nhan(nhan[i]), 0, i);
+                so.Controls.Add(o, 1, i);
+                so.Controls.Add(Nhan("đồng chí", FontNhan), 2, i);
+            }
+            p.LblTong = Nhan("", FontNhan);
+            so.Controls.Add(p.LblTong, 0, 3);
+            so.SetColumnSpan(p.LblTong, 3);
+            p.BangSoLuong = so;
+            if (luoi.Parent is TheBoGocF4 theBang) { theBang.Controls.Add(so); p.TheBang = theBang; }
+            else t1.Controls.Add(so, 0, t1.GetRow(luoi));   // phòng khi thẻ bọc bảng không dựng được
+
+            // ---- Chèn thẻ trên vào hàng đầu của bố cục ----
+            t1.SuspendLayout();
+            var cacCon = t1.Controls.Cast<Control>().OrderByDescending(c => t1.GetRow(c)).ToList();
+            t1.RowCount += 1;
+            t1.RowStyles.Insert(0, new RowStyle(SizeType.Absolute, S(CaoTheCachTinh)));
+            foreach (var c in cacCon) t1.SetRow(c, t1.GetRow(c) + 1);
+            t1.Controls.Add(the, 0, 0);
+            t1.ResumeLayout(true);
+            f.ClientSize = new Size(f.ClientSize.Width, f.ClientSize.Height + S(CaoTheCachTinh));
+            return p;
+        }
+
         // ===================== Ô NHẬP: VIỀN KHI ĐANG GÕ =====================
         /// <summary>
         /// Viền ô nhập khi vào / rời ô. Gọi từ TextBox_Enter / TextBox_Leave của Form6_8_CaiDat_TyLeQuyDinhE29 để màu viền đồng bộ theme tím
@@ -430,5 +542,88 @@ namespace PhanMemThiDua2026
                         ? v
                         : new int[] { 0, 0, 0, 0, 0 };
                 }
+    }
+
+    /// <summary>
+    /// CÁCH TÍNH CHỈ TIÊU của Tân binh / Học viên (chọn 1 trong 2 ở Form6_8_CaiDat_TyLeQuyDinhE29):
+    ///   Theo tỷ lệ %       : như cũ (bảng QuyDinhTyLe_* theo đề nghị tập thể, Module_TyLeBang2.Tinh).
+    ///   Theo số lượng cụ thể: MỘT bộ số chung cho cả cơ quan, không phụ thuộc đề nghị tập thể;
+    ///                         Loại 2 là Loại 2 RIÊNG (không gồm Loại 1) => Loại 1 + Loại 2 + Loại 3 = số người xét.
+    /// CBCS luôn theo tỷ lệ % (không có bảng). Số lượng là chỉ tiêu toàn cơ quan nên Bảng 1 Trang chủ không đối chiếu từng đơn vị.
+    /// </summary>
+    internal static class Module_ChiTieuSoLuong
+    {
+        private const string CachTyLe = "TyLe";
+        private const string CachSoLuong = "SoLuong";
+        public readonly record struct CauHinh(bool TheoSoLuong, int SoLoai1, int SoLoai2, int SoLoai3)
+        {
+            public int Tong => SoLoai1 + SoLoai2 + SoLoai3;
+        }
+        /// <summary>Chế độ có lựa chọn số lượng hay không (chỉ Tân binh, Học viên).</summary>
+        public static bool CoLuaChon(CheDoDoiTuong c) => c != CheDoDoiTuong.CBCS;
+        public static string Ddl(CheDoDoiTuong c) => $@"CREATE TABLE IF NOT EXISTS ""{Module_CheDoDoiTuong.ChiTieuSoLuong(c)}"" (
+    ""ID"" INTEGER NOT NULL, ""CachTinh"" TEXT NOT NULL DEFAULT '{CachTyLe}',
+    ""SoLoai1"" INTEGER NOT NULL DEFAULT 0, ""SoLoai2"" INTEGER NOT NULL DEFAULT 0, ""SoLoai3"" INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY(""ID""));";
+
+        private static readonly Dictionary<CheDoDoiTuong, CauHinh> _boDem = new();
+        /// <summary>Cài đặt của chế độ đang chạy (có bộ đệm).</summary>
+        public static CauHinh Hien => Doc(Module_CheDoDoiTuong.Hien);
+        /// <summary>Cài đặt của chế độ <paramref name="c"/> (có bộ đệm). Chưa cài / không đọc được / CBCS => theo tỷ lệ %.</summary>
+        public static CauHinh Doc(CheDoDoiTuong c)
+        {
+            if (!CoLuaChon(c)) return default;
+            lock (_boDem) if (_boDem.TryGetValue(c, out var bd)) return bd;
+            CauHinh kq = default;
+            try
+            {
+                string db = Module_DanduongGPS.DuongDanCSDL2;
+                if (!string.IsNullOrWhiteSpace(db) && File.Exists(db))
+                {
+                    using var cn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(db, chiDoc: true));
+                    cn.Open();
+                    kq = Doc(cn, c);
+                }
+            }
+            catch (Exception ex) { Debug.WriteLine("[Module_ChiTieuSoLuong] Đọc (dùng tỷ lệ %): " + ex.Message); }
+            lock (_boDem) _boDem[c] = kq;
+            return kq;
+        }
+        /// <summary>Đọc thẳng từ kết nối (không bộ đệm). Bảng chưa có => theo tỷ lệ %.</summary>
+        public static CauHinh Doc(SqliteConnection cn, CheDoDoiTuong c)
+        {
+            if (!CoLuaChon(c)) return default;
+            string bang = Module_CheDoDoiTuong.ChiTieuSoLuong(c);
+            using var cmd = cn.CreateCommand();
+            cmd.CommandText = "SELECT 1 FROM sqlite_master WHERE type='table' AND name=$t LIMIT 1";
+            cmd.Parameters.AddWithValue("$t", bang);
+            if (cmd.ExecuteScalar() == null) return default;
+            cmd.Parameters.Clear();
+            cmd.CommandText = $@"SELECT CachTinh, SoLoai1, SoLoai2, SoLoai3 FROM ""{bang}"" WHERE ID = 1";
+            using var rd = cmd.ExecuteReader();
+            if (!rd.Read()) return default;
+            int So(int i) => rd.IsDBNull(i) ? 0 : Math.Max(0, Convert.ToInt32(rd.GetValue(i), System.Globalization.CultureInfo.InvariantCulture));
+            string cach = rd.IsDBNull(0) ? "" : rd.GetString(0).Trim();
+            return new CauHinh(cach == CachSoLuong, So(1), So(2), So(3));
+        }
+        /// <summary>Ghi trong giao dịch của nơi gọi (tạo bảng nếu thiếu). Gọi <see cref="XoaBoDem"/> sau khi Commit.</summary>
+        public static void Ghi(SqliteConnection cn, SqliteTransaction tran, CheDoDoiTuong c, CauHinh ch)
+        {
+            if (!CoLuaChon(c)) throw new InvalidOperationException("CBCS chỉ tính chỉ tiêu theo tỷ lệ %.");
+            using var cmd = cn.CreateCommand();
+            cmd.Transaction = tran;
+            cmd.CommandText = Ddl(c) + $@"
+INSERT INTO ""{Module_CheDoDoiTuong.ChiTieuSoLuong(c)}"" (ID, CachTinh, SoLoai1, SoLoai2, SoLoai3) VALUES (1, @cach, @l1, @l2, @l3)
+ON CONFLICT(ID) DO UPDATE SET CachTinh = excluded.CachTinh, SoLoai1 = excluded.SoLoai1, SoLoai2 = excluded.SoLoai2, SoLoai3 = excluded.SoLoai3;";
+            cmd.Parameters.AddWithValue("@cach", ch.TheoSoLuong ? CachSoLuong : CachTyLe);
+            cmd.Parameters.AddWithValue("@l1", Math.Max(0, ch.SoLoai1));
+            cmd.Parameters.AddWithValue("@l2", Math.Max(0, ch.SoLoai2));
+            cmd.Parameters.AddWithValue("@l3", Math.Max(0, ch.SoLoai3));
+            cmd.ExecuteNonQuery();
+        }
+        public static void XoaBoDem()
+        {
+            lock (_boDem) _boDem.Clear();
+        }
     }
 }

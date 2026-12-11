@@ -25,6 +25,7 @@ namespace PhanMemThiDua2026
         private static readonly Bang[] BangCSDL2 =
         {
             new("CaiDat_AnhDaiDien", @"CREATE TABLE IF NOT EXISTS ""CaiDat_AnhDaiDien"" (""ID"" INTEGER NOT NULL, ""HinhAnh"" TEXT, PRIMARY KEY(""ID"" AUTOINCREMENT))"),
+            new(Module_XuatBienBan.BangCanBoLapDanhSach, Module_XuatBienBan.TaoBangCanBoLapDanhSach),
             new("CauHinh_BCH_CBCS", @"CREATE TABLE IF NOT EXISTS [CauHinh_BCH_CBCS] (ID INTEGER PRIMARY KEY, DonViChiHuy TEXT, CachTinh TEXT, SoLoai1 INTEGER, SoLoai2 INTEGER, SoLoai3 INTEGER)"),
             new("CauHinh_TuDongThuGonMenu", "CREATE TABLE IF NOT EXISTS CauHinh_TuDongThuGonMenu(ID INTEGER PRIMARY KEY, TuDongThuGon INTEGER NOT NULL DEFAULT 0)"),
             new("CheDo_XemHuongDan", "CREATE TABLE IF NOT EXISTS CheDo_XemHuongDan(ID INTEGER PRIMARY KEY, CheDoXem_HuongDanSD TEXT)"),

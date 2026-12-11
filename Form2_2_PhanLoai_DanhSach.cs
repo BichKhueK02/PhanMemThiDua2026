@@ -1488,6 +1488,12 @@ namespace PhanMemThiDua2026
                 Image = xoaToanBoDuLieuDSCBCS_ToolStripMenuItem?.Image // dùng chung icon thùng rác
             };
             _mnuXoaDongDaChon.Click += async (s, e) => await XoaCacDongDaChonAsync();
+            _mnuXuatCapPhatCSTD = new ToolStripMenuItem("Xuất danh sách cấp phát Giấy khen CSTĐ cơ sở")
+            {
+                Name = "xuatDanhSachCapPhatGiayKhenCSTD_ToolStripMenuItem"
+            };
+            _mnuXuatCapPhatCSTD.Click += MnuXuatCapPhatCSTD_Click;
+            Module_BieuTuongNut.GanBieuTuongChoMucThem(this, _mnuXuatCapPhatCSTD);
             KhoiTaoGanPhanLoaiNhanh(); // phải tạo menu "Gán phân loại" TRƯỚC khi sắp xếp menu
             SapXepMenuChuotPhai();
             contextMenuStrip1.Opening += ContextMenuStrip1_Opening_XoaNhieu;
@@ -1517,6 +1523,7 @@ namespace PhanMemThiDua2026
                 // 4. Xuất dữ liệu
                 xuatDuLieuSangThongKe_ToolStripMenuItem,
                 xuatDuLieuThiDuaRaTepExcel_ToolStripMenuItem,
+                _mnuXuatCapPhatCSTD,
                 VachNgan(toolStripMenuItem4, "vachNgan_PhanTich"),
                 // 5. Phân tích
                 toolStripMenuItem_PhanTichQuanSo,
@@ -1587,12 +1594,54 @@ namespace PhanMemThiDua2026
             // Tra cứu gần đây: chỉ CBCS, xem từng người một
             thongTinThiDuaKhenThuongGanDay_ToolStripMenuItem.Available = coDuLieu && !KiemTraPhienBanTanBinh();
             thongTinThiDuaKhenThuongGanDay_ToolStripMenuItem.Enabled = soDong <= 1;
+            // Cấp phát Giấy khen CSTĐ cơ sở: chỉ CBCS đang xét thi đua NĂM
+            if (_mnuXuatCapPhatCSTD != null)
+            {
+                _mnuXuatCapPhatCSTD.Available = coDuLieu && _isCheDoNam && !KiemTraPhienBanTanBinh();
+                _mnuXuatCapPhatCSTD.Enabled = !_dangXuatCapPhatCSTD;
+            }
             AnVachNganThua(contextMenuStrip1);
             if (!coDuLieu) return;
             string doiTuong = KiemTraPhienBanTanBinh() ? Module_TaiKhoan.TenTB_Thuong : "CBCS";
             _mnuXoaDongDaChon.Enabled = !_dangXuLyXoa;
             _mnuXoaDongDaChon.Text = $"Xóa {soDong:N0} {doiTuong} đã chọn";
             _mnuChonTatCa.Enabled = grid.RowCount > 0;
+        }
+        // ===================== XUẤT DANH SÁCH CẤP PHÁT GIẤY KHEN CSTĐ CƠ SỞ (Module_XuatBienBan, sheet DS_CAPPHAT_GKTDCS) =====================
+        private ToolStripMenuItem? _mnuXuatCapPhatCSTD;
+        private bool _dangXuatCapPhatCSTD;
+        private async void MnuXuatCapPhatCSTD_Click(object? sender, EventArgs e)
+        {
+            if (_dangXuatCapPhatCSTD || !_isCheDoNam || KiemTraPhienBanTanBinh()) return;
+            string? tep = Module_XuatBienBanGiaoDien.ChonTepLuu(this, "Giấy khen CSTĐ cơ sở",
+                "DANH SÁCH CẤP PHÁT GIẤY KHEN CSTĐ CƠ SỞ");
+            if (tep == null) return;
+            _dangXuatCapPhatCSTD = true;
+            UseWaitCursor = true;
+            try
+            {
+                var kq = await Task.Run(() => Module_XuatBienBan.XuatCapPhatCSTD(tep));
+                Module_XuatBienBanGiaoDien.HoanTat(kq, "Giấy khen CSTĐ cơ sở", "Xuất danh sách cấp phát Giấy khen CSTĐ cơ sở");
+                if (kq.LuuY.Count > 0 && !IsDisposed)
+                    Module_HopThoaiXanhLa.Hien(this, "Thông báo", "Đã xuất danh sách cấp phát", Path.GetFileName(kq.FilePath),
+                        "Lưu ý:\n" + string.Join("\n", kq.LuuY.Select(x => "  • " + x)));
+            }
+            catch (IOException ex)
+            {
+                Module_NhatKy.GhiNhatKy(Module_TaiKhoan.TenTaiKhoan_RAM, "Lỗi xuất danh sách cấp phát Giấy khen CSTĐ cơ sở", ex.Message);
+                if (!IsDisposed)
+                    Module_HopThoaiXanhLa.HienLoi(this, "Không thể lưu tệp", ex.Message + "\n\nNếu tệp đang mở trong Excel, hãy đóng lại rồi thử lại.");
+            }
+            catch (Exception ex)
+            {
+                Module_NhatKy.GhiNhatKy(Module_TaiKhoan.TenTaiKhoan_RAM, "Lỗi xuất danh sách cấp phát Giấy khen CSTĐ cơ sở", ex.Message);
+                if (!IsDisposed) Module_HopThoaiXanhLa.HienLoi(this, "Không xuất được danh sách cấp phát", ex.Message);
+            }
+            finally
+            {
+                _dangXuatCapPhatCSTD = false;
+                if (!IsDisposed) UseWaitCursor = false;
+            }
         }
         // Có ít nhất 1 dòng ĐANG HIỂN THỊ có họ tên (bỏ qua dòng đệm trống). Dừng ngay khi gặp dòng đầu tiên -> rất rẻ.
         private bool LuoiCoDuLieuThat()

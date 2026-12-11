@@ -19,6 +19,111 @@ namespace PhanMemThiDua2026
         public Dictionary<string, int[]> DeNghiMapping { get; private set; }
             = new Dictionary<string, int[]>();
         private KryptonTextBox[,] _txtGrid = null!;
+        // Chế độ lúc mở form (form bị hủy và dựng lại khi đổi chế độ)
+        private readonly CheDoDoiTuong _cheDo = Module_CheDoDoiTuong.Hien;
+        // Chỉ Tân binh / Học viên: chọn cách tính + bảng nhập số lượng (null ở CBCS)
+        private readonly Module_GiaoDien_6_8_CaiDat_TyLeQuyDinhE29.PhanSoLuong? _soLuong;
+        private int _quanSoXet = -1;   // tổng quân số trừ Loại 4, Không PL (-1 = chưa đếm được)
+        private void GanSuKienSoLuong()
+        {
+            if (_soLuong == null) return;
+            _soLuong.RdoTyLe.Checked = true;
+            _soLuong.HienCachTinh(false);
+            _soLuong.RdoSoLuong.CheckedChanged += (_, _) => _soLuong.HienCachTinh(_soLuong.RdoSoLuong.Checked);
+            foreach (var o in _soLuong.TxtSo)
+            {
+                o.TextChanged += (_, _) => CapNhatTongSoLuong();
+                o.KeyPress += (_, e) => e.Handled = !char.IsControl(e.KeyChar) && !char.IsAsciiDigit(e.KeyChar);
+            }
+        }
+        /// <summary>Nạp cách tính đã lưu + quân số xét hiện tại. false = lỗi (đã báo), không cho lưu để tránh ghi đè.</summary>
+        private async Task<bool> NapCachTinhAsync()
+        {
+            if (_soLuong == null) return true;
+            try
+            {
+                var cheDo = _cheDo;
+                string db = _csdl2Path;
+                var (ch, quanSo) = await Task.Run(() =>
+                {
+                    using var conn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(db, chiDoc: true));
+                    conn.Open();
+                    var c = Module_ChiTieuSoLuong.Doc(conn, cheDo);
+                    int n = -1;
+                    try
+                    {
+                        var anh = Module_ThongKeQuanSo.Lay(conn, db, cheDo);
+                        n = anh.DonVi.Count > 0 ? Math.Max(0, anh.Tong.TongQS - anh.Tong.Loai4 - anh.Tong.KhongPL) : 0;
+                    }
+                    catch (Exception ex) { Debug.WriteLine("[Form6_8] Đếm quân số: " + ex.Message); }
+                    return (c, n);
+                });
+                if (IsDisposed || Disposing) return false;
+                _quanSoXet = quanSo;
+                int[] so = { ch.SoLoai1, ch.SoLoai2, ch.SoLoai3 };
+                bool daCoSo = ch.Tong > 0;
+                for (int i = 0; i < so.Length; i++) _soLuong.TxtSo[i].Text = daCoSo ? so[i].ToString() : "";
+                _soLuong.RdoSoLuong.Checked = ch.TheoSoLuong;
+                _soLuong.RdoTyLe.Checked = !ch.TheoSoLuong;
+                _soLuong.HienCachTinh(ch.TheoSoLuong);
+                CapNhatTongSoLuong();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                if (!IsDisposed && !Disposing)
+                    MessageBox.Show("Lỗi khi tải cách tính chỉ tiêu:\n" + ex.Message, Module_HeThong.TieuDe_Loi, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return false;
+            }
+        }
+        private void CapNhatTongSoLuong()
+        {
+            if (_soLuong == null) return;
+            int tong = _soLuong.TxtSo.Sum(o => int.TryParse(o.Text.Trim(), out int v) ? Math.Max(0, v) : 0);
+            int n = _quanSoXet;
+            bool lech = n >= 0 && tong != n;
+            _soLuong.LblTong.Text = n < 0
+                ? $"Tổng: {tong} đồng chí"
+                : $"Tổng: {tong} / {n} đồng chí đủ điều kiện xét (tổng quân số trừ {Module_HeThong.Loai_4}, {Module_HeThong.PL_KHONG_PL})" +
+                  (lech ? (tong > n ? " - đang vượt" : " - đang thiếu") : "");
+            _soLuong.LblTong.ForeColor = lech ? Color.DarkOrange : Color.DimGray;
+        }
+        /// <summary>Cách tính trên form; null = chưa hợp lệ hoặc người dùng không muốn lưu (đã báo lý do). CBCS => default (không ghi).</summary>
+        private Module_ChiTieuSoLuong.CauHinh? LayCachTinhTuForm()
+        {
+            if (_soLuong == null) return default(Module_ChiTieuSoLuong.CauHinh);
+            const string tieuDe = "Cách tính chỉ tiêu";
+            bool soLuong = _soLuong.RdoSoLuong.Checked;
+            var so = new int[3];
+            for (int i = 0; i < so.Length; i++)
+            {
+                string chu = _soLuong.TxtSo[i].Text.Trim();
+                if (chu.Length == 0) continue;   // để trống = 0 đồng chí
+                if (!int.TryParse(chu, out so[i]) || so[i] < 0)
+                {
+                    if (!soLuong) { so[i] = 0; continue; }
+                    MessageBox.Show($"Số lượng dòng {i + 1} phải là số nguyên từ 0 trở lên.", tieuDe, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return null;
+                }
+            }
+            if (soLuong)
+            {
+                int tong = so.Sum();
+                if (tong == 0)
+                {
+                    MessageBox.Show($"Vui lòng nhập số lượng {Module_HeThong.Loai_1}, {Module_HeThong.Loai_2}, {Module_HeThong.Loai_3}.", tieuDe, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return null;
+                }
+                // Lệch quân số chỉ cảnh báo (danh sách có thể chưa nhập xong), không chặn
+                if (_quanSoXet >= 0 && tong != _quanSoXet && MessageBox.Show(
+                        $"Tổng số đã nhập là {tong} đồng chí, trong khi danh sách hiện có {_quanSoXet} đồng chí đủ điều kiện xét " +
+                        $"(tổng quân số trừ {Module_HeThong.Loai_4}, {Module_HeThong.PL_KHONG_PL}).\n\n" +
+                        "Trang chủ sẽ báo \"Chưa đạt\" cho đến khi số phân loại khớp chỉ tiêu.\n\nBạn vẫn muốn lưu?",
+                        tieuDe, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+                    return null;
+            }
+            return new Module_ChiTieuSoLuong.CauHinh(soLuong, so[0], so[1], so[2]);
+        }
         private void InitTextBoxGrid()
         {
             // Cấu trúc: _txtGrid[row, column]
@@ -34,6 +139,12 @@ namespace PhanMemThiDua2026
             InitializeComponent();
             Module_BieuTuongNut.ApDung(this);   // biểu tượng nút: Hiện đại = tự vẽ, Cổ điển = ảnh gốc nhúng trong exe
             Module_GiaoDien_6_8_CaiDat_TyLeQuyDinhE29.ApDung(this);
+            // Tân binh / Học viên: chọn tính chỉ tiêu theo tỷ lệ % hoặc theo số lượng cụ thể (CBCS giữ nguyên chỉ có tỷ lệ %)
+            if (Module_ChiTieuSoLuong.CoLuaChon(_cheDo))
+            {
+                _soLuong = Module_GiaoDien_6_8_CaiDat_TyLeQuyDinhE29.ThemPhanSoLuong(this);
+                GanSuKienSoLuong();
+            }
             StartPosition = FormStartPosition.CenterScreen;
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
@@ -61,9 +172,17 @@ namespace PhanMemThiDua2026
         private async void Form6_8_CaiDat_TyLeQuyDinhE29_Load(object? sender, EventArgs e)
         {
             InitTextBoxGrid(); // khởi tạo mảng TextBox trước
+            if (_soLuong != null) kryptonButton_LuuTyLeBCHE09.Enabled = false;   // nạp xong cách tính mới cho lưu, tránh ghi đè bằng ô trống
             await LoadQuyDinhTyLeAsync(); // gọi hàm async
+            if (_soLuong != null)
+            {
+                bool daNap = await NapCachTinhAsync();
+                if (IsDisposed || Disposing) return;
+                kryptonButton_LuuTyLeBCHE09.Enabled = daNap;
+            }
             GanSuKienFocusTextBox();
             DoiTenGroupBox();
+            _soLuong?.HienCachTinh(_soLuong.RdoSoLuong.Checked);   // DoiTenGroupBox vừa đặt lại tiêu đề thẻ
             InitToolTips();
             SetupStatusStrip();
         }
@@ -240,7 +359,7 @@ WHERE ID BETWEEN 1 AND @soHang";
         }
         /// Hàm Save dữ liệu từ TextBox về SQLite, chuẩn async + transaction + tối ưu
         // Truyền CancellationToken vào hàm
-        private async Task SaveQuyDinhTyLeAsync(CancellationToken ct)
+        private async Task SaveQuyDinhTyLeAsync(Module_ChiTieuSoLuong.CauHinh cachTinh, CancellationToken ct)
         {
             if (string.IsNullOrWhiteSpace(_csdl2Path) || !File.Exists(_csdl2Path)) return;
             using var conn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(_csdl2Path));
@@ -291,7 +410,10 @@ WHERE ID BETWEEN 1 AND @soHang";
                     await cmd.ExecuteNonQueryAsync(ct);
                     tempMapping[$"Loại {id}"] = values;
                 }
+                // Cách tính (Tân binh / Học viên) cùng một giao dịch với bảng tỷ lệ; bảng tỷ lệ vẫn giữ để đổi lại về % không mất số
+                if (_soLuong != null) Module_ChiTieuSoLuong.Ghi(conn, tran, _cheDo, cachTinh);
                 tran.Commit();
+                Module_ChiTieuSoLuong.XoaBoDem();
                 DeNghiMapping = tempMapping;
             }
             catch (OperationCanceledException)
@@ -318,6 +440,7 @@ WHERE ID BETWEEN 1 AND @soHang";
         {
             if (!kryptonButton_LuuTyLeBCHE09.Enabled || IsDisposed || Disposing)
                 return;
+            if (LayCachTinhTuForm() is not { } cachTinh) return;
             // Hủy và dọn dẹp CancellationTokenSource cũ nếu có
             _ctsLuuDuLieu?.Cancel();
             _ctsLuuDuLieu?.Dispose();
@@ -333,19 +456,21 @@ WHERE ID BETWEEN 1 AND @soHang";
                 kryptonButton_LuuTyLeBCHE09.Values.Image = null;
                 HienThiThongBao("Hệ thống đang thực hiện lưu quy định tỷ lệ...", Color.Black);
                 // 2. Thực thi Lưu CSDL bất đồng bộ
-                await SaveQuyDinhTyLeAsync(token);
+                await SaveQuyDinhTyLeAsync(cachTinh, token);
                 token.ThrowIfCancellationRequested();
                 if (IsDisposed || Disposing)
                     return;
                 // 3. Cập nhật Memory Cache & Phát Event hệ thống
                 Module_QuyDinhTyLe.ReloadData();
                 OnQuyDinhChanged?.Invoke();
-                const string thongBao = "✔ Đã lưu quy định tỷ lệ thành công!";
+                string thongBao = cachTinh.TheoSoLuong ? "✔ Đã lưu chỉ tiêu theo số lượng cụ thể!" : "✔ Đã lưu quy định tỷ lệ thành công!";
                 HienThiThongBao(thongBao, Color.DarkGreen);
                 Module_NhatKy.GhiNhatKy(
                  taiKhoan: Module_TaiKhoan.TenTaiKhoan_RAM,
                  hanhDong: thongBao,
-                 ghiChu: "Thành công");
+                 ghiChu: _soLuong == null ? "Thành công"
+                       : cachTinh.TheoSoLuong ? $"Thành công. Số lượng: {Module_HeThong.Loai_1} {cachTinh.SoLoai1}, {Module_HeThong.Loai_2} {cachTinh.SoLoai2}, {Module_HeThong.Loai_3} {cachTinh.SoLoai3}"
+                       : "Thành công. Cách tính: theo tỷ lệ %");
                 // 5. Delay 300ms trải nghiệm người dùng (UX) trước khi đóng Form
                 await Task.Delay(300, token);
                 if (!IsDisposed && !Disposing)

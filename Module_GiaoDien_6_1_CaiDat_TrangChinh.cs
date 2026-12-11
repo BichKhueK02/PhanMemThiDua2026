@@ -106,7 +106,7 @@ namespace PhanMemThiDua2026
             });
             if (sauDanTrang != null) Chay("chia khung tab 2", sauDanTrang);
         }
-        // Tab 1 "Thiết lập tiêu đề văn bản": 6 hàng cao đều + nút Lưu ngay dưới khung
+        // Tab 1 "Thiết lập tiêu đề văn bản": 7 hàng cao đều (số hàng theo tableLayoutPanel12) + nút Lưu ngay dưới khung
         private static void CanTabTieuDe(Form f, Func<float, int> P, int caoTrang)
         {
             var t4 = Tim<TableLayoutPanel>(f, "tableLayoutPanel4");
@@ -115,16 +115,17 @@ namespace PhanMemThiDua2026
             if (t4 == null || t12 == null || khung == null || t4.RowStyles.Count < 3) return;
             int dauKhung = khung.Font.Height + P(14);
             int caoNutLuu = P(46);
-            int hang = Math.Clamp((caoTrang - dauKhung - caoNutLuu) / 6, P(34), P(46));
-            for (int i = 0; i < t12.RowStyles.Count; i++) DatHang(t12, i, hang);
-            DatHang(t4, 0, 6 * hang + dauKhung);
+            int soHang = Math.Max(1, t12.RowStyles.Count);
+            int hang = Math.Clamp((caoTrang - dauKhung - caoNutLuu) / soHang, P(34), P(46));
+            for (int i = 0; i < soHang; i++) DatHang(t12, i, hang);
+            DatHang(t4, 0, soHang * hang + dauKhung);
             DatHang(t4, 1, caoNutLuu);
             DatHangPhanTram(t4, 2);
             // Cột nhãn rộng đúng bằng nhãn dài nhất => không còn "Ký hiệu báo cáo cơ quan ban..." bị cắt
             int RongNhan(params string[] ten) => ten.Max(n => Tim<Label>(f, n) is { } l ? Module_BoCucThichUng.RongChuNhan(l) : 0) + P(4);
-            int nhanTrai = RongNhan("label15", "label5", "label6", "label3", "label13", "label11");
+            int nhanTrai = RongNhan("label15", "label5", "label6", "label3", "label13", "label_CanBoLapDanhSach", "label11");
             int nhanPhai = RongNhan("label12", "label2"), oKyHieu = P(96);
-            foreach (var ten in new[] { "tableLayoutPanel11", "tableLayoutPanel5", "tableLayoutPanel6", "tableLayoutPanel2", "tableLayoutPanel9", "tableLayoutPanel10" })
+            foreach (var ten in new[] { "tableLayoutPanel11", "tableLayoutPanel5", "tableLayoutPanel6", "tableLayoutPanel2", "tableLayoutPanel9", "tableLayoutPanel_CanBoLapDanhSach", "tableLayoutPanel10" })
             {
                 if (Tim<TableLayoutPanel>(f, ten) is not { } t) continue;
                 DatCot(t, 0, nhanTrai);

@@ -23,6 +23,8 @@ namespace PhanMemThiDua2026
         private int phanTramLoai1 = 0;
         private int phanTramLoai2 = 0;
         private int phanTramLoai3 = 0;
+        // Tân binh / Học viên: chỉ tiêu theo số lượng cụ thể (Form6_8_CaiDat_TyLeQuyDinhE29). TheoSoLuong = false => dùng tỷ lệ % như cũ.
+        private Module_ChiTieuSoLuong.CauHinh _chiTieuSoLuong;
         private int _cacheCounter = 0; // Đếm siêu nhẹ thay vì dùng .Count
                                        // private int _isClearingCache = 0;
         private bool isComboBoxInitDone = false;
@@ -178,9 +180,10 @@ namespace PhanMemThiDua2026
             string nhanLoai1 = isAnhXa ? Module_HeThong.PL_CSTD : Module_HeThong.Loai_1;
             string nhanLoai2 = isAnhXa ? Module_HeThong.PL_CSTT : Module_HeThong.Loai_2;
             string nhanLoai3 = isAnhXa ? Module_HeThong.PL_HTNV : Module_HeThong.Loai_3;
-            label__PhanTramLoai1.Text = $"{nhanLoai1}: {phanTramLoai1}%";
-            label__PhanTramLoai2.Text = $"{nhanLoai2}: {phanTramLoai2}%";
-            label__PhanTramLoai3.Text = $"{nhanLoai3}: {phanTramLoai3}%";
+            var sl = _chiTieuSoLuong;
+            label__PhanTramLoai1.Text = sl.TheoSoLuong ? $"{nhanLoai1}: {sl.SoLoai1} đ/c" : $"{nhanLoai1}: {phanTramLoai1}%";
+            label__PhanTramLoai2.Text = sl.TheoSoLuong ? $"{nhanLoai2}: {sl.SoLoai2} đ/c" : $"{nhanLoai2}: {phanTramLoai2}%";
+            label__PhanTramLoai3.Text = sl.TheoSoLuong ? $"{nhanLoai3}: {sl.SoLoai3} đ/c" : $"{nhanLoai3}: {phanTramLoai3}%";
             // 2. Xác định màu sắc theo giá trị đang chọn trên com_DeNghi
             Color mau;
             string textDeNghi = com_DeNghi.Text.Trim();
@@ -198,6 +201,7 @@ namespace PhanMemThiDua2026
                 case Module_HeThong.PL_KHONG_PL:
                 default: mau = Color.Red; break;
             }
+            if (sl.TheoSoLuong) mau = Color.FromArgb(91, 33, 182);   // số lượng chung, không phụ thuộc đề nghị tập thể
             // 3. Áp dụng màu
             label__PhanTramLoai1.ForeColor = mau;
             label__PhanTramLoai2.ForeColor = mau;
@@ -685,8 +689,20 @@ namespace PhanMemThiDua2026
             dt != null && dt.Rows.Count > 0 && rowIndex == dt.Rows.Count - 1;
         // Chưa có quân số: công bố Bảng 2 bằng 0 NHƯNG kèm tỷ lệ % thật, để Module_TyLeBang2.Hien đếm lại đúng khi danh sách có người.
         private void CongBoBang2Rong() =>
-            Module_TyLeBang2.CongBo(Module_TyLeBang2.Tinh(0, 0, 0, 0, 0, 0, phanTramLoai1, phanTramLoai2)
-                                    with { TyLeLoai3 = phanTramLoai3 <= 0 ? 0 : phanTramLoai3 }, _csdl2Path);
+            Module_TyLeBang2.CongBo(TinhBang2(0, 0, 0, 0, 0, 0), _csdl2Path);
+        /// <summary>
+        /// Bảng 2 theo cách tính đang cài: Tân binh / Học viên chọn "số lượng cụ thể" thì dùng đúng số đã nhập,
+        /// còn lại tính từ tỷ lệ % (công thức giữ nguyên).
+        /// </summary>
+        private KetQuaBang2 TinhBang2(int tongQS, int loai1, int loai2, int loai3, int loai4, int khongPL)
+        {
+            var sl = _chiTieuSoLuong;
+            if (sl.TheoSoLuong)
+                return Module_TyLeBang2.TinhTheoSoLuong(tongQS, loai1, loai2, loai3, loai4, khongPL, sl.SoLoai1, sl.SoLoai2, sl.SoLoai3);
+            return Module_TyLeBang2.Tinh(tongQS, loai1, loai2, loai3, loai4, khongPL,
+                                         phanTramLoai1 <= 0 ? 0 : phanTramLoai1, phanTramLoai2 <= 0 ? 0 : phanTramLoai2)
+                   with { TyLeLoai3 = phanTramLoai3 <= 0 ? 0 : phanTramLoai3 };
+        }
         private async Task Bang2_Async()
         {
             if (!_allowLoadBang2)
@@ -703,6 +719,7 @@ namespace PhanMemThiDua2026
                 // ⭐ TÍNH TRỰC TIẾP TRÊN RAM: không còn ghi bảng TyLe vào CSDL rồi SELECT lại để đổ lên lưới.
                 // Tổng lấy từ ảnh chụp quân số của Bảng 1 (RAM). Chưa có (Bảng 1 chưa chạy) => đếm qua module dùng chung, không đọc bảng QuanSo cũ.
                 var cheDo = Module_CheDoDoiTuong.Hien;
+                CapNhatChiTieuSoLuong(cheDo);
                 var anh = _anhQuanSo is { } a && a.CheDo == cheDo ? a
                         : await Task.Run(() => Module_ThongKeQuanSo.Lay(csdl2Path, cheDo));
                 DongQuanSo? tong = anh.DonVi.Count > 0 ? anh.Tong : null;
@@ -729,18 +746,9 @@ namespace PhanMemThiDua2026
                     return;
                 }
                 _allowLoadBang2 = true;
-                double loai1Rate = phanTramLoai1 <= 0 ? 0 : phanTramLoai1;
-                double loai2Rate = phanTramLoai2 <= 0 ? 0 : phanTramLoai2;
-                int tongQuanSo = tong.TongQS;
-                int loai1 = tong.Loai1;
-                int loai2 = tong.Loai2;
-                int loai3 = tong.Loai3;
-                int loai4 = tong.Loai4;
-                int khongPL = tong.KhongPL;
-                // (v4) TÍNH QUA 1 HÀM DUY NHẤT (Module_TyLeBang2.Tinh, công thức giữ nguyên) rồi CÔNG BỐ kết quả:
+                // (v4) TÍNH QUA 1 HÀM DUY NHẤT (Module_TyLeBang2.Tinh, công thức giữ nguyên; hoặc số lượng cụ thể) rồi CÔNG BỐ kết quả:
                 // Module_XuatTongHop ghi sheet "BAO_CAO_TONG_HOP" đúng từ đối tượng này => Excel luôn khớp Bảng 2 đang hiển thị.
-                var kqBang2 = Module_TyLeBang2.Tinh(tongQuanSo, loai1, loai2, loai3, loai4, khongPL, loai1Rate, loai2Rate)
-                              with { TyLeLoai3 = phanTramLoai3 <= 0 ? 0 : phanTramLoai3 };
+                var kqBang2 = TinhBang2(tong.TongQS, tong.Loai1, tong.Loai2, tong.Loai3, tong.Loai4, tong.KhongPL);
                 Module_TyLeBang2.CongBo(kqBang2, csdl2Path);
                 VeBieuDoTuBang2(kqBang2);   // biểu đồ tròn dùng đúng số "KQ Hiện tại" của Bảng 2 này
                 // Dựng đủ 6 dòng bằng hàm dùng chung (Xuất trình ký dùng đúng bảng này cho khối "Ghi chú"), rồi lọc để hiển thị.
@@ -874,6 +882,7 @@ namespace PhanMemThiDua2026
             DataRow dr = dt.Rows[e.RowIndex];
             string donViName = dr[_b1DonVi]?.ToString() ?? string.Empty;
             if (string.IsNullOrWhiteSpace(donViName)) return;
+            if (_chiTieuSoLuong.TheoSoLuong) return;   // số lượng là chỉ tiêu cả cơ quan: không đánh giá từng đơn vị (chỉ Bảng 2)
             // GetRowState không làm "unshare" dòng như dgv.Rows[i].Selected
             bool dangChon = (dgv.Rows.GetRowState(e.RowIndex) & DataGridViewElementStates.Selected) == DataGridViewElementStates.Selected;
             if (LaDongTongBang1(dt, e.RowIndex) ||
@@ -948,6 +957,8 @@ namespace PhanMemThiDua2026
                 }
                 // Đơn vị người dùng đã chọn bỏ qua cảnh báo (Form6_12_CaiDat_BoQuaCanhBaoTyLe): không tô đỏ và cũng KHÔNG bật thông báo khi bấm vào
                 if (_dsDonViBoQuaCanhBao.Contains(donViName)) return;
+                // Chỉ tiêu theo số lượng là của cả cơ quan => không có chỉ tiêu riêng từng đơn vị để đối chiếu
+                if (_chiTieuSoLuong.TheoSoLuong) return;
                 // 1. LẤY DỮ LIỆU
                 int tongQS = Convert.ToInt32(row.Cells["TongQS"].Value ?? 0);
                 int l1 = Convert.ToInt32(row.Cells[Module_HeThong.COL_LOAI_1].Value ?? 0);
@@ -1479,6 +1490,18 @@ namespace PhanMemThiDua2026
                 return;
             }
             LoadQuyDinhTheoDeNghi(); // 🔥 GỌI TRỰC TIẾP
+            // Đổi tỷ lệ / cách tính (tỷ lệ % <-> số lượng) => Bảng 2 + báo cáo phải theo ngay, không chờ lần nạp lại sau
+            _ = TinhLaiBang2SauKhiDoiQuyDinhAsync();
+        }
+        private async Task TinhLaiBang2SauKhiDoiQuyDinhAsync()
+        {
+            try
+            {
+                if (IsDisposed || Disposing || !KiemTraCoDuLieuDanhSach()) return;
+                _allowLoadBang2 = true;
+                await Bang2_Async();
+            }
+            catch (Exception ex) { Debug.WriteLine("[ReloadQuyDinh] " + ex.Message); }
         }
         private void CapNhatTrangThaiTuan()
         {
@@ -1760,7 +1783,7 @@ WHERE ID = 1", conn);
             if (string.IsNullOrWhiteSpace(noiDung)) return;
             // 2. Xác định trạng thái, Icon và Màu sắc mặc định
             bool isChuaDat = noiDung.IndexOf("Chưa đạt", StringComparison.OrdinalIgnoreCase) >= 0;
-            bool isDaDat = noiDung.IndexOf("Đạt tỷ lệ", StringComparison.OrdinalIgnoreCase) >= 0;
+            bool isDaDat = noiDung.StartsWith("Đạt ", StringComparison.OrdinalIgnoreCase);   // "Đạt tỷ lệ..." hoặc "Đạt chỉ tiêu số lượng"
             Module_IconLuoi.Loai? iconToDraw = null;
             Color textColor = e.CellStyle!.ForeColor;
             if (isChuaDat)
@@ -3591,7 +3614,17 @@ WHERE ID = 1", conn);
             phanTramLoai1 = values.ElementAtOrDefault(0);
             phanTramLoai2 = values.ElementAtOrDefault(1);
             phanTramLoai3 = values.ElementAtOrDefault(2);
+            CapNhatChiTieuSoLuong(Module_CheDoDoiTuong.Hien);
             CapNhatLabelPhanTram();
+        }
+        /// <summary>Đọc lại cách tính chỉ tiêu (bộ đệm của Module_ChiTieuSoLuong); đổi thì vẽ lại Bảng 1 (bật/tắt tô màu từng đơn vị).</summary>
+        private void CapNhatChiTieuSoLuong(CheDoDoiTuong cheDo)
+        {
+            var moi = Module_ChiTieuSoLuong.Doc(cheDo);
+            if (moi == _chiTieuSoLuong) return;
+            _chiTieuSoLuong = moi;
+            CapNhatLabelPhanTram();
+            kryptonDataGridView1?.Invalidate();
         }
         private async void comboBox1_CheDoXetThiDua_SelectedIndexChanged(object? sender, EventArgs e)
         {

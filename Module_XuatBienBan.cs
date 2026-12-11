@@ -5,6 +5,7 @@
 // Mọi giấy khen CÙNG nội dung => tiêu đề ghi nội dung đó, bảng không có cột "Nội dung".
 // KHÁC nội dung             => tiêu đề chỉ ghi hình thức khen, bảng có cột "Nội dung".
 // Đầu trang, địa danh, ngày tháng, chức vụ người ký lấy giống các tệp xuất khác (ThongTin + bảng chỉ huy).
+// Họ tên CÁN BỘ CẤP PHÁT: 1 người / 1 tập thể => Cán bộ cấp phát ghi trên giấy khen; nhiều người => "Cán bộ lập danh sách" ở Cài đặt (ChonCanBoCapPhat).
 // Người dùng chọn nơi lưu (gợi ý "N. DANH SÁCH CẤP PHÁT ... - giờPhútGiây_NgàyThángNăm.xlsx" trong thư mục xuất ở Trang chủ);
 // xuất xong chỉ mở thư mục chứa tệp.
 // Bố cục tệp (4 #region): điều phối, soạn chữ (kiểm thử được), đọc dữ liệu, dựng sheet.
@@ -18,7 +19,17 @@ namespace PhanMemThiDua2026
     {
         public const string SheetCaNhan = "DSCN_KHENTHUONG";
         public const string SheetTapThe = "DSTT_KHENTHUONG";
+        /// <summary>Danh sách cấp phát Giấy khen "Chiến sỹ thi đua cơ sở" (Form2_2_PhanLoai_DanhSach, chỉ CBCS xét năm).</summary>
+        public const string SheetCapPhatCSTD = "DS_CAPPHAT_GKTDCS";
         private const int CotCuoiMau = 13;   // sheet cá nhân rộng nhất: A..M
+
+        // csdl2: "Cán bộ lập danh sách" nhập ở Form6_1_CaiDat_TrangChinh (1 dòng ID = 1, họ tên mã hóa AES)
+        public const string BangCanBoLapDanhSach = "CanBoLapDanhSach";
+        public const string TaoBangCanBoLapDanhSach = "CREATE TABLE IF NOT EXISTS CanBoLapDanhSach(ID INTEGER PRIMARY KEY, HoVaTen TEXT)";
+
+        /// <summary>Một dòng của danh sách cấp phát giấy khen CSTĐ cơ sở (bản rõ).</summary>
+        public sealed record CapPhatCSTDDTO(string HoVaTen, string SoHieu, string NamSinh, string QueQuan, string VaoCAND,
+            string CapBac, string ChucVu, string DonVi);
         private const int NgatTrangToiDa = 1000;   // giới hạn của Excel là 1026 mỗi sheet
         private const double DiemMotDonViCot = 6.15;   // bề rộng in của 1 đơn vị cột với phông mặc định của mẫu (đo bản in Excel)
 
@@ -52,8 +63,8 @@ namespace PhanMemThiDua2026
             if (dong.Count == 0)
                 throw new InvalidOperationException($"{Module_CheDoDoiTuong.TenDoiTuongHienTai} đã chọn chưa có giấy khen nào để lập danh sách cấp phát.");
             string doiTuong = Module_CheDoDoiTuong.TenDoiTuongHienTai;
-            var kq = Xuat(fileDich, SheetCaNhan, dong.Count, dong.Select(d => d.CanBoCapPhat),
-                (ws, dau) => DungSheetCaNhan(ws, dau, dong, doiTuong));
+            var kq = Xuat(fileDich, SheetCaNhan, dong.Count, SoNguoi(dong), dong.Select(d => d.CanBoCapPhat),
+                (ws, dau, canBo) => DungSheetCaNhan(ws, dau, dong, doiTuong, canBo));
             if (soKhongCoGiayKhen > 0)
                 kq.LuuY.Add($"{soKhongCoGiayKhen} {Module_HeThong.Tu_dong_chi} được chọn chưa có giấy khen nên không có trong danh sách cấp phát.");
             if (ngoaiDanhSach.Count > 0)
@@ -67,8 +78,40 @@ namespace PhanMemThiDua2026
         public static KetQua XuatTapThe(string fileDich, IReadOnlyList<BienBanTapTheDTO> dong)
         {
             if (dong.Count == 0) throw new InvalidOperationException("Chưa chọn tập thể nào để lập danh sách cấp phát.");
-            return Xuat(fileDich, SheetTapThe, dong.Count, dong.Select(d => d.CanBoCapPhat),
-                (ws, dau) => DungSheetTapThe(ws, dau, dong));
+            return Xuat(fileDich, SheetTapThe, dong.Count, CacGiaTri(dong.Select(d => d.TenTapThe)).Count, dong.Select(d => d.CanBoCapPhat),
+                (ws, dau, canBo) => DungSheetTapThe(ws, dau, dong, canBo));
+        }
+
+        // Số người khác nhau trong biên bản cá nhân (1 người có thể nhiều giấy khen)
+        private static int SoNguoi(IEnumerable<BienBanCaNhanDTO> dong) => dong.Select(d => (d.SoHieu, d.HoVaTen, d.DonVi)).Distinct().Count();
+
+        /// <summary>
+        /// Họ tên ghi dưới "CÁN BỘ CẤP PHÁT": chỉ 1 người / 1 tập thể và các giấy khen của họ ghi cùng một Cán bộ cấp phát
+        /// => lấy tên đó; còn lại (nhiều người, hoặc giấy khen chưa ghi / ghi khác nhau) => "Cán bộ lập danh sách" ở Cài đặt.
+        /// </summary>
+        public static string ChonCanBoCapPhat(int soDoiTuong, IEnumerable<string> canBoTheoGiayKhen, string canBoCaiDat)
+        {
+            if (soDoiTuong == 1)
+            {
+                var ds = CacGiaTri(canBoTheoGiayKhen);
+                if (ds.Count == 1) return ds[0];
+            }
+            return Gon(canBoCaiDat);
+        }
+
+        /// <summary>
+        /// Danh sách cấp phát Giấy khen CSTĐ cơ sở: mọi CBCS (kể cả Ban chỉ huy) xếp Loại 1 trong kết quả xét năm, theo STT.
+        /// Họ tên cán bộ cấp phát = "Cán bộ lập danh sách" ở Cài đặt.
+        /// </summary>
+        public static KetQua XuatCapPhatCSTD(string fileDich)
+        {
+            if (Module_TaiKhoan.LaPhienBanTanBinh()) throw new InvalidOperationException("Danh sách cấp phát Giấy khen CSTĐ cơ sở chỉ dùng cho chế độ CBCS.");
+            var (dong, _) = DocCapPhatCSTD(Module_DanduongGPS.DuongDanCSDL2);
+            if (dong.Count == 0)
+                throw new InvalidOperationException($"Chưa có CBCS nào được xếp \"{Module_HeThong.Loai_1}\" ({Module_HeThong.PL_CSTD}) để lập danh sách cấp phát.");
+            // Không có giấy khen riêng từng người => luôn lấy "Cán bộ lập danh sách" ở Cài đặt
+            return Xuat(fileDich, SheetCapPhatCSTD, dong.Count, dong.Count, Array.Empty<string>(),
+                (ws, dau, canBo) => DungSheetCapPhatCSTD(ws, dau, dong, canBo));
         }
 
         /// <summary>Thư mục xuất tệp đã chọn ở Trang chủ; "" nếu chưa chọn hoặc không còn tồn tại.</summary>
@@ -81,20 +124,25 @@ namespace PhanMemThiDua2026
             return Directory.Exists(duongDan) ? duongDan : "";
         }
 
-        private static KetQua Xuat(string fileDich, string tenSheet, int soDong, IEnumerable<string> canBoCapPhat,
-            Action<IXLWorksheet, ThongTinDau> dung)
+        /// <param name="soDoiTuong">Số người / tập thể khác nhau trong danh sách (quyết định lấy tên cán bộ cấp phát ở đâu).</param>
+        /// <param name="canBoTheoGiayKhen">Cán bộ cấp phát ghi trên từng giấy khen trong danh sách.</param>
+        private static KetQua Xuat(string fileDich, string tenSheet, int soDong, int soDoiTuong, IEnumerable<string> canBoTheoGiayKhen,
+            Action<IXLWorksheet, ThongTinDau, string> dung)
         {
             if (string.IsNullOrWhiteSpace(fileDich)) throw new InvalidOperationException("Bạn chưa chọn nơi lưu tệp!");
             string fileMau = Module_DanduongGPS.DuongDanCSDL4ex;
             if (string.IsNullOrWhiteSpace(fileMau) || !File.Exists(fileMau)) throw new FileNotFoundException("Không tìm thấy file mẫu Excel!", fileMau);
 
             var dau = DocThongTinDau();
+            string canBoCaiDat;
+            using (var cn = Module_XuatPhieu.MoChiDoc(Module_DanduongGPS.DuongDanCSDL2)) canBoCaiDat = DocCanBoLapDanhSach(cn);
+            string canBo = ChonCanBoCapPhat(soDoiTuong, canBoTheoGiayKhen, canBoCaiDat);
             using var luongMau = Module_XuatPhieu.NapMau(fileMau, CotCuoiMau);
             using var wb = new XLWorkbook(luongMau);
             if (!wb.Worksheets.Contains(tenSheet)) throw new InvalidOperationException("Tệp mẫu Excel thiếu sheet: " + tenSheet);
             foreach (var s in wb.Worksheets.Where(s => s.Name != tenSheet).ToList()) wb.Worksheets.Delete(s.Name);
             var ws = wb.Worksheet(tenSheet);
-            dung(ws, dau);
+            dung(ws, dau, canBo);
             ws.TabSelected = true;
             ws.TabActive = true;
             wb.RecalculateAllFormulas();   // ô tổng tiền có sẵn giá trị kể cả khi Excel mở ở chế độ chỉ xem
@@ -102,8 +150,8 @@ namespace PhanMemThiDua2026
             Module_ExcelAnToan.LuuAnToan(wb, fileDich);
 
             var kq = new KetQua { FilePath = fileDich, SoDong = soDong };
-            if (CacGiaTri(canBoCapPhat).Count > 1)
-                kq.LuuY.Add("Các dòng đã chọn có nhiều Cán bộ cấp phát khác nhau nên phần họ tên người cấp phát được để trống.");
+            if (canBo.Length == 0)
+                kq.LuuY.Add("Chưa khai báo \"Cán bộ lập danh sách\" ở Cài đặt nên phần họ tên cán bộ cấp phát được để trống.");
             return kq;
         }
 
@@ -162,6 +210,14 @@ namespace PhanMemThiDua2026
         {
             string so = new string((chu ?? "").Where(char.IsAsciiDigit).ToArray());
             return long.TryParse(so, NumberStyles.None, CultureInfo.InvariantCulture, out long kq) ? kq : 0;
+        }
+
+        /// <summary>Ngày vào CAND ghi dạng tháng/năm như mẫu: "01/10/1998" -> "10/1998"; dạng khác giữ nguyên.</summary>
+        public static string ThangNamVaoCAND(string? ngay)
+        {
+            string s = (ngay ?? "").Trim();
+            var m = Regex.Match(s, @"^\d{1,2}[/\-.](\d{1,2})[/\-.](\d{4})$");
+            return m.Success ? $"{int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture):00}/{m.Groups[2].Value}" : s;
         }
 
         public static string DinhDangTien(long tien) => tien.ToString("#,##0", CultureInfo.InvariantCulture).Replace(',', '.');
@@ -304,6 +360,59 @@ namespace PhanMemThiDua2026
             return (kq, soKhong, ngoaiDanhSach);
         }
 
+        /// <summary>"Cán bộ lập danh sách" (bản rõ) đã lưu ở Cài đặt; "" nếu chưa có bảng / chưa nhập.</summary>
+        internal static string DocCanBoLapDanhSach(Microsoft.Data.Sqlite.SqliteConnection cn)
+        {
+            using (var kt = cn.CreateCommand())
+            {
+                kt.CommandText = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = $ten";
+                kt.Parameters.AddWithValue("$ten", BangCanBoLapDanhSach);
+                if (kt.ExecuteScalar() == null) return "";
+            }
+            using var cmd = cn.CreateCommand();
+            cmd.CommandText = $"SELECT HoVaTen FROM {BangCanBoLapDanhSach} WHERE ID = 1";
+            return Module_XuatPhieu.GiaiMaO(Convert.ToString(cmd.ExecuteScalar(), CultureInfo.InvariantCulture) ?? "");
+        }
+
+        /// <summary>
+        /// CBCS xếp Loại 1 (= CSTĐ khi xét năm) trong danh sách gốc, theo STT (trùng / thiếu STT giữ thứ tự nhập).
+        /// Đọc thô 1 lượt rồi đóng CSDL; chỉ giải mã đủ cột cho người Loại 1.
+        /// </summary>
+        internal static (List<CapPhatCSTDDTO> Dong, string CanBo) DocCapPhatCSTD(string csdl2)
+        {
+            var tho = new List<(int Stt, string[] O)>(1024);
+            string canBo;
+            using (var cn = Module_XuatPhieu.MoChiDoc(csdl2))
+            {
+                canBo = DocCanBoLapDanhSach(cn);
+                using var cmd = cn.CreateCommand();
+                cmd.CommandText = "SELECT STT, PhanLoai, HoVaTen, SoHieu, NamSinh, QueQuan, NgayVaoCAND, CapBac, ChucVu, DonVi " +
+                                  $"FROM [{Module_CheDoDoiTuong.DanhSach(CheDoDoiTuong.CBCS)}] ORDER BY ID";
+                using var rd = cmd.ExecuteReader();
+                while (rd.Read())
+                {
+                    int stt = int.TryParse(Module_XuatPhieu.Tho(rd, 0), NumberStyles.Integer, CultureInfo.InvariantCulture, out int s) ? s : int.MaxValue;
+                    var o = new string[rd.FieldCount - 1];
+                    for (int i = 0; i < o.Length; i++) o[i] = Module_XuatPhieu.Tho(rd, i + 1);
+                    tho.Add((stt, o));
+                }
+            }
+            var kq = new CapPhatCSTDDTO?[tho.Count];
+            Parallel.For(0, tho.Count, i =>
+            {
+                var o = tho[i].O;
+                string loai = GiaiMaMotLan(o[0]).Normalize(NormalizationForm.FormC);
+                if (!loai.Equals(Module_HeThong.Loai_1, StringComparison.OrdinalIgnoreCase)) return;
+                for (int c = 1; c < o.Length; c++) o[c] = GiaiMaMotLan(o[c]);
+                string sh = Module_CheDoDoiTuong.LaMaTam(CheDoDoiTuong.CBCS, o[2]) ? "" : o[2];   // mã tạm của phần mềm không phải số hiệu
+                kq[i] = new CapPhatCSTDDTO(o[1], sh, Module_XuatPhieu.LayNamSinh(o[3]), o[4], ThangNamVaoCAND(o[5]), o[6], o[7], o[8]);
+            });
+            var dong = Enumerable.Range(0, tho.Count).Where(i => kq[i] != null)
+                .OrderBy(i => tho[i].Stt)   // OrderBy ổn định
+                .Select(i => kq[i]!).ToList();
+            return (dong, canBo);
+        }
+
         private static ThongTinDau DocThongTinDau()
         {
             using var conn = Module_XuatPhieu.MoChiDoc(Module_DanduongGPS.DuongDanCSDL2);
@@ -343,7 +452,7 @@ namespace PhanMemThiDua2026
 
         #region 4. DỰNG SHEET
         // Cột nhận biết theo chữ ở dòng tiêu đề bảng của mẫu (người dùng đổi thứ tự / độ rộng cột trong mẫu vẫn đúng)
-        private enum Cot { SoThuTu, HoTen, SoHieu, NamSinh, QueQuan, CapBac, ChucVu, DonVi, TheLoai, NoiDung, TienThuong, TenTapThe, DonViTang, GhiChu, DeTrong }
+        private enum Cot { SoThuTu, HoTen, SoHieu, NamSinh, QueQuan, VaoCAND, CapBac, ChucVu, DonVi, TheLoai, NoiDung, TienThuong, TenTapThe, DonViTang, DanhHieu, GhiChu, DeTrong }
 
         private static Cot NhanBietCot(string tieuDe)
         {
@@ -351,6 +460,8 @@ namespace PhanMemThiDua2026
             if (t is "stt" or "tt") return Cot.SoThuTu;
             if (t.Contains("ký nhận")) return Cot.DeTrong;
             if (t.Contains("ghi chú")) return Cot.GhiChu;
+            if (t.Contains("vào cand") || t.Contains("vào ngành")) return Cot.VaoCAND;   // trước "số hiệu" ("Số hiệu CAND")
+            if (t.Contains("danh hiệu")) return Cot.DanhHieu;
             if (t.Contains("tên tập thể")) return Cot.TenTapThe;
             if (t.Contains("đơn vị tặng")) return Cot.DonViTang;
             if (t.Contains("họ và tên")) return Cot.HoTen;
@@ -366,7 +477,7 @@ namespace PhanMemThiDua2026
             return Cot.DeTrong;
         }
 
-        internal static void DungSheetCaNhan(IXLWorksheet ws, ThongTinDau dau, IReadOnlyList<BienBanCaNhanDTO> dong, string doiTuong)
+        internal static void DungSheetCaNhan(IXLWorksheet ws, ThongTinDau dau, IReadOnlyList<BienBanCaNhanDTO> dong, string doiTuong, string canBo)
         {
             int dongTieuDe = TimDongTieuDe(ws);
             bool khacNoiDung = CacGiaTri(dong.Select(d => d.NoiDung)).Count > 1;
@@ -392,7 +503,7 @@ namespace PhanMemThiDua2026
             if (cotGhiChu > 0 && dong.Any(d => d.GhiChu.Length > 0)) ws.Column(cotGhiChu).Width = Math.Max(ws.Column(cotGhiChu).Width, 16);
 
             long tong = dong.Sum(d => d.TienThuong);
-            int soNguoi = dong.Select(d => (d.SoHieu, d.HoVaTen, d.DonVi)).Distinct().Count();
+            int soNguoi = SoNguoi(dong);
             string tongCong = $"Tổng cộng: {soNguoi:00} {Module_HeThong.Tu_dong_chi}"
                               + (dong.Count > soNguoi ? $" ({dong.Count:00} lượt khen thưởng)" : "") + "./.";
             DienSheet(ws, dau, dongTieuDe, dong.Count,
@@ -416,10 +527,37 @@ namespace PhanMemThiDua2026
                         _ => ""
                     };
                 },
-                tongCong, tong, CacGiaTri(dong.Select(d => d.CanBoCapPhat)));
+                tongCong, tong, canBo);
         }
 
-        internal static void DungSheetTapThe(IXLWorksheet ws, ThongTinDau dau, IReadOnlyList<BienBanTapTheDTO> dong)
+        internal static void DungSheetCapPhatCSTD(IXLWorksheet ws, ThongTinDau dau, IReadOnlyList<CapPhatCSTDDTO> dong, string canBo)
+        {
+            int dongTieuDe = TimDongTieuDe(ws);
+            DienSheet(ws, dau, dongTieuDe, dong.Count, null,
+                (cot, i) =>
+                {
+                    var d = dong[i];
+                    return cot switch
+                    {
+                        Cot.HoTen => d.HoVaTen,
+                        Cot.SoHieu => d.SoHieu,
+                        Cot.NamSinh => int.TryParse(d.NamSinh, NumberStyles.None, CultureInfo.InvariantCulture, out int n) ? n : d.NamSinh,
+                        Cot.QueQuan => d.QueQuan,
+                        Cot.VaoCAND => d.VaoCAND,
+                        Cot.CapBac => d.CapBac,
+                        Cot.ChucVu => d.ChucVu,
+                        Cot.DonVi => d.DonVi,
+                        Cot.DanhHieu => Module_HeThong.PL_CSTD,
+                        _ => ""
+                    };
+                },
+                $"Tổng cộng: {dong.Count:00} {Module_HeThong.Tu_dong_chi}./.", 0, canBo);
+            // Mẫu kẻ đường dưới quốc hiệu bằng hình vẽ (ClosedXML không giữ hình vẽ) => gạch chân chữ thay thế
+            var tieuNgu = ws.CellsUsed(c => c.Address.RowNumber < dongTieuDe && c.GetString().Contains("Độc lập", StringComparison.OrdinalIgnoreCase)).FirstOrDefault();
+            if (tieuNgu != null) tieuNgu.Style.Font.Underline = XLFontUnderlineValues.Single;
+        }
+
+        internal static void DungSheetTapThe(IXLWorksheet ws, ThongTinDau dau, IReadOnlyList<BienBanTapTheDTO> dong, string canBo)
         {
             int dongTieuDe = TimDongTieuDe(ws);
             // Mẫu tập thể không có cột nội dung: khác nội dung thì chèn sau "Đơn vị tặng", hai cột chia đôi chỗ của cột đó
@@ -455,7 +593,7 @@ namespace PhanMemThiDua2026
                         _ => ""
                     };
                 },
-                tongCong, tong, CacGiaTri(dong.Select(d => d.CanBoCapPhat)));
+                tongCong, tong, canBo);
         }
 
         private static int TimDongTieuDe(IXLWorksheet ws) =>
@@ -486,8 +624,9 @@ namespace PhanMemThiDua2026
             }
         }
 
-        private static void DienSheet(IXLWorksheet ws, ThongTinDau dau, int dongTieuDe, int soDong, string tieuDe,
-            Func<Cot, int, object> giaTri, string chuTongCong, long tongTien, IReadOnlyList<string> canBoCapPhat)
+        /// <param name="tieuDe">null = mẫu đã có sẵn tiêu đề và dòng ghi chú (danh sách cấp phát CSTĐ): giữ nguyên chữ, chỉ thay năm trong tiêu đề.</param>
+        private static void DienSheet(IXLWorksheet ws, ThongTinDau dau, int dongTieuDe, int soDong, string? tieuDe,
+            Func<Cot, int, object> giaTri, string chuTongCong, long tongTien, string canBoCapPhat)
         {
             IXLCell DongBatDauBang(string chu) =>
                 ws.Column(1).CellsUsed().FirstOrDefault(c => c.Address.RowNumber > dongTieuDe
@@ -521,7 +660,8 @@ namespace PhanMemThiDua2026
                 else
                 {
                     kieu.Alignment.WrapText = true;
-                    if (loai == Cot.SoHieu) kieu.NumberFormat.Format = "@";   // giữ số 0 đầu khi người dùng sửa tay
+                    // Số hiệu: giữ số 0 đầu khi người dùng sửa tay; "10/1998": Excel không tự đổi thành ngày
+                    if (loai is Cot.SoHieu or Cot.VaoCAND) kieu.NumberFormat.Format = "@";
                     if (loai == Cot.NoiDung) kieu.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
                 }
                 var vung = ws.Range(dongDau, c, dongCuoi, c);
@@ -558,19 +698,31 @@ namespace PhanMemThiDua2026
                 ws.Cell(dongTong, cotTien).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
                 ws.Cell(dongTong, cotTien).Style.Alignment.ShrinkToFit = true;
             }
-            var oGhiChu = DongBatDauBang("Ghi chú");
-            GhiGhiChuTien(oGhiChu, tongTien);
-            int dongGhiChu = doChu.XuongDong(oGhiChu.GetString(), Enumerable.Range(1, soCot).Sum(c => ws.Column(c).Width) * 7 * 0.95,
-                oGhiChu.Style.Font.FontSize, false).Count;
-            if (dongGhiChu > 1)   // số tiền rất lớn: dòng bằng chữ xuống dòng thay vì bị cắt
+            if (tieuDe != null)
             {
-                oGhiChu.Style.Alignment.WrapText = true;
-                oGhiChu.WorksheetRow().Height = Math.Max(oGhiChu.WorksheetRow().Height, dongGhiChu * 18 + 6);
+                var oGhiChu = DongBatDauBang("Ghi chú");
+                GhiGhiChuTien(oGhiChu, tongTien);
+                int dongGhiChu = doChu.XuongDong(oGhiChu.GetString(), Enumerable.Range(1, soCot).Sum(c => ws.Column(c).Width) * 7 * 0.95,
+                    oGhiChu.Style.Font.FontSize, false).Count;
+                if (dongGhiChu > 1)   // số tiền rất lớn: dòng bằng chữ xuống dòng thay vì bị cắt
+                {
+                    oGhiChu.Style.Alignment.WrapText = true;
+                    oGhiChu.WorksheetRow().Height = Math.Max(oGhiChu.WorksheetRow().Height, dongGhiChu * 18 + 6);
+                }
+            }
+            else
+            {
+                // Danh sách cấp phát CSTĐ: không có dòng ghi chú (mẫu cũ còn dòng này thì bỏ đi)
+                int dongKy = DongBatDauBang("CÁN BỘ").Address.RowNumber;
+                var ghiChuCu = ws.Column(1).CellsUsed().FirstOrDefault(c => c.Address.RowNumber > dongTong && c.Address.RowNumber < dongKy
+                    && c.GetString().TrimStart().StartsWith("Ghi chú", StringComparison.OrdinalIgnoreCase));
+                if (ghiChuCu != null) ghiChuCu.WorksheetRow().Delete();
             }
 
             GhiDauTrang(ws, dau, dongTieuDe);
-            GhiTieuDe(ws, tieuDe, dongTieuDe, soCot, doChu);
-            GhiChuKy(ws, dau, DongBatDauBang("CÁN BỘ").Address.RowNumber, soCot, canBoCapPhat.Count == 1 ? canBoCapPhat[0] : "");
+            if (tieuDe != null) GhiTieuDe(ws, tieuDe, dongTieuDe, soCot, doChu);
+            else GhiNamTieuDe(ws, dau.Nam, dongTieuDe);
+            GhiChuKy(ws, dau, DongBatDauBang("CÁN BỘ").Address.RowNumber, soCot, canBoCapPhat);
 
             ChiaTrang(ws, dongTieuDe, dongCuoi, soCot);
             // ClosedXML làm mất chế độ xem Page Layout của mẫu khi lưu => đặt lại, mở ra ở đầu trang
@@ -642,20 +794,30 @@ namespace PhanMemThiDua2026
             var a = ws.Column(1).CellsUsed().FirstOrDefault(c => c.Address.RowNumber < dongTieuDe && c.GetString().Trim().Length > 0);
             if (a == null || Gon(a.GetString()).StartsWith("DANH SÁCH", StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException($"Sheet '{ws.Name}' trong tệp mẫu thiếu ô tên cơ quan ở góc trên bên trái.");
-            a.Value = "";
-            a.Style.Font.Underline = XLFontUnderlineValues.None;
-            var rt = a.GetRichText();
-            rt.ClearText();
+            // Mẫu có ô riêng cho cơ quan ban hành ngay dưới (DS_CAPPHAT_GKTDCS: A1 chủ quản, A3 ban hành) => ghi tách 2 ô
+            var oBanHanh = ws.Column(1).CellsUsed().FirstOrDefault(c => c.Address.RowNumber > a.Address.RowNumber
+                && c.Address.RowNumber < dongTieuDe && c.GetString().Trim().Length > 0);
+            if (oBanHanh != null && Gon(oBanHanh.GetString()).StartsWith("DANH SÁCH", StringComparison.OrdinalIgnoreCase)) oBanHanh = null;
+            IXLRichText XoaO(IXLCell o)
+            {
+                o.Value = "";
+                o.Style.Font.Underline = XLFontUnderlineValues.None;
+                var r = o.GetRichText();
+                r.ClearText();
+                return r;
+            }
+            var rt = XoaO(a);
             if (d.ChuQuan.Length > 0) Them(rt, d.ChuQuan, 13, false);
+            var rtBanHanh = oBanHanh != null ? XoaO(oBanHanh) : rt;
             if (d.BanHanh.Length > 0)
             {
-                string noi = d.ChuQuan.Length > 0 ? "\n" : "";
+                string noi = d.ChuQuan.Length > 0 && oBanHanh == null ? "\n" : "";
                 var (batDau, doDai) = Module_XuatPhanLoai.ViTriGachChan(d.BanHanh.Length);
-                if (batDau > 0 || noi.Length > 0) Them(rt, noi + d.BanHanh.Substring(0, batDau), 13, true);
-                Them(rt, d.BanHanh.Substring(batDau, doDai), 13, true).SetUnderline(XLFontUnderlineValues.Single);
-                if (batDau + doDai < d.BanHanh.Length) Them(rt, d.BanHanh.Substring(batDau + doDai), 13, true);
+                if (batDau > 0 || noi.Length > 0) Them(rtBanHanh, noi + d.BanHanh.Substring(0, batDau), 13, true);
+                Them(rtBanHanh, d.BanHanh.Substring(batDau, doDai), 13, true).SetUnderline(XLFontUnderlineValues.Single);
+                if (batDau + doDai < d.BanHanh.Length) Them(rtBanHanh, d.BanHanh.Substring(batDau + doDai), 13, true);
             }
-            int soDong = d.ChuQuan.Split('\n', StringSplitOptions.RemoveEmptyEntries).Length + 1;
+            int soDong = Math.Max(1, d.ChuQuan.Split('\n', StringSplitOptions.RemoveEmptyEntries).Length + (oBanHanh == null ? 1 : 0));
             int dongDauO = a.Address.RowNumber, dongCuoiO = a.MergedRange()?.RangeAddress.LastAddress.RowNumber ?? dongDauO;
             double thieu = soDong * 17.5 - Enumerable.Range(dongDauO, dongCuoiO - dongDauO + 1).Sum(r => ws.Row(r).Height);
             if (thieu > 0) ws.Row(dongCuoiO).Height += thieu;
@@ -702,6 +864,16 @@ namespace PhanMemThiDua2026
             if (sauGach.Length > 0) Them(rt, sauGach, co, true);
             o.Style.Alignment.WrapText = true;
             o.WorksheetRow().Height = Math.Max(24, dong.Count * 19 + 5);
+        }
+
+        // Tiêu đề viết sẵn trong mẫu ("... NĂM 2025"): chỉ thay năm bằng năm ở Trang chủ, giữ định dạng từng đoạn chữ
+        private static void GhiNamTieuDe(IXLWorksheet ws, string nam, int dongTieuDe)
+        {
+            if (nam.Length == 0) return;
+            var dongDS = ws.Column(1).CellsUsed().FirstOrDefault(c => c.Address.RowNumber < dongTieuDe
+                && Gon(c.GetString()).StartsWith("DANH SÁCH", StringComparison.OrdinalIgnoreCase))?.Address.RowNumber ?? 0;
+            foreach (var o in ws.Column(1).CellsUsed().Where(c => c.Address.RowNumber > dongDS && c.Address.RowNumber < dongTieuDe))
+                Module_XuatPhieu.ThayTrongO(o, @"(?<=\bnăm\s+)(19|20)\d{2}\b", nam);
         }
 
         private static void GhiChuKy(IXLWorksheet ws, ThongTinDau d, int dongKy, int soCot, string canBoCapPhat)
@@ -787,7 +959,8 @@ namespace PhanMemThiDua2026
     internal static class Module_XuatBienBanGiaoDien
     {
         /// <summary>Hộp thoại lưu: gợi ý sẵn tên tệp, mở ở thư mục xuất đã chọn ở Trang chủ. null = người dùng bỏ qua.</summary>
-        public static string? ChonTepLuu(IWin32Window cha, string loai)
+        /// <param name="tenTep">Tên tệp gợi ý (không kèm số thứ tự / thời điểm); null = "DANH SÁCH CẤP PHÁT KHEN THƯỞNG <loại>".</param>
+        public static string? ChonTepLuu(IWin32Window cha, string loai, string? tenTep = null)
         {
             string thuMuc = "";
             int soThuTu = 1;
@@ -805,15 +978,17 @@ namespace PhanMemThiDua2026
                 AddExtension = true,
                 OverwritePrompt = true,
                 InitialDirectory = thuMuc,
-                FileName = Module_XuatBienBan.TenTepXuat(loai.ToUpper(CultureInfo.GetCultureInfo("vi-VN")), soThuTu, DateTime.Now)
+                FileName = tenTep == null
+                    ? Module_XuatBienBan.TenTepXuat(loai.ToUpper(CultureInfo.GetCultureInfo("vi-VN")), soThuTu, DateTime.Now)
+                    : $"{soThuTu}. {tenTep} - {DateTime.Now.ToString("HHmmss_ddMMyyyy", CultureInfo.InvariantCulture)}.xlsx"
             };
             return hop.ShowDialog(cha) == DialogResult.OK ? hop.FileName : null;
         }
 
         /// <summary>Ghi nhật ký (kèm các điểm cần lưu ý) rồi mở thư mục, chọn sẵn tệp vừa xuất - không mở tệp, không hiện hộp báo.</summary>
-        public static void HoanTat(Module_XuatBienBan.KetQua kq, string loai)
+        public static void HoanTat(Module_XuatBienBan.KetQua kq, string loai, string? hanhDong = null)
         {
-            Module_NhatKy.GhiNhatKy(Module_TaiKhoan.TenTaiKhoan_RAM, $"Xuất danh sách cấp phát khen thưởng {loai}",
+            Module_NhatKy.GhiNhatKy(Module_TaiKhoan.TenTaiKhoan_RAM, hanhDong ?? $"Xuất danh sách cấp phát khen thưởng {loai}",
                 $"{kq.SoDong} dòng | Tệp: {Path.GetFileName(kq.FilePath)}" + string.Concat(kq.LuuY.Select(x => " | Lưu ý: " + x)));
             Module_ThongBao.ThanhCong($"Đã xuất \"{Path.GetFileName(kq.FilePath)}\".");
             try { Module_XuatNhapDuLieuThiDua.MoVaChonTepTrongExplorer(kq.FilePath); }

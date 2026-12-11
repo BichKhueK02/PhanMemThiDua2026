@@ -65,6 +65,8 @@ namespace PhanMemThiDua2026
         // CSDL4 (và tệp lưu trữ năm cũ)
         /// <summary>Cấu hình lịch xét nhóm tuần (csdl2) - chỉ Tân binh / Học viên; CBCS trả "".</summary>
         public static string CauHinhLichXet(CheDoDoiTuong c) => Chon(c, "", "CauHinhLichXet_TanBinh", "CauHinhLichXet_HocVien");
+        /// <summary>Cách tính chỉ tiêu (csdl2, 1 dòng ID = 1): theo tỷ lệ % hay số lượng cụ thể (Form6_8_CaiDat_TyLeQuyDinhE29, Module_ChiTieuSoLuong) - chỉ Tân binh / Học viên; CBCS trả "".</summary>
+        public static string ChiTieuSoLuong(CheDoDoiTuong c) => Chon(c, "", "ChiTieuSoLuong_TanBinh", "ChiTieuSoLuong_HocVien");
         public static string ThiDuaThang(CheDoDoiTuong c) => Chon(c, "ThiDuaThang_CBCS", "ThiDuaThang_TanBinh", "ThiDuaThang_HocVien");
 
         // CSDL4 + tệp năm cũ KhenThuong_*_Nam*.db: KHEN THƯỞNG (cả 3 chế độ đều có, mỗi chế độ bộ bảng riêng)
@@ -280,6 +282,7 @@ INSERT OR IGNORE INTO ""{ten}"" (ID, TenLoaiTapThe, Loai_1, Loai_2, Loai_3, Loai
                 // Tỷ lệ Ba nhất: chỉ tạo bảng, KHÔNG gieo dòng (CBCS không tạo ở đây để bảng cũ còn đổi tên được; xem BangDoiTenCSDL2)
                 $@"CREATE TABLE IF NOT EXISTS ""{QuyDinhTyLeBaNhat(c)}"" (ID INTEGER PRIMARY KEY, TyLe TEXT NOT NULL)",
                 DdlChonLoaiBaoCao(ChonLoaiBaoCao(c)!),
+                Module_ChiTieuSoLuong.Ddl(c),
             });
             // Bảng thi đua 6 đợt (lược đồ cũ của Tân binh tự nâng cấp) + bảng cấu hình lịch xét (Module_LichXet)
             DamBaoMotTep(c, csdl4, "4", new[] { DdlThiDuaThangNhomTuan(ThiDuaThang(c)) },
@@ -333,6 +336,7 @@ INSERT OR IGNORE INTO ""{ten}"" (ID, TenLoaiTapThe, Loai_1, Loai_2, Loai_3, Loai
         {
             lock (_daDamBao) _daDamBao.Clear();
             Module_LichXet.XoaBoDem();
+            Module_ChiTieuSoLuong.XoaBoDem();
             Module_BangKhenThuong.XoaBoDem();
             Module_ThongKeQuanSo.XoaBoDem();
         }

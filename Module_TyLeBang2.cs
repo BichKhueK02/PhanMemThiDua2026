@@ -25,6 +25,13 @@ namespace PhanMemThiDua2026
         /// <summary>% quy định của Loại 3 (chỉ để in chữ "Loại 3 x%" trên tờ trình; không tham gia công thức).</summary>
         public double TyLeLoai3 { get; init; }
         /// <summary>
+        /// true = chỉ tiêu là SỐ LƯỢNG CỤ THỂ người dùng nhập (Tân binh / Học viên, Module_ChiTieuSoLuong), không tính từ %.
+        /// Các trường TyLeLoai* khi đó bằng 0 và không được in ra.
+        /// </summary>
+        public bool TheoSoLuong { get; init; }
+        /// <summary>Loại 2 RIÊNG cần đạt (không gồm Loại 1).</summary>
+        public int CanDatLoai2Rieng => CanDatLoai2Tong - CanDatLoai1;
+        /// <summary>
         /// Chuyển sang dạng bảng "TyLe" cũ (ID 1..6 -> KQ Hiện tại, KQ Cần đạt) để Module_XuatTongHop giữ nguyên cách ghi ô:
         /// 1 Tổng quân số | 2 Loại 1 | 3 Loại 2 (Cần đạt = Loại 2 TỔNG) | 4 Loại 3 | 5 Loại 4 | 6 Không PL.
         /// </summary>
@@ -82,8 +89,10 @@ namespace PhanMemThiDua2026
                     if (t.TongQS == kq.TongQS && t.Loai1 == kq.Loai1 && t.Loai2 == kq.Loai2 &&
                         t.Loai3 == kq.Loai3 && t.Loai4 == kq.Loai4 && t.KhongPL == kq.KhongPL)
                         return kq;
-                    return Tinh(t.TongQS, t.Loai1, t.Loai2, t.Loai3, t.Loai4, t.KhongPL, kq.TyLeLoai1, kq.TyLeLoai2)
-                           with { TyLeLoai3 = kq.TyLeLoai3 };
+                    return kq.TheoSoLuong
+                        ? TinhTheoSoLuong(t.TongQS, t.Loai1, t.Loai2, t.Loai3, t.Loai4, t.KhongPL, kq.CanDatLoai1, kq.CanDatLoai2Rieng, kq.CanDatLoai3)
+                        : Tinh(t.TongQS, t.Loai1, t.Loai2, t.Loai3, t.Loai4, t.KhongPL, kq.TyLeLoai1, kq.TyLeLoai2)
+                          with { TyLeLoai3 = kq.TyLeLoai3 };
                 }
                 catch (Exception ex)
                 {
@@ -120,6 +129,20 @@ namespace PhanMemThiDua2026
                                    duDieuKien, canDatL1, canDatL2Tong, canDatL3, loai1Rate, loai2Rate);
         }
         /// <summary>
+        /// Chỉ tiêu theo SỐ LƯỢNG CỤ THỂ (Tân binh / Học viên chọn ở Form6_8_CaiDat_TyLeQuyDinhE29): dùng đúng số đã nhập, không tính %.
+        /// <paramref name="soLoai2Rieng"/> là Loại 2 không gồm Loại 1; kết quả vẫn giữ quy ước CanDatLoai2Tong = Loại 1 + Loại 2
+        /// để các mẫu Excel (sheet tổng hợp, Ba nhất) ghi ô như cũ.
+        /// </summary>
+        public static KetQuaBang2 TinhTheoSoLuong(int tongQS, int loai1, int loai2Thuan, int loai3, int loai4, int khongPL,
+                                                  int soLoai1, int soLoai2Rieng, int soLoai3)
+        {
+            soLoai1 = Math.Max(0, soLoai1); soLoai2Rieng = Math.Max(0, soLoai2Rieng); soLoai3 = Math.Max(0, soLoai3);
+            int duDieuKien = Math.Max(0, tongQS - loai4 - khongPL);
+            return new KetQuaBang2(tongQS, loai1, loai2Thuan, loai3, loai4, khongPL,
+                                   duDieuKien, soLoai1, soLoai1 + soLoai2Rieng, soLoai3, 0, 0)
+                   { TheoSoLuong = true };
+        }
+        /// <summary>
         /// Dựng ĐỦ 6 dòng Bảng 2 (ID 1..6, cột như bảng "TyLe" cũ: ID, Thong tin, KQ Hien tai, KQ Can dat, KQ Gui E29, Ket luan).
         /// Form1_6_HeThong_TrangChu lọc bớt dòng không phát sinh để hiển thị; Xuất trình ký dùng nguyên bảng cho khối "Ghi chú"
         /// => Excel luôn khớp Bảng 2 đang hiển thị (bảng TyLe trong CSDL đã ngừng cập nhật, đọc nó sẽ ra số cũ).
@@ -135,21 +158,28 @@ namespace PhanMemThiDua2026
                 : hienTai > canDat ? $"Đang thừa {hienTai - canDat} {Module_HeThong.Tu_dong_chi}"
                 : $"Đang thiếu {canDat - hienTai} đồng chí";
             int[] hienTaiArr = { tong, kq.Loai1, kq.Loai2, kq.Loai3, kq.Loai4, kq.KhongPL };
-            int[] canDatArr = { tong, l1, l2Tong, l3, 0, 0 };
+            // Theo số lượng: dòng Loại 2 ghi đúng số Loại 2 RIÊNG người dùng nhập (cùng nghĩa với "KQ Hiện tại" Loại 2)
+            int[] canDatArr = { tong, l1, kq.TheoSoLuong ? kq.CanDatLoai2Rieng : l2Tong, l3, 0, 0 };
+            string tiLe(int tu, int mau) => mau > 0 ? $"{tu}/{mau} = {fmt(tu * 100.0 / mau)}%" : "";
             // GIỮ NGUYÊN cách tính đã dùng (xem thư mục "Cách tính tỷ lệ %"): Loại 2 / Loại 3 tính trên "đủ điều kiện".
+            // Theo số lượng: Loại 1 / Loại 2 riêng / Loại 3 cùng chia "đủ điều kiện" (3 dòng cộng lại = 100% khi đủ chỉ tiêu).
             string[] guiArr =
             {
                 $"{tong}",
-                l2Tong > 0 ? $"{l1}/{l2Tong} = {fmt(l1 * 100.0 / l2Tong)}%" : "",
-                dk > 0 ? $"{l2Tong}/{dk} = {fmt(l2Tong * 100.0 / dk)}%" : "",
+                kq.TheoSoLuong ? tiLe(l1, dk) : l2Tong > 0 ? $"{l1}/{l2Tong} = {fmt(l1 * 100.0 / l2Tong)}%" : "",
+                kq.TheoSoLuong ? tiLe(kq.CanDatLoai2Rieng, dk) : dk > 0 ? $"{l2Tong}/{dk} = {fmt(l2Tong * 100.0 / dk)}%" : "",
                 dk > 0 ? $"{l3}/{dk} = {fmt(l3 * 100.0 / dk)}%" : "",
                 kq.Loai4 > 0 && tong > 0 ? $"{kq.Loai4:D2}/{dk} = {fmt(kq.Loai4 * 100.0 / tong)}%" : "",
                 kq.KhongPL > 0 && tong > 0 ? $"{kq.KhongPL:D2}/{dk} = {fmt(kq.KhongPL * 100.0 / tong)}%" : ""
             };
             bool dat = kq.Loai1 >= l1 && kq.Loai2 >= (l2Tong - l1) && kq.Loai3 >= l3;
+            string ketLuanTong = !kq.TheoSoLuong
+                ? (dat ? "Đạt tỷ lệ quy định" : "Chưa đạt tỷ lệ quy định")
+                : (dat ? "Đạt chỉ tiêu số lượng" : "Chưa đạt chỉ tiêu số lượng") +
+                  (l2Tong + l3 != dk ? $" (tổng chỉ tiêu {l2Tong + l3}, quân số xét {dk} {Module_HeThong.Tu_dong_chi})" : "");
             string[] ketLuanArr =
             {
-                dat ? "Đạt tỷ lệ quy định" : "Chưa đạt tỷ lệ quy định",
+                ketLuanTong,
                 thuaThieu(kq.Loai1, l1),
                 thuaThieu(kq.Loai2, l2Tong - l1),
                 thuaThieu(kq.Loai3, l3),
