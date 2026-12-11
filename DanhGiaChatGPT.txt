@@ -1,4 +1,117 @@
-Tôi sẽ đánh giá theo góc nhìn kỹ sư phần mềm, không chỉ nhìn số lượng Form hay kết quả UI test. Trọng tâm là **kiến trúc, tính toàn vẹn dữ liệu SQLite, an toàn khi vận hành, bảo mật, hiệu năng, quản lý bộ nhớ và khả năng chạy trên máy tính cấu hình thấp**.
+Tôi đã vào GitHub và xác nhận **bạn đã đẩy một commit mới lên&#x20;**`master`, không còn ở trạng thái chưa commit như đoạn Claude báo trước đó.
+
+Đã có commit mới
+
+11/12/2026 · 13:13 UTC
+
+- Commit: [`3178d88`](https://github.com/BichKhueK02/PhanMemThiDua2026/commit/3178d88fa7401e8422156372ad68ff3b820151d5?utm_source=chatgpt.com)
+- So với commit tôi rà soát trước đó: **1 commit mới, 5 tệp thay đổi**.
+- Các tệp gồm `Module_HoTroLuuDataTheoNamCu.cs`, `Module_TenCotKhongDau.cs`, `Form3_5_ThiDua_TapTheNamCu.cs`, `LuuTruNamCuTests.cs` và `DanhGiaChatGPT.txt`.
+
+Tôi đã đọc trực tiếp mã trên GitHub, không chỉ dựa vào bản tóm tắt bạn dán.
+
+## **1. Lỗi xóa nhầm tệp năm cũ: đã sửa đúng hướng**
+
+Bản mới đã xử lý hai điểm quan trọng:
+
+- Kiểm tra thư mục cha của tệp và đường dẫn liên kết trước khi chuẩn hóa CSDL.
+- Sau khi chuẩn hóa, vẫn kiểm tra cả tên bảng hiện tại lẫn các tên bảng cũ thông qua `CacTenCuCua()`.
+
+Đoạn truy vấn mới lấy tên bảng thực tế từ `sqlite_master`, rồi dùng tên đó để kiểm tra dữ liệu. Cách này tốt hơn việc mặc định bảng mới phải tồn tại. Nếu đổi tên thất bại nhưng bảng cũ còn dữ liệu, hàm có cơ hội phát hiện và giữ lại tệp.
+
+Tôi cũng xác nhận test mới dựng tình huống bảng cũ còn dữ liệu nhưng một `VIEW` chiếm tên bảng mới. Đây là một cách tái hiện hợp lý cho trường hợp `ALTER TABLE ... RENAME` không thành công.
+
+**Đánh giá:** phần sửa lỗi cốt lõi có cơ sở kỹ thuật và đã khắc phục đúng lỗ hổng logic tôi nêu trước đó.
+
+## **2. Kiểm tra đường dẫn: tiến bộ rõ rệt, nhưng cần lưu ý**
+
+`DiQuaLienKet()` kiểm tra thuộc tính `ReparsePoint` trên đường dẫn và các cấp cha bên dưới thư mục cài đặt. Vì thư mục lịch sử được tạo cố định dưới `Database\LuuTruThiDua_LichSu`, cách kiểm tra hiện tại đã chặn được tình huống thay thư mục lịch sử bằng junction/symlink để dẫn thao tác sang nơi khác.
+
+Tôi đánh giá phần này đã xử lý đúng nguy cơ chính mà tôi nêu trước đây.
+
+Tuy nhiên, còn một khe hở về thời điểm thao tác: hàm đọc CSDL, đóng kết nối rồi mới gọi `File.Delete()`. Nếu một tiến trình khác ghi hoặc thay thế tệp đúng vào khoảng giữa đó, hàm có thể xóa tệp mới mà nó chưa kiểm tra.
+
+**Nên bổ sung:** chụp dấu vết tệp trước khi đọc, kiểm tra lại dấu vết ngay trước khi xóa; nếu kích thước, thời gian sửa đổi hoặc dấu vết nội dung đã đổi thì hủy xóa và để lần quét sau xử lý. Tốt hơn nữa là phối hợp khóa thao tác với các luồng ghi lịch sử.
+
+## **3. Form3_5: đã sửa phần bất đồng bộ, nhưng vẫn còn điểm cần tối ưu**
+
+Tôi xác nhận các thay đổi sau có trong Git:
+
+| Hạng mục              | Kết quả                                                                      |
+| --------------------- | ---------------------------------------------------------------------------- |
+| `ReloadDataAsync()`   | Đã bỏ `async void` trong `Invoke`, chuyển sang `Func<Task>` và chờ đúng Task |
+| Kiểm tra bảng lịch sử | Đã dùng kết nối chỉ đọc                                                      |
+| Ghi dữ liệu năm cũ    | Đã dùng `khongTaoMoi: true`                                                  |
+| Xóa bảng năm cũ       | Đã dùng `khongTaoMoi: true`                                                  |
+| Thời gian chờ SQLite  | Giảm xuống 5 giây                                                            |
+
+Có một điểm chưa được giải quyết hoàn toàn: `LuuDuLieuLichSu()` vẫn mở kết nối và thực hiện thao tác SQLite đồng bộ trên luồng giao diện. Thời gian chờ đã giảm từ mặc định 30 giây xuống 5 giây, nhưng nếu CSDL bị khóa, giao diện vẫn có thể đứng trong khoảng chờ đó.
+
+Tôi chưa xếp đây là lỗi nghiêm trọng, nhưng nên chuyển phần đọc/ghi nặng sang tác vụ nền, đồng thời bảo đảm cập nhật giao diện trên UI Thread.
+
+## **4. Kiểm thử mới: thiết kế tốt, nhưng chưa thể xác nhận CI đã đạt**
+
+Hai test mới có ý nghĩa:
+
+- `DoiTenBangCuThatBai_TepConDuLieu_KhongBiXoa`: kiểm tra trường hợp đổi tên thất bại nhưng bảng cũ còn dữ liệu.
+- `TepRong_ThatSuBiXoa`: xác nhận tệp thật sự rỗng vẫn được dọn.
+
+Đây là hai trường hợp cần có trong bộ kiểm thử hồi quy.
+
+Tuy nhiên, khi tôi kiểm tra GitHub Actions của commit `3178d88`, workflow vẫn đang chạy (`in_progress`). Vì vậy, tôi chưa thể xác nhận kết quả 447/447 test mà Claude báo là kết quả CI của chính commit đã upload. Đó là kết quả chạy trên máy của Claude theo nội dung bạn cung cấp.
+
+Workflow hiện tại có các bước:
+
+- Restore .NET 8.
+- Kiểm tra lỗ hổng NuGet.
+- Build Release.
+- Chạy xUnit.
+
+Nó chưa chạy UI automation và chưa kiểm thử tích hợp thực tế với các dịch vụ sao lưu/khôi phục.
+
+[Theo dõi GitHub Actions của commit mới](https://github.com/BichKhueK02/PhanMemThiDua2026/actions/runs/48789871720?utm_source=chatgpt.com).
+
+## **5. Đánh giá tổng hợp sau khi đối chiếu**
+
+**Lỗi xóa nhầm dữ liệu năm cũ**
+
+Đã sửa phần cốt lõi
+
+Đã kiểm tra cả tên bảng cũ và mới, bổ sung kiểm tra đường dẫn trước khi chuẩn hóa.
+
+**ReloadDataAsync**
+
+Đã sửa
+
+Đã chờ đúng Task khi chuyển sang UI Thread.
+
+**Không tự tạo CSDL năm cũ**
+
+Đã sửa
+
+Đã dùng kết nối không tạo mới cho thao tác cập nhật và xóa.
+
+**Xóa tệp khi có ghi đồng thời**
+
+Cần bổ sung
+
+Cần kiểm tra lại dấu vết tệp ngay trước khi xóa để tránh tình huống thay đổi sau khi đọc.
+
+**Ghi SQLite trên UI Thread**
+
+Còn tồn tại
+
+Đã giảm thời gian chờ nhưng vẫn có thể gây khựng giao diện.
+
+**CI trên GitHub**
+
+Đang chạy
+
+Chưa có kết quả hoàn tất tại thời điểm tôi kiểm tra.
+
+**Kết luận:** Tôi xác nhận bạn đã sửa đúng hai vấn đề có thật mà lần rà soát trước chỉ ra. Đặc biệt, sửa lỗi xóa nhầm tệp năm cũ là thay đổi quan trọng vì nó liên quan trực tiếp đến tính toàn vẹn dữ liệu nghiệp vụ. Tôi chưa thấy lý do để yêu cầu viết lại kiến trúc hay thay đổi hàng loạt các Module khác chỉ vì hai lỗi này.
+
+Bước tiếp theo nên là kiểm tra kỹ cơ chế xóa tệp khi có ghi đồng thời, sau đó chạy lại UI automation trên đúng bản build từ commit mới. Chưa nên coi việc build và xUnit đạt là đủ để kết luận toàn bộ phần mềm đã sẵn sàng phát hành.  Tôi sẽ đánh giá theo góc nhìn kỹ sư phần mềm, không chỉ nhìn số lượng Form hay kết quả UI test. Trọng tâm là **kiến trúc, tính toàn vẹn dữ liệu SQLite, an toàn khi vận hành, bảo mật, hiệu năng, quản lý bộ nhớ và khả năng chạy trên máy tính cấu hình thấp**.
 
 Tôi cũng cần nói rõ: “đọc 32 lần” tôi hiểu là yêu cầu rà soát thật sâu và nhiều lượt đối chiếu. Tôi không thể khẳng định đã đọc nguyên vẹn toàn bộ kho mã đúng 32 lượt nếu chưa thực hiện việc đó. Tôi sẽ xác định rõ commit đang kiểm tra, những phần đã đọc và những vấn đề có bằng chứng; không biến suy đoán thành lỗi đã xác nhận.
 

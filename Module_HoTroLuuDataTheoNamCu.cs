@@ -120,6 +120,8 @@ namespace PhanMemThiDua2026
             try
             {
                 SqliteConnection.ClearAllPools();   // nhả mọi kết nối đang giữ tệp (kể cả kết nối chỉ đọc vừa dùng)
+                // Tệp bị ghi/thay trong lúc vừa xét (vd đang lưu năm) => dữ liệu đã xét không còn đúng: không xóa, lần quét sau xét lại
+                if (dauVet.Length == 0 || !string.Equals(dauVet, Module_BoLocKhenThuong.DauVetTep(duongDan), StringComparison.Ordinal)) return false;
                 File.Delete(duongDan);
                 foreach (string duoi in new[] { "-wal", "-shm", "-journal" })
                     if (File.Exists(duongDan + duoi)) File.Delete(duongDan + duoi);

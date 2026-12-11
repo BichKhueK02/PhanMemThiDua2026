@@ -513,16 +513,20 @@ namespace PhanMemThiDua2026
             }
             string donVi = mucDonVi.Khoa;
             string tenDonVi = mucDonVi.Ten;
+            kryptonButton_CapNhatThiDuaTapTheNamCu.Enabled = false;   // đang ghi ở luồng nền: không cho bấm lặp
             try
             {
                 string duongDanCSDLCu = itemChon.DuongDanCSDL;
+                // Ghi ở luồng nền: tệp bận thì giao diện không đứng trong lúc chờ.
                 // Tệp năm cũ phải có sẵn: bị xóa/di chuyển giữa chừng thì báo lỗi, không tạo tệp rỗng; bận thì chờ tối đa 5 giây
-                using (var cn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(duongDanCSDLCu, khongTaoMoi: true, thoiGianCho: 5)))
+                await Task.Run(() =>
                 {
+                    using var cn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(duongDanCSDLCu, khongTaoMoi: true, thoiGianCho: 5));
                     cn.Open();
                     Module_ThiDuaTapThe.BoSungCotDonVi(cn);   // tệp năm cũ lưu từ bản trước chưa có cột đơn vị
                     Module_ThiDuaTapThe.Ghi(cn, donVi, tenCot, giaTriLoai);
-                }
+                });
+                if (IsDisposed) return;
                 // Nạp lại dữ liệu lên DataGridView (hoặc UI)
                 TaiDuLieuVaoDataGridView(duongDanCSDLCu);
                 Module_NhatKy.GhiNhatKy(
@@ -538,6 +542,10 @@ namespace PhanMemThiDua2026
             catch (Exception ex)
             {
                 MessageBox.Show("Có lỗi xảy ra khi lưu CSDL:\n" + ex.Message, "Lỗi Hệ Thống", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            finally
+            {
+                if (!IsDisposed) kryptonButton_CapNhatThiDuaTapTheNamCu.Enabled = true;
             }
         }
         /// <summary>
