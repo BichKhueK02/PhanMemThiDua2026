@@ -306,6 +306,44 @@ namespace PhanMemThiDua2026
             if (dem > 0) Module_NhatKy.GhiNhatKy(taiKhoan, "Đổi năm cả thư mục quyết định thi đua", $"Năm {namCu} -> {namMoi}: {dem} quyết định");
             return dem;
         }
+        /// <summary>
+        /// Xuất toàn bộ kho quyết định ra thư mục người dùng chọn: tạo thư mục "QuyetDinhThiDua_yyyyMMdd_HHmmss" mới (không ghi đè gì có sẵn),
+        /// bên trong chia "Năm 20xx", mỗi quyết định chép thành "&lt;STT&gt;. &lt;tên hiển thị&gt;.pdf". Trả về (thư mục đã tạo, số tệp đã chép).
+        /// </summary>
+        public static async Task<(string ThuMuc, int SoTep)> XuatTatCaAsync(string thuMucDich, string taiKhoan, IProgress<int>? tienDo = null)
+        {
+            var ds = LietKe();
+            if (ds.Count == 0) throw new InvalidOperationException("Kho chưa có quyết định nào để xuất.");
+            string goc = Path.Combine(thuMucDich, "QuyetDinhThiDua_" + DateTime.Now.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture));
+            Directory.CreateDirectory(goc);
+            int dem = 0;
+            foreach (var qd in ds)
+            {
+                string thuMucNam = Path.Combine(goc, "Năm " + qd.Nam.ToString("D4", CultureInfo.InvariantCulture));   // bản xuất cho người đọc: tên có dấu
+                Directory.CreateDirectory(thuMucNam);
+                string ten = qd.TenGoc.Length > 0 ? qd.TenGoc : qd.TenHienThi;
+                if (ten.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase)) ten = ten[..^4];
+                ten = TenTepAnToan($"{qd.Stt}. {ten}");
+                string dich = Path.Combine(thuMucNam, ten + ".pdf");
+                for (int i = 2; File.Exists(dich); i++) dich = Path.Combine(thuMucNam, $"{ten} ({i}).pdf");
+                await using (var vao = new FileStream(qd.DuongDan, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, FileOptions.Asynchronous | FileOptions.SequentialScan))
+                await using (var ra = new FileStream(dich, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, FileOptions.Asynchronous))
+                    await vao.CopyToAsync(ra).ConfigureAwait(false);
+                dem++;
+                tienDo?.Report(dem * 100 / ds.Count);
+            }
+            Module_NhatKy.GhiNhatKy(taiKhoan, "Xuất kho quyết định thi đua", $"{dem} quyết định -> {goc}");
+            return (goc, dem);
+        }
+        /// <summary>Bỏ ký tự Windows cấm trong tên tệp, cắt độ dài để đường dẫn không quá dài.</summary>
+        private static string TenTepAnToan(string ten)
+        {
+            var sb = new StringBuilder(ten.Length);
+            foreach (char c in ten) sb.Append(Array.IndexOf(Path.GetInvalidFileNameChars(), c) >= 0 ? '_' : c);
+            string kq = sb.ToString().Trim().TrimEnd('.', ' ');
+            if (kq.Length > 120) kq = kq[..120].TrimEnd('.', ' ');
+            return kq.Length == 0 ? "QuyetDinh" : kq;
+        }
         /// <summary>Xóa mọi quyết định của một năm (cả thư mục năm). Trả về số quyết định đã xóa.</summary>
         public static int XoaCaNam(int nam, string taiKhoan)
         {

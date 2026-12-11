@@ -403,6 +403,8 @@ namespace PhanMemThiDua2026
             int lan = ++_lanChon;
             if (_dangDungCay || IsDisposed) return;
             if (nut?.Tag is QuyetDinhThiDua) { DatTrangThaiXem((QuyetDinhThiDua)nut.Tag); await Task.Delay(120); }
+            // Chọn bằng chuột phải: đợi menu đóng rồi mới mở PDF, không thì trình xem lấy tiêu điểm làm menu vừa hiện bị tắt
+            while (lan == _lanChon && !IsDisposed && _menu.Visible) await Task.Delay(100);
             if (lan != _lanChon || IsDisposed) return;
             await ChonNutAsync(nut);
         }
@@ -495,6 +497,45 @@ namespace PhanMemThiDua2026
                 ThemMuc($"Xóa cả năm {nam}", "ThungRac", Do, () => XoaCaNam(nam));
             }
             else ThemMuc("Nạp quyết định", "Cong", XanhLa, () => MoHopNap(null));
+            if (_tatCa.Count > 0)
+            {
+                _menu.Items.Add(new ToolStripSeparator());
+                ThemMuc("Xuất tất cả kho quyết định", "Pdf", Do, XuatTatCaKho);
+            }
+            // Menu rỗng lúc bắt đầu mở thì WinForms đặt sẵn Cancel = true => lần bấm đầu không hiện; mục vừa dựng xong nên cho mở
+            e.Cancel = _menu.Items.Count == 0;
+        }
+        /// <summary>Xuất toàn bộ kho ra thư mục chọn: xác minh Admin trước, rồi chọn nơi lưu, chép ở nền.</summary>
+        private async void XuatTatCaKho()
+        {
+            if (!XacMinhAdmin() || IsDisposed) return;
+            string thuMuc;
+            using (var dlg = new FolderBrowserDialog
+            {
+                Description = "Chọn nơi lưu bản xuất toàn bộ kho quyết định thi đua",
+                UseDescriptionForTitle = true,
+                ShowNewFolderButton = true,
+                // Luôn gợi ý Desktop (người dùng yêu cầu), không dùng ClientGuid để khỏi nhảy về thư mục nạp quyết định lần trước
+                SelectedPath = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory)
+            })
+            {
+                if (dlg.ShowDialog(this) != DialogResult.OK || string.IsNullOrWhiteSpace(dlg.SelectedPath)) return;
+                thuMuc = dlg.SelectedPath;
+            }
+            var conTro = Cursor;
+            Cursor = Cursors.WaitCursor;
+            try
+            {
+                var (daTao, soTep) = await Task.Run(() => Module_QuyetDinhThiDua.XuatTatCaAsync(thuMuc, TaiKhoan));
+                if (IsDisposed) return;
+                MessageBox.Show(this, $"Đã xuất {soTep} quyết định vào thư mục:\n{daTao}", "Xuất kho quyết định", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                Module_XuatNhapDuLieuThiDua.MoVaChonTepTrongExplorer(daTao);   // mở thư mục chứa, chọn sẵn thư mục vừa xuất (không mở vào trong)
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+            {
+                if (!IsDisposed) BaoLoi("Không xuất được kho quyết định", ex);
+            }
+            finally { if (!IsDisposed) Cursor = conTro; }
         }
         private void ThemMuc(string chu, string hinh, Color mau, Action viec, string? phim = null)
             => _menu.Items.Add(new ToolStripMenuItem(chu, Hinh(hinh, mau), (a, b) => viec()) { ShortcutKeyDisplayString = phim });

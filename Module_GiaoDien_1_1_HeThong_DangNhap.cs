@@ -507,7 +507,7 @@ namespace PhanMemThiDua2026
                     const int khe = 16, rongNut = (RongCot - khe) / 2;
                     thoat.Bounds = O(XCot, 370, rongNut, 46);
                     dangNhap.Bounds = O(XCot + rongNut + khe, 370, rongNut, 46);
-                    new NutChuyenMau(thoat).DatMau(Color.FromArgb(241, 245, 249), Color.FromArgb(226, 232, 240), MauVien, MauNhan, MauVienRe);
+                    new NutChuyenMau(thoat).DatMau(Color.FromArgb(241, 245, 249), Color.FromArgb(226, 232, 240), MauVien, MauNhan, MauVien);
                     int co = P(18);
                     _vongQuay.Bounds = new Rectangle(dangNhap.Left + P(10), dangNhap.Top + (dangNhap.Height - co) / 2, co, co);
                     nen.Controls.Add(_vongQuay);
@@ -557,7 +557,7 @@ namespace PhanMemThiDua2026
             _tranh.DatTanBinh(tanBinh);
             _khungTen.DatMauChinh(chinh);
             _khungMk.DatMauChinh(chinh);
-            _nutChinh.DatMau(chinh, re, nhan, Color.White, MauTieuDe);
+            _nutChinh.DatMau(chinh, re, nhan, Color.White, Tron(chinh, Color.White, 0.55f));
             _vongQuay.BackColor = re;                 // nút bị khóa lúc đang đăng nhập dùng đúng màu này
             foreach (var lk in _lienKet) { lk.LinkColor = chinh; lk.VisitedLinkColor = chinh; lk.ActiveLinkColor = nhan; }
         }
@@ -717,14 +717,16 @@ namespace PhanMemThiDua2026
             private readonly ChuyenDong _re;
             private readonly Font _font = new(Module_HeThong.TenFontHeThongDam, 11F, FontStyle.Regular);
             private Color _thuong, _mauRe, _vienChon;
+            private bool _chonBangPhim;   // chỉ viền "đang chọn" khi tới nút bằng bàn phím (Tab); bấm chuột thì không viền
             public NutChuyenMau(KryptonButton b)
             {
                 _b = b;
                 _re = new ChuyenDong(ToMau);
                 b.MouseEnter += (s, e) => _re.DenDich(true);
                 b.MouseLeave += (s, e) => _re.DenDich(false);
-                b.GotFocus += (s, e) => ToMau();
-                b.LostFocus += (s, e) => ToMau();
+                b.GotFocus += (s, e) => { _chonBangPhim = Control.MouseButtons == MouseButtons.None; ToMau(); };
+                b.LostFocus += (s, e) => { _chonBangPhim = false; ToMau(); };
+                b.MouseDown += (s, e) => { if (_chonBangPhim) { _chonBangPhim = false; ToMau(); } };
                 b.Disposed += (s, e) => _re.Dispose();
             }
             public void DatMau(Color thuong, Color re, Color nhan, Color chu, Color vienChon)
@@ -759,7 +761,7 @@ namespace PhanMemThiDua2026
                 Dat(_b.StateTracking.Back, _b.StateTracking.Border, m);
                 Dat(_b.OverrideDefault.Back, _b.OverrideDefault.Border, m);
                 Dat(_b.OverrideFocus.Back, _b.OverrideFocus.Border, m);
-                if (!_b.Focused) return;
+                if (!_b.Focused || !_chonBangPhim) return;
                 // Đi bằng phím Tab vẫn thấy nút đang chọn. Nút được chọn cũng thành nút mặc định nên OverrideDefault đè lên OverrideFocus => đặt cả hai
                 foreach (var vien in new[] { _b.OverrideDefault.Border, _b.OverrideFocus.Border }) { vien.Color1 = _vienChon; vien.Color2 = _vienChon; }
             }

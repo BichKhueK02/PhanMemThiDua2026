@@ -71,9 +71,10 @@ namespace PhanMemThiDua2026
         [DllImport("shell32.dll", ExactSpelling = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         private static extern void ILFree(IntPtr pidlList);
+        /// <summary>Mở thư mục chứa rồi chọn sẵn (không mở) tệp hoặc thư mục con đó; nằm trên Desktop thì mở Desktop.</summary>
         public static void MoVaChonTepTrongExplorer(string filePath)
         {
-            if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath)) return;
+            if (string.IsNullOrWhiteSpace(filePath) || (!File.Exists(filePath) && !Directory.Exists(filePath))) return;
             IntPtr pidl = ILCreateFromPathW(filePath);
             if (pidl == IntPtr.Zero)
             {
