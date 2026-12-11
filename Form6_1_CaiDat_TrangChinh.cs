@@ -129,7 +129,7 @@ namespace PhanMemThiDua2026
             // Biểu tượng nút + bánh răng đầu trang: Hiện đại = tự vẽ (bỏ GIF động); Cổ điển = ảnh gốc nhúng trong exe
             Module_BieuTuongCaiDat.ApDung(this);
             // Chữ mờ gợi ý (chữ mờ gốc của Windows, không dùng CueHint của Krypton - xem GanChuMoTimKiem)
-            Module_GiaoDien_5_2_3_BaNhat_QuanLyVaSoVang.GanChuMoTimKiem(kryptonTextBox_CanBoLapDanhSach, "Ví dụ ghi: \"Trung úy Nguyễn Văn Hậu\"");
+            Module_GiaoDien_5_2_3_BaNhat_QuanLyVaSoVang.GanChuMoTimKiem(kryptonTextBox_CanBoLapDanhSach, "Cán bộ làm công tác thi đua - khen thưởng, ví dụ ghi: \"Thiếu úy Nguyễn Văn A\"");
             // Đã bỏ this.UpdateStyles(): không có lệnh SetStyle nào đi trước nên gọi nó chỉ tốn thêm
             // một lượt gửi WM_STYLECHANGED / vẽ lại toàn form.
         }
