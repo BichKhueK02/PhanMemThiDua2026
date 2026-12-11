@@ -31,6 +31,12 @@ namespace PhanMemThiDua2026
                 ?? throw new IOException("Không xác định được thư mục lưu Excel.");
             lock (_khoaLuu)
             {
+                if (XuatVaoRam != null)
+                {
+                    var trongRam = new MemoryStream();   // không Dispose: xem chú thích MemoryStream bên dưới
+                    wb.SaveAs(trongRam);
+                    if (ThuXuatVaoRam(dich, trongRam)) return;
+                }
                 Directory.CreateDirectory(thuMuc);
                 KiemTraCoTheGhi(dich);
                 // Giữ đúng phần mở rộng (.xlsx/.xlsm) vì ClosedXML chọn định dạng theo đuôi tệp
@@ -60,6 +66,31 @@ namespace PhanMemThiDua2026
                     catch (UnauthorizedAccessException) { }
                 }
             }
+        }
+        // ===================== XUẤT VÀO RAM (chỉ cho công cụ kiểm thử giao diện) =====================
+        /// <summary>
+        /// null (luôn luôn, khi người dùng chạy phần mềm) = ghi tệp xuống đĩa như bình thường.
+        /// Chỉ công cụ kiểm thử giao diện (E:\20. KiemThuGiaoDien_PhanMemThiDua2026) gán qua reflection khi BỎ tích
+        /// "Xuất tệp ra đĩa": khi đó tệp Excel xuất qua <see cref="LuuAnToan"/> và phiếu (Module_XuatPhieu) được dựng
+        /// đầy đủ + kiểm tra cấu trúc XLSX TRONG RAM rồi giao cho hàm này (đường dẫn đích, nội dung), không ghi đĩa.
+        /// </summary>
+        internal static Action<string, byte[]>? XuatVaoRam;
+        /// <summary>Đang bật xuất vào RAM => kiểm tra gói rồi giao nội dung cho <see cref="XuatVaoRam"/>, trả true (nơi gọi bỏ bước ghi đĩa).</summary>
+        internal static bool ThuXuatVaoRam(string fileDich, MemoryStream noiDung)
+        {
+            var nhan = XuatVaoRam;
+            if (nhan == null) return false;
+            noiDung.Position = 0;
+            using (var zip = new ZipArchive(noiDung, ZipArchiveMode.Read, leaveOpen: true))
+            {
+                var wbXml = zip.GetEntry("xl/workbook.xml");
+                if (zip.GetEntry("[Content_Types].xml") is null || wbXml is null)
+                    throw new InvalidDataException("Tệp Excel dựng trong RAM không có cấu trúc XLSX hợp lệ.");
+                using var s = wbXml.Open();
+                s.CopyTo(Stream.Null);
+            }
+            nhan(Path.GetFullPath(fileDich), noiDung.ToArray());
+            return true;
         }
         private static int _daLamNongLuu;
         /// <summary>

@@ -16,10 +16,6 @@ namespace PhanMemThiDua2026
     public partial class Form2_1_PhanLoai_Vo : Form
     {
         private enum Tab { XetThiDua, BaNhat }
-        private static readonly Font _fontThuong = new("Segoe UI", 12F);
-        private static readonly Font _fontDam = new("Segoe UI", 12F, FontStyle.Bold);
-        private static readonly Color _mauNen = Color.FromArgb(192, 192, 255);
-        private static readonly Color _mauTabChon = Color.FromArgb(245, 243, 255);
         private readonly Form2_2_PhanLoai_DanhSach _f6;
         private Form5_1_BaNhat_Vo? _f55;
         private Tab _tab = Tab.XetThiDua;
@@ -27,6 +23,7 @@ namespace PhanMemThiDua2026
         {
             InitializeComponent();
             Module_MenuHoverMo.Gan(menuStrip1);
+            Module_MenuHaiCap.ApDungKieuWeb(menuStrip1);   // tab kiểu web, bỏ vạch "|"
             _f6 = new Form2_2_PhanLoai_DanhSach
             {
                 TopLevel = false,
@@ -72,14 +69,8 @@ namespace PhanMemThiDua2026
             if (IsDisposed) return;
             if (InvokeRequired && IsHandleCreated) { BeginInvoke(new Action(CapNhatNhanTab)); return; }
             xetThiDua_ToolStripMenuItem.Text = _f6.LaCheDoXetNam ? "Xét thi đua năm" : "Xét thi đua tháng";
-            DatKieuTab(xetThiDua_ToolStripMenuItem, _tab == Tab.XetThiDua);
-            DatKieuTab(xetThiDuaBaNhat_ToolStripMenuItem, _tab == Tab.BaNhat);
-        }
-        private static void DatKieuTab(ToolStripMenuItem muc, bool chon)
-        {
-            muc.Font = chon ? _fontDam : _fontThuong;
-            muc.ForeColor = Module_MenuHaiCap.MauChuXanhLa;
-            muc.BackColor = chon ? _mauTabChon : _mauNen;
+            Module_MenuHaiCap.DatKieuCap1(xetThiDua_ToolStripMenuItem, _tab == Tab.XetThiDua);
+            Module_MenuHaiCap.DatKieuCap1(xetThiDuaBaNhat_ToolStripMenuItem, _tab == Tab.BaNhat);
         }
         private void DatTieuDeFormChinh(string tieuDe)
         {

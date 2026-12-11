@@ -38,14 +38,15 @@ namespace PhanMemThiDua2026
         private static readonly Font FontNhan = new Font(Module_HeThong.TenFontHeThong, 9.5F, FontStyle.Regular, GraphicsUnit.Point);
         private static readonly Font FontO = new Font(Module_HeThong.TenFontHeThong, 10F, FontStyle.Regular, GraphicsUnit.Point);
         private static readonly Font FontNut = new Font(Module_HeThong.TenFontHeThongDam, 9.5F, FontStyle.Regular, GraphicsUnit.Point);
-        private readonly record struct BoMauNut(Color Nen, Color Hover, Color Down, Color Vien, Color Chu);
-        private static readonly BoMauNut NutTim = new(
+        // Các hàm/màu internal bên dưới được Form3_5_ThiDua_TapTheNamCu (năm cũ) dùng chung để 2 trang trông như một
+        internal readonly record struct BoMauNut(Color Nen, Color Hover, Color Down, Color Vien, Color Chu);
+        internal static readonly BoMauNut NutTim = new(
             Color.FromArgb(237, 233, 254), Color.FromArgb(221, 214, 254), Color.FromArgb(196, 181, 253),
             Color.FromArgb(196, 181, 253), Color.FromArgb(109, 40, 217));
-        private static readonly BoMauNut NutTimDam = new(
+        internal static readonly BoMauNut NutTimDam = new(
             Color.FromArgb(221, 214, 254), Color.FromArgb(196, 181, 253), Color.FromArgb(167, 139, 250),
             Color.FromArgb(167, 139, 250), Color.FromArgb(91, 33, 182));
-        private static readonly BoMauNut NutDo = new(
+        internal static readonly BoMauNut NutDo = new(
             Color.FromArgb(254, 242, 242), Color.FromArgb(254, 226, 226), Color.FromArgb(254, 202, 202),
             Color.FromArgb(252, 165, 165), Color.FromArgb(185, 28, 28));
         // ===================== ĐIỂM VÀO =====================
@@ -72,14 +73,17 @@ namespace PhanMemThiDua2026
         }
         private static T? Tim<T>(Control goc, string ten) where T : Control
             => goc.Controls.Find(ten, true).OfType<T>().FirstOrDefault();
-        private static int Px(Control c, int v) => (int)Math.Round(v * c.DeviceDpi / 96f);
+        internal static int Px(Control c, int v) => (int)Math.Round(v * c.DeviceDpi / 96f);
+        /// <summary>Chiều cao hàng thẻ phía dưới (đã nhân DPI) — trang năm cũ dùng đúng số này cho thẳng hàng.</summary>
+        internal static int CaoHangTheDuoi(Control c) => Px(c, CaoHangThe);
         private static readonly System.Reflection.PropertyInfo? PropDoubleBuffered =
             typeof(Control).GetProperty("DoubleBuffered", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
         // TableLayoutPanel không bật DoubleBuffered mặc định -> chớp nháy khi co giãn; bật 1 lần bằng reflection
-        private static void BatDoubleBuffer(Form f)
+        private static void BatDoubleBuffer(Form f) => BatDoubleBuffer(f, "tableLayoutPanel1", "tableLayoutPanel2", "tableLayoutPanel3", "tableLayoutPanel4");
+        internal static void BatDoubleBuffer(Form f, params string[] cacBang)
         {
             if (PropDoubleBuffered == null) return;
-            foreach (var ten in new[] { "tableLayoutPanel1", "tableLayoutPanel2", "tableLayoutPanel3", "tableLayoutPanel4" })
+            foreach (var ten in cacBang)
             {
                 var c = Tim<Control>(f, ten);
                 if (c != null) PropDoubleBuffered.SetValue(c, true);
@@ -121,7 +125,7 @@ namespace PhanMemThiDua2026
         /// Thay GroupBox bằng TheBoGocF4 cùng vị trí, chuyển nguyên các control con sang thẻ.
         /// GroupBox KHÔNG bị hủy: code gốc còn gán groupBox1.Text (tên đơn vị) -> theo dõi TextChanged để thẻ hiện đúng chữ mới.
         /// </summary>
-        private static void ThayGroupBoxBangThe(GroupBox gb, Padding margin)
+        internal static void ThayGroupBoxBangThe(GroupBox gb, Padding margin)
         {
             var cha = gb.Parent;
             if (cha == null) return;
@@ -213,14 +217,23 @@ namespace PhanMemThiDua2026
             NutTrongO(f, "kryptonButton_XuatTepExcel", NutTim, new Padding(6, 0, 0, 0));                   // Xuất tệp excel
         }
         // ===================== COMBO BO TRÒN =====================
-        private static void BoTronCacCombo(Form f)
+        internal static void BoTronCacCombo(Form f)
         {
             foreach (var cb in TatCa<ComboBox>(f).ToList())
                 if (cb.GetType() == typeof(ComboBox))
                     OComboWebF4.Gan(cb);
         }
+        /// <summary>Font chữ ô combo của trang (đặt TRƯỚC BoTronCacCombo: ô bo tròn chép font của ComboBox).</summary>
+        internal static void KieuCombo(ComboBox? cb)
+        {
+            if (cb == null) return;
+            cb.Font = FontO;
+            cb.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+            cb.Margin = new Padding(0);
+        }
         // ===================== LƯỚI =====================
-        private static void BocLuoi(Form f)
+        private static void BocLuoi(Form f) => BocLuoi(f, "Bảng thống kê phân loại thi đua tập thể");
+        internal static void BocLuoi(Form f, string tieuDe)
         {
             var luoi = Tim<DataGridView>(f, "kryptonDataGridView1");
             if (luoi == null || luoi.Parent is not Control cha) return;
@@ -232,7 +245,7 @@ namespace PhanMemThiDua2026
                 Name = "the_kryptonDataGridView1",
                 Dock = DockStyle.Fill,
                 Margin = new Padding(0, 0, 0, 6),
-                TieuDe = "Bảng thống kê phân loại thi đua tập thể",
+                TieuDe = tieuDe,
                 DemKhung = DemKhungBang,
                 Padding = new Padding(12 + DemKhungBang, 36 + DemKhungBang, 12 + DemKhungBang, 10 + DemKhungBang),
                 LuoiBang = luoi
@@ -334,21 +347,22 @@ namespace PhanMemThiDua2026
             }
         }
         // ===================== THANH TRẠNG THÁI (ToolStrip) =====================
-        private static void DinhThanhTrangThai(Form f)
+        // toolStripLabel1: code gốc tự đổi màu chữ theo trạng thái kết nối (xanh/đỏ) -> chỉ đổi font
+        private static void DinhThanhTrangThai(Form f) => DinhThanhTrangThai(f, "toolStrip1", "toolStripLabel1");
+        /// <summary>Thanh trạng thái phẳng nền trắng; mọi nhãn đổi font + màu chữ (trừ nhãn giữ màu do code gốc tô).</summary>
+        internal static void DinhThanhTrangThai(Form f, string tenThanh, string? nhanGiuMau = null)
         {
-            var ts = Tim<ToolStrip>(f, "toolStrip1");
+            var ts = Tim<ToolStrip>(f, tenThanh);
             if (ts == null) return;
             ts.Renderer = new TrangThaiPhang();
             ts.BackColor = Color.White;
             ts.GripStyle = ToolStripGripStyle.Hidden;
             ts.Padding = new Padding(10, 0, 10, 0);
-            // toolStripLabel1: code gốc tự đổi màu chữ theo trạng thái kết nối (xanh/đỏ) -> chỉ đổi font
-            foreach (var ten in new[] { "toolStripLabel1", "toolStripLabel2", "toolStripLabel3" })
+            if (ts is StatusStrip ss) ss.SizingGrip = false;
+            foreach (ToolStripItem it in ts.Items)
             {
-                var it = ts.Items.Find(ten, false).FirstOrDefault();
-                if (it == null) continue;
                 it.Font = FontNhan;
-                if (ten != "toolStripLabel1") it.ForeColor = MauChuNhan;
+                if (it.Name != nhanGiuMau) it.ForeColor = MauChuNhan;
             }
         }
         private sealed class TrangThaiPhang : ToolStripProfessionalRenderer
@@ -366,7 +380,7 @@ namespace PhanMemThiDua2026
             }
         }
         // ===================== TIỆN ÍCH TRÌNH BÀY =====================
-        private static void DinhNhan(Label? lb, bool dauHang = false)
+        internal static void DinhNhan(Label? lb, bool dauHang = false)
         {
             if (lb == null) return;
             lb.Font = FontNhan;                       // bản gốc: chữ nghiêng đỏ
@@ -378,7 +392,7 @@ namespace PhanMemThiDua2026
             lb.Anchor = AnchorStyles.Left;
             lb.Margin = new Padding(dauHang ? 0 : 16, 0, 8, 0);
         }
-        private static void NutTrongO(Form f, string ten, BoMauNut m, Padding margin)
+        internal static void NutTrongO(Form f, string ten, BoMauNut m, Padding margin)
         {
             var b = Tim<Krypton.Toolkit.KryptonButton>(f, ten);
             if (b == null) return;

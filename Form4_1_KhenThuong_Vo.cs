@@ -35,6 +35,7 @@ namespace PhanMemThiDua2026
             Module_MenuHoverMo.Gan(menuStrip1, menuStrip2);
             Module_CheDoDoiTuong.ApNhanTheoCheDo(this);   // nhãn "CBCS" -> "Tân binh"/"Học viên" theo chế độ (trước khi dựng giao diện hiện đại)
             CapNhatKieuMenu(typeof(Form4_2_KhenThuong_CaNhan));
+            Module_MenuHaiCap.ApDungKieuWeb(menuStrip1, menuStrip2);   // tab kiểu web, bỏ vạch "|"
             Module_BieuTuongNut.ApDung(this);   // biểu tượng nút: Hiện đại = tự vẽ, Cổ điển = ảnh gốc nhúng trong exe
             BatDoubleBufferDeQuy(this);   // giảm chớp khi chuyển trang con
             _ui = System.Threading.SynchronizationContext.Current;

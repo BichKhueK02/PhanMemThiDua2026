@@ -56,6 +56,14 @@ namespace PhanMemThiDua2026
         private static T Gan<T>(T f) where T : Form
         {
             f.ShowInTaskbar = false;   // đặt TRƯỚC khi có handle (đổi sau sẽ dựng lại cửa sổ)
+            // Không có nút trên thanh tác vụ => thu nhỏ là mất dấu; lúc sửa (cửa sổ chính bị khóa) thì không còn cửa sổ nào bấm được,
+            // phần mềm trông như TREO và không tắt được. Bỏ nút Thu nhỏ; bị thu nhỏ bằng đường khác (Windows + ↓...) thì hiện lại ngay.
+            f.MinimizeBox = false;
+            f.Resize += (_, _) =>
+            {
+                if (f.WindowState == FormWindowState.Minimized && f.Visible && !((IHoSoDungLai)f).DangDungSan)
+                    f.BeginInvoke(() => { if (!f.IsDisposed && f.WindowState == FormWindowState.Minimized) f.WindowState = FormWindowState.Normal; });
+            };
             // Tắt hiệu ứng phóng/mờ dần của Windows: bấm đúp là cửa sổ hiện ra ngay
             f.HandleCreated += (_, _) =>
             {

@@ -862,7 +862,8 @@ namespace PhanMemThiDua2026
                     return;
                 }
                 // Xác nhận file thực sự đã được tạo ra sau khi SaveAs hoàn tất.
-                if (!File.Exists(filePath))
+                // (Module_ExcelAnToan.XuatVaoRam: công cụ kiểm thử nhận tệp trong RAM, không có tệp trên đĩa)
+                if (Module_ExcelAnToan.XuatVaoRam == null && !File.Exists(filePath))
                 {
                     MessageBox.Show(
                         "Xuất Excel thất bại: không tìm thấy tệp sau khi lưu.",

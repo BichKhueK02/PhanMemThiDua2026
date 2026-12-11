@@ -215,6 +215,13 @@ namespace PhanMemThiDua2026
 
             using var khung = new MemoryStream();
             wb.SaveAs(khung);
+            if (Module_ExcelAnToan.XuatVaoRam != null)
+            {
+                // Công cụ kiểm thử giao diện đang tắt xuất ra đĩa: dựng trọn tệp trong RAM
+                using var trongRam = new MemoryStream();
+                HoanThienTep(khung, trongRam, fileMau, canDung, cacBang);
+                if (Module_ExcelAnToan.ThuXuatVaoRam(fileDich, trongRam)) return kq;
+            }
             // Ghi ra tệp tạm rồi mới đặt tên chính thức: không bao giờ để lại tệp dở dang
             string tam = Path.Combine(thuMucLuu, $".phieu.{Guid.NewGuid():N}.tmp.xlsx");
             try
@@ -838,6 +845,14 @@ namespace PhanMemThiDua2026
         internal static void HoanThienTep(Stream khung, string tepRa, string fileMau, IReadOnlyList<string> cacSheet,
                                           IReadOnlyDictionary<string, BangPhieu> cacBang)
         {
+            using var tep = new FileStream(tepRa, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1 << 16);
+            HoanThienTep(khung, tep, fileMau, cacSheet, cacBang);
+            tep.Flush(true);
+        }
+        /// <summary>Như trên nhưng ghi vào luồng <paramref name="tep"/> (tệp hoặc MemoryStream; luồng không bị đóng).</summary>
+        internal static void HoanThienTep(Stream khung, Stream tep, string fileMau, IReadOnlyList<string> cacSheet,
+                                          IReadOnlyDictionary<string, BangPhieu> cacBang)
+        {
             khung.Position = 0;
             using var vao = new ZipArchive(khung, ZipArchiveMode.Read, leaveOpen: true);
             var phanVao = PhanCuaCacSheet(vao);
@@ -858,7 +873,6 @@ namespace PhanMemThiDua2026
             XElement QuanHeHinh(string tenHinh) => new(NsGoi + "Relationship",
                 new XAttribute("Id", ma), new XAttribute("Type", LoaiHinhVe), new XAttribute("Target", "/" + tenHinh));
 
-            using var tep = new FileStream(tepRa, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1 << 16);
             using (var ra = new ZipArchive(tep, ZipArchiveMode.Create, leaveOpen: true))
             {
                 foreach (var muc in vao.Entries)
@@ -900,7 +914,7 @@ namespace PhanMemThiDua2026
                     ThemXml(ra, tenRels, new XDocument(new XElement(NsGoi + "Relationships", QuanHeHinh(tenHinh))));
                 foreach (var h in hinhTheoPhan.Values) ThemXml(ra, h.Ten, h.Xml);
             }
-            tep.Flush(true);
+            tep.Flush();
         }
 
         // Chuẩn OOXML quy định thứ tự phần tử trong sheet: <drawing> đứng trước các phần tử sau

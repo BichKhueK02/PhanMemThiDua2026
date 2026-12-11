@@ -79,6 +79,8 @@ namespace PhanMemThiDua2026
                 quanLySoVangThiDuaBaNhat_ToolStripMenuItem.Image?.Dispose();
             };
             DatKieuMuc(Trang.Chua);
+            // Vỏ này nằm dưới thanh tab của Form2_1_PhanLoai_Vo => vẽ như cấp 2 (nút bo tròn), bỏ vạch "|"
+            Module_MenuHaiCap.ApDungKieuWeb(null, menuStrip1);
             Module_BieuTuongNut.ApDung(this);   // biểu tượng nút: Hiện đại = tự vẽ, Cổ điển = ảnh gốc nhúng trong exe
             _bo42 = new BoNapMotLuong(NapDuLieu42Async);
             _bo44 = new BoNapMotLuong(NapDuLieu44Async);

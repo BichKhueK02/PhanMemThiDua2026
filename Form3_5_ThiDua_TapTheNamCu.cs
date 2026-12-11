@@ -6,10 +6,10 @@ using System.Data;
 namespace PhanMemThiDua2026
 {
     //TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026
+    // Bố cục cùng kiểu Form3_3_ThiDua_TapThe (thi đua tập thể năm hiện tại): bảng ở giữa, dưới là thẻ
+    // "Cập nhật phân loại/danh hiệu thi đua" (Đơn vị | Kỳ | Loại | Cập nhật) + thẻ "Lệnh điều hướng"; thêm thẻ chọn năm ở trên.
     public partial class Form3_5_ThiDua_TapTheNamCu : Form
     {
-        // Cache danh sách 14 KryptonTextBox để thao tác nhanh và chống rò rỉ bộ nhớ
-        private KryptonTextBox[]? _danhSachTextBoxThang;
         private readonly string _thuMucLichSuPath = Module_DanduongGPS.ThuMucLichSuThiDua;
         public Form3_5_ThiDua_TapTheNamCu()
         {
@@ -17,10 +17,11 @@ namespace PhanMemThiDua2026
             Module_HinhVe.GanHinhCSDL(pictureBox1, tim: false);
             DinhMenuChuotPhai();                // trước ApDung: mục "Làm mới" mới thêm cũng được gắn biểu tượng
             Module_BieuTuongNut.ApDung(this);   // biểu tượng nút: Hiện đại = tự vẽ, Cổ điển = ảnh gốc nhúng trong exe
-            Module_GiaoDien_3_5_ThiDua_TapTheNamCu.ApDung(this);   // giao diện kiểu web như Form1_6_HeThong_TrangChu - chỉ đổi trình bày (đây là dòng DUY NHẤT thêm vào code gốc)
-            // Đổi ô đang chọn (bấm chuột hoặc phím mũi tên) => đổi đơn vị đang thao tác
+            Module_GiaoDien_3_5_ThiDua_TapTheNamCu.ApDung(this);   // giao diện kiểu web, cùng mẫu Form3_3_ThiDua_TapThe - chỉ đổi trình bày
+            // Đổi ô đang chọn (bấm chuột hoặc phím mũi tên) => đổi đơn vị + kỳ đang thao tác
             this.kryptonDataGridView1.CurrentCellChanged += (_, _) => DongBoTheoOChon();
-            InitThangMapping();
+            // Chọn đơn vị ở ô => tô đúng ô trên bảng + hiện kết quả đang lưu
+            this.comboBox_ChonDonVi.SelectedIndexChanged += (_, _) => { if (!_dangDongBo) { ChonOTrenLuoi(); HienGiaTriDangLuu(); } };
         }
         private async void Form3_5_ThiDua_TapTheNamCu_Load(object? sender, EventArgs e)
         {
@@ -28,7 +29,6 @@ namespace PhanMemThiDua2026
             try
             {
                 // 1. Khởi tạo cấu hình Giao diện & Control
-                KhoiTaoDanhSachTextBox();
                 KhoiTaoComboBoxThangVaPhanLoai();
                 InitToolTips();
                 Module_MenuChuotPhai.TichHopGiaoDien(contextMenuStrip1);
@@ -224,16 +224,7 @@ namespace PhanMemThiDua2026
             }
             finally { Cursor.Current = Cursors.Default; }
         }
-        private void KhoiTaoDanhSachTextBox()
-        {
-            _danhSachTextBoxThang ??= new KryptonTextBox[]  {
-        KryptonTextBox_Thang12NamCu, KryptonTextBox_Thang1, KryptonTextBox_Thang2,
-        KryptonTextBox_Thang3, KryptonTextBox_Thang4, KryptonTextBox_Thang5,
-        KryptonTextBox_6ThangDauNam, KryptonTextBox_Thang6, KryptonTextBox_Thang7,
-        KryptonTextBox_Thang8, KryptonTextBox_Thang9, KryptonTextBox_Thang10,
-        KryptonTextBox_Thang11, KryptonTextBox_TongKetNam
-            };
-        }
+        private void kryptonButton_XuatTepExcel_Click(object? sender, EventArgs e) => XuatTepExcel();
         private void InitToolTips()
         {
             if (toolTip1 == null) return;
@@ -248,9 +239,14 @@ namespace PhanMemThiDua2026
                 toolTip1.ShowAlways = true;
                 (Control? control, string noiDung)[] danhSachToolTip =
                 {
+                    (comboBox1_ChonCscdThiDuaTapTheNamCu, "Chọn năm cần xem / cập nhật"),
+                    (comboBox_ChonDonVi, "Chọn đơn vị cần cập nhật (hoặc bấm trực tiếp vào bảng)"),
+                    (comboBox1_ChonThang, "Chọn kỳ (tháng / 6 tháng / tổng kết năm) cần cập nhật"),
+                    (comboBox_ChonPhanLoai, "Chọn phân loại / danh hiệu thi đua"),
                     (kryptonButton_CapNhatThiDuaTapTheNamCu, "Cập nhật thông tin thi đua tập thể năm cũ"),
                     (kryptonButton1_LamMoi, "Kiểm tra và kết nối lại CSDL, làm tươi lại giao diện"),
-                    (kryptonButton_XoaThiDuaTapThe, "Xóa thông tin thi đua tập thể đang chọn")
+                    (kryptonButton_XoaThiDuaTapThe, "Xóa toàn bộ thi đua tập thể của năm đang chọn"),
+                    (kryptonButton_XuatTepExcel, "Xuất kết quả thi đua tập thể năm đang chọn ra tệp Excel")
                 };
                 foreach (var (control, noiDung) in danhSachToolTip)
                 {
@@ -293,11 +289,8 @@ namespace PhanMemThiDua2026
             try
             {
                 Cursor.Current = Cursors.WaitCursor;
-                // 1. Khởi tạo danh sách TextBox nếu chưa có
-                KhoiTaoDanhSachTextBox();
-                // 2. Xóa dữ liệu cũ trên DataGridView & TextBox để chuẩn bị nạp lại
+                // 1-2. Xóa dữ liệu cũ trên DataGridView để chuẩn bị nạp lại
                 kryptonDataGridView1.DataSource = null;
-                XoaTrangCacTextBox();
                 // 3. Quét và tải lại danh sách các file CSDL năm cũ trong thư mục
                 await TaiDanhSachCoSoDuLieuNamCuAsync();
                 // 4. Nếu ComboBox có dữ liệu năm cũ, tự động tải bảng ghi của item đang được chọn
@@ -307,7 +300,6 @@ namespace PhanMemThiDua2026
                 }
                 // 5. Áp dụng lại định dạng UI DataGridView
                 DinhDangGiaoDienDataGridTongKetThang(kryptonDataGridView1);
-                CapNhatLabelThiDuaThang();
             }
             catch (Exception ex)
             {
@@ -319,70 +311,71 @@ namespace PhanMemThiDua2026
                 this.ResumeLayout(true);
             }
         }
-        // Khai báo ở cấp class, tạo 1 lần duy nhất
-        private (KryptonTextBox TextBox, string Column)[] _thangMapping = null!;
-        private void InitThangMapping()
-        {
-            _thangMapping = new (KryptonTextBox, string)[]
-            {
-        (KryptonTextBox_Thang12NamCu, "Thang_12_Nam_Cu"),
-        (KryptonTextBox_Thang1,       "Thang_1"),
-        (KryptonTextBox_Thang2,       "Thang_2"),
-        (KryptonTextBox_Thang3,       "Thang_3"),
-        (KryptonTextBox_Thang4,       "Thang_4"),
-        (KryptonTextBox_Thang5,       "Thang_5"),
-        (KryptonTextBox_6ThangDauNam, "Sau_Thang_Dau_Nam"),
-        (KryptonTextBox_Thang6,       "Thang_6"),
-        (KryptonTextBox_Thang7,       "Thang_7"),
-        (KryptonTextBox_Thang8,       "Thang_8"),
-        (KryptonTextBox_Thang9,       "Thang_9"),
-        (KryptonTextBox_Thang10,      "Thang_10"),
-        (KryptonTextBox_Thang11,      "Thang_11"),
-        (KryptonTextBox_TongKetNam,   "TongKet_Nam"),
-            };
-        }
-        // ===================== ĐƠN VỊ ĐANG CHỌN =====================
+        // ===================== ĐƠN VỊ ĐANG CHỌN (cùng cách Form3_3_ThiDua_TapThe) =====================
         private const string CotKhoaDonVi = "KhoaDonVi";   // cột ẩn: tên đơn vị lưu trong CSDL, "" = đơn vị cấp trên
         private const string CotTenDonVi = "TenDonVi";
-        private string _khoaDonViDangChon = "";
         private bool _dangNapLuoi;
+        private bool _dangDongBo;   // đang đồng bộ combo <-> bảng: không xử lý sự kiện vòng lại
+        private sealed record MucDonVi(string Khoa, string Ten)
+        {
+            public override string ToString() => Ten;
+        }
+        private string _khoaDonViDangChon => (comboBox_ChonDonVi.SelectedItem as MucDonVi)?.Khoa ?? "";
         private void DongBoTheoOChon()
         {
             var o = kryptonDataGridView1.CurrentCell;
-            if (_dangNapLuoi) return;
-            if (o == null || !kryptonDataGridView1.Columns.Contains(CotKhoaDonVi))
+            if (_dangNapLuoi || _dangDongBo) return;
+            if (o == null || !kryptonDataGridView1.Columns.Contains(CotKhoaDonVi)) return;
+            string khoa = o.OwningRow?.Cells[CotKhoaDonVi].Value?.ToString() ?? "";
+            _dangDongBo = true;
+            try
             {
-                HienDonViDangChon();   // bảng trống => tiêu đề thẻ trở về mặc định
-                return;
+                comboBox_ChonDonVi.SelectedItem = comboBox_ChonDonVi.Items.Cast<MucDonVi>().FirstOrDefault(m => m.Khoa == khoa);
+                // Chọn ô của kỳ nào thì chọn sẵn kỳ đó
+                var ky = Module_ThiDuaTapThe.CacKy.FirstOrDefault(k => k.Cot == o.OwningColumn?.Name);
+                if (ky.TieuDe != null && !Equals(comboBox1_ChonThang.SelectedItem, ky.TieuDe))
+                    comboBox1_ChonThang.SelectedItem = ky.TieuDe;
             }
-            _khoaDonViDangChon = o.OwningRow?.Cells[CotKhoaDonVi].Value?.ToString() ?? "";
-            HienDonViDangChon();
-            // Chọn ô của kỳ nào thì chọn sẵn kỳ đó
-            var ky = Module_ThiDuaTapThe.CacKy.FirstOrDefault(k => k.Cot == o.OwningColumn?.Name);
-            if (ky.TieuDe != null && !Equals(comboBox1_ChonThang.SelectedItem, ky.TieuDe))
-                comboBox1_ChonThang.SelectedItem = ky.TieuDe;
-            else
-                HienGiaTriDangLuu();
+            finally { _dangDongBo = false; }
+            HienGiaTriDangLuu();
         }
         private DataGridViewRow? DongDangChon()
         {
             if (!kryptonDataGridView1.Columns.Contains(CotKhoaDonVi)) return null;
+            string khoa = _khoaDonViDangChon;
             return kryptonDataGridView1.Rows.Cast<DataGridViewRow>()
-                .FirstOrDefault(r => (r.Cells[CotKhoaDonVi].Value?.ToString() ?? "") == _khoaDonViDangChon);
+                .FirstOrDefault(r => (r.Cells[CotKhoaDonVi].Value?.ToString() ?? "") == khoa);
         }
-        /// <summary>14 ô tháng + tiêu đề thẻ cập nhật theo đơn vị đang chọn.</summary>
-        private void HienDonViDangChon()
+        /// <summary>Nạp lại ô chọn đơn vị theo bảng vừa đọc, giữ đơn vị đang chọn nếu năm mới vẫn có (không thì về đơn vị cấp trên).</summary>
+        private void NapDanhSachDonVi(IEnumerable<(string Khoa, string Ten)> cacDonVi)
         {
-            var dong = DongDangChon();
-            if (dong != null)
-                foreach (var (textBox, column) in _thangMapping)
-                    SetTextBoxText(textBox, dong, column);
-            if (Controls.Find("the_groupBox1", true).FirstOrDefault() is TheBoGocF4 the)
+            string khoaCu = _khoaDonViDangChon;
+            _dangDongBo = true;
+            try
             {
-                string ten = dong?.Cells[CotTenDonVi].Value?.ToString() ?? "";
-                the.TieuDe = ten.Length == 0 ? "2. Cập nhật thông tin thi đua" : $"2. Cập nhật thông tin thi đua - {ten}";
-                the.Invalidate();
+                comboBox_ChonDonVi.BeginUpdate();
+                comboBox_ChonDonVi.Items.Clear();
+                foreach (var (khoa, ten) in cacDonVi) comboBox_ChonDonVi.Items.Add(new MucDonVi(khoa, ten));
+                comboBox_ChonDonVi.EndUpdate();
+                if (comboBox_ChonDonVi.Items.Count > 0)
+                    comboBox_ChonDonVi.SelectedItem = comboBox_ChonDonVi.Items.Cast<MucDonVi>().FirstOrDefault(m => m.Khoa == khoaCu)
+                                                     ?? comboBox_ChonDonVi.Items[0];
             }
+            finally { _dangDongBo = false; }
+        }
+        private void XoaDanhSachDonVi()
+        {
+            _dangDongBo = true;
+            try { comboBox_ChonDonVi.Items.Clear(); }
+            finally { _dangDongBo = false; }
+        }
+        /// <summary>Tiêu đề thẻ cập nhật ghi rõ năm đang thao tác.</summary>
+        private void CapNhatTieuDeTheCapNhat()
+        {
+            string nam = (comboBox1_ChonCscdThiDuaTapTheNamCu.SelectedItem as NamThiDuaTapTheItem)?.TenHienThi ?? "";
+            groupBox1.Text = nam.Length == 0
+                ? "2. Cập nhật phân loại/danh hiệu thi đua"
+                : $"2. Cập nhật phân loại/danh hiệu thi đua năm {nam}";
         }
         private void ChonOTrenLuoi()
         {
@@ -390,7 +383,10 @@ namespace PhanMemThiDua2026
             if (dong == null) return;
             string cot = LayTenCotTheoThang();
             if (!kryptonDataGridView1.Columns.Contains(cot)) cot = CotTenDonVi;
-            kryptonDataGridView1.CurrentCell = dong.Cells[cot];
+            bool cu = _dangDongBo;
+            _dangDongBo = true;   // ô đổi do chính combo: không đồng bộ ngược lại
+            try { kryptonDataGridView1.CurrentCell = dong.Cells[cot]; }
+            finally { _dangDongBo = cu; }
         }
         /// <summary>Ô phân loại hiện đúng kết quả đang lưu của đơn vị + kỳ đang chọn (trống nếu chưa có).</summary>
         private void HienGiaTriDangLuu()
@@ -403,19 +399,6 @@ namespace PhanMemThiDua2026
                 : "";
             comboBox_ChonPhanLoai.SelectedIndex = Math.Max(0, comboBox_ChonPhanLoai.Items.IndexOf(giaTri));
         }
-        private void SetTextBoxText(KryptonTextBox txt, DataGridViewRow row, string columnName)
-        {
-            if (txt == null) return;
-            if (row.DataGridView != null && row.DataGridView.Columns.Contains(columnName))
-            {
-                string value = row.Cells[columnName].Value?.ToString() ?? string.Empty;
-                txt.Text = value;
-            }
-            else
-            {
-                txt.Text = string.Empty;
-            }
-        }
         private void comboBox1_ChonCscdThiDuaTapTheNamCu_SelectedIndexChanged(object? sender, EventArgs e)
         {
             if (comboBox1_ChonCscdThiDuaTapTheNamCu.SelectedItem is NamThiDuaTapTheItem itemChon)
@@ -425,9 +408,7 @@ namespace PhanMemThiDua2026
         }
         private void comboBox1_ChonThang_SelectedIndexChanged(object? sender, EventArgs e)
         {
-            // 1. Cập nhật nội dung Label hiển thị
-            CapNhatLabelThiDuaThang();
-            // 2. Xóa sạch dữ liệu phân loại cũ
+            // Xóa sạch dữ liệu phân loại cũ
             comboBox_ChonPhanLoai.Items.Clear();
             if (comboBox1_ChonThang.SelectedItem == null)
                 return;
@@ -458,9 +439,12 @@ namespace PhanMemThiDua2026
             Module_HeThong.PL_KHONG_PL
                 });
             }
-            // Hiện sẵn kết quả đang lưu (chưa có thì mục trống)
-            ChonOTrenLuoi();
-            HienGiaTriDangLuu();
+            // Hiện sẵn kết quả đang lưu (chưa có thì mục trống); đổi do bấm bảng thì DongBoTheoOChon tự làm
+            if (!_dangDongBo)
+            {
+                ChonOTrenLuoi();
+                HienGiaTriDangLuu();
+            }
         }
         private bool KiemTraCoBangThongKeTapThe(string duongDanCSDLCu)
         {
@@ -521,14 +505,13 @@ namespace PhanMemThiDua2026
                 return;
             }
             string giaTriLoai = comboBox_ChonPhanLoai.SelectedItem.ToString() ?? string.Empty;
-            var dongChon = DongDangChon();
-            if (dongChon == null)
+            if (comboBox_ChonDonVi.SelectedItem is not MucDonVi mucDonVi)
             {
-                MessageBox.Show("Vui lòng chọn đơn vị trên bảng!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Vui lòng chọn đơn vị cần cập nhật!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
-            string donVi = _khoaDonViDangChon;
-            string tenDonVi = dongChon.Cells[CotTenDonVi].Value?.ToString() ?? "";
+            string donVi = mucDonVi.Khoa;
+            string tenDonVi = mucDonVi.Ten;
             try
             {
                 string duongDanCSDLCu = itemChon.DuongDanCSDL;
@@ -605,11 +588,10 @@ namespace PhanMemThiDua2026
         }
         private void TaiDuLieuVaoDataGridView(string duongDanCSDLCu)
         {
+            CapNhatTieuDeTheCapNhat();
             if (string.IsNullOrEmpty(duongDanCSDLCu) || !File.Exists(duongDanCSDLCu))
             {
-                kryptonDataGridView1.DataSource = null;
-                XoaTrangCacTextBox();
-                SetDataGridViewVisible(false);
+                HienThiTrangThaiKhongCoDuLieu();
                 return;
             }
             try
@@ -630,9 +612,8 @@ namespace PhanMemThiDua2026
                 }
                 finally { _dangNapLuoi = false; }
                 // Đơn vị đang chọn không có trong tệp này => về đơn vị cấp trên
-                if (DongDangChon() == null) _khoaDonViDangChon = "";
+                NapDanhSachDonVi(cacDong.Select(d => (d.Khoa, d.Ten)));
                 ChonOTrenLuoi();
-                HienDonViDangChon();
                 HienGiaTriDangLuu();
             }
             catch (Exception ex)
@@ -642,8 +623,8 @@ namespace PhanMemThiDua2026
             }
         }
         // Font lưới dùng chung: hàm định dạng chạy lại mỗi lần làm mới nên không tạo font mới ở trong hàm
-        private static readonly Font _fontTieuDeLuoi = new Font(Module_HeThong.TenFontHeThong, 9.5F, FontStyle.Bold);
-        private static readonly Font _fontOLuoi = new Font(Module_HeThong.TenFontHeThong, 9.5F, FontStyle.Regular);
+        // Cùng thông số bảng Form3_3_ThiDua_TapThe (tiêu đề 10 đậm, cao 78, dòng 36) để 2 trang giống nhau
+        private static readonly Font _fontTieuDeLuoi = new Font(Module_HeThong.TenFontHeThong, 10F, FontStyle.Bold);
         private void DinhDangGiaoDienDataGridTongKetThang(KryptonDataGridView dgv)
         {
             if (dgv == null) return;
@@ -659,19 +640,15 @@ namespace PhanMemThiDua2026
             dgv.ReadOnly = true;
             dgv.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.None;
             dgv.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-            dgv.GridStyles.Style = DataGridViewStyle.List;
-            dgv.RowTemplate.Height = 38;
-            foreach (DataGridViewRow dong in dgv.Rows) dong.Height = 38;   // dòng đã nạp không ăn theo RowTemplate mới
-            dgv.ColumnHeadersHeight = 66;
+            dgv.RowTemplate.Height = 36;
+            foreach (DataGridViewRow dong in dgv.Rows) dong.Height = 36;   // dòng đã nạp không ăn theo RowTemplate mới
             dgv.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
-            dgv.StateCommon.HeaderColumn.Content.Font = _fontTieuDeLuoi;
-            dgv.StateCommon.DataCell.Content.Font = _fontOLuoi;
+            dgv.ColumnHeadersHeight = 78;
+            dgv.EnableHeadersVisualStyles = false;
+            dgv.AllowUserToResizeColumns = false;
+            dgv.ColumnHeadersDefaultCellStyle.Font = _fontTieuDeLuoi;
             dgv.ColumnHeadersDefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
-            dgv.StateCommon.DataCell.Border.Color1 = Color.FromArgb(224, 224, 224);
-            dgv.StateCommon.DataCell.Border.DrawBorders = PaletteDrawBorders.All;
-            dgv.StateCommon.DataCell.Border.Width = 1;
-            dgv.StateSelected.DataCell.Back.Color1 = Color.FromArgb(232, 244, 253);
-            dgv.StateSelected.DataCell.Content.Color1 = Color.FromArgb(0, 102, 204);
+            // Màu tiêu đề / đường kẻ / dòng chọn do module giao diện chung (Module_GiaoDien_3_3_ThiDua_TapThe) đặt
             if (dgv.Columns.Count == 0) return;
             foreach (DataGridViewColumn col in dgv.Columns)
                 col.SortMode = DataGridViewColumnSortMode.NotSortable;
@@ -723,8 +700,12 @@ namespace PhanMemThiDua2026
                     col.FillWeight = 260;
                     col.SortMode = DataGridViewColumnSortMode.NotSortable;
                 }
-                if (dgv.Rows.Count > 0)   // dòng đơn vị cấp trên: nền khác
+                if (dgv.Rows.Count > 0)   // dòng đơn vị cấp trên: in đậm, nền khác (như Form3_3_ThiDua_TapThe)
+                {
+                    dgv.Rows[0].DefaultCellStyle.Font = _fontTieuDeLuoi;
                     dgv.Rows[0].DefaultCellStyle.BackColor = Color.FromArgb(240, 253, 244);
+                }
+                foreach (DataGridViewRow dong in dgv.Rows) dong.Height = 36;
                 dgv.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             }
             finally
@@ -794,7 +775,6 @@ namespace PhanMemThiDua2026
             try
             {
                 Cursor.Current = Cursors.WaitCursor;
-                KhoiTaoDanhSachTextBox();
                 await TaiDanhSachCoSoDuLieuNamCuAsync();
                 if (comboBox1_ChonCscdThiDuaTapTheNamCu.SelectedItem is NamThiDuaTapTheItem itemChon)
                 {
@@ -820,13 +800,7 @@ namespace PhanMemThiDua2026
                 MessageBox.Show("Vui lòng chọn cơ sở dữ liệu năm cũ trước khi thực hiện xóa!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
-            var dialogResult = MessageBox.Show(
-                $"CẢNH BÁO: Thao tác này sẽ XÓA HẲN BẢNG 'ThongKe_PhanLoaiTapThe_CBCS' khỏi CSDL năm {itemChon.TenHienThi}!\n\nBạn có chắc chắn muốn xóa không?",
-                "Xác nhận xóa BẢNG CSDL",
-                MessageBoxButtons.YesNo,
-                MessageBoxIcon.Warning
-            );
-            if (dialogResult != DialogResult.Yes) return;
+            // Không hỏi lại bằng hộp thoại: bước xác minh mật khẩu Admin ngay sau đây đã là bước xác nhận
             using (Form1_4_HeThong_XacMinhAdmin frmXacMinh = Form1_4_HeThong_XacMinhAdmin.Lay())
             {
                 frmXacMinh.TopMost = true;
@@ -853,9 +827,7 @@ namespace PhanMemThiDua2026
                     DateTime.Now.ToString(Module_HeThong.DinhDang_NgayGio)
                 );
                 // Dọn dẹp DataGridView & ẩn vùng lưới trống
-                kryptonDataGridView1.DataSource = null;
-                XoaTrangCacTextBox();
-                SetDataGridViewVisible(false);
+                HienThiTrangThaiKhongCoDuLieu();
                 // Bảng thi đua cá nhân (ThiDuaThang) của năm này cũng trống => tệp chỉ còn là rác: xóa hẳn khỏi thư mục lịch sử.
                 // Danh sách năm quét lại (năm vừa xóa bảng tập thể luôn biến khỏi combo vì không còn bảng ThongKe_PhanLoaiTapThe_CBCS).
                 Module_HoTroLuuDataTheoNamCu.XoaTepLichSuNeuRong(duongDanCSDLCu);
@@ -866,16 +838,6 @@ namespace PhanMemThiDua2026
             catch (Exception ex)
             {
                 MessageBox.Show($"Có lỗi xảy ra khi xóa dữ liệu CSDL:\n{ex.Message}", "Lỗi Hệ Thống", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-        }
-        private void XoaTrangCacTextBox()
-        {
-            if (_danhSachTextBoxThang != null)
-            {
-                foreach (var txt in _danhSachTextBoxThang)
-                {
-                    txt.Clear();
-                }
             }
         }
         private void KhoiTaoComboBoxThangVaPhanLoai()
@@ -931,21 +893,6 @@ namespace PhanMemThiDua2026
                 }
             }
             comboBox1_ChonThang.SelectedIndex = index >= 0 ? index : 0;
-        }
-        /// <summary>
-        /// Cập nhật nội dung label9_ChonTenThiDuaThang linh hoạt dựa theo giá trị chọn trên comboBox1_ChonThang
-        /// </summary>
-        public void CapNhatLabelThiDuaThang()
-        {
-            if (label9_ChonTenThiDuaThang == null) return;
-            if (comboBox1_ChonThang.SelectedItem?.ToString()?.Equals("Tổng kết năm", StringComparison.OrdinalIgnoreCase) == true)
-            {
-                label9_ChonTenThiDuaThang.Text = "Cập nhật danh hiệu thi đua tập thể:";
-            }
-            else
-            {
-                label9_ChonTenThiDuaThang.Text = "Cập nhật phân loại thi đua tập thể:";
-            }
         }
         private const string ThongBaoKhongCoDuLieu = "Không tìm thấy tệp lưu trữ CSDL thi đua năm cũ";
         //private bool _isGridHidden = false;
@@ -1016,13 +963,14 @@ namespace PhanMemThiDua2026
             //_isGridHidden = !visible;
         }
         /// <summary>
-        /// Xóa sạch lưới + ô nhập và hiện thông báo không có dữ liệu.
+        /// Xóa sạch lưới + danh sách đơn vị và hiện thông báo không có dữ liệu.
         /// </summary>
         private void HienThiTrangThaiKhongCoDuLieu()
         {
             kryptonDataGridView1.DataSource = null;
-            XoaTrangCacTextBox();
+            XoaDanhSachDonVi();
             SetDataGridViewVisible(false);
+            CapNhatTieuDeTheCapNhat();
         }
 
   

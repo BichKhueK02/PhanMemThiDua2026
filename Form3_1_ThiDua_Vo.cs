@@ -28,6 +28,7 @@
             traCuuQuyetDinh_ToolStripMenuItem.Image = Module_BieuTuongTabDuLieu.VeCuonSach(28);
             traCuuQuyetDinh_ToolStripMenuItem.ImageScaling = ToolStripItemImageScaling.SizeToFit;
             Module_MenuHaiCap.DatKieu(quanLyThiDuaNamHienTai_ToolStripMenuItem, quanLyThiDuaNamCu_ToolStripMenuItem, quanLyThiDuaCBCS_ToolStripMenuItem, quanLyThiDuaTapThe_ToolStripMenuItem, false, false);
+            Module_MenuHaiCap.ApDungKieuWeb(menuStrip1, menuStrip2);   // tab kiểu web, bỏ các vạch "|"
             Module_BieuTuongNut.ApDung(this);   // biểu tượng nút: Hiện đại = tự vẽ, Cổ điển = ảnh gốc nhúng trong exe
             // Chống giật nháy cho Form cha & Panel chứa
             DoubleBuffered = true;
@@ -161,7 +162,6 @@
         {
             bool laCBCS = Module_HoTroLuuDataTheoNamCu.LaPhienBanCBCS();
             quanLyThiDuaTapThe_ToolStripMenuItem.Available = laCBCS;
-            toolStripMenuItem2.Available = laCBCS;                  // dấu "|" ngăn cách đứng trước menu Tra cứu
             traCuuQuyetDinh_ToolStripMenuItem.Available = laCBCS;   // quyết định thi đua chỉ dùng cho CBCS
             // Đang mở trang tập thể / tra cứu quyết định (chỉ CBCS) mà đổi sang Tân binh / Học viên => đưa về trang thống kê cá nhân
             if (!laCBCS && _activeSubForm is Form3_3_ThiDua_TapThe or Form3_5_ThiDua_TapTheNamCu or Form3_14_ThiDua_QuanLyQuyetDinh)

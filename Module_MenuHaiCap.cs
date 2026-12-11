@@ -11,34 +11,139 @@ namespace PhanMemThiDua2026
     {
         private static readonly Font _fontThuong = new("Segoe UI", 12F);
         private static readonly Font _fontDam = new("Segoe UI", 12F, FontStyle.Bold);
-        private static readonly Color _mauNenCap1 = Color.FromArgb(192, 192, 255);
-        private static readonly Color _mauNenCap2 = Color.FromArgb(214, 214, 255);
-        /// <summary>Chữ tên mục menu của các form vỏ: xanh lá đậm (dùng chung cả 4 form vỏ).</summary>
+        /// <summary>Chữ tab đang chọn / đang rê chuột: xanh lá đậm (dùng chung cả 4 form vỏ).</summary>
         public static readonly Color MauChuXanhLa = Color.FromArgb(22, 128, 61);
-        private static readonly Color _mauTabChon = Color.FromArgb(245, 243, 255);
+        private static readonly Color _mauChuThuong = Color.FromArgb(71, 85, 105);   // tab chưa chọn: xám đá, như thanh tab trang web
+        private static readonly Color _nenCap1 = Color.White;
+        private static readonly Color _nenCap2 = Color.FromArgb(247, 250, 248);
+        private static readonly Color _vienThanh = Color.FromArgb(226, 232, 240);
+        private static readonly Color _nenRe = Color.FromArgb(241, 245, 249);
+        private static readonly Color _nenTabChon = Color.FromArgb(240, 253, 244);
+        private static readonly Color _nenNutChon = Color.FromArgb(220, 252, 231);
+        private static readonly Color _vienNutChon = Color.FromArgb(134, 239, 172);
+        private static readonly BoVeTabWeb _veCap1 = new(false);
+        private static readonly BoVeTabWeb _veCap2 = new(true);
 
         /// <summary>Đặt kiểu cho cả 2 thanh theo trang đang xem.</summary>
         public static void DatKieu(ToolStripMenuItem namHienTai, ToolStripMenuItem namCu,
                                    ToolStripMenuItem caNhan, ToolStripMenuItem tapThe,
                                    bool dangNamCu, bool dangTapThe)
         {
-            Kieu(namHienTai, !dangNamCu, _mauNenCap1);
-            Kieu(namCu, dangNamCu, _mauNenCap1);
-            Kieu(caNhan, !dangTapThe, _mauNenCap2);
-            Kieu(tapThe, dangTapThe, _mauNenCap2);
+            Kieu(namHienTai, !dangNamCu);
+            Kieu(namCu, dangNamCu);
+            Kieu(caNhan, !dangTapThe);
+            Kieu(tapThe, dangTapThe);
         }
 
-        /// <summary>Thanh cấp 2 nhạt hơn cấp 1 để phân biệt 2 cấp.</summary>
-        public static void TaoNenCap2(MenuStrip cap2) => cap2.BackColor = _mauNenCap2;
+        /// <summary>Mục đứng riêng (vd Tra cứu quyết định, tab Ba nhất): chữ đậm + gạch chân/nền khi đang chọn.</summary>
+        public static void DatKieuCap1(ToolStripMenuItem muc, bool chon) => Kieu(muc, chon);
 
-        /// <summary>Mục cấp 1 đứng riêng (vd Tra cứu quyết định): chữ đậm + nền sáng khi đang chọn.</summary>
-        public static void DatKieuCap1(ToolStripMenuItem muc, bool chon) => Kieu(muc, chon, _mauNenCap1);
-
-        private static void Kieu(ToolStripMenuItem muc, bool chon, Color mauNen)
+        // Mục đang chọn được nhận biết bằng chữ đậm (bộ vẽ và Module_MenuHoverMo cùng dựa vào đó)
+        private static void Kieu(ToolStripMenuItem muc, bool chon)
         {
             muc.Font = chon ? _fontDam : _fontThuong;
-            muc.ForeColor = MauChuXanhLa;
-            muc.BackColor = chon ? _mauTabChon : mauNen;
+            muc.ForeColor = chon ? MauChuXanhLa : _mauChuThuong;
+        }
+
+        /// <summary>
+        /// Đổi thanh menu của form vỏ sang kiểu tab web: bỏ các mục "|" ngăn cách, cấp 1 là tab gạch chân,
+        /// cấp 2 là nút bo tròn (pill). Chỉ đổi cách vẽ + khoảng cách, không đụng sự kiện bấm của mục menu.
+        /// </summary>
+        public static void ApDungKieuWeb(MenuStrip? cap1, MenuStrip? cap2 = null)
+        {
+            if (cap1 != null) KieuThanh(cap1, false);
+            if (cap2 != null) KieuThanh(cap2, true);
+        }
+
+        private static void KieuThanh(MenuStrip t, bool cap2)
+        {
+            float s = t.DeviceDpi / 96f;
+            int P(int v) => (int)Math.Round(v * s);
+            t.SuspendLayout();
+            try
+            {
+                t.Renderer = cap2 ? _veCap2 : _veCap1;
+                t.BackColor = cap2 ? _nenCap2 : _nenCap1;
+                t.Padding = cap2 ? new Padding(P(10), P(3), P(10), P(3)) : new Padding(P(10), P(2), P(10), 0);
+                foreach (ToolStripItem it in t.Items)
+                {
+                    if (it.Text == "|") { it.Available = false; continue; }   // vạch "|" cũ: thay bằng khoảng cách giữa các tab
+                    it.Padding = cap2 ? new Padding(P(12), P(1), P(12), P(1)) : new Padding(P(14), P(3), P(14), P(5));
+                    it.Margin = cap2 ? new Padding(0, 0, P(6), 0) : new Padding(0, 0, P(4), 0);
+                }
+            }
+            finally { t.ResumeLayout(true); }
+        }
+
+        /// <summary>Vẽ thanh menu form vỏ kiểu tab web. Mục đang chọn = mục có chữ đậm.</summary>
+        private sealed class BoVeTabWeb : ToolStripProfessionalRenderer
+        {
+            private readonly bool _cap2;
+            public BoVeTabWeb(bool cap2) { _cap2 = cap2; RoundedEdges = false; }
+
+            protected override void OnRenderToolStripBackground(ToolStripRenderEventArgs e)
+            {
+                using var b = new SolidBrush(_cap2 ? _nenCap2 : _nenCap1);
+                e.Graphics.FillRectangle(b, e.AffectedBounds);
+            }
+
+            // Một đường kẻ mảnh dưới đáy thanh (tab chọn đè gạch chân xanh lên đường này)
+            protected override void OnRenderToolStripBorder(ToolStripRenderEventArgs e)
+            {
+                Rectangle r = e.ToolStrip.ClientRectangle;
+                using var p = new Pen(_vienThanh);
+                e.Graphics.DrawLine(p, r.Left, r.Bottom - 1, r.Right, r.Bottom - 1);
+            }
+
+            protected override void OnRenderMenuItemBackground(ToolStripItemRenderEventArgs e)
+            {
+                var it = e.Item;
+                bool chon = it.Font.Bold;
+                bool re = it.Enabled && (it.Selected || it.Pressed);
+                if (!chon && !re) return;
+                var g = e.Graphics;
+                float s = (it.Owner?.DeviceDpi ?? 96) / 96f;
+                var r = new RectangleF(0, 0, it.Width, it.Height);
+                var cu = g.SmoothingMode;
+                g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                try
+                {
+                    if (_cap2)
+                    {
+                        // Nút bo tròn: chọn = nền xanh nhạt + viền xanh; rê chuột = nền xám nhạt
+                        var rr = new RectangleF(r.X + 0.5f, r.Y + 0.5f, r.Width - 1.5f, r.Height - 1.5f);
+                        using var path = Module_HinhVe.BoGocBanKinhThuc(rr, Math.Min(rr.Height / 2f, 14f * s));
+                        using var b = new SolidBrush(chon ? _nenNutChon : _nenRe);
+                        g.FillPath(b, path);
+                        if (chon) { using var p = new Pen(_vienNutChon, Math.Max(1f, s)); g.DrawPath(p, path); }
+                        return;
+                    }
+                    // Tab: nền nhạt bo góc trên + (khi chọn) gạch chân xanh 3 px sát đáy thanh
+                    float bk = 6f * s;
+                    var nen = new RectangleF(r.X, r.Y + 2f * s, r.Width, r.Height - 2f * s + bk);
+                    var trangThai = g.Save();
+                    g.IntersectClip(r);   // cắt bỏ 2 góc bo dưới: tab chỉ bo góc trên
+                    using (var path = Module_HinhVe.BoGocBanKinhThuc(nen, bk))
+                    using (var b = new SolidBrush(chon ? _nenTabChon : _nenRe))
+                        g.FillPath(b, path);
+                    g.Restore(trangThai);
+                    if (chon)
+                    {
+                        float day = Math.Max(2f, 3f * s);
+                        using var path = Module_HinhVe.BoGocBanKinhThuc(new RectangleF(r.X + 4f * s, r.Bottom - day, r.Width - 8f * s, day), day / 2f);
+                        using var b = new SolidBrush(MauChuXanhLa);
+                        g.FillPath(b, path);
+                    }
+                }
+                finally { g.SmoothingMode = cu; }
+            }
+
+            protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
+            {
+                bool re = e.Item.Enabled && (e.Item.Selected || e.Item.Pressed);
+                e.TextColor = e.Item.Font.Bold || re ? MauChuXanhLa : _mauChuThuong;
+                base.OnRenderItemText(e);
+            }
         }
     }
 }
