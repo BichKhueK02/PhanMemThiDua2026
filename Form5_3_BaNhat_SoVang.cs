@@ -80,7 +80,13 @@ namespace PhanMemThiDua2026
             kryptonDataGridView1.CellFormatting += kryptonDataGridView1_CellFormatting;
             kryptonDataGridView1.CellMouseClick += kryptonDataGridView1_CellMouseClick;
             kryptonDataGridView1.CellClick += kryptonDataGridView1_CellClick;
+            // Kéo thả tệp Excel vào trang = "Nhập dữ liệu gốc (Tệp excel)" (vẫn hỏi xác minh quản trị như menu)
+            _manHinhTrong = new ManHinhChuaCoDuLieu(splitContainer1.Panel2, contextMenuStrip1);
+            Module_KeoThaExcel.Gan(this, "để nạp dữ liệu Sổ vàng Ba nhất (.xlsx, .xlsm)",
+                () => Visible && !_dangNapExcel, async tep => await NhapTuTepExcelAsync(tep));
         }
+        private readonly ManHinhChuaCoDuLieu _manHinhTrong;
+        private bool _dangNapExcel;
         // ===================== CỠ CHỮ Ô THÀNH TÍCH =====================
         private void TaoNutCoChu()
         {
@@ -333,6 +339,8 @@ namespace PhanMemThiDua2026
                 TatVe(g);
                 try { g.DataSource = dt; }
                 finally { BatVe(g); }
+                _manHinhTrong.CapNhat(Module_KeoThaExcel.BangTrong(dt),
+                    Module_KeoThaExcel.NoiDungChuaCoDuLieu("Sổ vàng Ba nhất", toolStripMenuItem4_NhapDataVaoCSDL.Text ?? ""));
                 LamMoiBoLocSauKhiDoiDuLieu();
                 _phienBanDaNap = phienBanNguon;
                 DaLoadDuLieu = true;
@@ -1076,6 +1084,13 @@ namespace PhanMemThiDua2026
         }
         private async void toolStripMenuItem4_NhapDataVaoCSDL_Click(object? sender, EventArgs e)
         {
+            await NhapTuTepExcelAsync(null);
+        }
+        // tepKeoTha: tệp đã kéo thả vào trang (khỏi hỏi chọn tệp); null = mở hộp chọn tệp
+        private async Task NhapTuTepExcelAsync(string? tepKeoTha)
+        {
+            if (_dangNapExcel) return;
+            _dangNapExcel = true;
             try
             {
                 DialogResult kq;
@@ -1086,16 +1101,22 @@ namespace PhanMemThiDua2026
                     kq = frm.ShowDialog(this);
                 }
                 if (kq != DialogResult.OK) return;
-                using var ofd = new OpenFileDialog
+                string tep;
+                if (tepKeoTha != null) tep = tepKeoTha;
+                else
                 {
-                    Title = "Chọn tệp Excel Sổ Vàng để nạp (Yêu cầu cấu trúc 15 cột)",
-                    Filter = "Excel Files (*.xlsx, *.xlsm)|*.xlsx;*.xlsm",
-                    Multiselect = false,
-                    CheckFileExists = true,
-                    CheckPathExists = true
-                };
-                if (ofd.ShowDialog() != DialogResult.OK) return;
-                int soDongThanhCong = await Module_BaNhat.NhapDuLieuVaoSoVangTuExcel(this, ofd.FileName, DuongDanDb);
+                    using var ofd = new OpenFileDialog
+                    {
+                        Title = "Chọn tệp Excel Sổ Vàng để nạp (Yêu cầu cấu trúc 15 cột)",
+                        Filter = "Excel Files (*.xlsx, *.xlsm)|*.xlsx;*.xlsm",
+                        Multiselect = false,
+                        CheckFileExists = true,
+                        CheckPathExists = true
+                    };
+                    if (ofd.ShowDialog() != DialogResult.OK) return;
+                    tep = ofd.FileName;
+                }
+                int soDongThanhCong = await Module_BaNhat.NhapDuLieuVaoSoVangTuExcel(this, tep, DuongDanDb);
                 if (soDongThanhCong > 0)
                     Module_NhatKy.GhiNhatKy(Module_TaiKhoan.TenTaiKhoan_RAM, $"Nạp Excel Sổ Vàng bảng {TenBangHienTai} ({soDongThanhCong} dòng)", DateTime.Now.ToString());
                 await NapLuoiAsync();                                  // đã tự dựng lại đơn vị + bộ lọc + thống kê
@@ -1109,6 +1130,10 @@ namespace PhanMemThiDua2026
             catch (Exception ex)
             {
                 MessageBox.Show("Lỗi khi nhập dữ liệu: " + ex.Message, "Lỗi hệ thống", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            finally
+            {
+                _dangNapExcel = false;
             }
         }
         private async void toolStripMenuItem_XuatSoVangGoc_Click(object? sender, EventArgs e)

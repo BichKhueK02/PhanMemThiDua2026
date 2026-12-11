@@ -85,7 +85,13 @@ namespace PhanMemThiDua2026
             kryptonDataGridView1.CellPainting += kryptonDataGridView1_CellPainting;   // ngôi sao vàng đầu Họ và tên người đã đề nghị
             kryptonDataGridView1.CellMouseClick += kryptonDataGridView1_CellMouseClick;
             kryptonDataGridView1.CellToolTipTextNeeded += kryptonDataGridView1_CellToolTipTextNeeded;
+            // Kéo thả tệp Excel vào trang = "Nhập dữ liệu (Tệp excel)"
+            _manHinhTrong = new ManHinhChuaCoDuLieu(splitContainer1.Panel2, contextMenuStrip1);
+            Module_KeoThaExcel.Gan(this, "để nạp danh sách Ba nhất (.xlsx, .xlsm)",
+                () => Visible && !_dangNapExcel, async tep => await NhapTuTepExcelAsync(tep));
         }
+        private readonly ManHinhChuaCoDuLieu _manHinhTrong;
+        private bool _dangNapExcel;
         private void GiaiPhongTaiNguyenQuanLyBaNhat()
         {
             try
@@ -598,6 +604,8 @@ namespace PhanMemThiDua2026
                 {
                     Module_HeThong.TiepTucVe(g);
                 }
+                _manHinhTrong.CapNhat(Module_KeoThaExcel.BangTrong(dtBaNhat),
+                    Module_KeoThaExcel.NoiDungChuaCoDuLieu("Ba nhất", toolStripMenuItem_NhapDuLieu.Text ?? ""));
                 _phienBanDaNap = phienBanNguon;
                 DaLoadDuLieu = true;             // lưới đã có dữ liệu thật (Form5_1_BaNhat_Vo dựa vào đây để biết còn phải nạp lần đầu hay không)
             }
@@ -1578,19 +1586,32 @@ VALUES (@stt, @p0, @sh, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @tb, @sott,
         // ===================== NHẬP EXCEL =====================
         private async void toolStripMenuItem_NhapDuLieu_Click(object? sender, EventArgs e)
         {
+            await NhapTuTepExcelAsync(null);
+        }
+        // tepKeoTha: tệp đã kéo thả vào trang (khỏi hỏi chọn tệp); null = mở hộp chọn tệp
+        private async Task NhapTuTepExcelAsync(string? tepKeoTha)
+        {
+            if (_dangNapExcel) return;
+            _dangNapExcel = true;
             try
             {
-                using var ofd = new OpenFileDialog
+                string tep;
+                if (tepKeoTha != null) tep = tepKeoTha;
+                else
                 {
-                    Title = "Chọn tệp Excel danh sách gốc",
-                    Filter = "Excel Files (*.xlsx, *.xlsm)|*.xlsx;*.xlsm",
-                    Multiselect = false,
-                    CheckFileExists = true,
-                    CheckPathExists = true
-                };
-                if (ofd.ShowDialog() != DialogResult.OK) return;
+                    using var ofd = new OpenFileDialog
+                    {
+                        Title = "Chọn tệp Excel danh sách gốc",
+                        Filter = "Excel Files (*.xlsx, *.xlsm)|*.xlsx;*.xlsm",
+                        Multiselect = false,
+                        CheckFileExists = true,
+                        CheckPathExists = true
+                    };
+                    if (ofd.ShowDialog() != DialogResult.OK) return;
+                    tep = ofd.FileName;
+                }
                 // Module nhận lại số dòng thành công (truyền 'this' để Module biết form nào gọi)
-                int soDongThanhCong = await Module_BaNhat.NhapDuLieuTuTepExcelVaoCSDL(this, ofd.FileName, DuongDanDb);
+                int soDongThanhCong = await Module_BaNhat.NhapDuLieuTuTepExcelVaoCSDL(this, tep, DuongDanDb);
                 // Cập nhật tình trạng Sổ vàng rồi nạp lưới (lưới nạp xong tự cập nhật thanh trạng thái + tỷ lệ)
                 await Module_BaNhat.CapNhatTinhTrangSoVangAsync();
                 await LoadDuLieuToanBoDanhSachBaNhatAsync();
@@ -1599,6 +1620,10 @@ VALUES (@stt, @p0, @sh, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @tb, @sott,
             catch (Exception ex)
             {
                 MessageBox.Show("Lỗi khi nhập dữ liệu: " + ex.Message, "Lỗi hệ thống", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            finally
+            {
+                _dangNapExcel = false;
             }
         }
         // ===================== XUẤT EXCEL =====================

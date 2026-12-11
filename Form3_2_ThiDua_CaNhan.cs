@@ -113,6 +113,21 @@ namespace PhanMemThiDua2026
             Disposed += (_, _) => GoSuKienVaTimer();   // chỉ Dispose() (đổi chế độ) thì OnFormClosed không chạy
             this.KeyPreview = true;
             InitToolTips();
+            // Kéo thả tệp Excel vào trang = "Nhập dữ liệu từ tệp excel" (vẫn hỏi xác minh quản trị như menu)
+            _manHinhTrong = new ManHinhChuaCoDuLieu(splitContainer1.Panel2, contextMenuStrip1);
+            Module_KeoThaExcel.Gan(this, "để nạp dữ liệu thi đua cá nhân (.xlsx, .xlsm)",
+                () => Visible && _dangXuLyLuongNen == 0, async tep => await NhapTuTepExcelAsync(tep));
+        }
+        private readonly ManHinhChuaCoDuLieu _manHinhTrong;
+        // Chưa có ai trong danh sách: che lưới bằng hình CSDL + hướng dẫn nạp
+        private void CapNhatManHinhChuaCoDuLieu()
+        {
+            bool trong = _isDataMaxMode
+                ? (_hienThiTanBinh == true ? _dataCacheTanBinh.Count : _dataCacheCBCS.Count) == 0
+                : Module_KeoThaExcel.BangTrong(dtDanhSachGoc);
+            string doiTuong = _hienThiTanBinh == true ?Module_TaiKhoan.TenTB_Thuong : "CBCS";
+            _manHinhTrong.CapNhat(trong, Module_KeoThaExcel.NoiDungChuaCoDuLieu($"thi đua {doiTuong}",
+                nhapDuLieuTuTepExcel_ExcelToolStripMenuItem.Text ?? ""));
         }
         // ===== Giảm chớp: bật DoubleBuffered cho container (không đụng Krypton/ComboBox) =====
         private bool _daHienLanDau = false;
@@ -500,6 +515,7 @@ namespace PhanMemThiDua2026
                 grid.ResumeLayout();
             }
             _phienDuLieu++;
+            CapNhatManHinhChuaCoDuLieu();
             _ = DungSanTinhPhanLoaiThangAsync();
         }
         private string _chuKyCot = "";
@@ -3508,6 +3524,11 @@ namespace PhanMemThiDua2026
         // =====================================================================
         private async void nhapDuLieuTuTepExcel_ExcelToolStripMenuItem_Click(object? sender, EventArgs e)
         {
+            await NhapTuTepExcelAsync(null);
+        }
+        // tepKeoTha: tệp đã kéo thả vào trang (khỏi hỏi chọn tệp); null = mở hộp chọn tệp
+        private async Task NhapTuTepExcelAsync(string? tepKeoTha)
+        {
             if (_dangXuLyLuongNen == 1) return;
             DialogResult kq;
             using (Form1_4_HeThong_XacMinhAdmin frm = Form1_4_HeThong_XacMinhAdmin.Lay())
@@ -3517,14 +3538,19 @@ namespace PhanMemThiDua2026
                 kq = frm.ShowDialog();
             }
             if (kq != DialogResult.OK) return;
-            using OpenFileDialog ofd = new OpenFileDialog
+            string filePath;
+            if (tepKeoTha != null) filePath = tepKeoTha;
+            else
             {
-                Title = "Chọn tệp Excel dữ liệu thi đua",
-                Filter = "Excel Files (*.xlsx, *.xlsm)|*.xlsx;*.xlsm",
-                Multiselect = false
-            };
-            if (ofd.ShowDialog() != DialogResult.OK) return;
-            string filePath = ofd.FileName;
+                using OpenFileDialog ofd = new OpenFileDialog
+                {
+                    Title = "Chọn tệp Excel dữ liệu thi đua",
+                    Filter = "Excel Files (*.xlsx, *.xlsm)|*.xlsx;*.xlsm",
+                    Multiselect = false
+                };
+                if (ofd.ShowDialog() != DialogResult.OK) return;
+                filePath = ofd.FileName;
+            }
             bool laTanBinh = LaTanBinhHienTai();
             string tenBang = (laTanBinh ? Module_CheDoDoiTuong.BangThiDuaThang : Module_CheDoDoiTuong.ThiDuaThang(CheDoDoiTuong.CBCS));
             string[] tatCaCotDb = laTanBinh

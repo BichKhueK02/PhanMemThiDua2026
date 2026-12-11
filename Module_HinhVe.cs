@@ -129,7 +129,7 @@ namespace PhanMemThiDua2026
         }
 
         // 3 tầng đĩa tách rời: thân đổ bóng trụ (tối - sáng - tối), mặt trên chuyển sắc, viền sáng mép trước, đèn LED, bóng đổ dưới đáy
-        private static void VeHinhCSDL3D(Graphics g, Size khung, bool tim)
+        internal static void VeHinhCSDL3D(Graphics g, Size khung, bool tim)
         {
             float cao = Math.Min(khung.Height - 4f, (khung.Width - 4f) / 0.86f);
             cao = Math.Min(cao, 96f * g.DpiY / 96f);   // ô cao quá thì hình không phình theo

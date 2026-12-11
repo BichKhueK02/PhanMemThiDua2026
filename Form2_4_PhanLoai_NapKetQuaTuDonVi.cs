@@ -11,7 +11,7 @@ namespace PhanMemThiDua2026
     {
         #region Hằng số & trường dữ liệu
         private const string TextSanSang = "Sẵn sàng";
-        private const string TextChuaChonTep = "Bấm để chọn tệp Excel (.xlsx, .xlsm)";
+        private const string TextChuaChonTep = "Bấm để chọn hoặc kéo thả tệp Excel vào (.xlsx, .xlsm)";
         private const string TextNutNhap = "Nhập kết quả";
         private const string GlyphNutNhap = "\uE896";
         /// <summary>Mục đầu combo: nạp mọi dòng của tệp, mỗi dòng theo đúng đơn vị ghi ở dòng đó.</summary>
@@ -66,6 +66,12 @@ namespace PhanMemThiDua2026
             Load += Form2_4_PhanLoai_NapKetQuaTuDonVi_Load;
             DatDuongDan(null);
             InitToolTips();
+            // Kéo thả tệp Excel vào cửa sổ = bấm chọn tệp
+            Module_KeoThaExcel.Gan(this, "để chọn làm tệp kết quả phân loại (.xlsx, .xlsm)", () => !_dangXuLy, tep =>
+            {
+                DatDuongDan(tep);
+                HienThongBao("Đã chọn tệp excel, vui lòng chọn đơn vị và bấm [Nhập kết quả] để tiến hành đồng bộ.", UiColors.Info);
+            });
         }
         private void Form2_4_PhanLoai_NapKetQuaTuDonVi_Load(object? sender, EventArgs e)
         {

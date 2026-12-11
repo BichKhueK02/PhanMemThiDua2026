@@ -112,6 +112,9 @@ namespace PhanMemThiDua2026
             _actionLamMoi = SafeAction(() => kryptonButton_RefershCSDL.PerformClick());
             _actionLuuTinhToan = SafeAction(() => kryptonButton_LuuDataCapNhat.PerformClick());
             _actionXuatExcel = SafeAction(() => xuatDuLieuThiDuaRaTepExcel_ToolStripMenuItem.PerformClick());
+            // Kéo thả tệp Excel vào trang = "Thêm dữ liệu từ tệp Excel" (đỡ phải bấm chuột phải -> chọn tệp)
+            Module_KeoThaExcel.Gan(this, "để nạp danh sách vào hệ thống (.xlsx, .xlsm)",
+                () => Enabled && Visible, async tep => await ChayNhapDuLieuTuFileExcelAsync(tep));
         }
         // ===== Ô lọc Ghi chú (tạo bằng code, không sửa Designer): đứng sau ô Xếp loại, trước nút làm mới bộ lọc =====
         // Tên trường giữ cố định: Module_GiaoDien_2_2_PhanLoai_DanhSach lấy theo tên bằng reflection.
@@ -415,6 +418,7 @@ namespace PhanMemThiDua2026
                 _lblChuaCoDuLieu.Text =
                     $"Hiện chưa có dữ liệu {doiTuong}.\r\n\r\n" +
                     $"Cách nạp dữ liệu:\r\n" +
+                    $"• Kéo thả tệp Excel (.xlsx, .xlsm) vào màn hình này để nạp ngay.\r\n" +
                     $"• Bấm nút \"{tenNut}\" ở phía trên để nhập tay từng người hoặc nhập từ tệp Excel.\r\n" +
                     $"• Hoặc bấm chuột phải vào màn hình này, chọn \"{themDuLieuTuFileExce_ToolStripMenuItem.Text}\" " +
                     $"(nạp dữ liệu từ tệp Excel do đơn vị gửi) hoặc \"{nhapKetQuaPhanLoaiTuDonVi_ToolStripMenuItem.Text}\".";
@@ -3927,19 +3931,25 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
                 await ChayNhapDuLieuTuFileExcelAsync();
             }));
         }
-        private async Task ChayNhapDuLieuTuFileExcelAsync()
+        // tepKeoTha: tệp đã kéo thả vào trang (khỏi hỏi chọn tệp); null = mở hộp chọn tệp
+        private async Task ChayNhapDuLieuTuFileExcelAsync(string? tepKeoTha = null)
         {
             bool laTanBinh = Module_TaiKhoan
                 .LayPhienBanPhanMem()
                 .LaCheDoTanBinh();
             //region BƯỚC 1: TƯƠNG TÁC NGƯỜI DÙNG & KIỂM TRA MÔI TRƯỜNG (UI Thread)
-            using OpenFileDialog ofd = new OpenFileDialog
+            string excelPath;
+            if (tepKeoTha != null) excelPath = tepKeoTha;
+            else
             {
-                Filter = "Excel Files (*.xlsx, *.xlsm)|*.xlsx;*.xlsm",
-                Title = "Chọn tệp Excel để nạp dữ liệu"
-            };
-            if (ofd.ShowDialog(this) != DialogResult.OK) return;
-            string excelPath = ofd.FileName;
+                using OpenFileDialog ofd = new OpenFileDialog
+                {
+                    Filter = "Excel Files (*.xlsx, *.xlsm)|*.xlsx;*.xlsm",
+                    Title = "Chọn tệp Excel để nạp dữ liệu"
+                };
+                if (ofd.ShowDialog(this) != DialogResult.OK) return;
+                excelPath = ofd.FileName;
+            }
             // 1.1 Validate File Size (Chặn file quá lớn gây sập RAM - Giới hạn ví dụ: 50MB)
             var fi = new FileInfo(excelPath);
             if (fi.Length > 50 * 1024 * 1024)
