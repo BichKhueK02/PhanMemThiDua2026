@@ -563,7 +563,7 @@
             Controls.Add(tableLayoutPanel1);
             Controls.Add(statusStrip1);
             Name = "Form3_9_ThiDua_TinhPhanLoaiThang";
-            Text = "Tinh toán phân loại thi đua tháng";
+            Text = "Tính toán phân loại thi đua tháng";
             Load += Form3_9_ThiDua_TinhPhanLoaiThang_Load;
             statusStrip1.ResumeLayout(false);
             statusStrip1.PerformLayout();

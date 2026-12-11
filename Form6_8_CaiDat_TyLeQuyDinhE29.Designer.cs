@@ -511,7 +511,7 @@
             Icon = (Icon)resources.GetObject("$this.Icon");
             Margin = new Padding(3, 2, 3, 2);
             Name = "Form6_8_CaiDat_TyLeQuyDinhE29";
-            Text = "Câp nhật tỷ lệ";
+            Text = "Cập nhật tỷ lệ";
             Load += Form6_8_CaiDat_TyLeQuyDinhE29_Load;
             groupBox_TyLeTheoQuyDinh.ResumeLayout(false);
             tableLayoutPanel1.ResumeLayout(false);
