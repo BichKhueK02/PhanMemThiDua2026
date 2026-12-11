@@ -629,7 +629,6 @@ namespace PhanMemThiDua2026
                 _uuTienDangNhap ??= Module_UuTienDangNhap.Bat();
                 _chuNutDangNhap = btn_DangNhap.Values.Text;
                 btn_DangNhap.Values.Text = "Đang xử lý...";
-                _web?.DangXuLy(true);
                 Cursor = Cursors.WaitCursor;
                 // 4. XÁC THỰC TRỌN GÓI Ở LUỒNG NỀN.
                 //    Microsoft.Data.Sqlite KHÔNG có I/O bất đồng bộ thật: OpenAsync/ReadAsync thực chất chạy ĐỒNG BỘ ngay trên
@@ -708,7 +707,6 @@ namespace PhanMemThiDua2026
             try
             {
                 Cursor = Cursors.Default;
-                _web?.DangXuLy(false);
                 if (_chuNutDangNhap != null)
                 {
                     btn_DangNhap.Values.Text = _chuNutDangNhap;

@@ -116,9 +116,10 @@ namespace PhanMemThiDua2026
             // Kéo thả tệp Excel vào trang = "Nhập dữ liệu từ tệp excel" (vẫn hỏi xác minh quản trị như menu)
             _manHinhTrong = new ManHinhChuaCoDuLieu(splitContainer1.Panel2, contextMenuStrip1);
             Module_KeoThaExcel.Gan(this, "để nạp dữ liệu thi đua cá nhân (.xlsx, .xlsm)",
-                () => Visible && _dangXuLyLuongNen == 0, async tep => await NhapTuTepExcelAsync(tep));
+                () => Visible && _dangXuLyLuongNen == 0 && !_dangKiemTraTep, async tep => await NhapTuTepExcelAsync(tep));
         }
         private readonly ManHinhChuaCoDuLieu _manHinhTrong;
+        private bool _dangKiemTraTep;   // đang kiểm tra cấu trúc tệp Excel trước khi nạp
         // Chưa có ai trong danh sách: che lưới bằng hình CSDL + hướng dẫn nạp
         private void CapNhatManHinhChuaCoDuLieu()
         {
@@ -3530,14 +3531,6 @@ namespace PhanMemThiDua2026
         private async Task NhapTuTepExcelAsync(string? tepKeoTha)
         {
             if (_dangXuLyLuongNen == 1) return;
-            DialogResult kq;
-            using (Form1_4_HeThong_XacMinhAdmin frm = Form1_4_HeThong_XacMinhAdmin.Lay())
-            {
-                frm.TopMost = true;
-                frm.StartPosition = FormStartPosition.CenterScreen;
-                kq = frm.ShowDialog();
-            }
-            if (kq != DialogResult.OK) return;
             string filePath;
             if (tepKeoTha != null) filePath = tepKeoTha;
             else
@@ -3595,6 +3588,127 @@ namespace PhanMemThiDua2026
                 .Cast<DataGridViewColumn>()
                 .Select(c => c.Name)
                 .ToList();
+            // Phân tích cấu trúc tệp (sheet, dòng tiêu đề, đúng loại tệp): dùng chung cho bước kiểm tra trước và bước nạp
+            void PhanTichCauTruc(XLWorkbook wb, out IXLWorksheet ws, out Dictionary<int, string> mappingCot, out int excelHeaderRow, out bool chiNapCotTrenUI)
+            {
+                chiNapCotTrenUI = false;
+                if (!wb.Worksheets.TryGetWorksheet("ThongKeThiDua", out IXLWorksheet? wsTim))
+                    throw new Exception("Không tìm thấy Sheet 'ThongKeThiDua'.");
+                ws = wsTim;
+                int lastExcelCol = ws.LastColumnUsed()?.ColumnNumber() ?? 0;
+                mappingCot = new Dictionary<int, string>();
+                excelHeaderRow = -1;
+                for (int rowTest = 1; rowTest <= 10; rowTest++)
+                {
+                    mappingCot.Clear();
+                    for (int colExcel = 1; colExcel <= lastExcelCol; colExcel++)
+                    {
+                        string rawExcelHeader = ws.Cell(rowTest, colExcel).GetString();
+                        string cleanExcel = ChuanHoa(rawExcelHeader);
+                        if (cleanExcel == "stt") continue;
+                        foreach (string dbColName in tatCaCotDb)
+                        {
+                            string expectedHeader = LayTenHeaderMongMuon(dbColName);
+                            if (cleanExcel == ChuanHoa(expectedHeader))
+                            {
+                                mappingCot[colExcel] = dbColName;
+                                break;
+                            }
+                        }
+                    }
+                    if (mappingCot.Count >= 5)
+                    {
+                        excelHeaderRow = rowTest;
+                        break;
+                    }
+                }
+                if (excelHeaderRow == -1 || mappingCot.Count == 0)
+                    throw new Exception("Không tìm thấy cấu trúc bảng hợp lệ. Tệp này không khớp với cả phiên bản cũ và mới.");
+                if (excelHeaderRow == 1)
+                {
+                    chiNapCotTrenUI = true;
+                }
+                else
+                {
+                    bool hasValidVersion = false;
+                    string decryptedVersionText = "";
+                    // ƯU TIÊN 1: chuẩn mới (ô B9 sheet THONG_TIN)
+                    if (wb.Worksheets.TryGetWorksheet("THONG_TIN", out IXLWorksheet? wsThongTin))
+                    {
+                        string encryptedV2 = wsThongTin.Cell("B9").GetString().Trim();
+                        if (!string.IsNullOrEmpty(encryptedV2))
+                        {
+                            try
+                            {
+                                decryptedVersionText = Module_BaoMatAES.GiaiMa(encryptedV2);
+                                hasValidVersion = true;
+                            }
+                            catch { }
+                        }
+                    }
+                    // ƯU TIÊN 2: chuẩn cũ (sheet "Phiên bản")
+                    if (!hasValidVersion && wb.Worksheets.TryGetWorksheet("Phiên bản", out IXLWorksheet? wsVersion))
+                    {
+                        string encryptedV1 = wsVersion.Cell("B1").GetString().Trim();
+                        if (!string.IsNullOrEmpty(encryptedV1))
+                        {
+                            try
+                            {
+                                decryptedVersionText = Module_BaoMatAES.GiaiMa(encryptedV1);
+                                hasValidVersion = true;
+                            }
+                            catch { }
+                        }
+                    }
+                    if (hasValidVersion)
+                    {
+                        bool isExcelCBCS = decryptedVersionText.Contains("CBCS", StringComparison.OrdinalIgnoreCase);
+                        // Tân binh và Học viên là 2 bộ dữ liệu riêng: tệp của chế độ này không được nạp vào chế độ kia
+                        if (laTanBinh && decryptedVersionText.LayCheDo() != Module_CheDoDoiTuong.Hien) throw new Exception($"Bạn đang cố nạp sai File! Tệp Excel này là: {decryptedVersionText}");
+                        if (!laTanBinh && !isExcelCBCS) throw new Exception($"Bạn đang cố nạp sai File! Tệp Excel này là: {decryptedVersionText}");
+                    }
+                    else
+                    {
+                        // Excel bị xóa các sheet bảo vệ -> lùi về chế độ nạp tương thích (quét tên cột)
+                        chiNapCotTrenUI = true;
+                    }
+                }
+                if (chiNapCotTrenUI)
+                {
+                    var tempMapping = new Dictionary<int, string>();
+                    foreach (var kvp in mappingCot)
+                    {
+                        if (danhSachCotTrenUI.Contains(kvp.Value, StringComparer.OrdinalIgnoreCase))
+                            tempMapping.Add(kvp.Key, kvp.Value);
+                    }
+                    mappingCot = tempMapping;
+                    if (mappingCot.Count == 0)
+                        throw new Exception("File Excel không chứa dữ liệu của các cột đang hiển thị trên màn hình hiện tại.");
+                }
+            }
+            // Sai cấu trúc => từ chối ngay, không hỏi mật khẩu quản trị / không làm các bước sau
+            // Đang đọc tệp ở luồng nền: chặn bấm nạp chồng (bản gốc có hộp mật khẩu khóa cửa sổ ngay từ đầu)
+            if (_dangKiemTraTep) return;
+            _dangKiemTraTep = true;
+            bool dungCauTruc;
+            try
+            {
+                dungCauTruc = await Module_KeoThaExcel.KiemTraCauTrucAsync(this, filePath, p =>
+                {
+                    using var wbKt = new XLWorkbook(p);
+                    PhanTichCauTruc(wbKt, out _, out _, out _, out _);
+                });
+            }
+            finally { _dangKiemTraTep = false; }
+            if (!dungCauTruc || IsDisposed || _dangXuLyLuongNen == 1) return;
+            DialogResult kq;
+            using (Form1_4_HeThong_XacMinhAdmin frm = Form1_4_HeThong_XacMinhAdmin.Lay())
+            {
+                frm.TopMost = true;
+                frm.StartPosition = FormStartPosition.CenterScreen;
+                kq = frm.ShowDialog();
+            }
+            if (kq != DialogResult.OK) return;
             Form_Loading frmLoad = new Form_Loading("Đang kiểm tra tính hợp lệ và nạp dữ liệu...");
             bool isLoadShown = false;
             void DongFormLoadingAnToan()
@@ -3620,98 +3734,8 @@ namespace PhanMemThiDua2026
                     string? loiGoi = Module_ExcelAnToan.KiemTraGoiDoc(filePath);
                     if (loiGoi != null) throw new Exception(loiGoi);
                     using var wb = new XLWorkbook(filePath);
-                    if (!wb.Worksheets.TryGetWorksheet("ThongKeThiDua", out IXLWorksheet? ws))
-                        throw new Exception("Không tìm thấy Sheet 'ThongKeThiDua'.");
-                    int lastExcelCol = ws.LastColumnUsed()?.ColumnNumber() ?? 0;
-                    Dictionary<int, string> mappingCot = new Dictionary<int, string>();
-                    int excelHeaderRow = -1;
-                    for (int rowTest = 1; rowTest <= 10; rowTest++)
-                    {
-                        mappingCot.Clear();
-                        for (int colExcel = 1; colExcel <= lastExcelCol; colExcel++)
-                        {
-                            string rawExcelHeader = ws.Cell(rowTest, colExcel).GetString();
-                            string cleanExcel = ChuanHoa(rawExcelHeader);
-                            if (cleanExcel == "stt") continue;
-                            foreach (string dbColName in tatCaCotDb)
-                            {
-                                string expectedHeader = LayTenHeaderMongMuon(dbColName);
-                                if (cleanExcel == ChuanHoa(expectedHeader))
-                                {
-                                    mappingCot[colExcel] = dbColName;
-                                    break;
-                                }
-                            }
-                        }
-                        if (mappingCot.Count >= 5)
-                        {
-                            excelHeaderRow = rowTest;
-                            break;
-                        }
-                    }
-                    if (excelHeaderRow == -1 || mappingCot.Count == 0)
-                        throw new Exception("Không tìm thấy cấu trúc bảng hợp lệ. Tệp này không khớp với cả phiên bản cũ và mới.");
-                    if (excelHeaderRow == 1)
-                    {
-                        chiNapCotTrenUI = true;
-                    }
-                    else
-                    {
-                        bool hasValidVersion = false;
-                        string decryptedVersionText = "";
-                        // ƯU TIÊN 1: chuẩn mới (ô B9 sheet THONG_TIN)
-                        if (wb.Worksheets.TryGetWorksheet("THONG_TIN", out IXLWorksheet? wsThongTin))
-                        {
-                            string encryptedV2 = wsThongTin.Cell("B9").GetString().Trim();
-                            if (!string.IsNullOrEmpty(encryptedV2))
-                            {
-                                try
-                                {
-                                    decryptedVersionText = Module_BaoMatAES.GiaiMa(encryptedV2);
-                                    hasValidVersion = true;
-                                }
-                                catch { }
-                            }
-                        }
-                        // ƯU TIÊN 2: chuẩn cũ (sheet "Phiên bản")
-                        if (!hasValidVersion && wb.Worksheets.TryGetWorksheet("Phiên bản", out IXLWorksheet? wsVersion))
-                        {
-                            string encryptedV1 = wsVersion.Cell("B1").GetString().Trim();
-                            if (!string.IsNullOrEmpty(encryptedV1))
-                            {
-                                try
-                                {
-                                    decryptedVersionText = Module_BaoMatAES.GiaiMa(encryptedV1);
-                                    hasValidVersion = true;
-                                }
-                                catch { }
-                            }
-                        }
-                        if (hasValidVersion)
-                        {
-                            bool isExcelCBCS = decryptedVersionText.Contains("CBCS", StringComparison.OrdinalIgnoreCase);
-                            // Tân binh và Học viên là 2 bộ dữ liệu riêng: tệp của chế độ này không được nạp vào chế độ kia
-                            if (laTanBinh && decryptedVersionText.LayCheDo() != Module_CheDoDoiTuong.Hien) throw new Exception($"Bạn đang cố nạp sai File! Tệp Excel này là: {decryptedVersionText}");
-                            if (!laTanBinh && !isExcelCBCS) throw new Exception($"Bạn đang cố nạp sai File! Tệp Excel này là: {decryptedVersionText}");
-                        }
-                        else
-                        {
-                            // Excel bị xóa các sheet bảo vệ -> lùi về chế độ nạp tương thích (quét tên cột)
-                            chiNapCotTrenUI = true;
-                        }
-                    }
-                    if (chiNapCotTrenUI)
-                    {
-                        var tempMapping = new Dictionary<int, string>();
-                        foreach (var kvp in mappingCot)
-                        {
-                            if (danhSachCotTrenUI.Contains(kvp.Value, StringComparer.OrdinalIgnoreCase))
-                                tempMapping.Add(kvp.Key, kvp.Value);
-                        }
-                        mappingCot = tempMapping;
-                        if (mappingCot.Count == 0)
-                            throw new Exception("File Excel không chứa dữ liệu của các cột đang hiển thị trên màn hình hiện tại.");
-                    }
+                    PhanTichCauTruc(wb, out IXLWorksheet ws, out Dictionary<int, string> mappingCot, out int excelHeaderRow, out bool chiNap);
+                    chiNapCotTrenUI = chiNap;
                     using var cn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(_csdl4Path));
                     cn.Open();
                     using (var cmdPragma = new SqliteCommand("PRAGMA foreign_keys = OFF;", cn)) { cmdPragma.ExecuteNonQuery(); }

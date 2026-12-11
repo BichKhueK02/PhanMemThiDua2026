@@ -36,6 +36,33 @@ namespace PhanMemThiDua2026.Tests
         }
 
         [Fact]
+        public void KiemTraCauTrucSoVang_SaiCotSoHieuThiTuChoi()
+        {
+            string thuMuc = Directory.CreateTempSubdirectory("keotha").FullName;
+            try
+            {
+                string dung = Path.Combine(thuMuc, "dung.xlsx"), sai = Path.Combine(thuMuc, "sai.xlsx");
+                using (var wb = new ClosedXML.Excel.XLWorkbook())
+                {
+                    var ws = wb.AddWorksheet("SO_VANG");
+                    ws.Cell(2, 2).Value = "Họ và tên";
+                    ws.Cell(2, 3).Value = "Số hiệu";
+                    wb.SaveAs(dung);
+                }
+                using (var wb = new ClosedXML.Excel.XLWorkbook())
+                {
+                    var ws = wb.AddWorksheet("Sheet1");
+                    ws.Cell(1, 2).Value = "Số hiệu";   // sai cột (B thay vì C)
+                    wb.SaveAs(sai);
+                }
+                Module_BaNhat.KiemTraCauTrucSoVang(dung);
+                var loi = Assert.ThrowsAny<Exception>(() => Module_BaNhat.KiemTraCauTrucSoVang(sai));
+                Assert.Contains("Số hiệu", loi.Message);
+            }
+            finally { Directory.Delete(thuMuc, true); }
+        }
+
+        [Fact]
         public void BangTrong_TheoHoVaTen()
         {
             Assert.True(Module_KeoThaExcel.BangTrong(null));

@@ -29,17 +29,17 @@ namespace PhanMemThiDua2026
             // Kéo thả OLE chỉ chạy ở luồng STA (luồng giao diện); luồng khác (dựng thử, kiểm thử) thì bỏ qua
             if (Thread.CurrentThread.GetApartmentState() != ApartmentState.STA) return;
             var lop = new LopThaTepExcel(loiNhac) { Visible = false };
-            lop.DragEnter += (_, e) => e.Effect = NhanDuoc(e, choPhep) ? DragDropEffects.Copy : DragDropEffects.None;
-            lop.DragOver += (_, e) => e.Effect = NhanDuoc(e, choPhep) ? DragDropEffects.Copy : DragDropEffects.None;
+            lop.DragEnter += (_, e) => e.Effect = NhanDuoc(e, vung, choPhep) ? DragDropEffects.Copy : DragDropEffects.None;
+            lop.DragOver += (_, e) => e.Effect = NhanDuoc(e, vung, choPhep) ? DragDropEffects.Copy : DragDropEffects.None;
             lop.DragLeave += (_, _) => lop.Visible = false;
             lop.DragDrop += (_, e) =>
             {
                 lop.Visible = false;
                 string? tep = LayTepExcel(e.Data);
-                if (tep == null || !choPhep() || vung.IsDisposed || !vung.IsHandleCreated) return;
+                if (tep == null || vung.IsDisposed || !vung.IsHandleCreated || !DangRanh(vung) || !choPhep()) return;
                 vung.BeginInvoke(new Action(() =>
                 {
-                    if (vung.IsDisposed || !choPhep()) return;
+                    if (!DangRanh(vung) || !choPhep()) return;
                     (vung.TopLevelControl as Form)?.Activate();
                     xuLy(tep);
                 }));
@@ -48,7 +48,7 @@ namespace PhanMemThiDua2026
 
             void Hien(object? s, DragEventArgs e)
             {
-                if (!NhanDuoc(e, choPhep)) { e.Effect = DragDropEffects.None; return; }
+                if (!NhanDuoc(e, vung, choPhep)) { e.Effect = DragDropEffects.None; return; }
                 e.Effect = DragDropEffects.Copy;
                 if (lop.Visible) return;
                 // Lớp phủ nằm trên cùng, phủ kín vùng; từ đây lớp phủ nhận tiếp các sự kiện kéo thả
@@ -77,7 +77,68 @@ namespace PhanMemThiDua2026
             GanCon(vung);
         }
 
-        private static bool NhanDuoc(DragEventArgs e, Func<bool> choPhep) => LayTepExcel(e.Data) != null && choPhep();
+        /// <summary>
+        /// Kiểm tra cấu trúc tệp Excel TRƯỚC mọi bước khác (hỏi mật khẩu quản trị, chọn cách nạp...).
+        /// kiemTra ném lỗi (Exception.Message = lý do) khi tệp sai cấu trúc. Sai => báo lỗi ngay và trả false.
+        /// Chạy ở luồng nền, trang hiện con trỏ chờ trong lúc đọc tệp.
+        /// </summary>
+        public static async Task<bool> KiemTraCauTrucAsync(Control chu, string tep, Action<string> kiemTra)
+        {
+            string? loi = null;
+            bool choCu = chu.UseWaitCursor;
+            chu.UseWaitCursor = true;
+            try
+            {
+                loi = await Task.Run(() =>
+                {
+                    try
+                    {
+                        if (!File.Exists(tep)) return "Không tìm thấy tệp.";
+                        // Chỉ kiểm những gì code nạp gốc của MỌI trang đều kiểm (giới hạn riêng của từng trang nằm trong kiemTra)
+                        string? loiGoi = Module_ExcelAnToan.KiemTraGoiDoc(tep);   // dung lượng sau giải nén
+                        if (loiGoi != null) return loiGoi;
+                        kiemTra(tep);
+                        return null;
+                    }
+                    catch (IOException ex) when ((ex.HResult & 0xFFFF) is 32 or 33)   // ERROR_SHARING_VIOLATION / ERROR_LOCK_VIOLATION
+                    {
+                        return "Tệp đang được mở bởi một phần mềm khác (Excel...).\nVui lòng đóng tệp lại rồi nạp lại.";
+                    }
+                    catch (Exception ex)
+                    {
+                        // Lý do cấu trúc do phần mềm tự ném (kiểu Exception gốc, đã là tiếng Việt) => hiện nguyên văn;
+                        // lỗi của thư viện đọc tệp (tệp hỏng, không phải Excel thật...) => nói rõ bằng tiếng Việt, kèm chi tiết
+                        return ex.GetType() == typeof(Exception)
+                            ? ex.Message
+                            : "Không đọc được tệp: tệp không phải tệp Excel hợp lệ hoặc đã bị hỏng.\n(Chi tiết: " + ex.Message + ")";
+                    }
+                });
+            }
+            finally
+            {
+                if (!chu.IsDisposed) chu.UseWaitCursor = choCu;
+            }
+            if (loi == null) return true;
+            if (!chu.IsDisposed)
+                Module_HopThoaiXanhLa.Hien(chu.FindForm(), "Từ chối nạp tệp", "Tệp Excel không đúng cấu trúc",
+                    $"Tệp: {Path.GetFileName(tep)}", loi, "Đóng");
+            return false;
+        }
+
+        private static bool NhanDuoc(DragEventArgs e, Control vung, Func<bool> choPhep) =>
+            LayTepExcel(e.Data) != null && DangRanh(vung) && choPhep();
+
+        // Trang đang khóa (đang nạp...) hoặc đang có hộp thoại khác mở (hộp mật khẩu, chọn cách nạp, thông báo...)
+        // => không nhận: kéo thả của Windows vẫn tới được cửa sổ bị hộp thoại che, phải tự chặn để không chạy chồng.
+        private static bool DangRanh(Control vung)
+        {
+            if (vung.IsDisposed || !vung.Enabled || !vung.Visible) return false;
+            var cuaSo = vung.TopLevelControl as Form;
+            if (cuaSo != null && !cuaSo.Enabled) return false;
+            foreach (Form f in Application.OpenForms)
+                if (f != cuaSo && f.Modal && f.Visible) return false;
+            return true;
+        }
 
         /// <summary>Không còn dòng nào có Họ và tên (bảng chưa có ai) => true.</summary>
         public static bool BangTrong(DataTable? dt)
@@ -159,6 +220,8 @@ namespace PhanMemThiDua2026
         {
             _loiNhac = loiNhac;
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
+            SetStyle(ControlStyles.Selectable, false);   // không giành tiêu điểm bàn phím của ô đang nhập
+            TabStop = false;
             Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             BackColor = Color.FromArgb(240, 253, 244);
         }

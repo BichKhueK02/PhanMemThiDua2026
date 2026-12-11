@@ -1393,6 +1393,26 @@ public static class Module_BaNhat
     //  đều INSERT thêm dòng trùng. Nay tra bằng Dictionary(SoHieu đã giải mã -> ID) và cập nhật theo ID.
     // =====================================================================================================
     private readonly record struct DongSoVang(int Dong, string HoTen, string SoHieu, string[] GiaTri);
+    private const string LoiCauTrucSoVang = "File Excel không đúng định dạng!\nĐể nạp được dữ liệu, Cột C (Cột số 3) bắt buộc phải là 'Số hiệu'.\n(Đây là chìa khóa để nhận diện cán bộ)";
+    // Sheet Sổ vàng + dòng tiêu đề (dòng 1..5): cột C phải là "Số hiệu" – "chìa khóa" nhận diện cán bộ. 0 = không thấy.
+    private static int TimDongTieuDeSoVang(XLWorkbook wb, out IXLWorksheet ws)
+    {
+        ws = wb.Worksheets.FirstOrDefault(w => w.Name.Contains("SO_VANG") || w.Name.Contains("BANHAT"))
+             ?? wb.Worksheets.First();
+        for (int i = 1; i <= 5; i++)
+        {
+            if (ws.Cell(i, 3).GetString().Trim().Equals("Số hiệu", StringComparison.OrdinalIgnoreCase)) return i;
+        }
+        return 0;
+    }
+    /// <summary>Kiểm tra trước cấu trúc tệp Sổ vàng (chưa ghi gì): sai thì ném lỗi kèm lý do.</summary>
+    public static void KiemTraCauTrucSoVang(string excelPath)
+    {
+        string? loi = KiemTraKichThuocTep(excelPath);   // cùng giới hạn 50 MB như lúc nạp
+        if (loi != null) throw new Exception(loi);
+        using var wb = new XLWorkbook(excelPath);
+        if (TimDongTieuDeSoVang(wb, out _) == 0) throw new Exception(LoiCauTrucSoVang);
+    }
     public static async Task<int> NhapDuLieuVaoSoVangTuExcel(Form? parentForm, string excelPath, string dbPath)
     {
         int soThanhCong = 0;
@@ -1408,17 +1428,10 @@ public static class Module_BaNhat
                 loiCauTruc = KiemTraKichThuocTep(excelPath);
                 if (loiCauTruc != null) return;
                 using var wb = new XLWorkbook(excelPath);
-                var ws = wb.Worksheets.FirstOrDefault(w => w.Name.Contains("SO_VANG") || w.Name.Contains("BANHAT"))
-                         ?? wb.Worksheets.First();
-                // Dò dòng tiêu đề (dòng 1..5): cột C phải là "Số hiệu" – "chìa khóa" nhận diện cán bộ
-                int headerRow = 0;
-                for (int i = 1; i <= 5; i++)
-                {
-                    if (ws.Cell(i, 3).GetString().Trim().Equals("Số hiệu", StringComparison.OrdinalIgnoreCase)) { headerRow = i; break; }
-                }
+                int headerRow = TimDongTieuDeSoVang(wb, out var ws);
                 if (headerRow == 0)
                 {
-                    loiCauTruc = "File Excel không đúng định dạng!\nĐể nạp được dữ liệu, Cột C (Cột số 3) bắt buộc phải là 'Số hiệu'.\n(Đây là chìa khóa để nhận diện cán bộ)";
+                    loiCauTruc = LoiCauTrucSoVang;
                     return;
                 }
                 int lastRow = ws.LastRowUsed()?.RowNumber() ?? 0;

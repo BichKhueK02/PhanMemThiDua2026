@@ -1093,14 +1093,6 @@ namespace PhanMemThiDua2026
             _dangNapExcel = true;
             try
             {
-                DialogResult kq;
-                using (var frm = Form1_4_HeThong_XacMinhAdmin.Lay())
-                {
-                    frm.TopMost = true;
-                    frm.StartPosition = FormStartPosition.CenterScreen;
-                    kq = frm.ShowDialog(this);
-                }
-                if (kq != DialogResult.OK) return;
                 string tep;
                 if (tepKeoTha != null) tep = tepKeoTha;
                 else
@@ -1116,6 +1108,16 @@ namespace PhanMemThiDua2026
                     if (ofd.ShowDialog() != DialogResult.OK) return;
                     tep = ofd.FileName;
                 }
+                // Sai cấu trúc => từ chối ngay, không hỏi mật khẩu quản trị / không làm các bước sau
+                if (!await Module_KeoThaExcel.KiemTraCauTrucAsync(this, tep, Module_BaNhat.KiemTraCauTrucSoVang)) return;
+                DialogResult kq;
+                using (var frm = Form1_4_HeThong_XacMinhAdmin.Lay())
+                {
+                    frm.TopMost = true;
+                    frm.StartPosition = FormStartPosition.CenterScreen;
+                    kq = frm.ShowDialog(this);
+                }
+                if (kq != DialogResult.OK) return;
                 int soDongThanhCong = await Module_BaNhat.NhapDuLieuVaoSoVangTuExcel(this, tep, DuongDanDb);
                 if (soDongThanhCong > 0)
                     Module_NhatKy.GhiNhatKy(Module_TaiKhoan.TenTaiKhoan_RAM, $"Nạp Excel Sổ Vàng bảng {TenBangHienTai} ({soDongThanhCong} dòng)", DateTime.Now.ToString());

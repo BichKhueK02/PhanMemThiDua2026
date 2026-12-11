@@ -404,7 +404,6 @@ namespace PhanMemThiDua2026
     ///  - Bên phải (nền trắng): nút thu nhỏ / đóng, tên phần mềm (xanh lá đậm), 2 ô nhập viền mảnh, "Quên mật khẩu?" cùng hàng nhãn Mật khẩu, hàng nút Thoát + Đăng nhập bằng nhau, liên kết đăng ký.
     ///  - Bên trái: tranh bo góc tự vẽ (các ngôi sao đồng tâm tỏa ra từ logo), lời chào, chế độ + phiên bản phần mềm.
     ///  - Viền + quầng sáng ô nhập và màu nút chuyển dần khi rê chuột / chọn; lỗi nhập hiện ngay dưới ô, không bật hộp thoại.
-    ///  - Vòng quay trên nút lúc đang đăng nhập vẽ ở LUỒNG RIÊNG nên vẫn quay đều khi luồng giao diện bận dựng khung chính.
     /// Kiểu "Cổ điển" dùng Module_GiaoDien_1_1_HeThong_DangNhap.
     /// CHỈ TRÌNH BÀY: không đổi tên / sự kiện / logic đăng nhập; mọi phần có try/catch riêng.
     /// Tranh nền chỉ dựng 1 lần rồi giữ ảnh; không có bộ đếm nào chạy khi người dùng không thao tác.
@@ -430,7 +429,6 @@ namespace PhanMemThiDua2026
         private readonly KryptonButton _dangNhap;
         private readonly Label _loi;
         private readonly LinkLabel[] _lienKet;
-        private readonly VongQuay _vongQuay;
 
         public Module_GiaoDien_1_1_HeThong_DangNhapWeb(Form f, Control trai, PictureBox logo, Label chaoMung, Label moTa,
             Panel nen, Label tieuDe, Label phuDe, Label nhanTen, KryptonTextBox oTen, Label nhanMk, KryptonTextBox oMk,
@@ -446,7 +444,6 @@ namespace PhanMemThiDua2026
             _khungTen = new KhungO(oTen, "NguoiDung") { TabIndex = oTen.TabIndex };
             _khungMk = new KhungO(oMk, "KhoaMK") { TabIndex = oMk.TabIndex };
             _nutChinh = new NutChuyenMau(dangNhap);
-            _vongQuay = new VongQuay { Visible = false };
             _loi = new Label { Visible = false };
             f.SuspendLayout();
             nen.SuspendLayout();
@@ -508,10 +505,6 @@ namespace PhanMemThiDua2026
                     thoat.Bounds = O(XCot, 370, rongNut, 46);
                     dangNhap.Bounds = O(XCot + rongNut + khe, 370, rongNut, 46);
                     new NutChuyenMau(thoat).DatMau(Color.FromArgb(241, 245, 249), Color.FromArgb(226, 232, 240), MauVien, MauNhan, MauVien);
-                    int co = P(18);
-                    _vongQuay.Bounds = new Rectangle(dangNhap.Left + P(10), dangNhap.Top + (dangNhap.Height - co) / 2, co, co);
-                    nen.Controls.Add(_vongQuay);
-                    _vongQuay.BringToFront();
                 });
                 Chay("phien ban", () =>
                 {
@@ -558,7 +551,6 @@ namespace PhanMemThiDua2026
             _khungTen.DatMauChinh(chinh);
             _khungMk.DatMauChinh(chinh);
             _nutChinh.DatMau(chinh, re, nhan, Color.White, Tron(chinh, Color.White, 0.55f));
-            _vongQuay.BackColor = re;                 // nút bị khóa lúc đang đăng nhập dùng đúng màu này
             foreach (var lk in _lienKet) { lk.LinkColor = chinh; lk.VisitedLinkColor = chinh; lk.ActiveLinkColor = nhan; }
         }
         /// <summary>Hiện lỗi ngay dưới ô mật khẩu và viền đỏ các ô liên quan; tự mất khi người dùng gõ tiếp.</summary>
@@ -574,20 +566,6 @@ namespace PhanMemThiDua2026
             _loi.Visible = false;
             _khungTen.DatLoi(false);
             _khungMk.DatLoi(false);
-        }
-        /// <summary>Bật / tắt vòng quay trên nút Đăng nhập (gọi sau khi đã đổi chữ nút).</summary>
-        public void DangXuLy(bool bat)
-        {
-            try
-            {
-                if (bat)
-                {
-                    int rongChu = TextRenderer.MeasureText(_dangNhap.Values.Text, _dangNhap.StateCommon.Content.ShortText.Font).Width;
-                    _vongQuay.Left = _dangNhap.Left + (_dangNhap.Width - rongChu) / 2 - _vongQuay.Width * 3 / 2;
-                }
-                _vongQuay.Visible = bat;
-            }
-            catch (Exception ex) { Debug.WriteLine("[GiaoDienDangNhapWeb] vong quay: " + ex.Message); }
         }
         // ---------------- Chuyển động ----------------
         private static Color Tron(Color a, Color b, float t) => Color.FromArgb(
@@ -891,86 +869,6 @@ namespace PhanMemThiDua2026
             {
                 if (disposing) BoAnh();
                 base.Dispose(disposing);
-            }
-        }
-        // ---------------- Vòng quay ----------------
-        /// <summary>
-        /// Vòng quay nhỏ lúc đang đăng nhập. Luồng giao diện khi đó bận dựng khung chính (bộ đếm WinForms sẽ giật),
-        /// nên một luồng nền chép các khung hình dựng sẵn thẳng lên cửa sổ của control. Ẩn / hủy control => luồng dừng hẳn trước.
-        /// </summary>
-        [System.ComponentModel.DesignerCategory("Code")]
-        private sealed class VongQuay : Control
-        {
-            private const int SoKhung = 45, NhipMs = 16;
-            private Thread? _luong;
-            private ManualResetEventSlim? _dung;
-            public VongQuay()
-            {
-                SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.Opaque, true);
-                SetStyle(ControlStyles.Selectable, false);
-                TabStop = false;
-            }
-            protected override void OnVisibleChanged(EventArgs e)
-            {
-                base.OnVisibleChanged(e);
-                if (Visible && IsHandleCreated) BatDau(); else Dung();
-            }
-            protected override void OnHandleDestroyed(EventArgs e) { Dung(); base.OnHandleDestroyed(e); }
-            protected override void OnPaint(PaintEventArgs e)
-            {
-                if (_luong == null) VeKhung(e.Graphics, Width, BackColor, 0);   // đang quay: luồng kia tự vẽ lại trong 16 ms
-            }
-            private void BatDau()
-            {
-                if (_luong != null) return;
-                IntPtr cuaSo = Handle;
-                int co = Width;
-                Color nen = BackColor;
-                var dung = _dung = new ManualResetEventSlim(false);
-                _luong = new Thread(() => Quay(cuaSo, co, nen, dung)) { IsBackground = true, Name = "VongQuayDangNhap", Priority = ThreadPriority.AboveNormal };
-                _luong.Start();
-            }
-            private void Dung()
-            {
-                if (_luong == null) return;
-                _dung!.Set();
-                _luong.Join();           // luồng kia không gọi về luồng giao diện nên không thể chờ lẫn nhau
-                _dung.Dispose();
-                _luong = null; _dung = null;
-            }
-            private static void Quay(IntPtr cuaSo, int co, Color nen, ManualResetEventSlim dung)
-            {
-                var khung = new Bitmap?[SoKhung];
-                try
-                {
-                    using var g = Graphics.FromHwnd(cuaSo);
-                    long batDau = Stopwatch.GetTimestamp();
-                    do
-                    {
-                        int i = (int)(Stopwatch.GetElapsedTime(batDau).TotalMilliseconds / NhipMs) % SoKhung;
-                        if (khung[i] == null)
-                        {
-                            khung[i] = new Bitmap(co, co, PixelFormat.Format32bppPArgb);
-                            using var gk = Graphics.FromImage(khung[i]!);
-                            VeKhung(gk, co, nen, i * 360f / SoKhung);
-                        }
-                        g.DrawImage(khung[i]!, 0, 0, co, co);
-                        g.Flush(FlushIntention.Sync);
-                    }
-                    while (!dung.Wait(NhipMs));
-                }
-                catch (Exception ex) { Debug.WriteLine("[VongQuayDangNhap] " + ex.Message); }
-                finally { foreach (var b in khung) b?.Dispose(); }
-            }
-            private static void VeKhung(Graphics g, int co, Color nen, float goc)
-            {
-                g.Clear(nen);
-                g.SmoothingMode = SmoothingMode.AntiAlias;
-                float net = co / 8f;
-                var o = new RectangleF(net, net, co - 2 * net - 1, co - 2 * net - 1);
-                using (var mo = new Pen(Color.FromArgb(80, Color.White), net)) g.DrawEllipse(mo, o);
-                using var but = new Pen(Color.White, net) { StartCap = LineCap.Round, EndCap = LineCap.Round };
-                g.DrawArc(but, o, goc - 90f, 100f);
             }
         }
     }

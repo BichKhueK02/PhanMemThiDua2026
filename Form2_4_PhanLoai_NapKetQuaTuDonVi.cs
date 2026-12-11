@@ -67,11 +67,8 @@ namespace PhanMemThiDua2026
             DatDuongDan(null);
             InitToolTips();
             // Kéo thả tệp Excel vào cửa sổ = bấm chọn tệp
-            Module_KeoThaExcel.Gan(this, "để chọn làm tệp kết quả phân loại (.xlsx, .xlsm)", () => !_dangXuLy, tep =>
-            {
-                DatDuongDan(tep);
-                HienThongBao("Đã chọn tệp excel, vui lòng chọn đơn vị và bấm [Nhập kết quả] để tiến hành đồng bộ.", UiColors.Info);
-            });
+            Module_KeoThaExcel.Gan(this, "để chọn làm tệp kết quả phân loại (.xlsx, .xlsm)", () => !_dangXuLy,
+                async tep => await ChonTepAsync(tep));
         }
         private void Form2_4_PhanLoai_NapKetQuaTuDonVi_Load(object? sender, EventArgs e)
         {
@@ -323,6 +320,45 @@ namespace PhanMemThiDua2026
                 }));
             }
         }
+        // Sheet đầu + dòng tiêu đề (dòng 1) phải có đủ cột bắt buộc; thiếu thì ném lỗi kèm tên cột
+        private (IXLWorksheet Ws, Dictionary<string, int> ColMap) DocCotTieuDe(XLWorkbook wb)
+        {
+            var ws = wb.Worksheets.FirstOrDefault() ?? throw new Exception("File Excel không có Sheet.");
+            var headerRow = ws.Row(1) ?? throw new Exception("Không tìm thấy dòng tiêu đề.");
+            var colMap = new Dictionary<string, int>();
+            int lastCol = headerRow.LastCellUsed()?.Address.ColumnNumber ?? 0;
+            for (int c = 1; c <= lastCol; c++)
+            {
+                string header = headerRow.Cell(c).GetString().Trim();
+                if (!string.IsNullOrEmpty(header) && ColMapVN.TryGetValue(header, out var internalName))
+                {
+                    colMap[internalName] = c;
+                }
+            }
+            string[] requiredCols = { "SoHieu", "DonVi", "PhanLoai" };
+            foreach (var col in requiredCols)
+            {
+                if (!colMap.ContainsKey(col))
+                {
+                    var vnName = ColMapVN.FirstOrDefault(x => x.Value == col).Key;
+                    throw new Exception($"File Excel thiếu cột bắt buộc: {vnName}");
+                }
+            }
+            return (ws, colMap);
+        }
+        // Chọn tệp (bấm hoặc kéo thả): kiểm tra cấu trúc NGAY, sai thì từ chối, không nhận làm tệp nạp
+        private async Task ChonTepAsync(string tep)
+        {
+            if (!await Module_KeoThaExcel.KiemTraCauTrucAsync(this, tep, p =>
+            {
+                using var stream = File.Open(p, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                using var wb = new XLWorkbook(stream);
+                DocCotTieuDe(wb);
+            })) return;
+            if (IsDisposed || _dangXuLy) return;   // trong lúc kiểm tra đã bấm nạp tệp cũ: không đổi tệp giữa chừng
+            DatDuongDan(tep);
+            HienThongBao("Đã chọn tệp excel, vui lòng chọn đơn vị và bấm [Nhập kết quả] để tiến hành đồng bộ.", UiColors.Info);
+        }
         private DataTable DocExcel(string duongDanFile)
         {
             var dt = new DataTable();
@@ -338,27 +374,7 @@ namespace PhanMemThiDua2026
                 if (loiGoi != null) throw new Exception(loiGoi);
                 using var stream = File.Open(duongDanFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
                 using var wb = new XLWorkbook(stream);
-                var ws = wb.Worksheets.FirstOrDefault() ?? throw new Exception("File Excel không có Sheet.");
-                var headerRow = ws.Row(1) ?? throw new Exception("Không tìm thấy dòng tiêu đề.");
-                var colMap = new Dictionary<string, int>();
-                int lastCol = headerRow.LastCellUsed()?.Address.ColumnNumber ?? 0;
-                for (int c = 1; c <= lastCol; c++)
-                {
-                    string header = headerRow.Cell(c).GetString().Trim();
-                    if (!string.IsNullOrEmpty(header) && ColMapVN.TryGetValue(header, out var internalName))
-                    {
-                        colMap[internalName] = c;
-                    }
-                }
-                string[] requiredCols = { "SoHieu", "DonVi", "PhanLoai" };
-                foreach (var col in requiredCols)
-                {
-                    if (!colMap.ContainsKey(col))
-                    {
-                        var vnName = ColMapVN.FirstOrDefault(x => x.Value == col).Key;
-                        throw new Exception($"File Excel thiếu cột bắt buộc: {vnName}");
-                    }
-                }
+                var (ws, colMap) = DocCotTieuDe(wb);
                 int oTen = colMap.TryGetValue("HoVaTen", out int ct) ? ct : -1;
                 int oNs = colMap.TryGetValue("NamSinh", out int cs) ? cs : -1;
                 int lastRow = ws.LastRowUsed()?.RowNumber() ?? 1;
@@ -565,19 +581,20 @@ namespace PhanMemThiDua2026
         }
         #endregion
         #region Sự kiện giao diện
-        private void kryptonButton1_ChonDuongDan_Click(object? sender, EventArgs e)
+        private async void kryptonButton1_ChonDuongDan_Click(object? sender, EventArgs e)
         {
             if (_dangXuLy) return;
-            using var ofd = new OpenFileDialog
+            string tep;
+            using (var ofd = new OpenFileDialog
             {
                 Filter = "Excel Files|*.xlsx;*.xlsm",
                 Title = "Chọn tệp Excel"
-            };
-            if (ofd.ShowDialog(this) == DialogResult.OK)
+            })
             {
-                DatDuongDan(ofd.FileName);
-                HienThongBao("Đã chọn tệp excel, vui lòng chọn đơn vị và bấm [Nhập kết quả] để tiến hành đồng bộ.", UiColors.Info);
+                if (ofd.ShowDialog(this) != DialogResult.OK) return;
+                tep = ofd.FileName;
             }
+            await ChonTepAsync(tep);
         }
         private async void kryptonButton_NhapKetQua_Click(object? sender, EventArgs e)
         {
