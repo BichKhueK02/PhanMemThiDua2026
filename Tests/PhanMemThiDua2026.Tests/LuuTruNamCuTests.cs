@@ -52,4 +52,45 @@ public sealed class LuuTruNamCuTests : IDisposable
         Assert.Equal(1L, Chay(Dich, $"SELECT COUNT(*) FROM {BANG}"));
         Assert.Equal("ghi chú cũ", Chay(Dich, $"SELECT GhiChu FROM {BANG} WHERE ID = 9 AND Thang_1 = 'cu'"));
     }
+
+    [Fact]
+    public void DoiTenBangCuThatBai_TepConDuLieu_KhongBiXoa()
+    {
+        string thuMucLichSu = Module_DanduongGPS.ThuMucLichSuThiDua;
+        Directory.CreateDirectory(thuMucLichSu);
+        string tep = Path.Combine(thuMucLichSu, "ThiDua_CBCS_Nam1901.db");
+        try
+        {
+            // Bảng tên cũ còn dữ liệu; một VIEW chiếm tên mới => ALTER TABLE ... RENAME thất bại (âm thầm, như khi tệp bị khóa)
+            Chay(tep, $"CREATE TABLE ThiDuaThang(ID INTEGER PRIMARY KEY, Thang_1 TEXT); INSERT INTO ThiDuaThang VALUES (1, 'L1');" +
+                      $"CREATE VIEW {BANG} AS SELECT 1 AS x WHERE 0;");
+            Assert.False(Module_HoTroLuuDataTheoNamCu.XoaTepLichSuNeuRong(tep));
+            Assert.True(File.Exists(tep));
+            Assert.Equal(1L, Chay(tep, "SELECT COUNT(*) FROM ThiDuaThang"));
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (File.Exists(tep)) File.Delete(tep);
+        }
+    }
+
+    [Fact]
+    public void TepRong_ThatSuBiXoa()
+    {
+        string thuMucLichSu = Module_DanduongGPS.ThuMucLichSuThiDua;
+        Directory.CreateDirectory(thuMucLichSu);
+        string tep = Path.Combine(thuMucLichSu, "ThiDua_CBCS_Nam1902.db");
+        try
+        {
+            Chay(tep, "CREATE TABLE ThiDuaThang(ID INTEGER PRIMARY KEY, Thang_1 TEXT);");
+            Assert.True(Module_HoTroLuuDataTheoNamCu.XoaTepLichSuNeuRong(tep));
+            Assert.False(File.Exists(tep));
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (File.Exists(tep)) File.Delete(tep);
+        }
+    }
 }

@@ -45,6 +45,7 @@ namespace PhanMemThiDua2026
             {
                 string dir = Module_DanduongGPS.ThuMucLichSuThiDua;
                 if (string.IsNullOrWhiteSpace(dir) || !Directory.Exists(dir)) return;
+                if (Module_KhoiTaoCSDL.DiQuaLienKet(dir, AppContext.BaseDirectory)) return;   // thư mục bị thay bằng junction/symlink: không đụng
                 foreach (string f in Directory.GetFiles(dir, "*.db")) ChuanHoaTepNamCu(f);
             }
             catch (Exception ex) { Debug.WriteLine("[TenBang] Thư mục lịch sử: " + ex.Message); }
@@ -59,6 +60,12 @@ namespace PhanMemThiDua2026
             foreach (var (cu, moi) in TatCaBangDoiTen())
                 if (string.Equals(moi, tenMoi, StringComparison.OrdinalIgnoreCase) && CoBang(cn, cu)) return cu;
             return tenMoi;
+        }
+        /// <summary>Các tên bảng của bản trước ứng với tên bảng hiện tại (không có thì rỗng).</summary>
+        public static IEnumerable<string> CacTenCuCua(string tenMoi)
+        {
+            foreach (var (cu, moi) in TatCaBangDoiTen())
+                if (string.Equals(moi, tenMoi, StringComparison.OrdinalIgnoreCase)) yield return cu;
         }
         /// <summary>
         /// Bảng thừa đã xóa khỏi CSDL (2026-11-23, 2026-11-24; phần mềm không còn đọc/ghi): (tên CSDL không đuôi, tên bảng).

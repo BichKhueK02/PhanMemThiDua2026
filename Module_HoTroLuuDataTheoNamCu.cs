@@ -78,26 +78,32 @@ namespace PhanMemThiDua2026
         {
             string[]? bang = BangDuLieuCuaTep(duongDan);
             if (bang == null || string.IsNullOrEmpty(duongDan) || !File.Exists(duongDan)) return false;
-            // Tệp của bản trước còn tên bảng cũ (ThiDuaThang, ThongKe_GiayKhen...) => đổi tên TRƯỚC khi xét rỗng,
-            // nếu không bảng tên mới "không có" bị hiểu là trống và tệp còn dữ liệu bị xóa nhầm.
-            Module_TenCotKhongDau.ChuanHoaTepNamCu(duongDan);
-            string dauVet = Module_BoLocKhenThuong.DauVetTep(duongDan);   // chụp TRƯỚC khi đọc: tệp đổi giữa chừng thì lần sau xét lại
+            // Chỉ tệp nằm ĐÚNG trong thư mục lịch sử, không đi qua junction/symlink (kể cả chính tệp) — xét TRƯỚC mọi thao tác
             try
             {
                 string thuMuc = Path.GetFullPath(Module_DanduongGPS.ThuMucLichSuThiDua).TrimEnd(Path.DirectorySeparatorChar);
                 string cha = Path.GetDirectoryName(Path.GetFullPath(duongDan))?.TrimEnd(Path.DirectorySeparatorChar) ?? "";
                 if (!string.Equals(thuMuc, cha, StringComparison.OrdinalIgnoreCase)) return false;
+                if (Module_KhoiTaoCSDL.DiQuaLienKet(duongDan, AppContext.BaseDirectory)) return false;
+            }
+            catch { return false; }
+            // Tệp của bản trước còn tên bảng cũ (ThiDuaThang, ThongKe_GiayKhen...) => đổi tên TRƯỚC khi xét rỗng.
+            // Đổi tên có thể thất bại (tệp đang khóa...) mà không báo => bên dưới vẫn xét CẢ tên cũ, không coi "thiếu bảng mới" là trống.
+            Module_TenCotKhongDau.ChuanHoaTepNamCu(duongDan);
+            string dauVet = Module_BoLocKhenThuong.DauVetTep(duongDan);   // chụp TRƯỚC khi đọc: tệp đổi giữa chừng thì lần sau xét lại
+            try
+            {
                 using (var conn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(duongDan, chiDoc: true)))
                 {
                     conn.Open();
-                    foreach (string b in bang)
+                    foreach (string b in bang.Concat(bang.SelectMany(Module_TenCotKhongDau.CacTenCuCua)))
                     {
                         using var kt = conn.CreateCommand();
-                        kt.CommandText = "SELECT 1 FROM sqlite_master WHERE type='table' AND name=$t LIMIT 1";
+                        kt.CommandText = "SELECT name FROM sqlite_master WHERE type='table' AND name=$t COLLATE NOCASE LIMIT 1";
                         kt.Parameters.AddWithValue("$t", b);
-                        if (kt.ExecuteScalar() == null) continue;                    // bảng đã bị xóa hẳn (DROP) = trống
+                        if (kt.ExecuteScalar() is not string tenThat) continue;      // bảng đã bị xóa hẳn (DROP) = trống
                         using var co = conn.CreateCommand();
-                        co.CommandText = $"SELECT EXISTS(SELECT 1 FROM \"{b}\" LIMIT 1)";
+                        co.CommandText = $"SELECT EXISTS(SELECT 1 FROM \"{tenThat.Replace("\"", "\"\"")}\" LIMIT 1)";
                         if (Convert.ToInt64(co.ExecuteScalar()) == 1)                // còn dữ liệu => giữ tệp
                         {
                             _tepConDuLieu[duongDan] = dauVet;

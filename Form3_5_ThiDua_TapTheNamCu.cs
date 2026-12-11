@@ -282,7 +282,8 @@ namespace PhanMemThiDua2026
             // Đảm bảo thao tác UI luôn chạy đúng trên Thread chính (UI Thread)
             if (this.InvokeRequired)
             {
-                this.Invoke(new Action(async () => await ReloadDataAsync()));
+                // Invoke trả về Task của lần chạy trên luồng giao diện => nơi gọi chờ đến khi nạp xong thật (không phải async void)
+                await (Task)this.Invoke(new Func<Task>(ReloadDataAsync));
                 return;
             }
             this.SuspendLayout();
@@ -450,11 +451,11 @@ namespace PhanMemThiDua2026
         {
             try
             {
-                using var cn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(duongDanCSDLCu));
+                using var cn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(duongDanCSDLCu, chiDoc: true));
                 cn.Open();
                 using var cmd = cn.CreateCommand();
                 cmd.CommandText = $@"
-                    SELECT COUNT(*) 
+                    SELECT COUNT(*)
                     FROM sqlite_master 
                     WHERE type = 'table' AND name = '{Module_CheDoDoiTuong.CBCS_PhanLoaiTapThe}';";
                 long count = (long)(cmd.ExecuteScalar() ?? 0);
@@ -515,7 +516,8 @@ namespace PhanMemThiDua2026
             try
             {
                 string duongDanCSDLCu = itemChon.DuongDanCSDL;
-                using (var cn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(duongDanCSDLCu)))
+                // Tệp năm cũ phải có sẵn: bị xóa/di chuyển giữa chừng thì báo lỗi, không tạo tệp rỗng; bận thì chờ tối đa 5 giây
+                using (var cn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(duongDanCSDLCu, khongTaoMoi: true, thoiGianCho: 5)))
                 {
                     cn.Open();
                     Module_ThiDuaTapThe.BoSungCotDonVi(cn);   // tệp năm cũ lưu từ bản trước chưa có cột đơn vị
@@ -810,7 +812,7 @@ namespace PhanMemThiDua2026
             try
             {
                 string duongDanCSDLCu = itemChon.DuongDanCSDL;
-                using (var cn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(duongDanCSDLCu)))
+                using (var cn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(duongDanCSDLCu, khongTaoMoi: true, thoiGianCho: 5)))
                 {
                     cn.Open();
                     using (var cmd = cn.CreateCommand())
