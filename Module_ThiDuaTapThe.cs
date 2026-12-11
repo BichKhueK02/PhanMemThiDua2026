@@ -27,13 +27,15 @@ namespace PhanMemThiDua2026
 
         // ===================== LƯỢC ĐỒ =====================
         /// <summary>Tạo bảng nếu chưa có, bổ sung cột DonVi cho CSDL cũ và bảo đảm có dòng ID = 1.</summary>
+        /// <summary>Lệnh tạo bảng (cũng là lược đồ chuẩn để Module_DamBaoCauTruc bổ sung cột còn thiếu).</summary>
+        public static string Ddl => $"CREATE TABLE IF NOT EXISTS {Bang} (ID INTEGER NOT NULL, " +
+            string.Join(", ", CacKy.Select(k => k.Cot + " TEXT")) +
+            $", {CotDonVi} TEXT, PRIMARY KEY(ID AUTOINCREMENT));";
         public static void DamBaoBang(SqliteConnection cn)
         {
             using (var cmd = cn.CreateCommand())
             {
-                cmd.CommandText = $"CREATE TABLE IF NOT EXISTS {Bang} (ID INTEGER NOT NULL, " +
-                    string.Join(", ", CacKy.Select(k => k.Cot + " TEXT")) +
-                    $", {CotDonVi} TEXT, PRIMARY KEY(ID AUTOINCREMENT));";
+                cmd.CommandText = Ddl;
                 cmd.ExecuteNonQuery();
             }
             BoSungCotDonVi(cn);

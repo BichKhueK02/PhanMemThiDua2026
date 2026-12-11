@@ -87,6 +87,69 @@ public sealed class DamBaoCauTrucTests : IDisposable
         Assert.Empty(Module_DamBaoCauTruc.DamBaoTatCa(d2, null, null));
         Assert.DoesNotContain(Bang(d2), t => t.StartsWith("QuanSoThiDuaD2", StringComparison.OrdinalIgnoreCase));
     }
+    private static HashSet<string> Cot(string db, string bang)
+    {
+        using var cn = Module_KetNoiCSDL.MoKetNoi(db, chiDoc: true);
+        using var c = cn.CreateCommand();
+        c.CommandText = "SELECT name FROM pragma_table_info(@b)";
+        c.Parameters.AddWithValue("@b", bang);
+        var kq = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        using var rd = c.ExecuteReader();
+        while (rd.Read()) kq.Add(rd.GetString(0));
+        return kq;
+    }
+    [Fact]
+    public void BangCu_ThieuCot_DuocThemCot_GiuDuLieu_ChayLaiKhongGhiGi()
+    {
+        // Bảng bản cũ: có sẵn nhưng thiếu cột mới (kể cả cột mà lệnh gieo dòng / tạo chỉ mục cần)
+        string d2 = TaoTepRong("csdl2.db"), d3 = TaoTepRong("csdl3.db"), d4 = TaoTepRong("csdl4.db");
+        using (var cn = Module_KetNoiCSDL.MoKetNoi(d2))
+        {
+            using var c = cn.CreateCommand();
+            c.CommandText = "CREATE TABLE ThongTin(ID INTEGER PRIMARY KEY, TenTrungDoan TEXT); INSERT INTO ThongTin VALUES (1,'ABC');" +
+                            "CREATE TABLE DanhSach_TanBinh(ID INTEGER PRIMARY KEY AUTOINCREMENT, STT INTEGER NOT NULL, HoVaTen TEXT NOT NULL, SoHieu TEXT NOT NULL, NamSinh TEXT NOT NULL);" +
+                            "INSERT INTO DanhSach_TanBinh(STT,HoVaTen,SoHieu,NamSinh) VALUES (1,'A','TB00001','2000');" +
+                            "CREATE TABLE QuyDinhTyLe_TanBinh(ID INTEGER PRIMARY KEY AUTOINCREMENT, TenLoaiTapThe TEXT, Loai_1 TEXT);";
+            c.ExecuteNonQuery();
+        }
+        using (var cn = Module_KetNoiCSDL.MoKetNoi(d4))
+        {
+            using var c = cn.CreateCommand();
+            c.CommandText = "CREATE TABLE ThiDuaThang_CBCS(ID INTEGER PRIMARY KEY AUTOINCREMENT, HoVaTen TEXT, SoHieu TEXT, Thang_1 TEXT); INSERT INTO ThiDuaThang_CBCS(HoVaTen,Thang_1) VALUES ('B','x');" +
+                            "CREATE TABLE ThongKe_KhenThuongTapThe_CBCS(ID INTEGER, STT INTEGER); INSERT INTO ThongKe_KhenThuongTapThe_CBCS VALUES (5,1);";
+            c.ExecuteNonQuery();
+        }
+        Module_CheDoDoiTuong.XoaBoDemDamBao();
+        Module_DamBaoCauTruc.DamBaoTatCa(d2, d3, d4);
+
+        Assert.Contains("TuDongGanNgayThangNamHienTai", Cot(d2, "ThongTin"));
+        Assert.Contains("ThuTuSapXep", Cot(d2, "DanhSach_TanBinh"));
+        Assert.Contains("Khong_PL", Cot(d2, "QuyDinhTyLe_TanBinh"));
+        Assert.Contains("TongKet_Nam", Cot(d4, "ThiDuaThang_CBCS"));
+        Assert.Contains("TenTapThe", Cot(d4, "ThongKe_KhenThuongTapThe_CBCS"));
+        // Lô bảng Tân binh không bị hủy vì bảng cũ thiếu cột => các bảng còn thiếu khác vẫn được tạo, dòng mặc định được gieo
+        Assert.Contains("DanhSachBaNhat_TanBinh", Bang(d2));
+        using (var cn = Module_KetNoiCSDL.MoKetNoi(d2, chiDoc: true))
+        {
+            using var c = cn.CreateCommand();
+            c.CommandText = "SELECT TenTrungDoan FROM ThongTin WHERE ID=1"; Assert.Equal("ABC", c.ExecuteScalar());
+            c.CommandText = "SELECT HoVaTen || '|' || ThuTuSapXep FROM DanhSach_TanBinh"; Assert.Equal("A|0", c.ExecuteScalar());
+            c.CommandText = "SELECT COUNT(*) FROM QuyDinhTyLe_TanBinh"; Assert.Equal(3L, c.ExecuteScalar());
+        }
+        using (var cn = Module_KetNoiCSDL.MoKetNoi(d4, chiDoc: true))
+        {
+            using var c = cn.CreateCommand();
+            c.CommandText = "SELECT HoVaTen || Thang_1 FROM ThiDuaThang_CBCS"; Assert.Equal("Bx", c.ExecuteScalar());
+        }
+        // Lần 2: đủ cột => tệp không đổi
+        SqliteConnection.ClearAllPools();
+        byte[] truoc2 = File.ReadAllBytes(d2), truoc4 = File.ReadAllBytes(d4);
+        Module_CheDoDoiTuong.XoaBoDemDamBao();
+        Assert.Empty(Module_DamBaoCauTruc.DamBaoTatCa(d2, d3, d4));
+        SqliteConnection.ClearAllPools();
+        Assert.Equal(truoc2, File.ReadAllBytes(d2));
+        Assert.Equal(truoc4, File.ReadAllBytes(d4));
+    }
     [Fact]
     public void DuongDanSaiHoacRong_KhongNemLoi()
     {

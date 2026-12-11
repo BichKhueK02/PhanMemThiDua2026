@@ -117,15 +117,7 @@ namespace PhanMemThiDua2026
             return Module_KetNoiCSDL.MoKetNoi(db, thoiGianCho: 10);
         }
 
-        private static HashSet<string> TenBangCo(SqliteConnection cn)
-        {
-            var kq = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            using var cmd = cn.CreateCommand();
-            cmd.CommandText = "SELECT name FROM sqlite_master WHERE type='table'";
-            using var rd = cmd.ExecuteReader();
-            while (rd.Read()) kq.Add(rd.GetString(0));
-            return kq;
-        }
+        private static HashSet<string> TenBangCo(SqliteConnection cn) => TenBangCo(cn, null);
 
         private static void Thuc(SqliteConnection cn, SqliteTransaction? tran, string sql)
         {
@@ -143,20 +135,112 @@ namespace PhanMemThiDua2026
                 if (cn == null) return;
                 var co = TenBangCo(cn);
                 var thieu = danhSach.Where(b => !co.Contains(b.Ten)).ToList();
-                if (thieu.Count == 0) return;   // đủ bảng: không ghi gì vào tệp
-                using (var tran = cn.BeginTransaction())
+                if (thieu.Count > 0)
                 {
-                    foreach (var b in thieu)
+                    using (var tran = cn.BeginTransaction())
                     {
-                        Thuc(cn, tran, b.Tao);
-                        if (b.Gieo != null) Thuc(cn, tran, b.Gieo);
-                        daTao.Add(nhan + ": " + b.Ten);
+                        foreach (var b in thieu)
+                        {
+                            Thuc(cn, tran, b.Tao);
+                            if (b.Gieo != null) Thuc(cn, tran, b.Gieo);
+                            daTao.Add(nhan + ": " + b.Ten);
+                        }
+                        tran.Commit();
                     }
-                    tran.Commit();
+                    sauKhiTao?.Invoke(cn);
                 }
-                sauKhiTao?.Invoke(cn);
+                // Bảng có sẵn (CSDL bản cũ) nhưng thiếu cột mới => thêm cột. Đủ cột thì không ghi gì vào tệp.
+                BoSungCotThieu(cn, null, danhSach.Select(b => b.Tao), nhan, daTao);
             }
             catch (Exception ex) { Debug.WriteLine($"[DamBaoCauTruc] {nhan}: {ex.Message}"); }
+        }
+
+        /// <summary>
+        /// Bổ sung CỘT còn thiếu cho các bảng ĐÃ CÓ trong tệp, theo đúng lệnh CREATE TABLE chuẩn của bản hiện tại.
+        /// Lược đồ chuẩn lấy bằng cách chạy các lệnh đó trên CSDL tạm trong RAM rồi đọc PRAGMA table_info, nên không phải
+        /// khai báo cột lần thứ hai. Chỉ ALTER TABLE ... ADD COLUMN (giữ nguyên dữ liệu; cột mới = NULL hoặc giá trị mặc định);
+        /// không xóa / đổi kiểu / đổi tên cột nào. Bảng chưa có trong tệp thì bỏ qua (việc tạo bảng do nơi gọi lo).
+        /// Cột khóa chính không thêm được bằng ALTER => bỏ qua. Cột NOT NULL không có DEFAULT thì thêm thành cột cho phép NULL
+        /// (SQLite không cho thêm cột NOT NULL thiếu DEFAULT vào bảng đã có dòng).
+        /// Phải gọi SAU các bước đổi tên bảng/cột cũ (Module_TenCotKhongDau) và nâng cấp lược đồ (Module_LichXet.NangCapBang),
+        /// nếu không cột mới trống sẽ được thêm trước khi dữ liệu cũ kịp chuyển sang.
+        /// </summary>
+        internal static void BoSungCotThieu(SqliteConnection cn, SqliteTransaction? tran, IEnumerable<string> lenhTao, string nhan, List<string>? daThem)
+        {
+            using var mau = new SqliteConnection("Data Source=:memory:");
+            mau.Open();
+            foreach (string sql in lenhTao)
+            {
+                try { Thuc(mau, null, sql); }
+                catch (Exception ex) { Debug.WriteLine($"[DamBaoCauTruc] {nhan} lược đồ mẫu: {ex.Message}"); }
+            }
+            var bangMau = TenBangCo(mau);
+            var coTrongTep = TenBangCo(cn, tran);
+            if (tran == null)
+            {
+                // Đọc trước, chỉ mở giao dịch khi thật sự có cột cần thêm
+                var canThem = new List<string>();
+                foreach (string bang in bangMau)
+                    if (coTrongTep.Contains(bang)) canThem.AddRange(LenhThemCot(mau, cn, null, bang));
+                if (canThem.Count == 0) return;
+                using var tx = cn.BeginTransaction();
+                foreach (string sql in canThem) Thuc(cn, tx, sql);
+                tx.Commit();
+                daThem?.AddRange(canThem.Select(s => nhan + ": " + s));
+                return;
+            }
+            foreach (string bang in bangMau)
+            {
+                if (!coTrongTep.Contains(bang)) continue;
+                foreach (string sql in LenhThemCot(mau, cn, tran, bang))
+                {
+                    Thuc(cn, tran, sql);
+                    daThem?.Add(nhan + ": " + sql);
+                }
+            }
+        }
+
+        private static HashSet<string> TenBangCo(SqliteConnection cn, SqliteTransaction? tran)
+        {
+            var kq = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            using var cmd = cn.CreateCommand();
+            cmd.Transaction = tran;
+            cmd.CommandText = "SELECT name FROM sqlite_master WHERE type='table'";
+            using var rd = cmd.ExecuteReader();
+            while (rd.Read()) kq.Add(rd.GetString(0));
+            return kq;
+        }
+
+        /// <summary>Các lệnh ALTER TABLE ADD COLUMN để bảng <paramref name="bang"/> trong tệp có đủ cột như bảng mẫu.</summary>
+        private static List<string> LenhThemCot(SqliteConnection mau, SqliteConnection cn, SqliteTransaction? tran, string bang)
+        {
+            var coSan = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            using (var cmd = cn.CreateCommand())
+            {
+                cmd.Transaction = tran;
+                cmd.CommandText = "SELECT name FROM pragma_table_info(@b)";
+                cmd.Parameters.AddWithValue("@b", bang);
+                using var rd = cmd.ExecuteReader();
+                while (rd.Read()) coSan.Add(rd.GetString(0));
+            }
+            var kq = new List<string>();
+            if (coSan.Count == 0) return kq;
+            using (var cmd = mau.CreateCommand())
+            {
+                cmd.CommandText = "SELECT name, type, \"notnull\", dflt_value, pk FROM pragma_table_info(@b)";
+                cmd.Parameters.AddWithValue("@b", bang);
+                using var rd = cmd.ExecuteReader();
+                while (rd.Read())
+                {
+                    string ten = rd.GetString(0);
+                    if (coSan.Contains(ten) || rd.GetInt64(4) > 0) continue;
+                    string kieu = rd.IsDBNull(1) ? "" : rd.GetString(1);
+                    string? macDinh = rd.IsDBNull(3) ? null : rd.GetString(3);
+                    string rangBuoc = macDinh == null ? "" : (rd.GetInt64(2) != 0 ? " NOT NULL" : "") + " DEFAULT " + macDinh;
+                    kq.Add($"ALTER TABLE \"{bang.Replace("\"", "\"\"")}\" ADD COLUMN \"{ten.Replace("\"", "\"\"")}\" {kieu}{rangBuoc}".TrimEnd());
+                }
+            }
+            return kq;
         }
 
         /// <summary>
@@ -202,13 +286,14 @@ namespace PhanMemThiDua2026
                 if (cn == null) return;
                 var co = TenBangCo(cn);
                 string thiDua = Module_CheDoDoiTuong.ThiDuaThang(CheDoDoiTuong.CBCS);
+                // Cùng lược đồ với bảng thi đua tháng CBCS của CSDL mẫu; cột theo thứ tự các kỳ của Module_ThiDuaTapThe
+                string taoThiDua = $@"CREATE TABLE IF NOT EXISTS ""{thiDua}"" (""ID"" INTEGER NOT NULL, ""HoVaTen"" TEXT, ""SoHieu"" TEXT, ""DonVi"" TEXT, ""TinhTrang"" TEXT, " +
+                    @"""KQ_ThiDua_Nam_Cu"" TEXT, ""KQ_XepLoaiCB_Nam_Cu"" TEXT, ""KQ_XepLoaiDangVien_Nam_Cu"" TEXT, ""Thang_12_Nam_Cu"" TEXT, ""Thang_1"" TEXT, ""Thang_2"" TEXT, ""Thang_3"" TEXT, " +
+                    @"""Thang_4"" TEXT, ""Thang_5"" TEXT, ""Sau_Thang_Dau_Nam"" TEXT, ""Thang_6"" TEXT, ""Thang_7"" TEXT, ""Thang_8"" TEXT, ""Thang_9"" TEXT, ""Thang_10"" TEXT, ""Thang_11"" TEXT, " +
+                    @"""TongKet_Nam"" TEXT, ""TS_Loai1"" TEXT, ""TS_Loai2"" TEXT, ""TS_Loai3"" TEXT, ""TS_Loai4"" TEXT, PRIMARY KEY(""ID"" AUTOINCREMENT))";
                 if (!co.Contains(thiDua))
                 {
-                    // Cùng lược đồ với bảng thi đua tháng CBCS của CSDL mẫu; cột theo thứ tự các kỳ của Module_ThiDuaTapThe
-                    Thuc(cn, null, $@"CREATE TABLE IF NOT EXISTS ""{thiDua}"" (""ID"" INTEGER NOT NULL, ""HoVaTen"" TEXT, ""SoHieu"" TEXT, ""DonVi"" TEXT, ""TinhTrang"" TEXT, " +
-                        @"""KQ_ThiDua_Nam_Cu"" TEXT, ""KQ_XepLoaiCB_Nam_Cu"" TEXT, ""KQ_XepLoaiDangVien_Nam_Cu"" TEXT, ""Thang_12_Nam_Cu"" TEXT, ""Thang_1"" TEXT, ""Thang_2"" TEXT, ""Thang_3"" TEXT, " +
-                        @"""Thang_4"" TEXT, ""Thang_5"" TEXT, ""Sau_Thang_Dau_Nam"" TEXT, ""Thang_6"" TEXT, ""Thang_7"" TEXT, ""Thang_8"" TEXT, ""Thang_9"" TEXT, ""Thang_10"" TEXT, ""Thang_11"" TEXT, " +
-                        @"""TongKet_Nam"" TEXT, ""TS_Loai1"" TEXT, ""TS_Loai2"" TEXT, ""TS_Loai3"" TEXT, ""TS_Loai4"" TEXT, PRIMARY KEY(""ID"" AUTOINCREMENT))");
+                    Thuc(cn, null, taoThiDua);
                     daTao.Add("csdl4: " + thiDua);
                 }
                 BoChiMucSoHieu(cn);
@@ -217,6 +302,7 @@ namespace PhanMemThiDua2026
                     Module_ThiDuaTapThe.DamBaoBang(cn);   // tạo bảng + dòng đơn vị cấp trên (ID = 1)
                     daTao.Add("csdl4: " + Module_ThiDuaTapThe.Bang);
                 }
+                BoSungCotThieu(cn, null, new[] { taoThiDua, Module_ThiDuaTapThe.Ddl }, "csdl4", daTao);
             }
             catch (Exception ex) { Debug.WriteLine("[DamBaoCauTruc] csdl4: " + ex.Message); }
         }

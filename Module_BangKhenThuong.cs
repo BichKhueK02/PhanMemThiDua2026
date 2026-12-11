@@ -88,6 +88,8 @@ namespace PhanMemThiDua2026
 
         private static void DamBaoMotBang(SqliteConnection conn, SqliteTransaction? tran, string tenBang, string lenhTao, string[] cacCot)
         {
+            // Bảng cũ thiếu cột thì thêm TRƯỚC: lệnh tạo có kèm CREATE INDEX trên cột có thể chưa có => lỗi, hủy cả giao dịch
+            Module_DamBaoCauTruc.BoSungCotThieu(conn, tran, new[] { lenhTao }, tenBang, null);
             using (var cmdTao = new SqliteCommand(lenhTao, conn, tran))
                 cmdTao.ExecuteNonQuery();
             var coSan = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

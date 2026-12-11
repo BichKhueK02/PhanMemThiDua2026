@@ -317,6 +317,10 @@ INSERT OR IGNORE INTO ""{ten}"" (ID, TenLoaiTapThe, Loai_1, Loai_2, Loai_3, Loai
                     using var cn = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = db, DefaultTimeout = 10 }.ToString());
                     cn.Open();
                     using var tran = cn.BeginTransaction();
+                    // Bảng có sẵn từ bản cũ thiếu cột mới => thêm cột. Không có bước nâng cấp lược đồ thì thêm TRƯỚC,
+                    // để lệnh gieo dòng mặc định (INSERT ... cột mới) không lỗi làm hủy cả lô; có bước nâng cấp
+                    // (Module_LichXet.NangCapBang dò lược đồ cũ theo cột) thì thêm SAU để dữ liệu cũ kịp chuyển sang.
+                    if (sauKhiTao == null) Module_DamBaoCauTruc.BoSungCotThieu(cn, tran, lenh, c + "/" + loai, null);
                     foreach (string sql in lenh)
                     {
                         using var cmd = cn.CreateCommand();
@@ -324,7 +328,11 @@ INSERT OR IGNORE INTO ""{ten}"" (ID, TenLoaiTapThe, Loai_1, Loai_2, Loai_3, Loai
                         cmd.CommandText = sql;
                         cmd.ExecuteNonQuery();
                     }
-                    sauKhiTao?.Invoke(cn, tran);
+                    if (sauKhiTao != null)
+                    {
+                        sauKhiTao(cn, tran);
+                        Module_DamBaoCauTruc.BoSungCotThieu(cn, tran, lenh, c + "/" + loai, null);
+                    }
                     tran.Commit();
                     _daDamBao.Add(khoa);
                 }
