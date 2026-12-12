@@ -119,6 +119,36 @@ public sealed class OnDinhCheDoTests : IDisposable
         Assert.Equal(1L, Chay(_c4, "SELECT COUNT(*) FROM ThiDuaThang_CBCS"));
     }
 
+    [Fact]
+    public void ChiMucThuaCuaCsdl2VaNhatKy_DuocBo_DuLieuGiuNguyen()
+    {
+        string c3 = Path.Combine(_thuMuc, "c3.db");
+        Chay(c3, "CREATE TABLE _x(a); DROP TABLE _x;");
+        Module_DamBaoCauTruc.DamBaoTatCa(_c2, c3, null);
+        Chay(_c2, "INSERT INTO DanhSach_DonVi_CBCS (Ten_DonVi) VALUES (@p0); CREATE UNIQUE INDEX idx_DonVi_Ten ON DanhSach_DonVi_CBCS (Ten_DonVi);", M("Đại đội 1"));
+        Chay(c3, "CREATE INDEX IDX_NhatKy_ThoiGian ON NhatKyUngDung(ThoiGian); CREATE INDEX IDX_NhatKy_TaiKhoan ON NhatKyUngDung(TaiKhoan);");
+        Module_DamBaoCauTruc.DamBaoTatCa(_c2, c3, null);
+        Assert.Equal(0L, Chay(_c2, "SELECT COUNT(*) FROM sqlite_master WHERE name = 'idx_DonVi_Ten'"));
+        Assert.Equal(0L, Chay(c3, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' AND sql IS NOT NULL"));
+        Assert.Equal(1L, Chay(_c2, "SELECT COUNT(*) FROM DanhSach_DonVi_CBCS"));
+    }
+
+    [Fact]
+    public void ChiMucSTT_CoOCa3BangDanhSach_VaDuocDung()
+    {
+        Module_DamBaoCauTruc.DamBaoTatCa(_c2, null, _c4);   // gọi lại: an toàn
+        foreach (CheDoDoiTuong c in Enum.GetValues<CheDoDoiTuong>())
+        {
+            string bang = Module_CheDoDoiTuong.DanhSach(c);
+            using var cn = Module_KetNoiCSDL.MoKetNoi(_c2, pooling: false);
+            using var cmd = cn.CreateCommand();
+            cmd.CommandText = $"EXPLAIN QUERY PLAN SELECT SoHieu FROM {bang} WHERE STT = 1";
+            using var rd = cmd.ExecuteReader();
+            Assert.True(rd.Read());
+            Assert.Contains("idx_STT_" + bang, rd.GetString(3));
+        }
+    }
+
     private static void ChaySTA(Action viec)
     {
         Exception? loi = null;

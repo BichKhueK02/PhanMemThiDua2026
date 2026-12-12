@@ -130,8 +130,6 @@ namespace PhanMemThiDua2026
                     HanhDong TEXT,
                     GhiChu TEXT
                 );
-                CREATE INDEX IF NOT EXISTS IDX_NhatKy_ThoiGian ON NhatKyUngDung(ThoiGian);
-                CREATE INDEX IF NOT EXISTS IDX_NhatKy_TaiKhoan ON NhatKyUngDung(TaiKhoan);
             ";
             cmd.ExecuteNonQuery();
             // Khởi chạy tiến trình xả log ngầm

@@ -29,11 +29,10 @@ namespace PhanMemThiDua2026
             ""HinhThuc_Khen"" TEXT, ""QuyetDinh_Khen"" TEXT, ""NgayCapQD_Khen"" TEXT, ""DonVi_Khen"" TEXT, ""VeViec_Khen"" TEXT,
             ""TienThuong"" TEXT, ""NgayCapPhat"" TEXT, ""CanBoCapPhat"" TEXT, ""GhiChu_Khen"" TEXT, PRIMARY KEY(""ID"" AUTOINCREMENT));";
         // Tập thể: giữ đúng lược đồ Form4_3_KhenThuong_TapThe xưa nay vẫn tạo (ID INTEGER PRIMARY KEY - là rowid nên tự tăng khi chèn NULL)
-        private static string LenhTaoTapThe(string ten, string chiMuc) => $@"CREATE TABLE IF NOT EXISTS ""{ten}"" (
+        private static string LenhTaoTapThe(string ten) => $@"CREATE TABLE IF NOT EXISTS ""{ten}"" (
             ""ID"" INTEGER, ""STT"" INTEGER, ""TenTapThe"" TEXT, ""HinhThuc_KhenThuong"" TEXT, ""DonVi_CapKhenThuong"" TEXT,
             ""SoQuyetDinh"" TEXT, ""NgayQuyetDinh"" TEXT, ""NguoiKy"" TEXT, ""NoiDung_KhenThuong"" TEXT, ""TienThuong"" TEXT,
-            ""NgayCapPhat"" TEXT, ""CanBoCapPhat"" TEXT, ""NguoiDaiDienNhan"" TEXT, ""GhiChu"" TEXT, PRIMARY KEY(""ID""));
-            CREATE INDEX IF NOT EXISTS ""{chiMuc}"" ON ""{ten}"" (""TenTapThe"");";
+            ""NgayCapPhat"" TEXT, ""CanBoCapPhat"" TEXT, ""NguoiDaiDienNhan"" TEXT, ""GhiChu"" TEXT, PRIMARY KEY(""ID""));";
 
         /// <summary>Tạo/bổ sung cột cho 2 bảng cá nhân (người + giấy khen). Gọi được trong hoặc ngoài giao dịch; an toàn gọi nhiều lần.</summary>
         public static void DamBao(SqliteConnection conn, SqliteTransaction? tran = null) => DamBao(conn, tran, Module_CheDoDoiTuong.Hien);
@@ -43,12 +42,12 @@ namespace PhanMemThiDua2026
             DamBaoMotBang(conn, tran, tong, LenhTaoBangTong(tong), CotBangTong);
             DamBaoMotBang(conn, tran, gk, LenhTaoGiayKhen(gk), CotGiayKhen);
         }
-        /// <summary>Bảng khen thưởng tập thể (+ chỉ mục tên tập thể). Bảng cũ thiếu cột thì bổ sung; ID NULL (lỗi chèn cũ) thì vá = rowid.</summary>
+        /// <summary>Bảng khen thưởng tập thể . Bảng cũ thiếu cột thì bổ sung; ID NULL (lỗi chèn cũ) thì vá = rowid.</summary>
         public static void DamBaoTapThe(SqliteConnection conn, SqliteTransaction? tran = null) => DamBaoTapThe(conn, tran, Module_CheDoDoiTuong.Hien);
         public static void DamBaoTapThe(SqliteConnection conn, SqliteTransaction? tran, CheDoDoiTuong c)
         {
             string ten = Module_CheDoDoiTuong.KhenThuongTapThe(c);
-            DamBaoMotBang(conn, tran, ten, LenhTaoTapThe(ten, Module_CheDoDoiTuong.ChiMucTapThe(c)), CotTapThe);
+            DamBaoMotBang(conn, tran, ten, LenhTaoTapThe(ten), CotTapThe);
             using var vaId = new SqliteCommand($@"UPDATE ""{ten}"" SET ID = rowid WHERE ID IS NULL;", conn, tran);
             vaId.ExecuteNonQuery();
         }
@@ -88,7 +87,7 @@ namespace PhanMemThiDua2026
 
         private static void DamBaoMotBang(SqliteConnection conn, SqliteTransaction? tran, string tenBang, string lenhTao, string[] cacCot)
         {
-            // Bảng cũ thiếu cột thì thêm TRƯỚC: lệnh tạo có kèm CREATE INDEX trên cột có thể chưa có => lỗi, hủy cả giao dịch
+            // Bảng cũ thiếu cột thì thêm trước theo đúng lệnh tạo
             Module_DamBaoCauTruc.BoSungCotThieu(conn, tran, new[] { lenhTao }, tenBang, null);
             using (var cmdTao = new SqliteCommand(lenhTao, conn, tran))
                 cmdTao.ExecuteNonQuery();

@@ -73,8 +73,6 @@ namespace PhanMemThiDua2026
         public static string KhenThuongNguoi(CheDoDoiTuong c) => Chon(c, "ThongKe_DuocKhenThuong_CBCS", "ThongKe_DuocKhenThuong_TanBinh", "ThongKe_DuocKhenThuong_HocVien");
         public static string GiayKhen(CheDoDoiTuong c) => Chon(c, "ThongKe_GiayKhen_CBCS", "ThongKe_GiayKhen_TanBinh", "ThongKe_GiayKhen_HocVien");
         public static string KhenThuongTapThe(CheDoDoiTuong c) => Chon(c, "ThongKe_KhenThuongTapThe_CBCS", "ThongKe_KhenThuongTapThe_TanBinh", "ThongKe_KhenThuongTapThe_HocVien");
-        /// <summary>Chỉ mục tên tập thể (tên chỉ mục trong SQLite là duy nhất toàn tệp nên phải khác nhau theo chế độ).</summary>
-        public static string ChiMucTapThe(CheDoDoiTuong c) => Chon(c, "idx_kt_tentapthe", "idx_kt_tentapthe_tanbinh", "idx_kt_tentapthe_hocvien");
         /// <summary>Tiền tố tệp khen thưởng năm cũ: KhenThuong_CBCS_Nam / KhenThuong_TanBinh_Nam / KhenThuong_HocVien_Nam.</summary>
         public static string TienToTepKhenThuong(CheDoDoiTuong c) => $"KhenThuong_{MaTep(c)}_Nam";
 
@@ -82,7 +80,6 @@ namespace PhanMemThiDua2026
         public static string BangKhenThuongNguoi => KhenThuongNguoi(Hien);
         public static string BangGiayKhen => GiayKhen(Hien);
         public static string BangKhenThuongTapThe => KhenThuongTapThe(Hien);
-        public static string BangChiMucTapThe => ChiMucTapThe(Hien);
         public static string TienToTepKhenThuongHienTai => TienToTepKhenThuong(Hien);
         /// <summary>Tên đối tượng hiển thị: "CBCS" / "Tân binh" / "Học viên".</summary>
         public static string TenDoiTuong(CheDoDoiTuong c) => Chon(c, "CBCS", "Tân binh", "Học viên");

@@ -952,13 +952,6 @@ namespace PhanMemThiDua2026
                             }
                         }
                     }
-                    // 4. Khởi tạo Index (Luôn chạy để đảm bảo Index không bị mất)
-                    // Index giúp các thao tác tìm kiếm bằng Textbox mượt mà hơn trên CSDL lớn
-                    string createIndexQuery = $@"CREATE INDEX IF NOT EXISTS ""{Module_CheDoDoiTuong.BangChiMucTapThe}"" ON ""{Module_CheDoDoiTuong.BangKhenThuongTapThe}"" (""TenTapThe"");";
-                    using (SqliteCommand cmdIndex = new SqliteCommand(createIndexQuery, conn))
-                    {
-                        cmdIndex.ExecuteNonQuery();
-                    }
                 }
                 catch (Exception ex)
                 {

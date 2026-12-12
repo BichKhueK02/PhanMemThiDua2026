@@ -61,12 +61,12 @@ namespace PhanMemThiDua2026
             new("TuDong_XoaNhatKy", @"CREATE TABLE IF NOT EXISTS ""TuDong_XoaNhatKy"" (""ID"" INTEGER NOT NULL, ""Chon_GiaiTri"" TEXT, PRIMARY KEY(""ID"" AUTOINCREMENT))"),
         };
 
-        /// <summary>Chỉ mục thường (không UNIQUE nên không thể lỗi vì dữ liệu cũ) của bảng csdl3 - tạo kèm khi bảng nhật ký vừa được tạo.</summary>
-        private static readonly string[] ChiMucNhatKy =
-        {
-            "CREATE INDEX IF NOT EXISTS IDX_NhatKy_ThoiGian ON NhatKyUngDung(ThoiGian)",
-            "CREATE INDEX IF NOT EXISTS IDX_NhatKy_TaiKhoan ON NhatKyUngDung(TaiKhoan)",
-        };
+        // Chỉ mục của các bản trước, không câu truy vấn nào dùng tới: cột lọc đều mã hóa (nonce ngẫu nhiên) hoặc không có
+        // câu WHERE/ORDER BY theo cột đó; tra cứu thật đi theo khóa chính ID. Chỉ thêm khóa chính, đừng thêm chỉ mục
+        // khi chưa có câu lệnh dùng được nó (kiểm bằng EXPLAIN QUERY PLAN).
+        private static readonly string[] ChiMucThuaCSDL2 = { "idx_DonVi_Ten" };   // UNIQUE trên bản mã => không bao giờ chặn được trùng tên
+        private static readonly string[] ChiMucThuaCSDL3 = { "IDX_NhatKy_ThoiGian", "IDX_NhatKy_TaiKhoan" };
+        private static readonly string[] ChiMucThuaCSDL4 = { "idx_SoHieu_ThiDua", "idx_kt_tentapthe", "idx_kt_tentapthe_tanbinh", "idx_kt_tentapthe_hocvien" };
 
         private static readonly object _khoa = new();
 
@@ -85,20 +85,22 @@ namespace PhanMemThiDua2026
             {
 
                 // CSDL2: bảng không theo chế độ + bảng CBCS + bảng Tân binh/Học viên (hàm có sẵn của Module_CheDoDoiTuong)
-                DamBaoDanhSach("csdl2", db2, BangCSDL2, daTao, null);
+                DamBaoDanhSach("csdl2", db2, BangCSDL2, daTao);
                 BoBangThua("csdl2", db2, Module_CheDoDoiTuong.BangThuaCSDL2, daTao);
                 Chay("csdl2/CBCS", () => Module_CheDoDoiTuong.DamBaoBangCBCS(db2));
                 foreach (CheDoDoiTuong c in Enum.GetValues<CheDoDoiTuong>())
                     Chay("csdl2+4/" + c, () => Module_CheDoDoiTuong.DamBaoBang(c, db2, db4));   // gồm bỏ qua cảnh báo, khen thưởng (csdl4)
 
                 // CSDL3: nhật ký
-                DamBaoDanhSach("csdl3", db3, BangCSDL3, daTao, cn =>
-                {
-                    foreach (string sql in ChiMucNhatKy) Thuc(cn, null, sql);
-                });
+                DamBaoDanhSach("csdl3", db3, BangCSDL3, daTao);
 
                 // CSDL4: thi đua tháng CBCS (bảng Tân binh/Học viên do DamBaoBang ở trên) + phân loại tập thể
                 DamBaoCSDL4(db4, daTao);
+
+                BoChiMucThua("csdl2", db2, ChiMucThuaCSDL2);
+                BoChiMucThua("csdl3", db3, ChiMucThuaCSDL3);
+                BoChiMucThua("csdl4", db4, ChiMucThuaCSDL4);
+                Chay("csdl2/chỉ mục STT", () => DamBaoChiMucSTT(db2));
             }
             if (daTao.Count > 0)
                 Debug.WriteLine("[DamBaoCauTruc] Đã tạo bảng còn thiếu: " + string.Join(", ", daTao));
@@ -127,7 +129,7 @@ namespace PhanMemThiDua2026
             cmd.ExecuteNonQuery();
         }
 
-        private static void DamBaoDanhSach(string nhan, string? db, Bang[] danhSach, List<string> daTao, Action<SqliteConnection>? sauKhiTao)
+        private static void DamBaoDanhSach(string nhan, string? db, Bang[] danhSach, List<string> daTao)
         {
             try
             {
@@ -147,7 +149,6 @@ namespace PhanMemThiDua2026
                         }
                         tran.Commit();
                     }
-                    sauKhiTao?.Invoke(cn);
                 }
                 // Bảng có sẵn (CSDL bản cũ) nhưng thiếu cột mới => thêm cột. Đủ cột thì không ghi gì vào tệp.
                 BoSungCotThieu(cn, null, danhSach.Select(b => b.Tao), nhan, daTao);
@@ -244,18 +245,37 @@ namespace PhanMemThiDua2026
         }
 
         /// <summary>
-        /// Bỏ chỉ mục trên cột SoHieu của bản trước. SoHieu mã hóa với nonce ngẫu nhiên nên không câu WHERE nào dùng được chỉ mục;
-        /// nó chỉ làm chậm việc thêm người (đo 10.000 dòng: 44 ms so với 25 ms) và khiến SELECT không ORDER BY trả dòng theo thứ tự
-        /// bản mã thay vì theo ID. Tra theo Số hiệu: giải mã 1 lượt vào Dictionary rồi ghi theo ID. Không có chỉ mục thì không ghi gì.
+        /// Chỉ mục STT của 3 bảng danh sách: cột số nguyên không mã hóa, được dò khi sửa/xóa một người và xếp khi nạp lưới.
+        /// Đo 10.000 người: tìm theo STT 6 → 0,2 ms, xóa 8 → 2 ms, đọc cả bảng theo STT 60 → 33 ms; nạp 10.000 dòng thêm ~20 ms.
         /// </summary>
-        private static void BoChiMucSoHieu(SqliteConnection cn)
+        private static void DamBaoChiMucSTT(string? db2)
         {
-            using (var cmd = cn.CreateCommand())
+            using var cn = Mo(db2);
+            if (cn == null) return;
+            var co = TenBangCo(cn);
+            foreach (CheDoDoiTuong c in Enum.GetValues<CheDoDoiTuong>())
             {
-                cmd.CommandText = "SELECT 1 FROM sqlite_master WHERE type='index' AND name='idx_SoHieu_ThiDua'";
-                if (cmd.ExecuteScalar() == null) return;
+                string bang = Module_CheDoDoiTuong.DanhSach(c);
+                if (co.Contains(bang)) Thuc(cn, null, $"CREATE INDEX IF NOT EXISTS \"idx_STT_{bang}\" ON \"{bang}\" (STT)");
             }
-            Thuc(cn, null, "DROP INDEX IF EXISTS idx_SoHieu_ThiDua");
+        }
+
+        /// <summary>Xóa chỉ mục thừa nếu còn trong tệp (dữ liệu giữ nguyên). Không còn cái nào thì không ghi gì vào tệp.</summary>
+        private static void BoChiMucThua(string nhan, string? db, string[] tenChiMuc)
+        {
+            try
+            {
+                using var cn = Mo(db);
+                if (cn == null) return;
+                foreach (string ten in tenChiMuc)
+                {
+                    using var cmd = cn.CreateCommand();
+                    cmd.CommandText = "SELECT 1 FROM sqlite_master WHERE type='index' AND name=@t COLLATE NOCASE";
+                    cmd.Parameters.AddWithValue("@t", ten);
+                    if (cmd.ExecuteScalar() != null) Thuc(cn, null, $"DROP INDEX IF EXISTS \"{ten}\"");
+                }
+            }
+            catch (Exception ex) { Debug.WriteLine($"[DamBaoCauTruc] {nhan} (chỉ mục thừa): {ex.Message}"); }
         }
 
         /// <summary>Xóa các bảng đã ngừng dùng nếu còn trong tệp. Không còn bảng nào thì không ghi gì vào tệp.</summary>
@@ -296,7 +316,6 @@ namespace PhanMemThiDua2026
                     Thuc(cn, null, taoThiDua);
                     daTao.Add("csdl4: " + thiDua);
                 }
-                BoChiMucSoHieu(cn);
                 if (!co.Contains(Module_ThiDuaTapThe.Bang))
                 {
                     Module_ThiDuaTapThe.DamBaoBang(cn);   // tạo bảng + dòng đơn vị cấp trên (ID = 1)

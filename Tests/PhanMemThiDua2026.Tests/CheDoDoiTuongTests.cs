@@ -78,7 +78,6 @@ public sealed class CheDoDoiTuongTests
         Assert.Equal("ThongKe_DuocKhenThuong_HocVien", Module_CheDoDoiTuong.KhenThuongNguoi(CheDoDoiTuong.HocVien));
         Assert.Equal("ThongKe_GiayKhen_CBCS", Module_CheDoDoiTuong.GiayKhen(CheDoDoiTuong.CBCS));
         Assert.Equal("ThongKe_KhenThuongTapThe_CBCS", Module_CheDoDoiTuong.KhenThuongTapThe(CheDoDoiTuong.CBCS));
-        Assert.Equal("idx_kt_tentapthe", Module_CheDoDoiTuong.ChiMucTapThe(CheDoDoiTuong.CBCS));
         Assert.Equal("KhenThuong_CBCS_Nam", Module_CheDoDoiTuong.TienToTepKhenThuong(CheDoDoiTuong.CBCS));
         Assert.Equal("ChonDonVi_DeBoQuaCanhBao_CBCS", Module_CheDoDoiTuong.BoQuaCanhBao(CheDoDoiTuong.CBCS));
         Assert.Equal("ChonDonVi_DeBoQuaCanhBao_HocVien", Module_CheDoDoiTuong.BoQuaCanhBao(CheDoDoiTuong.HocVien));
@@ -87,7 +86,7 @@ public sealed class CheDoDoiTuongTests
         Assert.Equal(CheDoDoiTuong.HocVien, Module_CheDoDoiTuong.TuTenTep("KhenThuong_HocVien_Nam2026.db"));
         foreach (var f in new Func<CheDoDoiTuong, string>[] {
                      Module_CheDoDoiTuong.KhenThuongNguoi, Module_CheDoDoiTuong.GiayKhen,
-                     Module_CheDoDoiTuong.KhenThuongTapThe, Module_CheDoDoiTuong.ChiMucTapThe, Module_CheDoDoiTuong.TienToTepKhenThuong })
+                     Module_CheDoDoiTuong.KhenThuongTapThe, Module_CheDoDoiTuong.TienToTepKhenThuong })
             Assert.Equal(3, new[] { f(CheDoDoiTuong.CBCS), f(CheDoDoiTuong.TanBinh), f(CheDoDoiTuong.HocVien) }.Distinct().Count());
     }
 
@@ -122,7 +121,7 @@ public sealed class CheDoDoiTuongTests
             Assert.Equal(cbcs, Cot(cn, f(CheDoDoiTuong.TanBinh)));
             Assert.Equal(cbcs, Cot(cn, f(CheDoDoiTuong.HocVien)));
         }
-        Assert.Equal(3L, (long)Scalar(cn, "SELECT COUNT(*) FROM sqlite_master WHERE type='index' AND name LIKE 'idx_kt_tentapthe%'")!);
+        Assert.Equal(0L, (long)Scalar(cn, "SELECT COUNT(*) FROM sqlite_master WHERE type='index' AND name LIKE 'idx_kt_tentapthe%'")!);
     }
 
     [Fact]
