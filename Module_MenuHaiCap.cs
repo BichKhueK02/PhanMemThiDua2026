@@ -33,6 +33,38 @@ namespace PhanMemThiDua2026
             Kieu(namCu, dangNamCu);
             Kieu(caNhan, !dangTapThe);
             Kieu(tapThe, dangTapThe);
+            DatNhanCha(caNhan.Owner, dangNamCu ? "Năm cũ" : "Năm hiện tại");
+        }
+
+        private const string TagNhanCha = "NhanCha";
+        private static readonly Font _fontNhan = new("Segoe UI", 10.5F);
+        private static readonly Color _mauNhan = Color.FromArgb(148, 163, 184);   // xám nhạt: chỉ để biết đang ở nhóm nào, không bấm được
+
+        /// <summary>
+        /// Nhãn mờ đầu thanh cấp 2 (vd "Năm cũ ›") cho người dùng biết các nút CBCS | Tập thể đang lọc trong nhóm nào.
+        /// Thanh cấp 2 đứng yên sát trái, không dịch theo tab cấp 1: vị trí nút luôn cố định, dễ nhớ tay.
+        /// </summary>
+        private static void DatNhanCha(ToolStrip? cap2, string nhom)
+        {
+            if (cap2 == null || cap2.IsDisposed) return;
+            ToolStripLabel? nhan = null;
+            foreach (ToolStripItem it in cap2.Items)
+                if (it is ToolStripLabel l && Equals(l.Tag, TagNhanCha)) { nhan = l; break; }
+            if (nhan == null)
+            {
+                nhan = new ToolStripLabel { Tag = TagNhanCha, Font = _fontNhan, ForeColor = _mauNhan };
+                KieuNhan(nhan, cap2.DeviceDpi / 96f);
+                cap2.Items.Insert(0, nhan);
+            }
+            nhan.Text = nhom + "  ›";
+        }
+
+        // Lề trái nhãn = lề chữ của tab cấp 1 phía trên: chữ nhãn thẳng hàng chữ tab đầu tiên
+        private static void KieuNhan(ToolStripLabel nhan, float s)
+        {
+            int P(int v) => (int)Math.Round(v * s);
+            nhan.Padding = new Padding(P(14), 0, P(4), 0);
+            nhan.Margin = new Padding(0, 0, P(4), 0);
         }
 
         /// <summary>Mục đứng riêng (vd Tra cứu quyết định, tab Ba nhất): chữ đậm + gạch chân/nền khi đang chọn.</summary>
@@ -68,6 +100,7 @@ namespace PhanMemThiDua2026
                 foreach (ToolStripItem it in t.Items)
                 {
                     if (it.Text == "|") { it.Available = false; continue; }   // vạch "|" cũ: thay bằng khoảng cách giữa các tab
+                    if (it is ToolStripLabel nhan && Equals(nhan.Tag, TagNhanCha)) { KieuNhan(nhan, s); continue; }
                     it.Padding = cap2 ? new Padding(P(12), P(1), P(12), P(1)) : new Padding(P(14), P(3), P(14), P(5));
                     it.Margin = cap2 ? new Padding(0, 0, P(6), 0) : new Padding(0, 0, P(4), 0);
                 }
@@ -140,6 +173,12 @@ namespace PhanMemThiDua2026
 
             protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
             {
+                if (e.Item is ToolStripLabel && Equals(e.Item.Tag, TagNhanCha))
+                {
+                    e.TextColor = _mauNhan;
+                    base.OnRenderItemText(e);
+                    return;
+                }
                 bool re = e.Item.Enabled && (e.Item.Selected || e.Item.Pressed);
                 e.TextColor = e.Item.Font.Bold || re ? MauChuXanhLa : _mauChuThuong;
                 base.OnRenderItemText(e);
