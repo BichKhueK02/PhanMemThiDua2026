@@ -123,6 +123,7 @@ namespace PhanMemThiDua2026
         public Form6_1_CaiDat_TrangChinh()
         {
             InitializeComponent();
+            ThemNutResetDuLieu();   // trước khi áp giao diện: nút mới được xếp vào lưới nút + tô kiểu như các nút khác
             Module_BieuTuongNut.ApDung(this);   // biểu tượng nút: Hiện đại = tự vẽ, Cổ điển = ảnh gốc nhúng trong exe
             BatDoubleBufferDeQuy(this);   // giảm chớp khi layout/resize các TableLayoutPanel/GroupBox lồng nhau
             Module_GiaoDien_6_1_CaiDat_TrangChinh.ApDung(this);   // giao diện kiểu web (Module_GiaoDien_6_1_CaiDat_TrangChinh.cs, gồm cả phần vẽ tab TabWeb) - chỉ trình bày
@@ -1857,6 +1858,90 @@ PRAGMA busy_timeout=15000;
             => Module_HopThoaiXanhLa.Hien(this, "Lưu ý thao tác", tieuDe, "Cần kiểm tra lại", noiDung, "Quay lại");
         private void BaoLoi(string tieuDe, string noiDung) => Module_HopThoaiXanhLa.HienLoi(this, tieuDe, noiDung);
         #endregion
+        // ===================== RESET DỮ LIỆU (đưa phần mềm về trạng thái đóng gói) =====================
+        // Tạo bằng mã (không sửa Designer): ô trống cuối lưới nút "II. Cập nhật thông tin"; giao diện tự xếp 3 cột / 2 cột.
+        private void ThemNutResetDuLieu()
+        {
+            var nut = new KryptonButton
+            {
+                Name = "kryptonButton_ResetDuLieu",
+                Anchor = AnchorStyles.None,
+                Margin = kryptonButton1_SaoLuu.Margin,
+                Size = kryptonButton1_SaoLuu.Size,
+                TabIndex = 48
+            };
+            nut.StateCommon.Border.Rounding = 4F;
+            nut.Values.Text = "Reset dữ liệu";
+            nut.Click += kryptonButton_ResetDuLieu_Click;
+            tableLayoutPanel17.Controls.Add(nut, 1, 4);
+            toolTip1.SetToolTip(nut, "Xóa toàn bộ dữ liệu thử nghiệm, đưa phần mềm về trạng thái mặc định khi đóng gói");
+        }
+        private bool _dangReset;
+        private async void kryptonButton_ResetDuLieu_Click(object? sender, EventArgs e)
+        {
+            if (_dangReset) return;
+            const string tieuDe = "Reset dữ liệu phần mềm";
+            string noiDung =
+                "Phần mềm sẽ XÓA VĨNH VIỄN và đưa về trạng thái mặc định khi đóng gói:\n\n" +
+                "  • Danh sách CBCS, tân binh, học viên; thi đua tháng; khen thưởng; Ba nhất, Sổ vàng; thống kê (cả 3 chế độ).\n" +
+                "  • Danh sách đơn vị, đơn vị trực thuộc, ký hiệu đơn vị, tiêu đề văn bản, cán bộ lập danh sách.\n" +
+                "  • Lịch sử thi đua, khen thưởng năm cũ và kho quyết định thi đua (LuuTruThiDua_LichSu).\n" +
+                "  • Nhật ký ứng dụng và các bản sao lưu trong Database\\Bansaoluu.\n" +
+                "  • Mọi tỷ lệ (Loại 1/2/3, Ban chỉ huy, Ba nhất, xét năm, số lượng chỉ tiêu) đưa về 0.\n\n" +
+                "GIỮ NGUYÊN: tài khoản đăng nhập, tệp khóa bảo mật, chức vụ, danh sách chỉ huy, tỉnh/thành phố, giao diện.\n\n" +
+                "⚠️ Không thể hoàn tác. Nếu cần giữ dữ liệu, hãy bấm \"Sao lưu CSDL\" và chép bản sao lưu ra nơi khác trước.\n" +
+                "Xong việc phần mềm sẽ tự khởi động lại.";
+            if (!Module_HopThoaiXanhLa.HoiDongY(this, "Xác nhận thao tác", tieuDe, "Dữ liệu bị xóa không lấy lại được", noiDung,
+                    chuDongY: "Reset dữ liệu", chuHuy: "Hủy bỏ")) return;
+            // Nhập lại mật khẩu Admin
+            using (var frm = Form1_4_HeThong_XacMinhAdmin.Lay())
+            {
+                frm.TopMost = true;
+                frm.StartPosition = FormStartPosition.CenterScreen;
+                if (frm.ShowDialog(this) != DialogResult.OK) return;
+            }
+            _dangReset = true;
+            var nut = sender as Control;
+            UseWaitCursor = true;
+            if (nut != null) nut.Enabled = false;
+            Module_KhoiTaoCSDL.KetQuaDatLai kq;
+            try
+            {
+                var tienDo = new Progress<string>(s => { if (!IsDisposed) toolStripStatusLabel1.Text = "Đang reset: " + s + "..."; });
+                IProgress<string> bao = tienDo;
+                kq = await Task.Run(() => Module_KhoiTaoCSDL.DatLaiVeTrangThaiDongGoi(bao.Report));
+            }
+            catch (Exception ex)
+            {
+                _dangReset = false;
+                UseWaitCursor = false;
+                if (nut != null) nut.Enabled = true;
+                BaoLoi("Reset dữ liệu thất bại", ex.Message);
+                return;
+            }
+            // Ghi nhật ký SAU khi đã xóa nhật ký cũ: đây là dòng đầu tiên của nhật ký mới
+            try
+            {
+                Module_NhatKy.GhiNhatKy(Module_TaiKhoan.TenTaiKhoan_RAM, "Reset dữ liệu về trạng thái đóng gói",
+                    string.Join("\r\n", kq.DaLam.Concat(kq.Loi.Select(l => "LỖI - " + l))));
+            }
+            catch { }
+            UseWaitCursor = false;
+            string ketQua = string.Join("\n", kq.DaLam.Select(s => "  ✓ " + s));
+            if (kq.Loi.Count > 0)
+            {
+                Module_HopThoaiXanhLa.Hien(this, "Kết quả reset dữ liệu", "Reset xong nhưng còn mục chưa xử lý được", "Phần mềm sẽ khởi động lại",
+                    ketQua + "\n\nChưa xử lý được:\n" + string.Join("\n", kq.Loi.Select(s => "  ✗ " + s)) +
+                    "\n\nHãy đóng các chương trình đang mở tệp trong thư mục Database rồi bấm Reset lại.", "Khởi động lại",
+                    chuSaoChep: "Sao chép chi tiết");
+            }
+            else
+            {
+                Module_HopThoaiXanhLa.Hien(this, "Kết quả reset dữ liệu", "Đã đưa phần mềm về trạng thái mặc định", "Phần mềm sẽ khởi động lại",
+                    ketQua, "Khởi động lại");
+            }
+            Module_KhoiDongLai.KhoiDongLaiPhanMem();   // mọi trang đang giữ dữ liệu cũ trong RAM => mở lại từ đầu
+        }
         private void kryptonButton1_CapNhatDanhSachDonVi_Click(object? sender, EventArgs e) => FormManager.OpenModal<Form6_2_CaiDat_DanhSachDonVi>(this);
         private void kryptonButton1_CaiDatTyLePhanTramE29_Click(object? sender, EventArgs e) => FormManager.OpenModal<Form6_8_CaiDat_TyLeQuyDinhE29>(this);
         private void kryptonButton1_CapNhatChucVu_Click(object? sender, EventArgs e) => FormManager.OpenModal<Form6_4_CaiDat_DanhSachChucVu>(this);

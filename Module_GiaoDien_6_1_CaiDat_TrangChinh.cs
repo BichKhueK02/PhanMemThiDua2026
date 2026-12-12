@@ -328,6 +328,12 @@ namespace PhanMemThiDua2026
                 gb.ForeColor = MauChuTieuDe;
                 gb.Font = LayFont(tenFont, 10.5f, FontStyle.Bold);
             }
+            // 3 tiêu đề khung: "Thông tin tiêu đề văn bản", "I. Thiết lập trạng thái", "II. Cập nhật thông tin" -> chữ xanh lá
+            foreach (var ten in new[] { "groupBox1", "groupBox2", "groupBox3" })
+            {
+                var khung = Tim<GroupBox>(f, ten);
+                if (khung != null) khung.ForeColor = Color.Green;
+            }
         }
         private static void ChinhNhan(Form f)
         {
@@ -1091,6 +1097,7 @@ namespace PhanMemThiDua2026
             ("kryptonButton1_CaiDatTyLePhanTramE29", "BieuDoTron", Color.Empty),
             ("kryptonButton_TyLePhanTramBaNhat", "BieuDoTron", Color.Empty),
             ("kryptonButton1_TyLePhanTramXetThiDuaNam", "BieuDoTron", Color.Empty),
+            ("kryptonButton_ResetDuLieu", "ThungRac", Color.FromArgb(220, 38, 38)),
         };
         // 5 mục menu trên cùng (ToolStripMenuItem)
         private static readonly (string Ten, string Loai, Color Mau)[] BangMenu =

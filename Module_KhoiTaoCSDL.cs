@@ -1,6 +1,7 @@
 ﻿///Phiên bản 2
 ///
 //TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026
+using Microsoft.Data.Sqlite;
 using System.Collections;
 using System.Diagnostics;
 using System.Security.Cryptography;
@@ -453,6 +454,304 @@ namespace PhanMemThiDua2026
             }
             // Bảo vệ các tệp đã đồng bộ
             DatReadOnly(pBackup);
+        }
+        // ===================== ĐẶT LẠI DỮ LIỆU VỀ TRẠNG THÁI ĐÓNG GÓI =====================
+        // Nút "Đặt lại dữ liệu" ở Form6_1_CaiDat_TrangChinh. Không có bản CSDL "sạch" nào để chép đè (cả Database Backup lẫn bản
+        // triển khai đều mang dữ liệu thử) nên xóa CÓ CHỌN LỌC theo từng bảng:
+        //  - XÓA: dữ liệu nghiệp vụ 3 chế độ (danh sách người, Ba nhất/Sổ vàng, thi đua tháng, khen thưởng, thống kê = toàn bộ csdl4),
+        //         danh mục đơn vị (đơn vị, đơn vị trực thuộc, đơn vị bỏ qua cảnh báo, ký hiệu, đơn vị ban hành tờ trình), tiêu đề văn bản,
+        //         cán bộ lập danh sách, nhật ký ứng dụng (csdl3), bản sao lưu Bansaoluu\Backup_*, toàn bộ LuuTruThiDua_LichSu (năm cũ + kho quyết định).
+        //  - TỶ LỆ: về 0 (người dùng tự nhập lại), ghi đúng kiểu ô đang lưu (mã hóa / chữ thường) vì nơi đọc mỗi bảng một kiểu.
+        //  - GIỮ: tài khoản + khóa (csdl1, KhoaBaoMat), chức vụ, chỉ huy, tỉnh/thành phố, giao diện, năm/tháng hệ thống, mẫu csdlex.
+        //  - Cuối cùng làm mới bản gốc "Database Backup" từ CSDL đã sạch (không thì CSDL mất/hỏng sẽ được tạo lại bằng dữ liệu thử cũ).
+        // Nơi gọi PHẢI khởi động lại phần mềm ngay sau đó (mọi trang đang giữ dữ liệu cũ trong RAM).
+        internal sealed class KetQuaDatLai
+        {
+            public List<string> DaLam { get; } = new();
+            public List<string> Loi { get; } = new();
+        }
+        private static readonly CheDoDoiTuong[] Ba_CheDo = { CheDoDoiTuong.CBCS, CheDoDoiTuong.TanBinh, CheDoDoiTuong.HocVien };
+        private static readonly string[] CotTyLeLoai = { "Loai_1", "Loai_2", "Loai_3", "Loai_4", "Khong_PL" };
+        private static readonly string[] CotSoLoai = { "SoLoai1", "SoLoai2", "SoLoai3" };
+        /// <summary>csdl2 - bảng danh sách: xóa mọi dòng, ID đếm lại từ 1.</summary>
+        private static IEnumerable<string> BangXoaHetCSDL2()
+        {
+            foreach (var c in Ba_CheDo)
+            {
+                yield return Module_CheDoDoiTuong.DanhSach(c);
+                yield return Module_CheDoDoiTuong.BaNhat(c);
+                yield return Module_CheDoDoiTuong.SoVangBaNhat(c);
+                yield return Module_CheDoDoiTuong.DonVi(c);
+                yield return Module_CheDoDoiTuong.BoQuaCanhBao(c);
+            }
+            yield return "DanhSach_Nhap";
+            yield return "DanhSachDonVi_CapTrucThuoc";
+        }
+        /// <summary>csdl2 - bảng cấu hình 1 dòng: GIỮ dòng (nhiều nơi ghi bằng UPDATE ... WHERE ID = 1), chỉ xóa trắng ô.</summary>
+        private static IEnumerable<(string Bang, string[] Cot)> OXoaTrangCSDL2()
+        {
+            yield return ("ThongTin", new[] { "TenTrungDoan", "TenTieuDoan", "textBox1_TenTrungDoanDong1", "KyHieuBaoCao" });
+            yield return ("KyHieu_DonVi", new[] { "KyHieu_TrungDoan", "KyHieu_TieuDoan" });
+            yield return ("DanhSach_DonViBanHanhToTrinh", new[] { "TenDonVi" });
+            yield return (Module_XuatBienBan.BangCanBoLapDanhSach, new[] { "HoVaTen" });
+            yield return (Module_CheDoDoiTuong.CBCS_CauHinhChiHuy, new[] { "DonViChiHuy" });   // đơn vị BCH đã bị xóa cùng danh sách đơn vị
+            foreach (var c in Ba_CheDo) yield return (Module_CheDoDoiTuong.TomTatBaNhat(c), new[] { "NoiDung" });
+        }
+        /// <summary>csdl2 - ô tỷ lệ (chữ) về "0".</summary>
+        private static IEnumerable<(string Bang, string[] Cot)> OTyLeVe0()
+        {
+            foreach (var c in Ba_CheDo)
+            {
+                yield return (Module_CheDoDoiTuong.QuyDinhTyLe(c), CotTyLeLoai);
+                yield return (Module_CheDoDoiTuong.QuyDinhTyLeBaNhat(c), new[] { "TyLe" });
+            }
+            yield return (Module_CheDoDoiTuong.CBCS_QuyDinhTyLeBCH, CotTyLeLoai);
+            yield return (Module_CheDoDoiTuong.CBCS_QuyDinhTyLeXetNam, new[] { "TyLe_CSTD", "TyLe_CSTT", "TyLe_HTNV" });
+            yield return ("ThongTin", new[] { "PTLoai1", "PTLoai2", "PTLoai3" });
+        }
+        /// <summary>csdl2 - ô số lượng chỉ tiêu (số nguyên) về 0.</summary>
+        private static IEnumerable<string> BangSoLuongVe0()
+        {
+            yield return Module_CheDoDoiTuong.CBCS_CauHinhChiHuy;
+            yield return Module_CheDoDoiTuong.ChiTieuSoLuong(CheDoDoiTuong.TanBinh);
+            yield return Module_CheDoDoiTuong.ChiTieuSoLuong(CheDoDoiTuong.HocVien);
+        }
+        /// <summary>csdl3 - nhật ký ứng dụng + lịch sử nạp bản sao lưu.</summary>
+        private static readonly string[] BangXoaHetCSDL3 = { "NhatKyUngDung", "LichSuNapDuLieu" };
+        /// <summary>
+        /// Đặt lại dữ liệu. Chạy ĐỒNG BỘ, nặng I/O: gọi từ luồng nền. Mỗi bước tự bắt lỗi (một bước hỏng không chặn bước sau),
+        /// riêng bước xóa trong từng CSDL nằm trọn 1 giao dịch: lỗi giữa chừng thì CSDL đó giữ nguyên.
+        /// </summary>
+        internal static KetQuaDatLai DatLaiVeTrangThaiDongGoi(Action<string>? baoTienDo = null)
+        {
+            var kq = new KetQuaDatLai();
+            void Buoc(string ten, Action viec)
+            {
+                baoTienDo?.Invoke(ten);
+                try { viec(); }
+                catch (Exception ex)
+                {
+                    kq.Loi.Add($"{ten}: {ex.Message}");
+                    Debug.WriteLine($"[DatLai] {ten}: {ex}");
+                }
+            }
+            lock (_khoaBaoTri)
+            {
+                SqliteConnection.ClearAllPools();   // nhả kết nối các trang đang giữ trong pool
+                Buoc("Xóa dữ liệu nghiệp vụ, danh mục đơn vị, đưa tỷ lệ về 0 (csdl2)", () => DatLaiCSDL2(Module_DanduongGPS.DuongDanCSDL2, kq));
+                Buoc("Xóa thi đua tháng, khen thưởng, thống kê (csdl4)", () => XoaHetMoiBang(Module_DanduongGPS.DuongDanCSDL4, null, kq, "csdl4"));
+                Buoc("Xóa nhật ký ứng dụng (csdl3)", () => XoaHetMoiBang(Module_DanduongGPS.DuongDanCSDL3, BangXoaHetCSDL3, kq, "csdl3"));
+                SqliteConnection.ClearAllPools();
+                Buoc("Xóa lịch sử năm cũ (LuuTruThiDua_LichSu)", () => XoaNoiDungThuMuc(Module_DanduongGPS.ThuMucLichSuThiDua, null, kq));
+                Buoc("Xóa bản sao lưu (Bansaoluu)", () => XoaNoiDungThuMuc(Path.Combine(Module_DanduongGPS.ThuMucCoSoDuLieu, THU_MUC_BAN_SAO_LUU),
+                                                                        fi => LaTepBanSaoLuuHopLe(fi), kq));
+                Buoc("Làm mới bản gốc trong Database Backup", () => LamMoiBanGoc(kq));
+            }
+            return kq;
+        }
+        private static SqliteConnection MoGhi(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+                throw new FileNotFoundException("Không tìm thấy tệp CSDL.", path);
+            var cn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(path, khongTaoMoi: true, pooling: false, thoiGianCho: 15));
+            cn.Open();
+            return cn;
+        }
+        private static HashSet<string> TenBang(SqliteConnection cn, SqliteTransaction? tran)
+        {
+            var ds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            using var cmd = cn.CreateCommand();
+            cmd.Transaction = tran;
+            cmd.CommandText = "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'";
+            using var rd = cmd.ExecuteReader();
+            while (rd.Read()) ds.Add(rd.GetString(0));
+            return ds;
+        }
+        private static HashSet<string> TenCot(SqliteConnection cn, SqliteTransaction? tran, string bang)
+        {
+            var ds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            using var cmd = cn.CreateCommand();
+            cmd.Transaction = tran;
+            cmd.CommandText = $"SELECT name FROM pragma_table_info('{bang.Replace("'", "''")}')";
+            using var rd = cmd.ExecuteReader();
+            while (rd.Read()) ds.Add(rd.GetString(0));
+            return ds;
+        }
+        private static int ThucThi(SqliteConnection cn, SqliteTransaction tran, string sql, params (string Ten, object? GiaTri)[] thamSo)
+        {
+            using var cmd = cn.CreateCommand();
+            cmd.Transaction = tran;
+            cmd.CommandText = sql;
+            foreach (var (ten, giaTri) in thamSo) cmd.Parameters.AddWithValue(ten, giaTri ?? DBNull.Value);
+            return cmd.ExecuteNonQuery();
+        }
+        /// <summary>Xóa mọi dòng của bảng (ID của bảng AUTOINCREMENT đếm lại từ 1). Trả số dòng đã xóa.</summary>
+        private static int XoaHetBang(SqliteConnection cn, SqliteTransaction tran, HashSet<string> coBang, string bang)
+        {
+            if (!coBang.Contains(bang)) return 0;
+            int n = ThucThi(cn, tran, $"DELETE FROM \"{bang}\"");
+            if (CoBangSequence(cn, tran))   // chỉ có khi tệp có bảng AUTOINCREMENT
+                ThucThi(cn, tran, "DELETE FROM sqlite_sequence WHERE name = @t", ("@t", bang));
+            return n;
+        }
+        private static bool CoBangSequence(SqliteConnection cn, SqliteTransaction tran)
+        {
+            using var cmd = cn.CreateCommand();
+            cmd.Transaction = tran;
+            cmd.CommandText = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'sqlite_sequence'";
+            return cmd.ExecuteScalar() != null;
+        }
+        private static void DatLaiCSDL2(string path, KetQuaDatLai kq)
+        {
+            using var cn = MoGhi(path);
+            using (var tran = cn.BeginTransaction())
+            {
+                var coBang = TenBang(cn, tran);
+                long dong = 0;
+                foreach (string bang in BangXoaHetCSDL2()) dong += XoaHetBang(cn, tran, coBang, bang);
+                kq.DaLam.Add($"csdl2: đã xóa {dong:N0} dòng (danh sách người, Ba nhất, Sổ vàng, đơn vị).");
+                foreach (var (bang, cot) in OXoaTrangCSDL2())
+                {
+                    if (!coBang.Contains(bang)) continue;
+                    var coCot = TenCot(cn, tran, bang);
+                    var dat = cot.Where(coCot.Contains).Select(c => $"\"{c}\" = ''").ToList();
+                    if (dat.Count > 0) ThucThi(cn, tran, $"UPDATE \"{bang}\" SET {string.Join(", ", dat)}");
+                }
+                kq.DaLam.Add("csdl2: đã xóa trắng tiêu đề văn bản, ký hiệu đơn vị, cán bộ lập danh sách, tóm tắt thành tích.");
+                int soO = 0;
+                foreach (var (bang, cot) in OTyLeVe0()) soO += DuaTyLeVe0(cn, tran, coBang, bang, cot);
+                foreach (string bang in BangSoLuongVe0())
+                {
+                    if (!coBang.Contains(bang)) continue;
+                    var coCot = TenCot(cn, tran, bang);
+                    var dat = CotSoLoai.Where(coCot.Contains).Select(c => $"\"{c}\" = 0").ToList();
+                    if (dat.Count > 0) soO += ThucThi(cn, tran, $"UPDATE \"{bang}\" SET {string.Join(", ", dat)}") * dat.Count;
+                }
+                kq.DaLam.Add($"csdl2: đã đưa {soO} ô tỷ lệ / số lượng chỉ tiêu về 0.");
+                tran.Commit();
+            }
+            ChotTep(cn, "Đặt lại dữ liệu (csdl2)");
+        }
+        /// <summary>
+        /// Ô tỷ lệ về 0, GIỮ kiểu lưu của từng ô: ô đang là bản mã => ghi MaHoa("0"); ô chữ thường => "0"; ô NULL giữ NULL.
+        /// (Bảng QuyDinhTyLe_* lưu chữ thường, bảng Ba nhất / ThongTin lưu bản mã; GiaiMa đọc chữ thường ra rỗng nên không ghi lẫn được.)
+        /// </summary>
+        private static int DuaTyLeVe0(SqliteConnection cn, SqliteTransaction tran, HashSet<string> coBang, string bang, string[] cot)
+        {
+            if (!coBang.Contains(bang)) return 0;
+            var coCot = TenCot(cn, tran, bang);
+            var cotCo = cot.Where(coCot.Contains).ToArray();
+            if (cotCo.Length == 0) return 0;
+            var oCanGhi = new List<(long RowId, string Cot, string GiaTri)>();
+            using (var cmd = cn.CreateCommand())
+            {
+                cmd.Transaction = tran;
+                cmd.CommandText = $"SELECT rowid, {string.Join(", ", cotCo.Select(c => $"\"{c}\""))} FROM \"{bang}\"";
+                using var rd = cmd.ExecuteReader();
+                string? maHoa0 = null;
+                while (rd.Read())
+                {
+                    long rowId = rd.GetInt64(0);
+                    for (int i = 0; i < cotCo.Length; i++)
+                    {
+                        if (rd.IsDBNull(i + 1)) continue;
+                        string cu = Convert.ToString(rd.GetValue(i + 1)) ?? "";
+                        string moi = Module_BaoMatAES.LaChuoiMa(cu) ? (maHoa0 ??= Module_BaoMatAES.MaHoa("0")) : "0";
+                        oCanGhi.Add((rowId, cotCo[i], moi));
+                    }
+                }
+            }
+            foreach (var (rowId, c, giaTri) in oCanGhi)
+                ThucThi(cn, tran, $"UPDATE \"{bang}\" SET \"{c}\" = @v WHERE rowid = @r", ("@v", giaTri), ("@r", rowId));
+            return oCanGhi.Count;
+        }
+        /// <summary>Xóa mọi dòng của các bảng đã chỉ định (null = MỌI bảng trong tệp).</summary>
+        private static void XoaHetMoiBang(string path, string[]? chiCacBang, KetQuaDatLai kq, string nhan)
+        {
+            using var cn = MoGhi(path);
+            using (var tran = cn.BeginTransaction())
+            {
+                var coBang = TenBang(cn, tran);
+                long dong = 0;
+                foreach (string bang in chiCacBang ?? coBang.ToArray()) dong += XoaHetBang(cn, tran, coBang, bang);
+                tran.Commit();
+                kq.DaLam.Add($"{nhan}: đã xóa {dong:N0} dòng.");
+            }
+            ChotTep(cn, $"Đặt lại dữ liệu ({nhan})");
+        }
+        /// <summary>Sau Commit: thu gọn tệp (không bắt buộc) + gộp WAL vào tệp .db để bản gốc mã hóa từ tệp này là đầy đủ.</summary>
+        private static void ChotTep(SqliteConnection cn, string ngucanh)
+        {
+            Module_HeThong.ThuGonKhongBatBuoc(cn, ngucanh);
+            try
+            {
+                using var cmd = cn.CreateCommand();
+                cmd.CommandText = "PRAGMA wal_checkpoint(TRUNCATE);";   // CSDL không ở WAL: lệnh vô hại
+                cmd.ExecuteNonQuery();
+            }
+            catch (Exception ex) { Debug.WriteLine($"[DatLai] {ngucanh} - gộp WAL: {ex.Message}"); }
+        }
+        /// <summary>
+        /// Xóa tệp + thư mục con bên trong <paramref name="thuMuc"/> (giữ chính thư mục và tệp biểu tượng desktop.ini).
+        /// <paramref name="chiTep"/> != null: chỉ xóa tệp ở mức trên cùng thỏa điều kiện, không đụng thư mục con.
+        /// Không đi xuyên junction/symlink, chỉ xóa bên trong thư mục cài đặt.
+        /// </summary>
+        private static void XoaNoiDungThuMuc(string thuMuc, Func<FileInfo, bool>? chiTep, KetQuaDatLai kq)
+        {
+            var d = new DirectoryInfo(thuMuc);
+            if (!d.Exists) return;
+            if (!LaThuMucAnToanDeDon(thuMuc))
+                throw new IOException($"Bỏ qua \"{d.Name}\": thư mục nằm ngoài phần mềm hoặc là liên kết thư mục.");
+            int tep = 0, thuMucCon = 0;
+            var loi = new List<string>();
+            foreach (var fi in d.EnumerateFiles())
+            {
+                if (fi.Name.Equals(Module_HeThong.TEN_TEP_BIEU_TUONG_THU_MUC, StringComparison.OrdinalIgnoreCase)) continue;
+                if (chiTep != null && !chiTep(fi)) continue;
+                try { ThaoGoQuyenReadOnly(fi.FullName); fi.Delete(); tep++; }
+                catch (Exception ex) { loi.Add($"{fi.Name}: {ex.Message}"); }
+            }
+            if (chiTep == null)
+            {
+                foreach (var con in d.EnumerateDirectories())
+                {
+                    try
+                    {
+                        if ((con.Attributes & FileAttributes.ReparsePoint) != 0) { con.Delete(); thuMucCon++; continue; }   // chỉ gỡ liên kết, không xóa đích
+                        RemoveReadOnlyRecursive(con.FullName);
+                        con.Delete(true);
+                        thuMucCon++;
+                    }
+                    catch (Exception ex) { loi.Add($"{con.Name}\\: {ex.Message}"); }
+                }
+            }
+            kq.DaLam.Add($"{d.Name}: đã xóa {tep} tệp" + (thuMucCon > 0 ? $", {thuMucCon} thư mục con." : "."));
+            if (loi.Count > 0) throw new IOException($"{loi.Count} mục chưa xóa được (đang mở?): " + string.Join("; ", loi.Take(5)));
+        }
+        /// <summary>Mã hóa lại cs1..cs4, csex.bak từ CSDL hiện tại (đã sạch) - cùng cách KhoiPhucMotTaiNguyen tạo bản gốc khi thiếu.</summary>
+        private static void LamMoiBanGoc(KetQuaDatLai kq)
+        {
+            Module_DanduongGPS.DamBaoKhoaDaNap();
+            if (!Module_DanduongGPS.KhoaDaSanSang) throw new InvalidOperationException("Chưa nạp được tệp khóa bảo mật.");
+            string srcDir = Path.Combine(AppContext.BaseDirectory, THU_MUC_BACKUP);
+            string dbDir = Module_DanduongGPS.ThuMucCoSoDuLieu;
+            if (!LaThuMucAnToanDeDon(srcDir)) throw new IOException("Thư mục Database Backup nằm ngoài phần mềm hoặc là liên kết thư mục.");
+            Directory.CreateDirectory(srcDir);
+            byte[] key = Module_BaoMatAES.HoaVanNoTrenDuongRaChienDich256v1(Module_DanduongGPS.ToiYeuMeoCam1);
+            try
+            {
+                int n = 0;
+                foreach (var res in DanhSachTaiNguyen)
+                {
+                    string pDb = Path.Combine(dbDir, res.Db), pBackup = Path.Combine(srcDir, res.Backup);
+                    if (!FileCoDuLieuHopLe(pDb) || !DauTepCSDLHopLe(pDb)) continue;   // tệp lỗi: giữ bản gốc cũ, không chép lỗi sang
+                    GhiAnToan(pBackup, tam => Module_BaoMatAES.MaHoaCSDL(pDb, tam, key));
+                    DatReadOnly(pBackup);
+                    n++;
+                }
+                kq.DaLam.Add($"Database Backup: đã làm mới {n} tệp bản gốc.");
+            }
+            finally { CryptographicOperations.ZeroMemory(key); }
         }
         // ===================== CẢNH BÁO KHÔI PHỤC CSDL =====================
         // Trước đây khi csdl*.db bị mất/hỏng, phần mềm âm thầm tạo lại từ bản gốc: người dùng thấy dữ liệu "biến mất"

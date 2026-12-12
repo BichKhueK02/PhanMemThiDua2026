@@ -33,6 +33,8 @@ namespace PhanMemThiDua2026
             panelContent.Controls.Add(_f6);
             _f6.Visible = true;                       // form con không tự hiện: Load chạy khi Form2_1_PhanLoai_Vo hiện
             _f6.CheDoXetThiDuaDaNap += CapNhatNhanTab;
+            // Trang chủ đổi ô "Chế độ xét" (Tháng/Năm) -> đổi chữ tab ngay, không chờ trang xét thi đua nạp lại
+            Module_HeThong.SuKienThayDoiCheDoXetThiDua += CapNhatNhanTab;
             VisibleChanged += (s, e) => { if (Visible) CapNhatNhanTab(); };
             // Biểu tượng tự vẽ cho 2 tab: cờ đỏ (xét thi đua) / sao vàng (Ba nhất). Vẽ 28 px, menu tự co về 22 px theo DPI.
             menuStrip1.ImageScalingSize = new Size(22, 22);
@@ -42,6 +44,7 @@ namespace PhanMemThiDua2026
             xetThiDuaBaNhat_ToolStripMenuItem.ImageScaling = ToolStripItemImageScaling.SizeToFit;
             Disposed += (s, e) =>
             {
+                Module_HeThong.SuKienThayDoiCheDoXetThiDua -= CapNhatNhanTab;
                 xetThiDua_ToolStripMenuItem.Image?.Dispose();
                 xetThiDuaBaNhat_ToolStripMenuItem.Image?.Dispose();
             };
@@ -68,7 +71,8 @@ namespace PhanMemThiDua2026
         {
             if (IsDisposed) return;
             if (InvokeRequired && IsHandleCreated) { BeginInvoke(new Action(CapNhatNhanTab)); return; }
-            xetThiDua_ToolStripMenuItem.Text = _f6.LaCheDoXetNam ? "Xét thi đua năm" : "Xét thi đua tháng";
+            // Đọc chế độ Trang chủ đang đặt (RAM cache của Module_HeThong, Trang chủ lưu là cập nhật ngay; Tân binh/Học viên luôn "Tháng")
+            xetThiDua_ToolStripMenuItem.Text = Module_HeThong.IsCheDoXetThiDuaNam() ? "Xét thi đua năm" : "Xét thi đua tháng";
             Module_MenuHaiCap.DatKieuCap1(xetThiDua_ToolStripMenuItem, _tab == Tab.XetThiDua);
             Module_MenuHaiCap.DatKieuCap1(xetThiDuaBaNhat_ToolStripMenuItem, _tab == Tab.BaNhat);
         }
