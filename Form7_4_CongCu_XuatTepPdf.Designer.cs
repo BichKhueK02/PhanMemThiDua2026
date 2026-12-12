@@ -147,8 +147,6 @@
             kryptonButton_XuatTepPdf.StatePressed.Border.Color2 = Color.FromArgb(20, 83, 45);
             kryptonButton_XuatTepPdf.TabIndex = 0;
             kryptonButton_XuatTepPdf.Values.DropDownArrowColor = Color.Empty;
-            kryptonButton_XuatTepPdf.Values.Image =
-                (Image)resources.GetObject("kryptonButton_XuatTepPdf.Values.Image");
             kryptonButton_XuatTepPdf.Values.Text = "Tạo tệp (*.pdf)";
             kryptonButton_XuatTepPdf.Click += kryptonButton_XuatTepPdf_Click;
             // checkBox1_ChonTatCa

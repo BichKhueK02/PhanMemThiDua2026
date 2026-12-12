@@ -1020,6 +1020,7 @@ namespace PhanMemThiDua2026
             "Form6_3_CaiDat_DonViTrucThuoc__kryptonButton1_Them",
             "Form6_3_CaiDat_DonViTrucThuoc__kryptonButton1_Xoa",
             "Form7_4_CongCu_XuatTepPdf__pictureBox2",
+            "Form7_4_CongCu_XuatTepPdf__kryptonButton_XuatTepPdf",
             "Form7_4_CongCu_XuatTepPdf__toolStripStatusLabel1_TongCongTepPdf",
             "Form4_3_KhenThuong_TapThe__kryptonButton2_GiamCoChuRichText",
             "Form4_3_KhenThuong_TapThe__kryptonButton2_TangCoChuRichText",

@@ -492,22 +492,6 @@
   <metadata name="kryptonButton_XuatTepPdf.Locked" type="System.Boolean, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089">
     <value>True</value>
   </metadata>
-  <data name="kryptonButton_XuatTepPdf.Values.Image" type="System.Drawing.Bitmap, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
-    <value>
-        iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAABGdBTUEAALGPC/xhBQAAABl0RVh0U29m
-        dHdhcmUAQWRvYmUgSW1hZ2VSZWFkeXHJZTwAAAJNSURBVDhPnZNdSJNRHMafu6aRXgR9oClJ1F1kCt6U
-        oJhfpFLQVXTRdTcR1UVu75xzW19YVKRpkIJoH9BF5TLnjJXkCFq63ObEtnc69qqos3Kzi+yJ825mBNXo
-        gR+Hc87zPPzPxUGm1Ptka2Mftxiep4zwi1yuxQaITfvIIltd82xLAeETfpHLMduAzQ1WPh7/zLwbY9x9
-        a4x7/oK4Fz7hF7kd5n4gU+rlS3mFVd0yD/fIrLn/Z8S98Am/yGWb+oF0bS//RyKnFmjqn6kHXq+HHq+X
-        Xp/vN8Y54f/I4OQMg5NzDEyEVX+a1sqsXwuCgQADQZlBOURZnmZIDjMUCnNqSuFcZJn7JPBMB3i+q0z1
-        b9QNMMtkXy9QIgojygxnZxcYXYjzS3SVsSUy/on8HiOLDKBbPs1zXeBt23Fu0r/nNpML0FxIFEQXF7gY
-        XWJ8+Ru1D8u5XwILJLBQAov0CTzTDXzlP0bdIzDfVMmjzQA2JAtWYjHGY1/JVTJfCwbmr9OtVNOt1NKt
-        1HE0UkPfzE22vAaHgyfY+BSsvoIHSEs+QU0mVaAD30VO8Y4TKm3JtWUYbHWC7W9BV+QkKy+DyJCsP4Nr
-        OmAAHcpBdvjAziT3PODdkQQdH0DjC7BCDxsyzvY4RImYRFNvZbpuiIWWElZdAisuJii3gKVGsNMPdo6D
-        xgGwuCl3DkAeAOwCUPAvRFF3GDQMgoe06AOwN9s8BIgftY4d2WYniq+W4Mg1oC5JbTNQpoej6Q1YqoUd
-        wM7t5hHkWAbFAClrbVJ17DX9AGp4aQvRw+e2AAAAAElFTkSuQmCC
-</value>
-  </data>
   <metadata name="statusStrip1.TrayLocation" type="System.Drawing.Point, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a">
     <value>17, 17</value>
   </metadata>

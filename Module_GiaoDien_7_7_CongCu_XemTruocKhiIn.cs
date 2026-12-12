@@ -975,14 +975,14 @@ namespace PhanMemThiDua2026
         /// Ghi mọi trang ra tệp PDF (vector, chữ thật) bằng đúng hàm vẽ của bản xem — không qua máy in, chạy được trên luồng nền.
         /// Ghi vào tệp tạm cạnh tệp đích rồi mới đổi tên: lỗi / hủy giữa chừng không để lại tệp PDF hỏng.
         /// </summary>
-        public void XuatPdf(string tep, Action<int>? daXong = null, CancellationToken huy = default, string? tieuDe = null)
+        public void XuatPdf(string tep, Action<int>? daXong = null, CancellationToken huy = default, string? tieuDe = null, string? tacGia = null)
         {
             string tam = tep + ".dangghi";
             try
             {
                 using (var fs = new FileStream(tam, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 16))
                 {
-                    var pdf = new GhiPdf(fs) { TieuDe = tieuDe };
+                    var pdf = new GhiPdf(fs) { TieuDe = tieuDe, TacGia = tacGia };
                     for (int i = 0; i < SoTrang; i++)
                     {
                         huy.ThrowIfCancellationRequested();
@@ -1351,6 +1351,7 @@ namespace PhanMemThiDua2026
         public int SoTrang => _cacTrang.Count;
         /// <summary>Tên tài liệu (thanh tiêu đề trình đọc PDF). Đặt trước KetThuc.</summary>
         public string? TieuDe { get; set; }
+        public string? TacGia { get; set; }
         internal static string S(float v) => float.IsFinite(v) ? Math.Round(v, 3).ToString("0.###", IC) : "0";   // NaN/vô cực làm hỏng tệp PDF
         private void Ghi(byte[] b) { _ra.Write(b, 0, b.Length); _daGhi += b.Length; }
         private void GhiChu(string s) => Ghi(Encoding.ASCII.GetBytes(s));
@@ -1407,7 +1408,8 @@ namespace PhanMemThiDua2026
             int soInfo = CapSo();
             MoDoiTuong(soInfo);
             GhiChu($"<< /Producer {ChuoiHex("PhanMemThiDua2026")} /CreationDate (D:{DateTime.Now.ToString("yyyyMMddHHmmss", IC)})" +
-                   (string.IsNullOrWhiteSpace(TieuDe) ? "" : $" /Title {ChuoiHex(TieuDe!)}") + " >>\nendobj\n");
+                   (string.IsNullOrWhiteSpace(TieuDe) ? "" : $" /Title {ChuoiHex(TieuDe!)}") +
+                   (string.IsNullOrWhiteSpace(TacGia) ? "" : $" /Author {ChuoiHex(TacGia!)}") + " >>\nendobj\n");
             long xref = _daGhi;
             var sb = new StringBuilder();
             sb.Append("xref\n0 ").Append(_viTri.Count).Append("\n0000000000 65535 f \n");

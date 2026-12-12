@@ -1615,7 +1615,6 @@ namespace PhanMemThiDua2026
         private void kryptonButton1_HuongDanSuDung_Click(object? sender, EventArgs e)
         {
             string huongDan =
-                "HƯỚNG DẪN SỬ DỤNG TÍNH NĂNG CHUYỂN GIAO DỮ LIỆU\n\n" +
                 "1. XUẤT DỮ LIỆU RA TỆP JSON:\n" +
                 "• Bước 1: Chọn cơ sở dữ liệu nguồn cần xuất (hoặc tích chọn 'Chọn tất cả' để xuất các CSDL của hệ thống; có thể bỏ tích CSDL không muốn xuất).\n" +
                 "• Bước 2: Tích chọn các bảng dữ liệu cụ thể trong danh sách cấu trúc bên trái.\n" +
@@ -1629,10 +1628,12 @@ namespace PhanMemThiDua2026
                 "  - 'Xóa dữ liệu trong csdl trước khi nạp': làm sạch dữ liệu cũ của các bảng được nạp.\n" +
                 "• Bước 4: Bấm nút 'Nhập dữ liệu'. Hệ thống sẽ tự động nạp, tối ưu hóa (Vacuum) và ghi nhận lịch sử an toàn. Chỉ các tệp đã nạp thành công mới được dọn khỏi Desktop; tệp nạp lỗi được giữ lại để bạn thử lại.\n" +
                 "• Thư mục 'Bansaoluu' và 'LuuTruThiDua_LichSu' trong gói (nếu có và đầy đủ tệp xác nhận) chỉ được nhập khi chọn 'Chọn tất cả'. Mỗi tệp được kiểm tra toàn vẹn trước khi nhập; tệp đã có giống hệt thì bỏ qua; tệp trùng tên nhưng khác nội dung được giữ nguyên bản hiện tại, trừ khi tích 'Xóa dữ liệu trong csdl trước khi nạp' (bản cũ sẽ được sao lưu trước nếu bật 'Sao lưu trước khi chuyển dữ liệu').\n\n" +
-                "CÁC TÍNH NĂNG HỖ TRỢ:\n" +
+                "3. CÁC TÍNH NĂNG HỖ TRỢ:\n" +
                 "• Nút 'Quét tìm kiếm': làm mới và kiểm tra lại các tệp dữ liệu thực tế trên máy.\n" +
                 "• Nút 'Mở thư mục': mở nhanh thư mục chứa dữ liệu ngoài Desktop để bạn dễ dàng kiểm tra trực quan.";
-            MessageBox.Show(this, huongDan, "Hướng dẫn sử dụng - Chuyển giao dữ liệu", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            // Hộp xanh lá dùng chung, mở rộng ngang để đỡ phải cuộn
+            Module_HopThoaiXanhLa.Hien(this, "Hướng dẫn sử dụng - Chuyển giao dữ liệu", "Hướng dẫn chuyển giao dữ liệu",
+                "Xuất và nhập dữ liệu khi chuyển sang phiên bản phần mềm mới", huongDan, rong: 1040, lamNoi: true);
         }
     }
 }

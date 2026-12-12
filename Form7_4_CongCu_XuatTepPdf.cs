@@ -158,12 +158,13 @@ namespace PhanMemThiDua2026
                 "✔ Hỗ trợ trích xuất nhanh văn bản phục vụ lưu trữ và chuyển giao số hóa.";
             MessageBox.Show(thongBao, "Giới thiệu chức năng trình tạo *.pdf", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
-        /// <summary>Cập nhật icon dauCong.png / dauTru.png và ToolTip cho nút chọn tệp Excel.</summary>
+        /// <summary>Cập nhật biểu tượng (dấu cộng / dấu X, tự vẽ) và ToolTip cho nút chọn tệp Excel.</summary>
         private void CapNhatIconNutChonExcel()
         {
             bool chuaChon = string.IsNullOrWhiteSpace(label_DuongDanExcel.Text) ||
                             label_DuongDanExcel.Text.Equals(ChuaChonExcel, StringComparison.OrdinalIgnoreCase);
-            kryptonButton1_ChonDuongDanTepExcel.Values.Image = chuaChon ? Properties.Resources.dauCong : Properties.Resources.dauTru;
+            kryptonButton1_ChonDuongDanTepExcel.Values.Image = Module_BieuTuongNut.VeBieuTuong(chuaChon ? "Cong" : "DongX",
+                LogicalToDeviceUnits(18), chuaChon ? Color.FromArgb(22, 163, 74) : Color.FromArgb(220, 38, 38));
             toolTip1.SetToolTip(kryptonButton1_ChonDuongDanTepExcel, chuaChon ? "Chọn đường dẫn tệp excel" : "Hủy chọn tệp excel hiện tại");
         }
         private void CapNhatStatusStrip(int tongSheet, int sheetDaChon, int fileDaTao)
@@ -557,6 +558,14 @@ namespace PhanMemThiDua2026
                     (ok > 0 ? $"Đã tạo {ok}/{tongYeuCau} tệp PDF. Các sheet sau chưa xuất được:\n\n" : "Không tạo được tệp PDF nào. Chi tiết:\n\n") + chiTiet,
                     ok > 0 ? "Xuất chưa hoàn tất" : "Xuất thất bại",
                     MessageBoxButtons.OK, ok > 0 ? MessageBoxIcon.Warning : MessageBoxIcon.Error);
+            }
+            if (kq.SoTepBoVe > 0)
+            {
+                string canhBao = $"{kq.SoTepBoVe} tệp PDF được tạo bằng bộ vẽ của phần mềm vì không xuất được bằng Excel, WPS hay LibreOffice.\n" +
+                    "Lưu ý: hãy mở kiểm tra lại (nhất là tệp Excel tự soạn: bố cục có thể lệch, biểu đồ và hình vẽ không có) trước khi gửi.";
+                if (kq.SheetCoHinh.Count > 0)
+                    canhBao += "\n⚠ Sheet có hình ảnh KHÔNG được đưa vào PDF: " + string.Join(", ", kq.SheetCoHinh);
+                Module_HopThoaiXanhLa.Hien(this, "Kiểm tra lại tệp PDF", "Cần kiểm tra lại tệp PDF", "Máy không xuất được bằng Office", canhBao, lamNoi: true);
             }
             if (ok > 0 && !string.IsNullOrEmpty(kq.FileCuoi) && File.Exists(kq.FileCuoi))
                 MoThuMucVaChonTep(kq.FileCuoi);

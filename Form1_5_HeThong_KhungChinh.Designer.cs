@@ -336,7 +336,6 @@ namespace PhanMemThiDua2026
             // PictureBox2
             // 
             PictureBox2.Dock = DockStyle.Fill;
-            PictureBox2.Image = (Image)resources.GetObject("PictureBox2.Image");
             PictureBox2.Location = new Point(2, 3);
             PictureBox2.Margin = new Padding(2, 3, 2, 3);
             PictureBox2.Name = "PictureBox2";

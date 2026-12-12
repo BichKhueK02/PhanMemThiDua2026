@@ -76,7 +76,6 @@ namespace PhanMemThiDua2026
         private static readonly Color MauChuDam = Color.FromArgb(30, 41, 59);
         private static readonly Color MauChuNhan = Color.FromArgb(71, 85, 105);
         private static readonly Color MauChinh = Color.FromArgb(37, 99, 235);
-        private static readonly Color MauODuongDan = Color.FromArgb(248, 250, 252);
         private static readonly Font FontTieuDeThe = new Font(Module_HeThong.TenFontHeThongDam, 9.5F, FontStyle.Regular, GraphicsUnit.Point);
         private static readonly Font FontNhanDam = new Font(Module_HeThong.TenFontHeThongDam, 10F, FontStyle.Regular, GraphicsUnit.Point);
         private static readonly Font FontDuongDan = new Font(Module_HeThong.TenFontHeThong, 9F, FontStyle.Regular, GraphicsUnit.Point);
@@ -146,14 +145,13 @@ namespace PhanMemThiDua2026
             nut.Margin = Padding.Empty;
             nut.Cursor = Cursors.Hand;
             KieuNut(nut, FontNut, NutVien);
-            // Ô hiển thị đường dẫn: nền slate nhạt, tự cắt "…" khi dài (xem đủ bằng tooltip)
+            // Ô hiển thị đường dẫn: không tô nền (theo nền trắng của thẻ), tự cắt "…" khi dài (xem đủ bằng tooltip)
             duongDan.AutoSize = false;
             duongDan.AutoEllipsis = true;
             duongDan.Anchor = AnchorStyles.Left | AnchorStyles.Right;
             duongDan.Height = Px(34);
             duongDan.TextAlign = ContentAlignment.MiddleLeft;
             duongDan.Font = FontDuongDan;
-            duongDan.BackColor = MauODuongDan;
             duongDan.Padding = new Padding(Px(10), 0, Px(10), 0);
             duongDan.Margin = new Padding(Px(8), 0, 0, 0);
             duongDan.Cursor = Cursors.Hand;
@@ -169,14 +167,16 @@ namespace PhanMemThiDua2026
             BocTheTieuDe(groupBox1, clb, new Padding(16, 4, 16, 4));
             VeKhiDanhSachTrong.Gan(clb);   // chưa có sheet nào => vẽ hình tệp PDF + lời nhắc chọn tệp Excel
         }
-        // ---------- Thanh hành động: [Chọn tất cả]                         [Tạo tệp (*.pdf)] ----------
+        // ---------- Thanh hành động: [Chọn tất cả]          [Hướng dẫn tạo tệp PDF] [Tạo tệp (*.pdf)] ----------
         private void DinhThanhHanhDong()
         {
             var t = tableLayoutPanel3;
             t.BackColor = MauNenTrang;
             t.Margin = new Padding(Px(16), 0, Px(16), 0);
+            t.ColumnCount = 3;
             t.ColumnStyles.Clear();
             t.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+            t.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Px(240)));
             t.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Px(256)));
             t.RowStyles.Clear();
             t.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
@@ -194,6 +194,48 @@ namespace PhanMemThiDua2026
             b.StateDisabled.Border.Color1 = Color.FromArgb(226, 232, 240); b.StateDisabled.Border.Color2 = Color.FromArgb(226, 232, 240);
             b.StateDisabled.Border.Rounding = 8F;
             b.StateDisabled.Content.ShortText.Color1 = Color.FromArgb(148, 163, 184);
+            t.SetColumn(b, 2);
+            var huongDan = new Krypton.Toolkit.KryptonButton
+            {
+                Name = "kryptonButton_HuongDanPdf",
+                Anchor = AnchorStyles.Right,
+                Size = new Size(Px(232), Px(40)),
+                Margin = Padding.Empty,
+                Cursor = Cursors.Hand,
+                TabIndex = b.TabIndex + 1
+            };
+            huongDan.Values.Text = "Hướng dẫn tạo tệp PDF";
+            KieuNut(huongDan, FontNut, NutVien);
+            huongDan.Values.Image = Module_BieuTuongNut.VeBieuTuong("HoiCham", Px(18), Color.FromArgb(124, 58, 237));
+            huongDan.Click += (_, _) => HienHuongDan();
+            t.Controls.Add(huongDan, 1, 0);
+        }
+        // ---------- Hộp hướng dẫn ----------
+        private void HienHuongDan()
+        {
+            const string noiDung =
+                "1. TẠO TỆP PDF NGAY TRONG PHẦN MỀM:\n" +
+                "• Bước 1: Bấm nút chọn tệp Excel (hoặc kéo thả tệp *.xlsx, *.xlsm vào danh sách).\n" +
+                "• Bước 2: Kiểm tra thư mục lưu (mặc định là thư mục chứa tệp Excel), tích chọn các sheet cần xuất.\n" +
+                "• Bước 3: Bấm 'Tạo tệp (*.pdf)'. Mỗi sheet thành một tệp PDF, tên tệp của các bảng biểu theo quy định được đặt sẵn.\n\n" +
+                "2. TƯƠNG THÍCH VỚI CÁC PHẦN MỀM VĂN PHÒNG (OFFICE):\n" +
+                "• Bảng biểu do phần mềm xuất ra được tạo PDF trực tiếp, không cần mở Office nên rất nhanh.\n" +
+                "• Sheet khác (hoặc tệp có hình vẽ) dùng lần lượt Microsoft Excel → WPS Spreadsheets → LibreOffice.\n" +
+                "• Máy không có Office: phần mềm vẫn tự vẽ tệp PDF (không vẽ hình ảnh, biểu đồ); tệp Excel tự soạn cần kiểm tra lại kỹ.\n" +
+                "• Trước khi xuất nên lưu và đóng Excel / WPS đang mở.\n" +
+                "• Nếu Office vừa cài: mở lên một lần, hoàn tất kích hoạt bản quyền và đóng các hộp thoại khởi động.\n" +
+                "• Đóng tệp PDF cũ đang mở (Foxit, Chrome...) và chọn thư mục lưu có đường dẫn ngắn, ví dụ Desktop.\n\n" +
+                "3. TỰ LƯU PDF BẰNG OFFICE (khi phần mềm không xuất được):\n" +
+                "• Microsoft Excel: mở tệp, chọn sheet → File → Save As (Lưu dưới dạng) → chọn kiểu PDF → Save.\n" +
+                "• WPS Spreadsheets: mở tệp, chọn sheet → Menu → Export to PDF (Xuất ra PDF).\n" +
+                "• LibreOffice Calc: mở tệp → File → Export As → Export as PDF, chọn phạm vi cần xuất.\n\n" +
+                "4. GỬI BÁO CÁO VÀO PHẦN MỀM ĐHVB (v3):\n" +
+                "• Bước 1: Tạo đủ tệp PDF của các bảng biểu cần báo cáo (mục 1).\n" +
+                "• Bước 2: Mở từng tệp, kiểm tra nội dung, ngày tháng, số ký hiệu và ngắt trang.\n" +
+                "• Bước 3: Trên phần mềm ĐHVB (v3), đính kèm các tệp PDF trong thư mục lưu vào văn bản báo cáo rồi gửi theo quy trình của đơn vị.\n" +
+                "Lưu ý: chỉ gửi tệp sau khi đã kiểm tra lại; sửa số liệu trong Excel thì phải tạo lại tệp PDF.";
+            Module_HopThoaiXanhLa.Hien(_f, "Hướng dẫn tạo tệp PDF", "Hướng dẫn tạo tệp PDF",
+                "Xuất bằng các phần mềm văn phòng và gửi báo cáo vào ĐHVB (v3)", noiDung, rong: 1040, lamNoi: true);
         }
         private void DinhThanhTrangThai()
         {
@@ -544,7 +586,10 @@ namespace PhanMemThiDua2026
     // =====================================================================================
     //  ĐỘNG CƠ XUẤT PDF TỪ EXCEL — TÁCH KHỎI GIAO DIỆN (Form7_4_CongCu_XuatTepPdf chỉ gọi, không chứa logic xuất)
     //
-    //  Thứ tự động cơ:  Microsoft Excel  →  WPS Spreadsheets  →  LibreOffice (tự mang theo hoặc cài sẵn)
+    //  Sheet biểu mẫu của phần mềm (tệp không có hình vẽ): BỘ VẼ CỦA PHẦN MỀM trước — nhanh hơn ~10 lần, không mở Office
+    //  (không có hộp tiến trình của Excel, không COM, không chạy tiến trình ngoài).
+    //  Sheet khác / tệp có hình vẽ / bộ vẽ lỗi:  Microsoft Excel → WPS Spreadsheets → LibreOffice → bộ vẽ (phương án cuối).
+    //  Bộ vẽ (ClosedXML + MoHinhTrangIn, như "Xem trước khi in") KHÔNG vẽ hình ảnh / biểu đồ.
     //  - Mỗi động cơ chỉ xuất những sheet CHƯA xong; sheet đã xong ở động cơ trước không làm lại.
     //  - Lỗi "của người dùng" (đường dẫn quá dài, tệp PDF đang mở, không có quyền ghi...) dừng ngay,
     //    KHÔNG chuyển động cơ (bản cũ chuyển sang LibreOffice rồi ghi đè âm thầm).
@@ -562,6 +607,8 @@ namespace PhanMemThiDua2026
         public List<(string Sheet, string Loi)> ThatBai { get; } = new();
         public string? FileCuoi { get; set; }
         public string TenDongCo { get; set; } = "";
+        public int SoTepBoVe { get; set; }                       // số tệp do bộ vẽ của phần mềm tạo (máy không dùng được Office)
+        public List<string> SheetCoHinh { get; } = new();        // trong số đó, sheet có hình ảnh (bộ vẽ bỏ qua hình)
     }
     /// <summary>Lỗi do điều kiện của người dùng (cần họ xử lý): dừng hẳn, không thử động cơ khác.</summary>
     internal sealed class LoiNguoiDungException : Exception
@@ -652,6 +699,14 @@ namespace PhanMemThiDua2026
                 p.ThuMucTam = thuMucLamViec;
                 p.BanSao = TaoBanSao(excelGoc, thuMucLamViec);
                 var nhatKyDongCo = new List<string>();
+                // Đường nhanh: biểu mẫu của phần mềm tự vẽ, không cần Office
+                if (!CoHinhVe(p.BanSao))
+                {
+                    try { await Task.Run(() => XuatBangBoVe(p, chiBieuMau: true), ct).ConfigureAwait(false); }
+                    catch (LoiNguoiDungException) { throw; }
+                    catch (OperationCanceledException) { throw; }
+                    catch (Exception ex) { Debug.WriteLine("[XuatPdf] Đường nhanh dừng, chuyển Office: " + ex.Message); }
+                }
                 foreach (string progId in ProgIdCom)
                 {
                     if (!p.ConLai.Any()) break;
@@ -690,15 +745,29 @@ namespace PhanMemThiDua2026
                         }
                     }
                 }
+                // Phương án cuối: không cần Office — bộ vẽ trang in của phần mềm
+                if (p.ConLai.Any())
+                {
+                    try { await Task.Run(() => XuatBangBoVe(p, chiBieuMau: false), ct).ConfigureAwait(false); }
+                    catch (LoiNguoiDungException) { throw; }
+                    catch (OperationCanceledException) { throw; }
+                    catch (Exception ex)
+                    {
+                        nhatKyDongCo.Add($"Bộ vẽ của phần mềm: {ex.Message}");
+                        Debug.WriteLine("[XuatPdf] Bộ vẽ dừng: " + ex.Message);
+                    }
+                }
                 // Không động cơ nào xuất được dù chỉ 1 tệp, và cũng không có lỗi theo từng sheet → báo rõ nguyên nhân
                 if (p.DaTao.Count == 0 && p.Loi.Count == 0)
                 {
                     throw new Exception(
-                        "Không thể tạo tệp PDF bằng bất kỳ phần mềm văn phòng nào trên máy này (Microsoft Excel, WPS, LibreOffice).\n" +
+                        "Không thể tạo tệp PDF (đã thử Microsoft Excel, WPS, LibreOffice và bộ vẽ của phần mềm).\n" +
                         string.Join("\n", nhatKyDongCo.Select(x => "• " + x)));
                 }
                 var kq = new KetQuaXuatPdf { FileCuoi = p.FileCuoi, TenDongCo = p.TenDongCoDung ?? "" };
                 kq.DaTao.AddRange(p.DaTao);
+                kq.SoTepBoVe = p.SoTepBoVe;
+                kq.SheetCoHinh.AddRange(p.SheetCoHinh);
                 foreach (var m in p.Muc)
                 {
                     if (p.Xong.Contains(m.Muc.TenSheet)) continue;
@@ -791,6 +860,8 @@ namespace PhanMemThiDua2026
             public readonly List<string> DaTao = new();
             public string? FileCuoi;
             public string? TenDongCoDung;
+            public int SoTepBoVe;
+            public readonly List<string> SheetCoHinh = new();
             private readonly object _khoa = new();
             public IEnumerable<(MucXuatPdf Muc, string Dich)> ConLai
             {
@@ -928,6 +999,72 @@ namespace PhanMemThiDua2026
                 if (nenQuit) DamBaoThoat(pid, pidTruoc);
             }
         }
+        /// <summary>Điền địa điểm / ngày tháng / dòng "Kèm theo" vào các sheet biểu mẫu (dùng cho LibreOffice và bộ vẽ).</summary>
+        private static void DienThongTin(XLWorkbook wb, ThongTinThayThe tt)
+        {
+            foreach (var ws in wb.Worksheets)
+            {
+                var o = OTheoSheet(ws.Name);
+                if (o == null) continue;
+                try
+                {
+                    ws.Cell(o.Value.DiaDiem).Value = tt.DiaDiemThangNam;
+                    ws.Cell(o.Value.KemTheo).Value = tt.TextKemTheo;
+                    ws.Cell(o.Value.KemTheo).GetRichText().Substring(tt.LenDau, tt.LenGiua).SetUnderline();
+                }
+                catch (Exception ex) { Debug.WriteLine($"[XuatPdf] Định dạng (ClosedXML) {ws.Name}: {ex.Message}"); }
+            }
+        }
+        // =====================================================================================
+        //  7) BỘ VẼ CỦA PHẦN MỀM (không cần Office): đọc cả tệp bằng ClosedXML rồi tự ghi PDF từng sheet
+        // =====================================================================================
+        // chiBieuMau = true: đường nhanh, chỉ các sheet đã đối chiếu khớp bản in Excel; false: phương án cuối, mọi sheet còn lại
+        private static void XuatBangBoVe(PhienXuat p, bool chiBieuMau)
+        {
+            var canLam = p.ConLai.Where(m => !chiBieuMau || SheetVeNhanh.Contains(m.Muc.TenSheet)).ToList();
+            if (canLam.Count == 0) return;
+            using var wb = new XLWorkbook(p.BanSao);   // giữ nguyên cả tệp nên công thức tham chiếu sheet khác vẫn tính được
+            DienThongTin(wb, p.TT);
+            foreach (var (muc, dich) in canLam)
+            {
+                p.Ct.ThrowIfCancellationRequested();
+                try
+                {
+                    var ws = wb.Worksheet(muc.TenSheet);
+                    using var moHinh = MoHinhTrangIn.Dung(ws);
+                    string tam = Path.Combine(p.ThuMucTam, Guid.NewGuid().ToString("N") + ".pdf");
+                    new BoTrangIn(muc.TenSheet, moHinh).XuatPdf(tam, huy: p.Ct, tieuDe: TieuDeTep, tacGia: TacGiaTep);
+                    bool coHinh = ws.Pictures.Count > 0;
+                    HoanTatTep(tam, dich, p, muc, "Bộ vẽ của phần mềm");
+                    if (!chiBieuMau)   // chỉ nhắc kiểm tra lại khi phải dùng bộ vẽ làm phương án cuối
+                    {
+                        p.SoTepBoVe++;
+                        if (coHinh) p.SheetCoHinh.Add(muc.TenSheet);
+                    }
+                }
+                catch (OperationCanceledException) { throw; }
+                catch (Exception ex)
+                {
+                    p.GhiLoi(muc.TenSheet, ex.Message);
+                    Debug.WriteLine($"[XuatPdf/BoVe] sheet {muc.TenSheet}: {ex.Message}");
+                }
+            }
+        }
+        // Sheet Ba nhất chưa đối chiếu với bản in Excel nên vẫn ưu tiên Office
+        private static readonly HashSet<string> SheetVeNhanh = new(StringComparer.OrdinalIgnoreCase)
+        { "LOAI_1", "LOAI_2", "LOAI_3", "LOAI_4", "KHONG_PL", "BAO CAO TONG HOP", "BAOCAOTONGHOP_NAM", "DE XUAT" };
+        /// <summary>Tệp .xlsx có hình vẽ / ảnh / biểu đồ (bộ vẽ không vẽ được). Đọc không được cũng coi là có, để Office xử lý.</summary>
+        private static bool CoHinhVe(string tepExcel)
+        {
+            try
+            {
+                using var zip = System.IO.Compression.ZipFile.OpenRead(tepExcel);
+                return zip.Entries.Any(e => e.FullName.StartsWith("xl/drawings/", StringComparison.OrdinalIgnoreCase)
+                    || e.FullName.StartsWith("xl/charts/", StringComparison.OrdinalIgnoreCase)
+                    || e.FullName.StartsWith("xl/media/", StringComparison.OrdinalIgnoreCase));
+            }
+            catch (Exception ex) when (ex is IOException or InvalidDataException) { return true; }
+        }
         private static void HoanTatTep(string tam, string dich, PhienXuat p, MucXuatPdf muc, string tenDongCo)
         {
             var fi = new FileInfo(tam);
@@ -1060,18 +1197,7 @@ namespace PhanMemThiDua2026
             string thuMucRa = Path.Combine(p.ThuMucTam, "lo_out");
             Directory.CreateDirectory(thuMucRa);
             using var wbGoc = new XLWorkbook(p.BanSao);
-            foreach (var ws in wbGoc.Worksheets)
-            {
-                var o = OTheoSheet(ws.Name);
-                if (o == null) continue;
-                try
-                {
-                    ws.Cell(o.Value.DiaDiem).Value = p.TT.DiaDiemThangNam;
-                    ws.Cell(o.Value.KemTheo).Value = p.TT.TextKemTheo;
-                    ws.Cell(o.Value.KemTheo).GetRichText().Substring(p.TT.LenDau, p.TT.LenGiua).SetUnderline();
-                }
-                catch (Exception ex) { Debug.WriteLine($"[XuatPdf] Định dạng (ClosedXML) {ws.Name}: {ex.Message}"); }
-            }
+            DienThongTin(wbGoc, p.TT);
             foreach (var (muc, dich) in p.ConLai)
             {
                 p.Ct.ThrowIfCancellationRequested();

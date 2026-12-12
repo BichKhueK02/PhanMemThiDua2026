@@ -47,7 +47,7 @@ namespace PhanMemThiDua2026
                         new O("Label5", "kryptonTextBox4", 1, 0), new O("label4", "textBox_PhienBanPhanMem", 1, 1),
                         new O("label16", "kryptonTextBox5", 2, 0), new O("label8", "textBox_ThongTinNgayCapNhat", 2, 1),
                         new O("label17", "kryptonTextBox7_XemMaNguon", 3, 0, CaHang: true)),
-                    DungThe(f, "Cộng sự",
+                    DungThe(f, "Cám ơn sự giúp đỡ của",
                         new O("label7", "kryptonTextBox1", 0, 0), new O("label6", "kryptonTextBox2", 0, 1),
                         new O("label1", "kryptonTextBox6", 1, 0), new O("label18", "kryptonTextBox7", 1, 1)));
 

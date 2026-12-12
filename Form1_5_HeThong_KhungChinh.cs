@@ -508,11 +508,11 @@ namespace PhanMemThiDua2026
             UIHelper.SafeInvoke(this, () =>
             {
                 if (PictureBox2 == null || PictureBox2.IsDisposed) return;
-                // Xác định hình ảnh mới từ Resources
-                Image hinhMoi = sidebarExpanded
-                    ? Properties.Resources.SangTrai
-                    : Properties.Resources.SangPhai;
+                // Mũi tên tự vẽ: chỉ sang trái khi menu đang mở, sang phải khi đã thu gọn
+                Image hinhMoi = Module_BieuTuongNut.VeBieuTuong(sidebarExpanded ? "MuiTenTrai" : "MuiTenPhai",
+                    LogicalToDeviceUnits(22), Color.FromArgb(37, 99, 235));
                 // Cấu hình chuẩn hiển thị
+                PictureBox2.Image?.Dispose();
                 PictureBox2.Image = hinhMoi;
                 // 🛠️ ĐỔI THÀNH ZOOM: Thu phóng ảnh vừa vặn trọn vẹn vào khung mà không bị méo (giữ nguyên tỷ lệ)
                 PictureBox2.SizeMode = PictureBoxSizeMode.Zoom;
