@@ -86,7 +86,7 @@ namespace PhanMemThiDua2026.Tests
         [Fact]
         public void NhanRaBanChayTuThuMucDuAn()
         {
-            string bin = Directory.CreateDirectory(Path.Combine(_thuMuc, "bin", "Release", "net8.0-windows")).FullName;
+            string bin = Directory.CreateDirectory(Path.Combine(_thuMuc, "bin", "Release", "net10.0-windows")).FullName;
             string exe = Path.Combine(bin, "PhanMemThiDua2026.exe");
             Assert.False(Module_LoiTatDesktop.NamTrongDuAn(exe));   // bản cài đặt: không có tệp dự án phía trên
             TaoTep("PhanMemThiDua2026.csproj");

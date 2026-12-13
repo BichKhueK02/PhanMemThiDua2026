@@ -1,0 +1,1958 @@
+Nhận xét 1
+Tôi sẽ rà soát theo hướng **kiểm toán sau nâng cấp .NET 10**, không mặc định rằng dự án đã tối ưu chỉ vì đã chuyển Target Framework thành `net10.0-windows`.
+
+Tôi chia việc kiểm tra thành ba lượt độc lập:
+
+1. **Lượt 1 – Dấu vết .NET 8:** Framework, NuGet, cấu hình build, API cũ, thư viện tương thích, mã nguồn còn sót.
+2. **Lượt 2 – Hiệu suất và độ mượt:** Khởi động, WinForms UI thread, SQLite, truy vấn dữ liệu, cấp phát bộ nhớ, GC, xử lý bất đồng bộ và giải phóng tài nguyên.
+3. **Lượt 3 – Tối ưu .NET 10 và độ ổn định:** API mới, JIT, PGO, Native AOT (nếu phù hợp), trimming, bảo mật, kiểm thử và triển khai offline.
+
+Một nguyên tắc quan trọng: **không thay đổi cấu trúc nghiệp vụ, tên Form, Module, bảng và cột SQLite chỉ để chạy theo công nghệ mới.**
+
+## **1. Phát hiện quan trọng: GitHub đang có dấu hiệu chưa đồng bộ với bản .NET 10**
+
+Cần xác minh trước khi nâng cấp tiếp
+
+Tôi đã mở trực tiếp repository:
+
+[PhanMemThiDua2026 – GitHub](https://github.com/BichKhueK02/PhanMemThiDua2026?utm_source=chatgpt.com)
+
+Trong nhánh `master`, tệp `PhanMemThiDua2026.csproj` hiện vẫn khai báo:
+
+```
+<TargetFramework>net8.0-windows</TargetFramework>
+```
+
+Ngoài ra, tôi phát hiện:
+
+| Vị trí                | Nội dung trên GitHub                      |
+| --------------------- | ----------------------------------------- |
+| TargetFramework       | `net8.0-windows`                          |
+| Microsoft.Data.Sqlite | `10.0.15`                                 |
+| ClosedXML             | `0.105.1`                                 |
+| Krypton Toolkit       | `105.26.4.110`                            |
+| ReadyToRun            | Đã cấu hình                               |
+| TieredCompilation     | Đã bật                                    |
+| TieredPGO             | Đã bật                                    |
+| Thư mục build         | Còn khai báo `bin\Release\net8.0-windows` |
+
+Nguồn: tệp dự án trên GitHub.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://raw.githubusercontent.com\&sz=32)
+
+GitHub+1
+
+
+
+**Điều này rất đáng chú ý:** phiên bản thư viện NuGet đã có thể là phiên bản mới nhưng Target Framework của ứng dụng vẫn là .NET 8. Hai việc này hoàn toàn khác nhau.
+
+Có hai khả năng:
+
+- Bản .NET 10 đã hoàn thiện trên máy của bạn nhưng chưa push lên nhánh `master`.
+- Hoặc mới nâng cấp một số thành phần, chưa chuyển toàn bộ dự án.
+
+Tôi sẽ không kết luận ứng dụng hiện đã chạy .NET 10 khi tệp dự án trên GitHub chưa chứng minh được điều đó.
+
+## **2. Lượt 1 – Những điểm cần xử lý liên quan đến .NET 8**
+
+### **P0 – Xác minh và đồng bộ Target Framework**
+
+Cần kiểm tra tất cả `.csproj`, không chỉ dự án chính:
+
+- PhanMemThiDua2026.
+- ServiceBackup.
+- ServiceRestore.
+- Tests.
+- Các ứng dụng phụ trợ và công cụ cấp khóa nếu nằm trong solution.
+
+Mục tiêu là xác định chính xác dự án nào cần `net10.0-windows`, dự án nào có thể dùng `net10.0`.
+
+### **P1 – Dọn dấu vết build cũ**
+
+Trong tệp chính có:
+
+```
+<Folder Include="bin\Release\net8.0-windows\" />
+```
+
+Đây là dấu vết cần kiểm tra và loại bỏ nếu không còn mục đích.
+
+Kiểm tra thêm:
+
+- `.gitignore`.
+- Các file `.pubxml`.
+- `launchSettings.json`.
+- `global.json`.
+- GitHub Actions.
+- Script build và publish.
+- File hướng dẫn cài đặt.
+- Đường dẫn kiểm tra phiên bản Runtime.
+
+Không được xóa dữ liệu hoặc thư mục cần thiết cho quy trình phát hành.
+
+### **P1 – Dự án kiểm thử vẫn dùng .NET 8**
+
+Tệp `Tests/PhanMemThiDua2026.Tests.csproj` cũng đang khai báo:
+
+```
+<TargetFramework>net8.0-windows</TargetFramework>
+```
+
+[image](https://www.google.com/s2/favicons?domain=https://raw.githubusercontent.com\&sz=32)
+
+GitHub
+
+Đây là vấn đề cần giải quyết. Nếu ứng dụng chính chuyển sang .NET 10 nhưng bộ kiểm thử vẫn nhắm .NET 8, bạn chưa có một hệ thống kiểm thử đồng nhất với môi trường phát hành.
+
+Đề xuất:
+
+- Chuyển bộ kiểm thử sang .NET 10.
+- Nâng cấp xUnit và Test SDK sau khi kiểm tra tương thích.
+- Bổ sung kiểm thử chạy trên Windows sạch, không phụ thuộc máy lập trình.
+- Kiểm tra riêng các tình huống nâng cấp CSDL cũ, khôi phục, cấp khóa và đổi máy.
+
+## **3. Lượt 2 – Hiệu suất và độ mượt**
+
+Ở phần mã nguồn lõi hiện truy cập được, tôi thấy dự án đã có nhiều tối ưu tốt. Không nên xóa hoặc viết lại chúng chỉ vì muốn hiện đại hóa.
+
+### **Những tối ưu đã có**
+
+Đã có trong mã nguồn GitHub
+
+| Thành phần             | Nhận xét                            |
+| ---------------------- | ----------------------------------- |
+| ReadyToRun             | Đã cấu hình cho publish có RID      |
+| TieredCompilation      | Đã bật                              |
+| TieredPGO              | Đã bật                              |
+| Multicore JIT          | Đã triển khai                       |
+| Background maintenance | Đã tách khỏi đường khởi động        |
+| SQLite WAL             | Có sử dụng                          |
+| SQLite busy_timeout    | Có cấu hình 5 giây cho CSDL nhật ký |
+| AES-GCM                | Có triển khai mã hóa xác thực       |
+| ArrayPool              | Có sử dụng trong giải mã            |
+| ConcurrentDictionary   | Có cache giải mã                    |
+| CancellationToken      | Có dùng cho tác vụ nền              |
+
+Nguồn kiểm tra: `PhanMemThiDua2026.csproj`, `Program.cs`, `Module_NhatKy.cs`, `Module_BaoMatAES.cs`.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://raw.githubusercontent.com\&sz=32)
+
+GitHub+5
+
+
+
+### **Những điểm tôi đề nghị nâng cấp**
+
+**1. Khởi động và dựng Form**
+
+Trong `Program.cs`, ứng dụng đã có:
+
+- Multicore JIT.
+- Làm nóng SQLite/AES/Krypton.
+- Chạy bảo trì sau khi giao diện hiện.
+- Song song hóa một số công việc khởi tạo.
+
+Tuy nhiên, cần kiểm tra thêm:
+
+- Thời gian từ `Main()` đến lúc Form đăng nhập thực sự nhận thao tác.
+- Thời gian `InitializeComponent()` của các Form lớn.
+- Thời gian nạp dữ liệu lần đầu.
+- Thời gian mở lại Form đã sử dụng.
+- Các thao tác đồng bộ đang vô tình chạy trên UI thread.
+- Các tác vụ nền tranh CPU, ổ đĩa và SQLite với giao diện.
+
+Đặc biệt, không nên cho chạy đồng thời quá nhiều tác vụ nền trên máy cấu hình thấp.
+
+**2. Đánh giá lại Multicore JIT và ReadyToRun**
+
+Trong `Program.cs`, đã có:
+
+```
+System.Runtime.ProfileOptimization.SetProfileRoot(thuMuc);
+System.Runtime.ProfileOptimization.StartProfile(
+    "jit-khoidong.profile");
+```
+
+Trong `.csproj` đã có ReadyToRun và TieredPGO.
+
+Đây là ba cơ chế cần đo lường phối hợp, không phải cứ bật tất cả là tốt hơn.
+
+Tôi đề nghị thử nghiệm ba cấu hình:
+
+| Cấu hình                                        | Mục tiêu                       |
+| ----------------------------------------------- | ------------------------------ |
+| R2R + TieredPGO                                 | Cấu hình nền                   |
+| R2R + TieredPGO + Multicore JIT                 | Kiểm tra lợi ích bổ sung       |
+| R2R + TieredPGO + Multicore JIT, tối ưu profile | Kiểm tra sau nhiều lần sử dụng |
+
+So sánh thời gian khởi động, độ trễ mở Form lần đầu, kích thước bộ cài và mức sử dụng RAM.
+
+**3. SQLite – điểm cần kiểm toán sâu nhất**
+
+`Module_KetNoiCSDL.cs` đã có `SqliteConnectionStringBuilder`, hỗ trợ pooling, ReadOnly, ReadWrite và timeout. `Module_NhatKy.cs` sử dụng WAL và hàng đợi ghi nhật ký.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://raw.githubusercontent.com\&sz=32)
+
+GitHub+1
+
+
+
+Tôi đề nghị kiểm tra:
+
+- Có truy vấn N+1 không.
+- Có mở/đóng kết nối quá nhiều lần không.
+- Có truy vấn đồng bộ kéo dài trên UI thread không.
+- Có đọc toàn bộ 10.000 người khi chỉ cần một phần dữ liệu không.
+- Có thiếu transaction trong thao tác ghi nhiều bản ghi không.
+- Có truy vấn không sử dụng được index không.
+- Có index dư thừa làm chậm ghi dữ liệu không.
+- Có lạm dụng `Cache=Shared` không.
+- Có tình trạng tranh chấp giữa các tác vụ ghi nhật ký, sao lưu và khôi phục không.
+
+Một điểm đáng chú ý: `Module_ChuKyCSDL` sử dụng kích thước và thời gian ghi của DB/WAL để nhận diện thay đổi. Cần kiểm tra tính đúng đắn khi SQLite checkpoint, khôi phục và thay thế tệp CSDL, tránh cache cũ được xem là còn hợp lệ.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://raw.githubusercontent.com\&sz=32)
+
+GitHub
+
+
+
+**4. Quản lý RAM và GC**
+
+Trong `Module_BaoMatAES.cs`, cache giải mã được đặt giới hạn 300.000 mục. Đây là một thiết kế có chủ đích, nhưng cần kiểm tra bằng dữ liệu thực tế.
+
+Các việc cần làm:
+
+- Đo RAM sau đăng nhập.
+- Đo RAM sau khi mở 10–20 Form khác nhau.
+- Đóng Form và kiểm tra khả năng thu hồi bộ nhớ.
+- Đổi năm thi đua và kiểm tra cache.
+- Khôi phục CSDL và kiểm tra cache cũ.
+- Kiểm tra `ThreadLocal`, `ConcurrentDictionary`, `ArrayPool`.
+- Phát hiện event handler giữ tham chiếu đến Form đã đóng.
+- Phát hiện Bitmap, Image, Font, Graphics, Stream và SQLite connection chưa Dispose.
+
+Không nên gọi `GC.Collect()` định kỳ để ép giải phóng RAM. Phải xử lý đúng vòng đời đối tượng.
+
+**5. Xử lý bất đồng bộ**
+
+Cần rà soát các mẫu:
+
+```
+.Result
+.Wait()
+Task.Run(...)
+async void
+```
+
+Không phải mọi trường hợp đều sai, nhưng phải xác định rõ:
+
+- Có deadlock không.
+- Có thao tác đồng bộ trên UI thread không.
+- Có tác vụ nền bị bỏ quên không.
+- Có lỗi bị nuốt trong `catch` không.
+- Có hủy tác vụ đúng khi đóng Form không.
+- Có ghi CSDL đồng thời không kiểm soát không.
+
+Mục tiêu là giao diện phản hồi ngay cả khi đang xử lý hàng nghìn người.
+
+## **4. Lượt 3 – Những kỹ thuật .NET 10 cần tận dụng**
+
+.NET 10 không chỉ là thay đổi tên Framework. Runtime có những cải tiến đáng chú ý về JIT, cấp phát bộ nhớ, tối ưu vòng lặp và thư viện.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://learn.microsoft.com\&sz=32)
+
+Microsoft Learn+2
+
+
+
+Dưới đây là những hạng mục đáng nghiên cứu cho phần mềm này.
+
+### **4.1. JIT và Dynamic PGO**
+
+Ưu tiên cao
+
+.NET 10 cải thiện:
+
+- Devirtualization.
+- Inlining.
+- Loop inversion.
+- Tối ưu code layout.
+- Tối ưu các phương thức xử lý mảng.
+- Sử dụng profile thực tế để lựa chọn phương thức tối ưu.
+
+Đề xuất:
+
+- Kiểm tra TieredPGO có thực sự được bật trong bản phát hành.
+- Không đặt `NoInlining` tùy tiện.
+- Không viết vòng lặp phức tạp chỉ để né abstraction.
+- Benchmark các hàm giải mã, tính toán phân loại và xử lý danh sách.
+- Xác định những phương thức nóng nhất bằng profiling.
+
+Lưu ý: nhiều cải tiến này được Runtime tự động áp dụng. Không cần sửa hàng loạt mã nguồn để sử dụng.
+
+### **4.2. Stack allocation và giảm cấp phát**
+
+Ưu tiên cao
+
+.NET 10 cải thiện khả năng stack allocation cho các mảng nhỏ và escape analysis.
+
+Nên rà soát những vị trí:
+
+```
+new byte[]
+new char[]
+new string[]
+new List<T>()
+new Dictionary<TKey, TValue>()
+```
+
+Không phải tất cả đều cần thay thế.
+
+Các vị trí đáng ưu tiên:
+
+- Xử lý chuỗi mã hóa.
+- Đọc và ghi dữ liệu SQLite.
+- Vòng lặp tính toán phân loại.
+- Xử lý Excel.
+- Tạo dữ liệu xuất báo cáo.
+- Các phương thức chạy hàng nghìn lần.
+
+Có thể cân nhắc:
+
+- `Span<T>`.
+- `ReadOnlySpan<T>`.
+- `Memory<T>`.
+- `ArrayPool<T>`.
+- `stackalloc` với kích thước nhỏ, giới hạn rõ ràng.
+
+Riêng `stackalloc` phải có kiểm soát kích thước và không sử dụng tùy tiện trong vòng lặp lớn.
+
+### **4.3. Cryptography**
+
+Dự án đã có AES-GCM và các bộ đệm xử lý mã hóa. Tôi không đề xuất thay đổi định dạng dữ liệu hiện tại.
+
+Cần kiểm tra thêm:
+
+- Khả năng sử dụng API Span trong các đường xử lý nóng.
+- Tránh sao chép khóa không cần thiết.
+- Xóa dữ liệu nhạy cảm trong buffer khi hoàn thành.
+- Đảm bảo nonce không bị tái sử dụng.
+- Kiểm tra vòng đời của các đối tượng `AesGcm`.
+- Benchmark mã hóa và giải mã với 10.000 người.
+
+Không đánh đổi tính an toàn của dữ liệu để lấy vài mili giây.
+
+### **4.4. SQLite và Microsoft.Data.Sqlite**
+
+Bạn đang sử dụng `Microsoft.Data.Sqlite 10.0.15` trong tệp dự án trên GitHub.
+
+Cần kiểm tra:
+
+- Các API mới có ích trong phiên bản đang sử dụng.
+- Hiệu suất đọc/ghi theo lô.
+- Prepared statements.
+- Transaction.
+- Connection pooling.
+- WAL checkpoint.
+- Cấu hình cache.
+- Truy vấn bất đồng bộ.
+
+Đặc biệt, không nên hiểu rằng sử dụng `ExecuteReaderAsync()` đồng nghĩa SQLite sẽ tự động thực hiện mọi thao tác I/O bất đồng bộ. Cần đo đúng hành vi của provider.
+
+### **4.5. C# 14**
+
+Khi dự án thực sự chuyển sang .NET 10, cần xem xét nâng cấp ngôn ngữ lên C# 14.
+
+Các tính năng mới có thể hữu ích:
+
+- Extension members.
+- Null-conditional assignment.
+- Các cải tiến về toán tử và kiểu dữ liệu.
+- Cải tiến cú pháp và khả năng biểu đạt.
+
+Nhưng không cần chuyển toàn bộ 119 Module sang cú pháp mới. Ưu tiên mã dễ bảo trì, ít lỗi và tương thích với cấu trúc hiện tại.
+
+### **4.6. Những công nghệ KHÔNG nên áp dụng vội**
+
+| Công nghệ          | Đề xuất                                     |
+| ------------------ | ------------------------------------------- |
+| Native AOT         | Chưa nên áp dụng cho ứng dụng chính         |
+| PublishTrimmed     | Không bật đại trà                           |
+| Single-file        | Thử nghiệm riêng, kiểm tra DLL native       |
+| ReadyToRun         | Tiếp tục sử dụng và benchmark               |
+| Dynamic PGO        | Tiếp tục sử dụng                            |
+| Server GC          | Không tự bật nếu chưa benchmark             |
+| AggressiveInlining | Không lạm dụng                              |
+| Unsafe code        | Không thêm nếu không có lợi ích rõ ràng     |
+| SIMD thủ công      | Chỉ áp dụng cho đoạn tính toán thực sự nóng |
+
+Đặc biệt, ứng dụng đang sử dụng WinForms, Krypton Toolkit, PdfiumViewer, SQLite và các thư viện có thành phần native. Vì vậy, Native AOT và trimming có thể gây vấn đề tương thích, phản chiếu và tải thư viện.
+
+Không nên hy sinh khả năng chạy ổn định trên máy cơ quan để đổi lấy một tệp EXE nhỏ hơn.
+
+## **5. Các phát hiện bổ sung ngoài vấn đề .NET 8**
+
+Tôi phát hiện một số chi tiết cần đưa vào đợt kiểm toán tiếp theo.
+
+| Mức độ | Vị trí                | Vấn đề cần xác minh                                                              |
+| ------ | --------------------- | -------------------------------------------------------------------------------- |
+| P1     | `Module_PhienBan.cs`  | Ngày cập nhật đang là `22/11/2026`, cần đối chiếu với bản 1.3.375.0              |
+| P1     | `Program.cs`          | Multicore JIT và ReadyToRun có thực sự cải thiện trên máy cấu hình thấp không    |
+| P1     | `Module_NhatKy.cs`    | Khi SQLite lỗi kéo dài, cần kiểm tra cơ chế bỏ dòng nhật ký và khả năng phục hồi |
+| P1     | `Module_BaoMatAES.cs` | Cần kiểm tra vòng đời cache, ThreadLocal và bộ nhớ nhạy cảm                      |
+| P1     | `Module_ChuKyCSDL`    | Kiểm tra trường hợp thay thế DB có cùng kích thước và thời gian ghi              |
+| P2     | `.csproj`             | Dọn cấu hình build cũ và kiểm tra cấu hình publish                               |
+| P2     | Tests                 | Nâng cấp toàn bộ môi trường kiểm thử                                             |
+
+Một phát hiện cụ thể khác: `Module_PhienBan.cs` vẫn đặt ngày cập nhật cố định là `22/11/2026`, trong khi phiên bản dự án trên GitHub đã là `1.3.375.0`. Cần kiểm tra đồng bộ ngày trong giao diện, tài liệu và thông tin phát hành.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://raw.githubusercontent.com\&sz=32)
+
+GitHub+1
+
+
+
+## **6. Lộ trình nâng cấp tôi đề xuất**
+
+Tôi không khuyến nghị nâng cấp tất cả cùng lúc. Nên thực hiện theo thứ tự dưới đây.
+
+**Giai đoạn 1 – Hoàn thiện .NET 10**
+
+P0
+
+- Đồng bộ tất cả Target Framework.
+- Loại bỏ cấu hình .NET 8 không còn sử dụng.
+- Kiểm tra SDK, Runtime, NuGet.
+- Đồng bộ ServiceBackup, ServiceRestore và Tests.
+- Thiết lập build sạch, không cảnh báo quan trọng.
+
+  **Giai đoạn 2 – Tối ưu hiệu suất**
+
+  P1
+- Phân tích UI thread.
+- Tối ưu khởi động và dựng Form lớn.
+- Rà soát SQLite và index.
+- Rà soát cache AES.
+- Giảm cấp phát bộ nhớ.
+- Kiểm tra rò rỉ tài nguyên.
+
+  **Giai đoạn 3 – Tận dụng .NET 10**
+
+  P1
+- Benchmark JIT và Dynamic PGO.
+- Tối ưu Span và ArrayPool.
+- Tận dụng các cải tiến C# 14 phù hợp.
+- Kiểm tra API mã hóa và thư viện SQLite.
+- Tối ưu xử lý Excel và báo cáo.
+
+  **Giai đoạn 4 – Kiểm toán ổn định**
+
+  P1
+- Kiểm thử 10.000 người.
+- Kiểm thử dữ liệu nhiều năm.
+- Kiểm thử sao lưu và khôi phục.
+- Kiểm thử mất điện, lỗi ổ đĩa và CSDL bị khóa.
+- Kiểm thử máy cấu hình thấp.
+- Kiểm thử antivirus và triển khai offline.
+
+  **Giai đoạn 5 – Đánh giá phát hành**
+
+  P2
+- Kiểm tra bản Release.
+- Kiểm tra kích thước bộ phát hành.
+- Kiểm tra Runtime phụ thuộc.
+- Kiểm tra chữ ký, license và DLL native.
+- Đối chiếu toàn bộ kết quả kiểm thử trước khi phát hành.
+
+## **7. Các chỉ số hiệu năng cần đặt mục tiêu**
+
+Đây là mục tiêu kiểm thử đề xuất, không phải kết quả đã đo trên ứng dụng.
+
+| Chỉ số                    | Mục tiêu                                  |
+| ------------------------- | ----------------------------------------- |
+| Mở màn hình đăng nhập     | Dưới 2 giây                               |
+| Mở Form thông thường      | Dưới 500 ms                               |
+| Mở lại Form đã nạp        | Dưới 200 ms                               |
+| Thao tác giao diện        | Không treo kéo dài                        |
+| RAM sau đăng nhập         | Theo dõi và tối ưu quanh mức hiện tại     |
+| RAM khi xử lý dữ liệu lớn | Không tăng liên tục                       |
+| Xử lý 10.000 người        | Không treo UI                             |
+| Sao lưu/khôi phục         | Không mất dữ liệu, không khóa tệp kéo dài |
+
+Cần phân biệt thời gian dựng Form, thời gian truy vấn và thời gian hiển thị dữ liệu. Không được lấy một con số tổng để đánh giá toàn bộ hiệu suất.
+
+## **8. Kết luận kiểm toán hiện tại**
+
+**Nhận định của tôi**
+
+- Dự án đã có nền tảng tối ưu hiệu suất khá tốt trong phần mã nguồn lõi đã kiểm tra.
+- Có nhiều kỹ thuật tối ưu bộ nhớ, mã hóa và khởi động đã được triển khai.
+- Chưa đủ căn cứ để xác nhận toàn bộ dự án đã hoàn thiện .NET 10.
+- SQLite, UI thread, cache và vòng đời Form là những khu vực cần kiểm toán sâu.
+- Không nên chạy theo Native AOT, trimming hoặc các kỹ thuật mới chỉ vì chúng mới.
+
+**Giới hạn cần nói rõ:** Tôi đã thực hiện ba lượt đối chiếu theo các nhóm cấu hình, khởi động và mã nguồn lõi được truy cập. Đây chưa phải ba lần đọc toàn bộ 119 Module, 63 Form và các ứng dụng phụ trợ. Tôi không muốn tuyên bố đã kiểm toán hết những tệp chưa đọc.
+
+### **9. Việc cần làm tiếp theo**
+
+Có một vấn đề cần giải quyết trước khi tiếp tục: bản `master` tôi truy cập đang là .NET 8, trái với thông tin bạn cho biết dự án đã hoàn thiện .NET 10.
+
+Bạn hãy push bản .NET 10 mới nhất lên GitHub và gửi tôi commit SHA của bản đó.
+
+Sau đó tôi đề nghị thực hiện một cuộc kiểm toán chuyên sâu:
+
+**32-PASS MANUAL AUDIT – .NET 10 EDITION**
+
+- Pass 01–04: Framework, SDK, NuGet, cấu hình build.
+- Pass 05–08: Dấu vết .NET 8 và API cũ.
+- Pass 09–12: JIT, PGO, ReadyToRun và C# 14.
+- Pass 13–16: WinForms, UI thread và khởi động.
+- Pass 17–20: SQLite, index và truy vấn.
+- Pass 21–24: AES, cache, RAM và GC.
+- Pass 25–28: Độ ổn định, bảo mật và triển khai.
+- Pass 29–32: Kiểm thử tải, benchmark, hồi quy và tổng hợp.
+
+Mỗi Pass phải có phát hiện cụ thể, mức độ P0–P3, tên tệp, lớp, phương thức, nguyên nhân, cách sửa và rủi ro hồi quy.
+
+**Nguyên tắc cuối cùng:** Không sửa những phần đang chạy tốt chỉ để làm mã nguồn trông hiện đại hơn. Mục tiêu là PhanMemThiDua2026 chạy nhanh hơn, ít RAM hơn, ổn định hơn, an toàn hơn và vẫn hoạt động tốt trên máy tính cấu hình thấp.
+
+Nhận xét 2
+Tôi sẽ lấy mã nguồn thực tế trên nhánh master của GitHub, lấy .NET 10 làm chuẩn đánh giá và rà soát theo ba lượt độc lập:
+1. Lượt 1 – Tàn dư .NET 8: Framework, SDK, NuGet, cấu hình build, API cũ, thư viện tương thích ngược, mã nguồn chưa chuyển đổi triệt để.
+2. Lượt 2 – Hiệu suất và độ mượt: Khởi động, WinForms UI thread, SQLite, truy vấn, cấp phát RAM, GC, xử lý bất đồng bộ, xuất Excel/PDF và tải dữ liệu lớn.
+3. Lượt 3 – Ổn định và khai thác .NET 10: Những API và kỹ thuật mới đáng áp dụng, xử lý lỗi, bảo mật, vòng đời tài nguyên, khả năng phục hồi và kiểm thử.
+Tôi sẽ phân biệt rõ ba loại vấn đề:
+- Cần sửa: Có nguy cơ gây lỗi, mất dữ liệu hoặc giảm hiệu suất.
+- Nên tối ưu: Có lợi ích thực tế nhưng cần đo kiểm.
+- Không nên thay đổi: Đang hoạt động tốt, việc thay thế chỉ làm tăng độ phức tạp.
+Một nguyên tắc quan trọng: không phải cứ còn API được .NET 8 hỗ trợ là tàn dư .NET 8. Phải xác định nó đã lỗi thời, gây bất lợi hay thực sự không còn phù hợp với .NET 10.
+1. Kết quả xác minh ban đầu trên GitHub
+
+Đã xác minh mã nguồn
+ Nhánh master · 13/12/2026
+Repository hiện công khai và trang GitHub hiển thị 60 commits. 
+
+BichKhueK02/PhanMemThiDua2026 · GitHub
+
+Tôi đã đọc được trực tiếp tệp PhanMemThiDua2026.csproj. Có một số điểm đáng chú ý:
+Hạng mục	Trạng thái đọc được
+Target Framework	net10.0-windows
+Nullable	Đã bật
+Implicit Usings	Đã bật
+Windows Forms	Đã bật
+Microsoft.Data.Sqlite	10.0.15
+ClosedXML	0.105.1
+Krypton Toolkit	105.26.4.110
+ReadyToRun	Đã cấu hình khi Publish có RID
+TieredCompilation	Đã bật
+TieredPGO	Đã bật
+PdfiumViewer	Đã biên dịch từ mã nguồn riêng
+
+
+GitHub
+Nhận xét đầu tiên: Dự án không còn đơn thuần là một ứng dụng WinForms được đổi TargetFramework từ .NET 8 sang .NET 10. Đã có chủ động áp dụng một số kỹ thuật tối ưu runtime.
+
+Tuy nhiên, cần phân biệt cấu hình đã khai báo với hiệu quả thực tế khi chạy. Ví dụ, bật ReadyToRun không đồng nghĩa mọi đoạn mã giao diện đều hết giật; TieredPGO cũng không tự giải quyết được việc truy vấn SQLite đồng bộ trên UI thread.
+2. Những điểm cần kiểm tra sâu ngay từ cấu hình hiện tại
+2.1. ReadyToRun và TieredPGO
+Hiện có:
+<PublishReadyToRun Condition="'$(RuntimeIdentifier)' != ''">true</PublishReadyToRun>
+<TieredCompilation>true</TieredCompilation>
+<TieredPGO>true</TieredPGO>
+
+
+Đây là hướng hợp lý. Nhưng cần kiểm chứng:
+- Có thực sự Publish với win-x64 hay không.
+- Các thư viện bên thứ ba có được biên dịch ReadyToRun không.
+- Native DLL có làm chậm khởi động không.
+- Kích thước bản phát hành tăng bao nhiêu.
+- Tốc độ khởi động lạnh và khởi động nóng có cải thiện không.
+- Có xung đột giữa ReadyToRun, single-file và cấu hình triển khai thực tế không.
+Không nên bật thêm NativeAOT một cách máy móc. Với WinForms, Krypton, PDFium và nhiều thư viện native, đây không phải lựa chọn mặc định phù hợp.
+2.2. Cấu trúc thư viện
+Tệp dự án cho thấy PdfiumViewer đã được đưa vào dưới dạng ProjectReference, thay vì sử dụng trực tiếp gói NuGet cũ.
+
+Đây là một quyết định đáng kiểm tra kỹ, đặc biệt về:
+- API serialization còn sót.
+- BinaryFormatter và các API lỗi thời.
+- Quản lý vòng đời native handle.
+- Giải phóng tài nguyên PDF khi đóng biểu mẫu.
+- Khả năng tương thích x64 và triển khai offline.
+2.3. Quản lý gói NuGet
+Dự án đang sử dụng các gói chính:
+- BCrypt.Net-Next 4.2.0
+- ClosedXML 0.105.1
+- ExcelDataReader 3.9.0
+- Krypton.Toolkit 105.26.4.110
+- Microsoft.Data.Sqlite 10.0.15
+Cần kiểm tra cả dependency bắc cầu, không chỉ phiên bản gói trực tiếp. Đặc biệt là SQLite native, PDFium và các thư viện mã hóa.
+
+3. Lượt 1 – Kiểm tra tàn dư .NET 8
+Đã xác minh 3 dự án
+Tôi đã truy cập được cấu hình của ba dự án:
+Dự án	Target Framework
+Phần mềm chính	net10.0-windows
+PdfiumViewer	net10.0-windows
+Phần mềm kiểm thử	net10.0-windows
+
+
+GitHub+2
+Phát hiện 1: PdfiumViewer là phần di sản kỹ thuật lớn nhất
+Ưu tiên cao
+Tệp ThuVien/PdfiumViewer/PdfiumViewer.csproj cho thấy:
+<Nullable>disable</Nullable>
+<ImplicitUsings>disable</ImplicitUsings>
+<LangVersion>latest</LangVersion>
+<GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+<EnableNETAnalyzers>false</EnableNETAnalyzers>
+<WarningLevel>0</WarningLevel>
+
+
+Đáng chú ý hơn:
+<NoWarn>$(NoWarn);CS0618;SYSLIB0003;SYSLIB0004;SYSLIB0011;SYSLIB0051;WFO1000;CA1416;CS3021</NoWarn>
+
+
+
+GitHub
+Đây là thư viện PdfiumViewer 2.13 có nguồn gốc từ dự án đã ngừng phát triển.
+
+Các vấn đề:
+1. Tắt toàn bộ .NET analyzers.
+2. Hạ WarningLevel về 0.
+3. Tắt cảnh báo nullable.
+4. Dùng LangVersion=latest, không cố định phiên bản ngôn ngữ.
+5. Che nhiều cảnh báo API lỗi thời, bao gồm SYSLIB0011.
+Điều này không chứng minh thư viện đang có lỗi hoặc vẫn dùng BinaryFormatter. Tuy nhiên, nó khiến việc phát hiện API nguy hiểm, API lỗi thời và lỗi tương thích trở nên khó khăn.
+
+Đề xuất:
+- Giữ nguyên cấu trúc thư viện và API công khai để tránh ảnh hưởng Form PDF.
+- Bật lại phân tích mã trong một cấu hình kiểm toán riêng.
+- Chỉ miễn trừ cảnh báo cụ thể có lý do.
+- Kiểm tra toàn bộ nguồn PdfiumViewer về serialization, IntPtr, SafeHandle, Dispose, P/Invoke.
+- Cố định phiên bản compiler cho thư viện này.
+- Bổ sung kiểm thử mở, xem, đóng và mở lại nhiều tài liệu PDF liên tiếp.
+Không nên viết lại PdfiumViewer chỉ để làm mã trông hiện đại hơn.
+Phát hiện 2: Cấu hình ngôn ngữ C# chưa đồng nhất
+Dự án chính không khai báo LangVersion, do đó sử dụng phiên bản ngôn ngữ mặc định tương ứng SDK .NET 10.
+
+PdfiumViewer lại sử dụng latest.
+
+Nên thống nhất quy tắc:
+- Dự án chính: sử dụng mặc định C# 14 của SDK 10.
+- Thư viện bên thứ ba: cố định phiên bản ngôn ngữ phù hợp, không dùng latest.
+- Có global.json để kiểm soát SDK khi build và phát hành.
+- Kiểm tra tất cả project phụ có thực sự sử dụng SDK 10 hay không.
+Không cần cố tình đưa mọi dự án sang các tính năng C# 14 nếu không đem lại lợi ích.
+Phát hiện 3: Kiểm thử tự động đang có khoảng trống
+Tệp kiểm thử hiện sử dụng:
+Thành phần	Phiên bản
+Microsoft.NET.Test.Sdk	17.12.0
+xUnit	2.9.3
+xUnit Runner	2.8.2
+
+
+GitHub
+Điểm đáng chú ý là chính cấu hình kiểm thử mô tả phạm vi:
+- Kiểm thử logic thuần.
+- Không kiểm thử giao diện.
+- Không sử dụng khóa mã hóa thật.
+- Không tác động CSDL thật.
+Đây là cách tổ chức tốt để kiểm thử logic an toàn, nhưng chưa đủ để chứng minh toàn bộ ứng dụng ổn định.
+
+Tôi đề xuất bổ sung:
+1. Kiểm thử tích hợp SQLite trên CSDL tạm.
+2. Kiểm thử chuyển đổi định dạng mã hóa cũ sang mới.
+3. Kiểm thử sao lưu và khôi phục liên tiếp.
+4. Kiểm thử mất điện hoặc tiến trình bị dừng giữa lúc ghi dữ liệu.
+5. Kiểm thử vòng đời mở/đóng Form và giải phóng tài nguyên.
+6. Kiểm thử dữ liệu 5.000 và 10.000 người.
+Kết luận lượt 1: Trong ba project đã đọc, tôi chưa phát hiện TargetFramework net8.0. Tuy nhiên, PdfiumViewer vẫn là di sản mã nguồn cũ được đóng gói lại cho .NET 10. Đây là phần cần kiểm toán sâu nhất, không phải vì nó nhất thiết phải thay thế mà vì hiện tại các cảnh báo đang bị vô hiệu hóa quá rộng.
+
+4. Lượt 2 – Kiểm tra hiệu suất và độ mượt
+Đây là lượt tôi chú ý nhiều nhất, vì một ứng dụng có thể chạy đúng nhưng vẫn gây khó chịu khi sử dụng.
+Phát hiện 4: Bộ đo hiệu năng đang hoạt động mặc định
+Nên tối ưu sớm
+Trong Module_DoHieuNang.cs:
+private const bool BatBoDo = true;
+
+
+Bộ đo được khởi chạy khi bắt đầu phiên đo. Nó thực hiện:
+- Tạo luồng canh gác riêng.
+- Theo dõi độ trễ UI.
+- Gửi thông điệp kiểm tra đến UI.
+- Đo thời gian GC tạm dừng.
+- Đo thời gian JIT.
+- Theo dõi ThreadPool.
+- Ghi lại các đoạn xử lý kéo dài.
+Luồng canh gác có mức ưu tiên AboveNormal, kiểm tra định kỳ. 
+
+GitHub+1
+
+Đây là một hệ thống chẩn đoán rất có giá trị. Tôi đánh giá cao việc bạn đã xây dựng công cụ xác định chính xác nguyên nhân đứng hình thay vì chỉ đo thời gian mở phần mềm.
+
+Tuy nhiên, có một vấn đề:
+
+Công cụ đo hiệu năng cũng tiêu thụ tài nguyên và có thể tác động đến chính kết quả mà nó đang đo.
+
+Đề xuất:
+- Bản phát hành thông thường: tắt bộ đo chi tiết.
+- Chỉ bật khi có yêu cầu chẩn đoán.
+- Giữ lại bộ ghi nhận lỗi quan trọng.
+- Có chế độ đo nhẹ, không cần thay SynchronizationContext.
+- Đo A/B giữa bản bật và bản tắt công cụ.
+Không nên xóa Module_DoHieuNang. Nên biến nó thành công cụ chẩn đoán có kiểm soát.
+Phát hiện 5: Có một điểm chặn trước khi giao diện đăng nhập xuất hiện
+Trong Program.cs, quy trình hiện tại:
+1. Khởi tạo các tác vụ nền.
+2. Dựng Form đăng nhập.
+3. Chờ các tác vụ theme, màu menu và tạo bảng nhật ký.
+4. Sau đó mới gọi Application.Run(form1).
+Cụ thể:
+var form1 = new Form1_1_HeThong_DangNhap();
+
+Task.WaitAll(tacVuSong);
+
+Application.Run(form1);
+
+
+Đây là một điểm cần chú ý.
+
+Mặc dù công việc được chạy song song, luồng STA chính vẫn phải chờ Task.WaitAll trước khi bắt đầu vòng lặp thông điệp WinForms.
+
+Điều đó có nghĩa là người dùng chưa thể tương tác với cửa sổ đăng nhập trong thời gian chờ.
+
+Phương án cải thiện:
+- Chỉ giữ các công việc thực sự bắt buộc trước khi hiện đăng nhập.
+- Những công việc không bắt buộc chuyển sang sau Shown.
+- Tác vụ tạo bảng nhật ký có thể chạy nền nếu các thao tác ghi nhật ký đã có cơ chế xử lý khi bảng chưa sẵn sàng.
+- Không cho tác vụ bảo trì nền tranh tài nguyên với thao tác đăng nhập.
+Không được chuyển việc kiểm tra khóa, xác thực dữ liệu hoặc phục hồi CSDL bắt buộc xuống nền một cách tùy tiện.
+Phát hiện 6: Multicore JIT đang được sử dụng, không phải công nghệ lỗi thời
+Trong Program.cs, dự án sử dụng:
+System.Runtime.ProfileOptimization.SetProfileRoot(thuMuc);
+System.Runtime.ProfileOptimization.StartProfile(
+    "jit-khoidong.profile");
+
+
+
+GitHub
+Tôi kiểm tra tài liệu Microsoft: ProfileOptimization vẫn được hỗ trợ trên .NET 10. Nó có thể sử dụng profile từ lần chạy trước để biên dịch trước các phương thức trên luồng nền. 
+
+Microsoft Learn+1
+
+Vì vậy:
+Giữ lại
+Không nên loại bỏ chỉ vì đây là kỹ thuật có nguồn gốc từ các phiên bản .NET trước.
+
+Nhưng cần đo:
+- Tỷ lệ profile được sử dụng thành công.
+- Lần chạy đầu tiên và lần chạy thứ hai.
+- Lợi ích khi đã bật ReadyToRun.
+- Lợi ích trên CPU ít nhân.
+- Chi phí ghi profile và đọc profile.
+Đặc biệt, không nên mặc định rằng Multicore JIT luôn đem lại lợi ích lớn hơn ReadyToRun.
+Phát hiện 7: Có thể tối ưu thêm đường khởi động WinForms
+Trong Program.cs:
+ApplicationConfiguration.Initialize();
+Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
+
+
+Trong .csproj đã khai báo:
+<ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+
+
+
+GitHub+1
+ApplicationConfiguration.Initialize() được SDK sinh tự động dựa trên các thuộc tính dự án, bao gồm cấu hình DPI. 
+
+Microsoft Learn
+
+Do đó, nên dùng một nguồn cấu hình duy nhất, tránh thiết lập DPI hai lần. Đây là việc làm sạch và giảm nhầm lẫn, không phải lỗi hiệu suất nghiêm trọng đã được chứng minh.
+Phát hiện 8: Bộ nhớ đệm giải mã AES cần được kiểm tra thực nghiệm
+Trong Module_BaoMatAES.cs:
+private const int MAX_CACHE_SIZE = 300000;
+private const int CACHE_DON_MOI_LAN = 2000;
+private const int CACHE_DUNG_LUONG_BAN_DAU = 8191;
+
+
+
+GitHub
+Đây là một thiết kế có chủ đích:
+- Không tạo cache quá lớn ngay khi khởi động.
+- Cache tăng theo dữ liệu thực tế.
+- Giảm số lần giải mã lặp.
+- Có giới hạn dung lượng.
+- Dọn theo lô.
+Tôi không đề xuất giảm giới hạn ngay.
+
+Nhưng với mục tiêu 10.000 người, cần đo riêng:
+Chỉ số	Cần đo
+Cache hit rate	Tỷ lệ lấy được dữ liệu đã giải mã
+Cache miss	Số lần phải giải mã lại
+Working Set	RAM thực tế của tiến trình
+Gen 0/1/2	Tần suất thu gom rác
+LOH	Bộ nhớ đối tượng lớn
+Thời gian giải mã	1.000 / 5.000 / 10.000 người
+Thời gian dọn cache	Có gây khựng giao diện không
+
+Lưu ý: con số RAM ước tính trong chú thích mã nguồn không thay thế cho số liệu thực tế của ConcurrentDictionary, các đối tượng string và overhead của runtime.
+
+Tôi ưu tiên đo cache trước khi thay đổi thuật toán.
+
+5. Lượt 3 – CSDL, bảo mật và kỹ thuật tối ưu .NET 10
+Phát hiện 9: Module kết nối SQLite được thiết kế khá tốt
+Tôi đã đọc Module_KetNoiCSDL.cs.
+
+Điểm tốt:
+- Sử dụng SqliteConnectionStringBuilder, không ghép chuỗi kết nối bằng tay.
+- Có chế độ ReadOnly.
+- Có chế độ không tạo CSDL mới.
+- Có thể tắt pooling khi sao lưu hoặc khôi phục.
+- Giải phóng kết nối khi Open() thất bại.
+- Có cơ chế đánh dấu thay đổi dữ liệu để tránh nạp lại trang không cần thiết.
+
+GitHub
+Đây là phần nên giữ.
+
+Tuy nhiên, có ba điểm cần nâng cấp hoặc kiểm chứng:
+
+A. Thời gian chờ SQLite
+
+Hiện mặc định:
+int thoiGianCho = 30
+
+
+Nếu một thao tác ghi bị khóa, một truy vấn đồng bộ trên UI thread có thể khiến người dùng chờ rất lâu.
+
+Đề xuất:
+- Không dùng truy vấn đồng bộ kéo dài trên UI.
+- Đo thời gian chờ khóa thực tế.
+- Phân loại lỗi SQLITE_BUSY và SQLITE_LOCKED.
+- Có chính sách retry giới hạn, không retry vô hạn.
+- Không giảm timeout toàn hệ thống một cách máy móc.
+B. Cache chữ ký CSDL
+
+Module_ChuKyCSDL sử dụng:
+- Bộ đếm thay đổi nội bộ.
+- Kích thước tệp.
+- Thời gian ghi cuối.
+- Tệp WAL.
+Đây là cách kiểm tra nhẹ, phù hợp để tránh nạp lại trang. 
+
+GitHub
+
+Nhưng nếu một chương trình bên ngoài thay dữ liệu mà vẫn giữ nguyên kích thước và thời gian sửa đổi, chữ ký này có thể không phát hiện được.
+
+Nên phân biệt:
+- Cache chữ ký để tối ưu giao diện.
+- Kiểm tra tính toàn vẹn dữ liệu.
+- Kiểm tra phiên bản CSDL.
+Không nên sử dụng một cơ chế thay cho cả ba.
+
+C. Cần kiểm tra thực tế index
+
+Đây là hạng mục tôi chưa thể kết luận chỉ từ các tệp đã truy xuất.
+
+Phải kiểm tra từng truy vấn SQL quan trọng:
+- WHERE
+- JOIN
+- ORDER BY
+- GROUP BY
+- Các truy vấn lọc theo năm, chế độ và số hiệu.
+- Các truy vấn tìm kiếm nhiều điều kiện.
+Sử dụng:
+EXPLAIN QUERY PLAN
+SELECT ...
+
+
+Đối chiếu với chỉ mục thực tế trong từng CSDL.
+
+Mục tiêu là không thiếu index nhưng cũng không tạo index dư thừa làm chậm INSERT, UPDATE và tăng kích thước CSDL.
+Phát hiện 10: AES đã sử dụng nhiều kỹ thuật hiện đại
+Nền tảng tốt
+Trong Module_BaoMatAES.cs, tôi thấy:
+Kỹ thuật	Trạng thái
+AES-GCM	Đã áp dụng
+Random nonce	Đã áp dụng
+Authentication tag	Đã áp dụng
+Span/ReadOnlySpan	Đã áp dụng
+ArrayPool	Đã áp dụng
+CryptographicOperations.ZeroMemory	Có sử dụng
+ThreadLocal	Có sử dụng
+ConcurrentDictionary	Có sử dụng
+Stack allocation	Có sử dụng
+Batch decryption	Đã thiết kế
+
+
+GitHub+2
+Đặc biệt, hệ thống phân biệt các định dạng dữ liệu cũ và mới, có khả năng đọc định dạng trước đây mà không bắt buộc chuyển đổi toàn bộ ngay lập tức.
+
+Tôi không khuyến nghị thay thuật toán AES hiện tại chỉ để chạy theo công nghệ mới.
+
+Nhưng có hai việc cần làm.
+
+A. Kiểm toán toàn bộ đường ghi dữ liệu
+
+Một điểm cần đặc biệt chú ý:
+
+Một số hàm mã hóa có thể trả về chuỗi rỗng khi gặp lỗi.
+
+Ví dụ MaHoa_CSDL1 có nhánh trả về string.Empty nếu mã hóa thất bại. 
+
+GitHub+1
+
+Đây là thiết kế cần được bảo vệ ở mọi nơi gọi hàm.
+
+Phải xác minh rằng:
+- Mã hóa lỗi không biến thành thao tác xóa dữ liệu.
+- Không ghi chuỗi rỗng đè lên bản mã cũ.
+- Giao dịch SQLite được rollback nếu mã hóa thất bại.
+- Các thao tác nhập Excel, đồng bộ và khôi phục đều tuân thủ quy tắc này.
+Tôi xếp đây là một trong những hạng mục quan trọng nhất của đợt kiểm toán.
+
+B. Kiểm soát các định dạng mã hóa cũ
+
+Giữ khả năng đọc V1/V2/V3/V4 là hợp lý khi còn dữ liệu lịch sử.
+
+Nhưng nên có chính sách rõ:
+- Đọc định dạng cũ: tiếp tục hỗ trợ.
+- Ghi mới: ưu tiên định dạng hiện hành.
+- Chỉ cho ghi định dạng cũ trong trường hợp tương thích được xác định rõ.
+- Có thống kê số ô còn sử dụng định dạng cũ.
+- Không tự chuyển đổi hàng loạt nếu chưa có backup và kiểm thử phục hồi.
+Phát hiện 11: Cần cải thiện quy trình đóng ứng dụng
+Trong Program.cs:
+private const int BackgroundShutdownWaitMs = 3000;
+
+
+Khi đóng ứng dụng, chương trình:
+1. Hủy CancellationToken.
+2. Chờ tác vụ bảo trì nền tối đa 3 giây.
+3. Xả nhật ký.
+4. Chốt manifest.
+5. Giải phóng mutex.
+Đây là thiết kế có ý thức về vòng đời ứng dụng. Tuy nhiên, bảo trì nền có những công việc như băm SHA-256, đồng bộ tệp và làm sạch dữ liệu.
+
+Cần xác minh điều gì xảy ra nếu một thao tác đang ghi tệp chưa hoàn tất sau 3 giây.
+
+Tôi đề xuất:
+- Chỉ hủy giữa các bước bảo trì an toàn.
+- Các thao tác ghi tệp phải có tính nguyên tử.
+- Không cho phép thoát khi đang ở giữa một giao dịch dữ liệu quan trọng.
+- Có trạng thái hoàn thành hoặc chưa hoàn thành cho từng bước.
+- Lần mở sau có khả năng tiếp tục hoặc phục hồi công việc bị gián đoạn.
+Không cần tăng thời gian chờ cố định lên 30 hoặc 60 giây. Cần thiết kế việc dừng đúng cách.
+
+6. Những kỹ thuật .NET 10 nên xem xét bổ sung
+Phần này là các đề xuất nâng cấp, không phải khẳng định rằng ứng dụng đang thiếu tất cả chúng.
+Kỹ thuật	Mức ưu tiên	Áp dụng ở đâu
+C# 14	Trung bình	Cải thiện cấu trúc mã khi có lợi ích
+NuGet Package Pruning	Cao	Loại bỏ dependency thừa
+NuGet Audit	Cao	Kiểm tra lỗ hổng cả dependency gián tiếp
+BenchmarkDotNet	Cao	Đo hiệu suất các thuật toán
+FrozenDictionary	Trung bình	Các bảng tra cứu bất biến, được truy cập nhiều
+SearchValues<T>	Thấp–TB	Quét chuỗi, ký tự và dữ liệu mã hóa
+ArrayPool<T>	Đã áp dụng một phần	Giảm cấp phát bộ đệm
+Memory<T> / Span<T>	Đã áp dụng một phần	Xử lý dữ liệu và giảm sao chép
+ReadyToRun	Đã cấu hình	Tăng tốc khởi động
+TieredPGO	Đã cấu hình	Tối ưu mã nóng
+ProfileOptimization	Đã áp dụng	JIT đa luồng
+dotnet-trace	Nên bổ sung quy trình	Phân tích độ trễ
+dotnet-counters	Nên bổ sung quy trình	Phân tích RAM, GC, ThreadPool
+
+.NET 10 có cơ chế pruning dependency và mặc định kiểm toán cả các gói phụ thuộc gián tiếp. Đây là lợi thế đáng tận dụng. 
+
+Microsoft Learn+2
+
+Tôi đặc biệt đề xuất chạy kiểm toán NuGet với toàn bộ dependency graph, thay vì chỉ nhìn danh sách gói trong .csproj.
+
+Các lệnh kiểm tra nên đưa vào quy trình phát hành:
+dotnet --info
+
+dotnet restore
+
+dotnet list package --include-transitive
+
+dotnet list package --vulnerable --include-transitive
+
+dotnet build -c Release
+
+dotnet test -c Release
+
+
+Nếu SDK đang sử dụng hỗ trợ cú pháp mới của lệnh quản lý package, có thể chuẩn hóa lại các lệnh audit và update theo SDK đó.
+Những thứ không nên áp dụng tùy tiện
+- NativeAOT cho toàn bộ ứng dụng WinForms.
+- Server GC chỉ vì nghĩ rằng nó luôn nhanh hơn.
+- Ép tất cả dữ liệu vào RAM.
+- Tăng số lượng ThreadPool vô hạn.
+- Parallelize mọi truy vấn SQLite.
+- Dùng unsafe để thay thế các đoạn C# an toàn.
+- Chuyển tất cả API đồng bộ sang async mà không kiểm tra bản chất I/O.
+- Thay toàn bộ Krypton Toolkit chỉ để hiện đại hóa.
+- Chuyển toàn bộ mã nguồn cũ sang C# 14 trong một lần.
+Với phần mềm offline, cần hoạt động ổn định trên máy tính cấu hình thấp, mục tiêu là giảm thời gian chờ và tài nguyên tiêu thụ, chứ không phải sử dụng càng nhiều tính năng runtime càng tốt.
+
+7. Bảng tổng hợp ưu tiên nâng cấp
+Tôi đề xuất thứ tự thực hiện như sau:
+STT	Hạng mục	Ưu tiên	Lý do
+1	Kiểm toán mọi vị trí ghi AES thất bại	P0	Tránh mất dữ liệu
+2	PdfiumViewer và cảnh báo bị vô hiệu hóa	P0	An toàn và khả năng phát hiện lỗi
+3	Quy trình đóng ứng dụng, bảo trì nền	P0	Bảo vệ CSDL và tệp
+4	Đo tác động của Module_DoHieuNang	P1	Tránh chính bộ đo làm chậm ứng dụng
+5	Giảm thời gian chờ trước Application.Run	P1	Cải thiện khởi động
+6	Kiểm toán SQLite và index	P1	Tốc độ và độ ổn định
+7	Kiểm thử tích hợp 10.000 người	P1	Kiểm chứng quy mô thực tế
+8	NuGet Audit và dependency pruning	P1	Bảo mật và giảm dependency
+9	Đo AES cache và GC	P1	Kiểm soát RAM
+10	Kiểm tra ReadyToRun thực tế	P2	Tăng tốc khởi động
+11	Cố định SDK và compiler	P2	Build tái lập
+12	FrozenDictionary, SearchValues	P2	Tối ưu có chọn lọc
+13	Chuẩn hóa cấu hình DPI	P2	Làm sạch cấu hình
+
+8. Đánh giá tổng thể dự án hiện tại
+Đây là đánh giá kỹ thuật sơ bộ dựa trên mã nguồn đã truy xuất, không phải điểm số đo benchmark.
+Đánh giá các nền tảng đã quan sát được
+Nền tảng .NET 10
+
+Tốt
+
+Ba project đã kiểm tra đều nhắm net10.0-windows
+
+Tối ưu khởi động
+
+Khá tốt
+
+Có ReadyToRun, TieredPGO và ProfileOptimization
+
+Mã hóa
+
+Tốt về thiết kế
+
+AES-GCM, nonce ngẫu nhiên, cache và xử lý theo lô
+
+SQLite
+
+Khá tốt
+
+Có lớp kết nối tập trung và cơ chế cache chữ ký
+
+Chẩn đoán hiệu suất
+
+Tốt
+
+Có bộ đo độ kẹt UI, GC, JIT và ThreadPool
+
+Quản lý thư viện cũ
+
+Cần cải thiện
+
+PdfiumViewer bị tắt phân tích và nhiều cảnh báo
+
+Kiểm thử tích hợp
+
+Chưa đủ bằng chứng
+
+Project test hiện tập trung vào logic thuần
+
+
+Những điểm tôi đánh giá cao
+1. Không chỉ nâng TargetFramework mà đã nghĩ đến tối ưu khởi động.
+2. Có ý thức phân biệt công việc bắt buộc và công việc nền.
+3. Có hệ thống theo dõi độ trễ UI.
+4. Có cơ chế tương thích nhiều thế hệ dữ liệu mã hóa.
+5. Đã quan tâm đến bộ nhớ, cấp phát và cache.
+6. Có cơ chế hạn chế xung đột giữa bảo trì, sao lưu và khôi phục.
+Đây là những nền tảng tốt. Không nên phá bỏ chúng trong một đợt đại tu.
+9. Phương án nâng cấp tôi khuyến nghị
+Tôi đề xuất thực hiện theo 4 giai đoạn, không thay đổi hàng loạt.
+1. Giai đoạn 1 – Làm sạch .NET 10
+   - Kiểm tra tất cả project phụ.
+   - Kiểm tra SDK, global.json, compiler.
+   - Kiểm tra PdfiumViewer.
+   - Bật lại cảnh báo và analyzer có kiểm soát.
+   - Rà soát NuGet và dependency gián tiếp.
+   Kết quả: không còn các cấu hình cũ bị bỏ quên và cảnh báo quan trọng bị che khuất.
+2. Giai đoạn 2 – Tối ưu hiệu suất
+   - Khởi động và đăng nhập.
+   - UI thread và async.
+   - SQLite và index.
+   - AES cache.
+   - RAM, GC, ThreadPool.
+   - Excel, PDF và DataGridView.
+   Kết quả: giảm độ trễ có thể đo được, không chỉ giảm số dòng mã.
+3. Giai đoạn 3 – Củng cố độ ổn định và an toàn
+   - Giao dịch SQLite.
+   - Sao lưu và khôi phục.
+   - Mất điện, đóng ứng dụng bất thường.
+   - Vòng đời Form và native handle.
+   - Mã hóa lỗi và bảo vệ dữ liệu.
+   - Kiểm thử 10.000 người.
+   Kết quả: hạn chế mất dữ liệu, treo và lỗi ngẫu nhiên.
+4. Giai đoạn 4 – Benchmark và phát hành
+   - So sánh trước/sau.
+   - Publish ReadyToRun win-x64.
+   - Kiểm thử trên máy cấu hình thấp.
+   - Kiểm tra Defender, Bkav, Kaspersky.
+   - Kiểm tra offline và portable.
+   - Kiểm tra khởi động nhiều lần, sử dụng dài ngày.
+   Kết quả: chỉ đưa thay đổi đã chứng minh có lợi vào bản phát hành.
+10. Giới hạn của đợt đọc GitHub này
+Tôi muốn nói rõ để tránh tạo cảm giác rằng đã kiểm toán toàn bộ mã nguồn khi chưa đủ bằng chứng.
+
+Tôi đã thực hiện ba lượt rà soát các nhóm mã nguồn có thể truy xuất trực tiếp, gồm cấu hình dự án, Program.cs, Module_KhoiTaoCSDL.cs, Module_BaoMatAES.cs, Module_KetNoiCSDL.cs, Module_DoHieuNang.cs, PdfiumViewer và project kiểm thử.
+
+Tuy nhiên, phiên truy xuất hiện tại chưa lấy được toàn bộ repository thành một bản mã nguồn có thể tìm kiếm. Tôi chưa xác minh hết:
+- Tất cả 119 module và các biểu mẫu.
+- Hai project ServiceBackup và ServiceRestore.
+- Toàn bộ câu SQL và các index.
+- Mọi vị trí gọi hàm mã hóa.
+- Tất cả workflow CI/CD và cấu hình Publish.
+- Toàn bộ cảnh báo build và kết quả benchmark.
+Vì vậy, chưa thể khẳng định không còn bất kỳ tàn dư .NET 8 nào trong toàn bộ dự án.
+
+11. Kết luận và định hướng
+Theo tôi, dự án hiện không cần một cuộc đại tu lớn để chạy theo .NET 10.
+
+Điều cần làm là chuyển từ giai đoạn nâng cấp framework sang giai đoạn tối ưu và kiểm toán chất lượng runtime .NET 10.
+
+Ba vấn đề tôi muốn ưu tiên nhất là:
+1. An toàn dữ liệu: mọi lỗi mã hóa, ghi CSDL, sao lưu và khôi phục phải được kiểm soát.
+2. Độ mượt: tìm và loại bỏ những đoạn xử lý đồng bộ gây kẹt UI, kể cả những tác vụ tối ưu vô tình tạo thêm tải.
+3. Hiệu suất thực: đo RAM, GC, SQLite, JIT, thời gian mở Form và thao tác trên 10.000 người.
+Mục tiêu cuối cùng không phải là phần mềm sử dụng nhiều kỹ thuật .NET 10 nhất, mà là:
+
+Khởi động nhanh – thao tác mượt – RAM hợp lý – không mất dữ liệu – hoạt động bền bỉ – không phụ thuộc Internet – không làm tăng nguy cơ bị phần mềm diệt virus nhận dạng nhầm.
+
+Tôi đề xuất bước tiếp theo là thực hiện một cuộc 32-PASS MANUAL AUDIT trên toàn bộ mã nguồn NET10, mỗi lượt chỉ tập trung vào một nhóm kỹ thuật, ghi rõ file, class, method, mức độ nghiêm trọng và phương án sửa. Không tự ý đổi tên module, bảng, cột, biểu mẫu hoặc cấu trúc nghiệp vụ hiện có.
+
+Nếu bạn cung cấp ZIP mã nguồn mới nhất của nhánh master, tôi có thể tiến hành kiểm toán toàn bộ thay vì chỉ giới hạn ở những tệp GitHub truy xuất được trong phiên này.
+
+Nhận xét 3
+Tôi đã mở lại repository trực tiếp trên GitHub, không dùng bản mã nguồn cũ trong lần đánh giá trước.
+
+**Trạng thái GitHub tại thời điểm kiểm tra**
+
+Nhánh mặc định
+
+`master`
+
+Commit mới nhất
+
+13/12/2026 – 14:23 UTC
+
+Mã commit
+
+`04835d5`
+
+Số tệp trong cây Git
+
+**465**
+
+Tệp dự án `.csproj`
+
+**3**
+
+**Xác nhận của bạn là đúng:** project chính đã chuyển sang `net10.0-windows`, SDK được ghim `10.0.405`, và PdfiumViewer đã được đưa vào project thư viện riêng để biên dịch lại cho .NET 10.
+
+Nhưng tôi đã thấy ít nhất một dấu hiệu còn sót rất đáng chú ý: workflow GitHub Actions vẫn cài SDK `8.0.x`, trong khi `global.json` yêu cầu SDK 10.0.405. Đây là lỗi cấu hình CI cần xử lý, không phải chỉ là một dòng chú thích cũ. Ngoài ra, tôi đang phân biệt các dấu vết `net8` trong mã kiểm thử/đường dẫn với những thành phần thực sự còn chạy trên .NET 8.
+
+## **1. Những phần đã chuyển đúng sang .NET 10**
+
+Tôi xác nhận có tiến triển thực chất, không chỉ đổi `TargetFramework`:
+
+| Hạng mục                | Trạng thái hiện tại                                                    |
+| ----------------------- | ---------------------------------------------------------------------- |
+| `global.json`           | Đã ghim SDK `10.0.405`                                                 |
+| Project chính           | `net10.0-windows`                                                      |
+| Project kiểm thử        | `net10.0-windows`                                                      |
+| `Microsoft.Data.Sqlite` | `10.0.15`                                                              |
+| PdfiumViewer            | Đã biên dịch lại thành project riêng `net10.0-windows`                 |
+| Khóa đồng bộ            | Commit mới ghi nhận chuyển 32 khóa sang `System.Threading.Lock`        |
+| Kho DLL lõi             | Đã bỏ các DLL `*_cor3.dll` của .NET 8 khỏi danh sách dữ liệu được phép |
+| Đo hiệu năng            | Có đo thời gian JIT, GC pause và độ kẹt UI                             |
+| Tối ưu khởi động        | Có làm nóng thư viện, JIT đa luồng và ReadyToRun có điều kiện          |
+
+Điểm đáng ghi nhận là việc biên dịch lại PdfiumViewer xử lý vấn đề BinaryFormatter của gói cũ, thay vì chỉ ép một package .NET Framework chạy trong môi trường mới. Đây là hướng xử lý có kiểm soát.
+
+## **2. Những tồn đọng đã xác định**
+
+
+
+P1 – Cần xử lý trước
+
+**GitHub Actions đang cấu hình sai phiên bản SDK**
+
+
+
+Trong [`.github/workflows/build.yml`](https://github.com/BichKhueK02/PhanMemThiDua2026/blob/master/.github/workflows/build.yml?utm_source=chatgpt.com), workflow vẫn dùng:
+
+```
+with:
+  dotnet-version: '8.0.x'
+```
+
+Trong khi [`global.json`](https://github.com/BichKhueK02/PhanMemThiDua2026/blob/master/global.json?utm_source=chatgpt.com) yêu cầu SDK `10.0.405`.
+
+Đây là xung đột thực sự: `setup-dotnet` đưa SDK 8 vào môi trường, nhưng `global.json` yêu cầu SDK 10 và chỉ cho phép roll-forward trong feature band. CI có nguy cơ không tìm được SDK phù hợp, khiến restore/build/test thất bại.
+
+**Hướng sửa:** đồng bộ workflow với `10.0.405` hoặc một dải SDK 10 phù hợp; nên ghim chính xác phiên bản nếu muốn build tái lập.
+
+
+
+P2 – Tàn dư kiểm thử
+
+**Một bài test vẫn tìm dữ liệu trong thư mục .NET 8**
+
+
+
+Trong [`XuatCapPhatCSTDTests.cs`](https://github.com/BichKhueK02/PhanMemThiDua2026/blob/master/Tests/PhanMemThiDua2026.Tests/XuatCapPhatCSTDTests.cs?utm_source=chatgpt.com), hàm tìm tệp mẫu vẫn dò:
+
+```
+bin\Release\net8.0-windows\Database\csdlex.xlsx
+```
+
+Trong khi output hiện tại là `net10.0-windows`.
+
+Đáng chú ý, bài test có thể bỏ qua kiểm tra khi không tìm thấy tệp mẫu. Vì vậy, kết quả `dotnet test` xanh chưa chắc đã chứng minh chức năng xuất mẫu thực sự được kiểm thử.
+
+Cần chuyển sang đường dẫn output động, chẳng hạn dựa vào `AppContext.BaseDirectory`, hoặc cấu hình sao chép tệp mẫu vào thư mục kiểm thử.
+
+**Một dấu vết khác:** `LoiTatDesktopTests.cs` còn tạo thư mục giả `net8.0-windows`. Đây chỉ là dữ liệu thử nghiệm trong thư mục tạm, không phải bằng chứng ứng dụng còn chạy .NET 8; nhưng nên đổi cho thống nhất.
+
+## **3. Những vấn đề về độ mượt và ổn định**
+
+Đây mới là phần tôi cho rằng cần đầu tư nhiều nhất. Đổi sang .NET 10 không tự động giải quyết được tình trạng giao diện khựng.
+
+### **A. Kho giao diện nạp trước – cần đánh giá lại**
+
+Trong [`Module_HieuNangGiaoDien.cs`](https://github.com/BichKhueK02/PhanMemThiDua2026/blob/master/Module_HieuNangGiaoDien.cs?utm_source=chatgpt.com), dự án có cơ chế **Kho giao diện trong RAM**:
+
+- Dựng trước các trang chủ, phân loại, thống kê, khen thưởng, nhật ký và cài đặt.
+- Chạy Load, nạp dữ liệu và vẽ trước.
+- Giữ các Form trong bộ nhớ để khi người dùng chọn menu có thể đưa ra hiển thị ngay.
+
+Đánh đổi hiệu năng
+
+| Lợi ích                                 | Chi phí                                             |
+| --------------------------------------- | --------------------------------------------------- |
+| Mở trang lần đầu nhanh hơn              | Tăng RAM nền                                        |
+| Giảm thời gian dựng control             | Tăng CPU và I/O lúc khởi động                       |
+| Giảm khựng khi chuyển trang             | Có thể giữ dữ liệu không cần thiết                  |
+| Tận dụng thời gian người dùng đăng nhập | Có thể cạnh tranh tài nguyên với màn hình đăng nhập |
+
+Tôi không đề nghị xóa cơ chế này. Tôi đề nghị chuyển sang chiến lược nạp thông minh:
+
+1. Chỉ dựng những thành phần cần cho màn hình đầu tiên.
+2. Chờ đăng nhập hoàn tất và máy thực sự rảnh mới nạp trang tiếp theo.
+3. Ưu tiên trang có xác suất được sử dụng cao.
+4. Các Form nặng chỉ nạp khi người dùng thực sự mở.
+5. Có cơ chế giải phóng trang ít dùng khi áp lực bộ nhớ tăng.
+
+Như vậy có thể giữ độ mượt khi chuyển trang mà không bắt máy cấu hình thấp phải dựng quá nhiều Form ngay từ đầu.
+
+### **B. Cơ chế ép GC – chưa nên mặc định coi là tối ưu**
+
+Trong phần `Module_DonBoNhoRanh` được gộp vào `Module_HieuNangGiaoDien.cs`, tôi thấy:
+
+```
+if (Environment.TickCount64 - _lanBamCuoi < NguongRanhMs)
+    return;
+
+long hien = GC.GetTotalMemory(false);
+if (hien - _coSoByte < NguongTangByte)
+    return;
+
+GC.Collect(2, GCCollectionMode.Forced, blocking: false);
+```
+
+Điều kiện hiện tại là:
+
+- Người dùng ngừng thao tác ít nhất 20 giây.
+- Bộ nhớ managed tăng ít nhất 150 MB.
+- Thực hiện GC thế hệ 2 ở chế độ nền.
+
+Ý tưởng có cơ sở, nhưng cần kiểm chứng trên .NET 10.
+
+Vấn đề là `GC.GetTotalMemory(false)` chỉ phản ánh bộ nhớ managed, không đại diện toàn bộ RAM của tiến trình. Nó không đo đầy đủ tài nguyên native của PDFium, SQLite, GDI+, COM và các control Windows Forms.
+
+Vì vậy, có thể xảy ra tình huống GC đã chạy nhưng Working Set của ứng dụng không giảm đáng kể.
+
+**Khuyến nghị:** thực hiện A/B test ba cấu hình:
+
+- A: Giữ cơ chế GC hiện tại.
+- B: Để GC tự quản lý.
+- C: Chỉ cho phép GC nền trong những tình huống thực sự có áp lực bộ nhớ, dựa trên nhiều chỉ số hơn.
+
+Đo cả RAM tiến trình, managed heap, GC pause, Gen 2 count và độ trễ giao diện. Không nên xóa cơ chế này trước khi có số liệu.
+
+### **C. Hai vị trí khác cần rà soát GC**
+
+Tôi cũng thấy:
+
+- `Form3_2_ThiDua_CaNhan.cs`: gọi `GC.Collect()` và `GC.WaitForPendingFinalizers()` khi không xóa được tệp ở lần đầu.
+- `Module_GiaoDien_7_4_CongCu_XuatTepPdf.cs`: gọi GC hai lần và chờ finalizer sau xử lý Excel COM.
+
+Đây là những vị trí có thể gây độ trễ, nhất là nếu chạy trên luồng UI. Riêng phần Excel COM cần bảo đảm giải phóng đối tượng COM đúng cách, không thể chỉ bỏ GC rồi hy vọng hết lỗi giữ tệp.
+
+Tôi xếp chúng vào nhóm cần đo và kiểm tra vòng đời tài nguyên, chưa phải lỗi chắc chắn.
+
+## **4. Những tối ưu .NET 10 đã có và những tối ưu còn đáng xem xét**
+
+Một hiểu lầm cần tránh: **không phải mọi tối ưu của .NET 10 đều cần viết lại mã nguồn để kích hoạt.**
+
+### **Những gì runtime đã tự làm**
+
+Microsoft đã cải tiến JIT .NET 10 về inlining, devirtualization, stack allocation, cách xử lý struct và bố trí mã máy. Những cải tiến này có thể mang lại lợi ích ngay khi chạy lại ứng dụng trên runtime mới, không cần sửa từng Form.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://learn.microsoft.com\&sz=32)
+
+Microsoft Learn+1
+
+
+
+| Kỹ thuật                          | Hiện trạng                      | Đánh giá                     |
+| --------------------------------- | ------------------------------- | ---------------------------- |
+| JIT .NET 10                       | Đã sử dụng                      | Tự động                      |
+| Dynamic PGO                       | Đã bật rõ ràng                  | Tốt                          |
+| Tiered Compilation                | Đã bật rõ ràng                  | Tốt                          |
+| ReadyToRun                        | Có cấu hình điều kiện           | Cần kiểm tra lệnh Publish    |
+| Multicore JIT ProfileOptimization | Đã triển khai                   | Giữ và đo hiệu quả           |
+| `System.Threading.Lock`           | Đã chuyển một số lượng lớn khóa | Tốt, cần kiểm tra từng điểm  |
+| Async I/O                         | Đã sử dụng ở nhiều khu vực      | Cần rà soát phần còn đồng bộ |
+| Tối ưu GC                         | Có cơ chế tùy chỉnh             | Cần A/B test                 |
+
+Đặc biệt, Dynamic PGO đã được bật mặc định từ .NET 8; do đó dòng `<TieredPGO>true</TieredPGO>` là cấu hình rõ ràng, không phải một tính năng mới chỉ có ở .NET 10.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://learn.microsoft.com\&sz=32)
+
+Microsoft Learn+1
+
+
+
+### **ReadyToRun: cần xác nhận có thực sự được áp dụng**
+
+Trong `PhanMemThiDua2026.csproj`:
+
+```
+<PublishReadyToRun Condition="'$(RuntimeIdentifier)' != ''">
+  true
+</PublishReadyToRun>
+<TieredCompilation>true</TieredCompilation>
+<TieredPGO>true</TieredPGO>
+```
+
+Điểm đáng chú ý: ReadyToRun chỉ được bật khi `RuntimeIdentifier` có giá trị.
+
+Nếu lệnh phát hành không có RID, chẳng hạn `win-x64`, thì điều kiện này không được kích hoạt.
+
+Trong cây Git hiện tại tôi không thấy file `.pubxml` để xác nhận cấu hình Publish chính thức. Vì vậy chưa thể kết luận bản EXE đang triển khai có thực sự chứa mã ReadyToRun hay không.
+
+**Việc cần làm:**
+
+- Xác nhận lệnh Publish thực tế.
+- Xác nhận RID đúng kiến trúc native PDFium.
+- Kiểm tra output và runtimeconfig của bản phát hành.
+- Benchmark thời gian khởi động giữa bản Release thường và bản ReadyToRun.
+
+Không bật thêm hàng loạt thuộc tính Publish chỉ vì chúng có tên nghe tối ưu.
+
+### **Những API WinForms mới của .NET 10**
+
+WinForms .NET 10 có các cải tiến liên quan đến Async Forms, clipboard, designer, accessibility và một số API giao diện mới.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://learn.microsoft.com\&sz=32)
+
+Microsoft Learn
+
+
+
+Tuy nhiên, không nên thay toàn bộ `ShowDialog()` hoặc chuyển mọi Form sang async chỉ để dùng API mới. Cần kiểm tra hành vi modal, thứ tự sự kiện, vòng đời Form và xử lý lỗi trước.
+
+Tôi ưu tiên áp dụng có chọn lọc vào những khu vực đang gây khựng thực tế.
+
+## **5. Các tàn dư .NET 8: cái nào cần dọn, cái nào phải giữ?**
+
+Đây là điểm cần phân biệt rất kỹ.
+
+Trong [`Module_KhoiTaoCSDL.cs`](https://github.com/BichKhueK02/PhanMemThiDua2026/blob/master/Module_KhoiTaoCSDL.cs?utm_source=chatgpt.com), vẫn còn tên:
+
+- `D3DCompiler_47_cor3.dll`
+- `PresentationNative_cor3.dll`
+- `PenImc_cor3.dll`
+- `vcruntime140_cor3.dll`
+- `wpfgfx_cor3.dll`
+- `PhanMemThiDua2026.dll.config`
+
+Nhưng commit mới đã mô tả rõ các tệp này thuộc danh sách cũ của .NET 8, được loại khỏi kho lõi và được nhận diện để dọn dẹp.
+
+**Không nên xóa các chuỗi này một cách máy móc.** Chúng có thể đang đóng vai trò nhận diện tệp cũ còn sót lại trong thư mục cài đặt.
+
+Tôi phân loại như sau:
+
+| Dấu vết                                       | Kết luận                           |
+| --------------------------------------------- | ---------------------------------- |
+| `net8.0-windows` trong project chính          | Đã hết                             |
+| `net8.0-windows` trong project Tests          | Đã hết                             |
+| `net8.0-windows` trong đường dẫn test         | Cần sửa                            |
+| `*_cor3.dll` trong danh sách nhận diện tệp cũ | Giữ nếu phục vụ dọn dẹp            |
+| `ProfileOptimization`                         | Không phải tàn dư .NET 8           |
+| `System.Threading.Lock`                       | Kỹ thuật mới đã được áp dụng       |
+| PdfiumViewer NuGet cũ                         | Đã thay bằng project biên dịch lại |
+
+Microsoft xác nhận `ProfileOptimization` vẫn hỗ trợ .NET 10, vì vậy không nên xóa cơ chế JIT đa luồng này chỉ vì nó có từ các phiên bản .NET trước.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://learn.microsoft.com\&sz=32)
+
+Microsoft Learn+1
+
+
+
+## **6. Một rủi ro kỹ thuật khác: project PdfiumViewer**
+
+Trong [`ThuVien/PdfiumViewer/PdfiumViewer.csproj`](https://github.com/BichKhueK02/PhanMemThiDua2026/blob/master/ThuVien/PdfiumViewer/PdfiumViewer.csproj?utm_source=chatgpt.com), tôi thấy:
+
+```
+<EnableNETAnalyzers>false</EnableNETAnalyzers>
+<WarningLevel>0</WarningLevel>
+```
+
+Và một số cảnh báo được đưa vào `NoWarn`.
+
+Việc tách thư viện bên thứ ba thành project riêng là hợp lý. Nhưng tắt toàn bộ mức cảnh báo khiến những thay đổi về sau trong thư viện khó được kiểm tra.
+
+Tôi đề nghị:
+
+- Giữ nguyên mã nguồn bên thứ ba trong giai đoạn ổn định.
+- Lưu lại bản gốc và diff của các thay đổi.
+- Có danh sách API đã bị loại bỏ hoặc thay thế.
+- Không tắt phân tích bảo mật cho toàn bộ ứng dụng chính.
+- Kiểm tra riêng phiên bản, nguồn gốc và kiến trúc của `pdfium-x64.dll`.
+
+Một thư viện wrapper đã biên dịch được trên .NET 10 không đồng nghĩa engine PDF native đã được cập nhật bảo mật.
+
+## **7. Kết quả đánh giá và mức ưu tiên**
+
+# **Nền tảng .NET 10 đã chuyển đổi**
+
+Đánh giá dựa trên cấu hình và mã nguồn quan sát được, không phải kết quả benchmark chạy thực tế.
+
+## **Các việc cần ưu tiên**
+
+1.
+
+   P1
+
+   **Sửa GitHub Actions từ SDK 8 sang SDK 10.**
+
+   Đảm bảo CI restore, build và test trên đúng SDK.
+
+2. P2
+
+   **Sửa đường dẫn mẫu trong kiểm thử.**
+
+   Tránh test bỏ qua mà vẫn báo thành công.
+
+3. P2
+
+   **Đo lại cơ chế Kho giao diện và GC.**
+
+   Đây là hai điểm có ảnh hưởng lớn đến RAM, khởi động và cảm giác mượt.
+
+4. P2
+
+   **Xác minh ReadyToRun trong bản phát hành.**
+
+   Kiểm tra lệnh Publish và output thực tế.
+
+5. P2
+
+   **Kiểm toán thư viện PDF native.**
+
+   Kiểm tra version, kiến trúc, nguồn và vòng đời tài nguyên.
+
+6. P3
+
+   **Rà soát các GC ép buộc, cấu hình Debug và cảnh báo thư viện.**
+
+
+
+## **8. Phạm vi cần lưu ý**
+
+Trong cây GitHub `master` tôi vừa đọc, có 465 tệp và 3 project `.csproj`:
+
+1. `PhanMemThiDua2026.csproj`
+2. `Tests/PhanMemThiDua2026.Tests/PhanMemThiDua2026.Tests.csproj`
+3. `ThuVien/PdfiumViewer/PdfiumViewer.csproj`
+
+Vì vậy, tôi chưa thể xác nhận toàn bộ các EXE phụ trợ nếu mã nguồn của chúng nằm ngoài repository này. Cũng chưa thể xác nhận hiệu năng thực tế, vì GitHub không cung cấp kết quả đo RAM, CPU, độ trễ UI hoặc kết quả chạy trên máy cấu hình thấp.
+
+## **9. Kết luận**
+
+Tôi đánh giá dự án đã có nền tảng .NET 10 khá tốt. Không cần tiếp tục chạy theo việc thay toàn bộ mã nguồn bằng API mới.
+
+Điều cần làm lúc này là **kiểm toán chất lượng chuyển đổi và tối ưu ứng dụng ở cấp độ thực thi**:
+
+- Dọn sạch cấu hình build/test còn lệch.
+- Đảm bảo Publish thực sự sử dụng tối ưu đã khai báo.
+- Giảm công việc thừa khi khởi động và dựng giao diện.
+- Kiểm soát GC, RAM và tài nguyên native.
+- Đưa tác vụ nặng ra khỏi UI thread.
+- Đo bằng số liệu trước và sau mỗi thay đổi.
+
+Với phần mềm chạy offline, hướng đến máy tính cấu hình thấp và dữ liệu lớn, tôi không khuyến nghị bật NativeAOT, Server GC, tăng ThreadPool hoặc các chế độ tối ưu mạnh một cách đại trà. Những lựa chọn đó cần benchmark và kiểm tra tương thích trước.
+
+**Đề nghị tiếp tục theo quy trình 32-PASS MANUAL AUDIT, nhưng đổi trọng tâm sang .NET 10:**
+
+- Pass 01: Toàn bộ dấu vết .NET 8, runtime, SDK, package và project phụ.
+- Pass 02: Publish, ReadyToRun, JIT, TieredPGO và cấu hình runtime.
+- Pass 03: UI thread, async/await, deadlock và độ trễ giao diện.
+- Pass 04: GC, RAM managed/native, GDI handle và rò rỉ tài nguyên.
+- Pass 05: SQLite 10, truy vấn, transaction, pooling và hiệu suất 10.000 người.
+- Pass 06: PDFium, Excel, COM và thư viện native.
+- Các pass tiếp theo kiểm tra độ ổn định, bảo mật, đóng gói, antivirus và hồi quy nghiệp vụ.
+
+Tôi có thể tiếp tục ngay **Pass 01 – rà soát toàn bộ tàn dư .NET 8 trên nhánh&#x20;**`master`, lập danh sách chính xác từng file, dòng mã, mức độ và cách xử lý, không tự ý sửa repository.&#x20;
+
+Nhận xét 4
+# **Kiểm toán PhanMemThiDua2026 – chuyển đổi .NET 10**
+
+Tôi sẽ thực hiện rà soát theo 3 lượt, tập trung vào ba vấn đề lớn:
+
+1. **Lượt 1 – Tàn dư .NET 8:** TargetFramework, SDK, thư viện NuGet, project phụ, test, cấu hình build/publish, đường dẫn đầu ra và mã nguồn còn phụ thuộc phiên bản cũ.
+2. **Lượt 2 – Hiệu suất .NET 10:** tốc độ khởi động, quản lý RAM, GC, ThreadPool, async/await, WinForms, SQLite, mã hóa AES, truy vấn dữ liệu lớn và xử lý Excel.
+3. **Lượt 3 – Ổn định và bảo mật:** lỗi tiềm ẩn, tương thích Windows, xử lý ngoại lệ, đóng/mở Form, giải phóng tài nguyên, triển khai offline và nguy cơ phần mềm bị nhận diện nhầm là mã độc.
+
+**Phát hiện ban đầu cần chú ý:** kết quả GitHub ở nhánh mặc định đang trả về commit `dbe7eb6d816da2579a0e92705c3404dd0a2dacf4`. Trong commit này, file chính `PhanMemThiDua2026.csproj` vẫn khai báo `net8.0-windows`; project kiểm thử cũng vậy. Đây là dấu hiệu quan trọng, nhưng chưa đủ để kết luận bản .NET 10 mới nhất của bạn chưa được đưa lên GitHub.
+
+## **Kết quả xác minh lại cấu hình thực tế**
+
+Tôi đã fetch trực tiếp nội dung hai file project, thay vì chỉ dựa vào kết quả tìm kiếm mã nguồn.
+
+Xác nhận .NET 10
+
+- `PhanMemThiDua2026.csproj`: `net10.0-windows`.
+- `Tests/PhanMemThiDua2026.Tests.csproj`: `net10.0-windows`.
+- `Microsoft.Data.Sqlite`: 10.0.15.
+- `ClosedXML`: 0.105.1.
+- `Krypton.Toolkit`: 105.26.4.110.
+- `Nullable` và `ImplicitUsings` đã bật.
+- `TieredCompilation` và `TieredPGO` đã được cấu hình.
+- `PublishReadyToRun` được bật có điều kiện khi có `RuntimeIdentifier`.
+
+Như vậy, kết quả tìm kiếm ban đầu có dữ liệu chỉ mục cũ, không phản ánh nội dung file hiện tại. Tôi đính chính: **project chính và project test hiện đã chuyển sang .NET 10 trong nội dung GitHub tôi đọc được.**
+
+Tuy nhiên, có một điểm cần kiểm toán kỹ: chú thích trong project vẫn ghi một số nội dung là mặc định .NET 8+, và việc chuyển TargetFramework không đồng nghĩa toàn bộ dự án đã được tối ưu cho .NET 10.
+
+## **Lượt 1 – Tàn dư .NET 8 và cấu hình build**
+
+Có phát hiện cần xử lý
+
+| Mã     | Vị trí                                     | Phát hiện                                                                                                | Mức độ     |
+| ------ | ------------------------------------------ | -------------------------------------------------------------------------------------------------------- | ---------- |
+| NET-01 | `Tests/.../XuatCapPhatCSTDTests.cs`        | Đường dẫn mẫu Excel vẫn ghi `net8.0-windows`                                                             | Cao        |
+| NET-02 | Cùng file trên                             | Không tìm thấy mẫu thì `return`, khiến kiểm thử quan trọng có thể vẫn báo Pass mà không thực sự kiểm tra | Cao        |
+| NET-03 | `PhanMemThiDua2026.sln`                    | Cấu hình Debug của ứng dụng chính đang ánh xạ sang Release                                               | Cao        |
+| NET-04 | `PhanMemThiDua2026.sln`                    | Cấu hình Debug của PdfiumViewer cũng ánh xạ sang Release                                                 | Trung bình |
+| NET-05 | `ThuVien/PdfiumViewer/PdfiumViewer.csproj` | Tắt toàn bộ .NET analyzers và đặt WarningLevel bằng 0                                                    | Trung bình |
+| NET-06 | `Program.cs`                               | Có hai nơi thiết lập DPI cần thống nhất                                                                  | Trung bình |
+| NET-07 | `global.json`                              | Khóa SDK ở phiên bản 10.0.405, cần kiểm tra khả năng build trên máy phát triển khác                      | Trung bình |
+
+### **1. Lỗi còn sót NET 8 thực sự**
+
+Trong `XuatCapPhatCSTDTests.cs`:
+
+```
+string p = Path.Combine(
+    d.FullName,
+    "bin",
+    "Release",
+    "net8.0-windows",
+    "Database",
+    "csdlex.xlsx");
+
+if (File.Exists(p)) return p;
+return null;
+```
+
+Đây không còn là vấn đề tên thư mục đơn thuần.
+
+Hệ quả:
+
+- Khi build .NET 10, bài kiểm thử không tìm thấy mẫu Excel theo đường dẫn cũ.
+- Hàm trả về `null`.
+- Bài test `DungSheet_TuMauThat()` kết thúc mà không kiểm tra mẫu thật.
+- Bộ kiểm thử vẫn có thể báo thành công.
+
+**Đề xuất sửa:** dùng đường dẫn tương đối từ thư mục gốc dự án hoặc tìm mẫu theo `AppContext.BaseDirectory` và cấu trúc thư mục triển khai thực tế. Nếu bài kiểm thử yêu cầu mẫu thì thiếu mẫu phải báo lỗi rõ ràng, không được âm thầm bỏ qua.
+
+### **2. Cấu hình Debug/Release**
+
+Trong solution hiện tại có cấu hình:
+
+```
+Debug|Any CPU.ActiveCfg = Release|Any CPU
+Debug|Any CPU.Build.0 = Release|Any CPU
+```
+
+Điều này khiến người phát triển chọn Debug nhưng dự án lại build cấu hình Release.
+
+Tác động có thể gồm:
+
+- Khó đặt breakpoint và kiểm tra lỗi.
+- Khó tái hiện lỗi chỉ xuất hiện trong Debug.
+- Kết quả kiểm thử không đại diện đúng cấu hình mong muốn.
+
+Nên sửa ánh xạ Debug về Debug cho cả ứng dụng chính, thư viện và test.
+
+### **3. PdfiumViewer – điểm cần kiểm tra kỹ**
+
+Bạn đã xử lý đúng một vấn đề lớn: biên dịch lại PdfiumViewer 2.13 cho .NET 10 thay vì dùng nguyên gói NuGet cũ có phụ thuộc BinaryFormatter.
+
+Tuy nhiên, có ba vấn đề chưa thể xem là đã giải quyết:
+
+- Mã nguồn thư viện cũ đang bị tắt toàn bộ phân tích cảnh báo.
+- DLL native `pdfium-x64.dll` vẫn phải được kiểm tra riêng về phiên bản, nguồn gốc và lỗ hổng bảo mật.
+- Cần kiểm tra khả năng nạp DLL trên các máy Windows khác nhau, không chỉ máy phát triển.
+
+Không nên hiểu việc nâng thư viện managed lên .NET 10 đồng nghĩa với việc thư viện native PDFium cũng đã được nâng cấp.
+
+## **Lượt 2 – Hiệu suất, độ mượt và kỹ thuật .NET 10**
+
+Đã có nền tảng tối ưu tốt
+
+Tôi đánh giá cao một số thiết kế đang có:
+
+- Đã có `ProfileOptimization` để JIT biên dịch trước những phương thức thường dùng.
+- Có ReadyToRun khi publish với RID.
+- Có TieredCompilation và TieredPGO.
+- Có làm nóng SQLite, AES và Krypton song song.
+- Có bộ đệm danh sách và cơ chế nhận diện dữ liệu thay đổi.
+- Có hàng đợi nhật ký nền, giới hạn số phần tử.
+- Có cơ chế bảo trì SQLite và VACUUM có kiểm soát.
+
+Đây không phải một dự án chỉ đơn giản đổi TargetFramework từ 8 lên 10.
+
+### **1. Những tối ưu .NET 10 đã có và chưa có**
+
+| Kỹ thuật               | Hiện trạng          | Nhận xét                                |
+| ---------------------- | ------------------- | --------------------------------------- |
+| Dynamic PGO            | Đã bật              | Tốt                                     |
+| Tiered JIT             | Đã bật              | Tốt                                     |
+| ReadyToRun             | Có điều kiện        | Cần xác minh lệnh publish               |
+| ProfileOptimization    | Đã sử dụng          | Có ích cho khởi động                    |
+| GC thế hệ mới          | Runtime tự quản lý  | Chưa cần tùy chỉnh tùy tiện             |
+| Native AOT             | Chưa bật            | Không nên ưu tiên với WinForms hiện tại |
+| BenchmarkDotNet        | Chưa xác minh       | Nên bổ sung                             |
+| Theo dõi GC/Allocation | Chưa xác minh       | Cần đo thực tế                          |
+| Theo dõi UI Thread     | Đã có công cụ riêng | Tốt                                     |
+
+Một điều rất quan trọng:
+
+**.NET 10 tự động có nhiều cải tiến hiệu suất mà không cần sửa mã nguồn.**
+
+Ví dụ, JIT .NET 10 cải thiện inlining, devirtualization, stack allocation và tối ưu vòng lặp. Không phải cứ thêm nhiều cấu hình vào `.csproj` là phần mềm sẽ nhanh hơn.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://learn.microsoft.com\&sz=32)
+
+Microsoft Learn+2
+
+
+
+`TieredCompilation` và `TieredPGO` cũng không phải hai tính năng mới riêng của .NET 10; chúng đã có ở các phiên bản trước và được bật mặc định trong các runtime hiện đại.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://learn.microsoft.com\&sz=32)
+
+Microsoft Learn+1
+
+
+
+### **2. Phát hiện về ReadyToRun**
+
+Trong project:
+
+```
+<PublishReadyToRun
+    Condition="'$(RuntimeIdentifier)' != ''">
+    true
+</PublishReadyToRun>
+```
+
+Cấu hình này hợp lý, nhưng có điều kiện.
+
+Nếu publish không có RID như `win-x64`, ReadyToRun sẽ không được bật theo cấu hình trên.
+
+Cần xác minh chính xác lệnh phát hành đang dùng:
+
+```
+dotnet publish -c Release -r win-x64
+```
+
+Sau đó kiểm tra output thực tế, kích thước, thời gian khởi động và mức tiêu thụ RAM.
+
+ReadyToRun giúp giảm công việc JIT khi tải ứng dụng, nhưng tăng kích thước bản phát hành và không phải lúc nào cũng đem lại lợi ích lớn.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://learn.microsoft.com\&sz=32)
+
+Microsoft Learn
+
+
+
+### **3. Điểm đáng chú ý trong Program.cs**
+
+Tôi phát hiện luồng khởi động hiện tại có dạng:
+
+1. Khởi tạo hệ thống lõi.
+2. Làm nóng thư viện.
+3. Chạy các tác vụ nạp theme, màu menu, nhật ký bằng `Task.Run`.
+4. Dựng Form đăng nhập.
+5. `Task.WaitAll(tacVuSong)`.
+6. Sau đó mới `Application.Run(form1)`.
+
+Đây là điểm tôi muốn ưu tiên kiểm tra.
+
+Mặc dù các công việc đã chạy song song, giao diện vẫn phải chờ tất cả tác vụ hoàn thành trước khi xuất hiện.
+
+Nếu một tác vụ SQLite bị khóa hoặc một bước nạp dữ liệu mất nhiều thời gian, màn hình đăng nhập có thể xuất hiện muộn.
+
+Đề xuất:
+
+- Tách công việc bắt buộc trước khi hiển thị giao diện khỏi công việc không thiết yếu.
+- Đưa bảo trì, đồng bộ và tác vụ không ảnh hưởng giao diện ra sau sự kiện `Shown`.
+- Dùng timeout và cơ chế hủy cho tác vụ có nguy cơ chờ lâu.
+- Không để tác vụ nền có thể chạm trực tiếp vào WinForms Control.
+
+Không nên thay đổi ngay trước khi đo và kiểm thử lại hiện tượng nháy màu theme mà bạn đã xử lý trước đây.
+
+### **4. DPI trong WinForms**
+
+Project đã có:
+
+```
+<ApplicationHighDpiMode>
+    PerMonitorV2
+</ApplicationHighDpiMode>
+```
+
+Nhưng `Program.cs` lại gọi:
+
+```
+ApplicationConfiguration.Initialize();
+Application.SetHighDpiMode(
+    HighDpiMode.PerMonitorV2);
+```
+
+Cần kiểm tra mã được sinh bởi `ApplicationConfiguration.Initialize()` để xác định thiết lập DPI nào thực sự có hiệu lực. Nên chỉ có một nơi chịu trách nhiệm cấu hình DPI, trước khi tạo cửa sổ.
+
+Điều này đặc biệt quan trọng với các máy dùng độ phân giải và tỷ lệ hiển thị khác nhau.
+
+### **5. SQLite và nạp danh sách 10.000 người**
+
+Tôi đã đọc trực tiếp:
+
+- `Module_KetNoiCSDL.cs`
+- `Module_DataLoader.cs`
+- `Module_NhatKy.cs`
+- `Module_BaoVeDuLieu.cs`
+
+Những điểm tốt:
+
+- Có một nơi tập trung tạo connection string.
+- Có xử lý `Pooling=false` khi cần giải phóng file SQLite.
+- Có cache danh sách.
+- Có tránh đọc và giải mã danh sách trùng lặp.
+- Có `Parallel.For` giải mã dữ liệu.
+- Có cơ chế nhận biết dữ liệu thay đổi.
+- Có `VACUUM INTO`, kiểm tra file mới rồi mới thay thế file cũ.
+- Có giới hạn hàng đợi nhật ký để tránh RAM tăng vô hạn.
+
+Tôi thấy còn bốn hướng cần kiểm toán sâu:
+
+**A. Bộ nhớ giải mã AES**
+
+`Module_BaoMatAES.cs` đang đặt:
+
+```
+private const int MAX_CACHE_SIZE = 300000;
+```
+
+Ước tính nội bộ của tác giả là khoảng 84 MB khi đầy.
+
+Đây là một sự đánh đổi hợp lý để giảm giải mã lặp lại, nhưng phải đo:
+
+- RAM thực tế khi 10.000 người.
+- RAM sau khi chuyển năm.
+- RAM sau khi chuyển CBCS/Tân binh/Học viên.
+- RAM sau khi mở rồi đóng nhiều Form.
+- Khả năng giải phóng cache cũ sau phục hồi dữ liệu.
+
+Không nên tăng cache chỉ vì muốn phần mềm nhanh hơn.
+
+**B. DataTable**
+
+`Module_DataCache.LayDanhSachChiDoc()` trả trực tiếp đối tượng DataTable dùng chung.
+
+Quy ước chỉ đọc hiện được bảo đảm bằng nhận thức của người lập trình, không phải bằng kiểu dữ liệu bất biến.
+
+Cần rà tất cả nơi gọi để xác định có Form nào sửa trực tiếp bảng cache hay không. Nếu có, có thể xảy ra lỗi dữ liệu hoặc tranh chấp giữa các luồng.
+
+**C. Nhật ký**
+
+Hàng đợi nhật ký giới hạn 20.000 dòng. Đây là thiết kế tốt cho RAM nhưng phải thử tình huống SQLite bị khóa lâu, hàng đợi đầy và ứng dụng thoát đột ngột.
+
+Nhật ký bảo mật không nên bị mất mà không có cảnh báo.
+
+**D. Kết nối SQLite**
+
+Không nên đặt `Pooling=false` toàn bộ ứng dụng chỉ để thuận tiện sao lưu.
+
+Cần phân loại:
+
+- Kết nối đọc dữ liệu.
+- Kết nối ghi giao dịch.
+- Kết nối nhật ký.
+- Kết nối sao lưu/khôi phục.
+- Kết nối bảo trì.
+
+Mỗi loại có vòng đời và yêu cầu giải phóng khác nhau.
+
+### **6. AES – đánh giá sơ bộ**
+
+Có nhiều cải tiến tốt
+
+Tôi thấy V5 sử dụng AES-256-GCM, nonce 12 byte, tag 16 byte, khóa phụ riêng và có xóa nhiều vùng đệm chứa dữ liệu nhạy cảm.
+
+Đây là hướng thiết kế tốt hơn việc tiếp tục ghi dữ liệu mới bằng AES-CBC không có xác thực.
+
+Tuy nhiên, V1/V2 vẫn còn đường giải mã tương thích cũ. Không nên xóa chúng vội vì sẽ ảnh hưởng dữ liệu đã lưu. Cần kiểm tra riêng:
+
+- Khả năng đọc dữ liệu cũ.
+- Khả năng phát hiện dữ liệu bị sửa.
+- Khả năng xử lý sai khóa.
+- Tính an toàn đa luồng của các bộ mã hóa dùng chung.
+- Khả năng khôi phục khi dữ liệu giải mã lỗi.
+
+Một điểm cần giữ nguyên: không tự ý đổi định dạng dữ liệu mã hóa chỉ nhằm tối ưu tốc độ .NET 10.
+
+## **Lượt 3 – Độ ổn định, bảo mật và khả năng triển khai**
+
+### **Những điểm tôi đánh giá cao**
+
+| Hạng mục                         | Đánh giá                                   |
+| -------------------------------- | ------------------------------------------ |
+| Chặn nhiều phiên chạy            | Tốt                                        |
+| Kiểm tra vị trí cài đặt          | Có lớp bảo vệ riêng                        |
+| Khóa bảo mật theo máy            | Có thiết kế riêng                          |
+| Xử lý DLL hệ thống               | Có `DefaultDllImportSearchPaths(System32)` |
+| Nạp PDFium bằng đường dẫn đầy đủ | Tốt                                        |
+| Kiểm soát lỗi UI                 | Có cơ chế chống bão lỗi                    |
+| Theo dõi độ trễ giao diện        | Có công cụ riêng                           |
+| SQLite backup/restore            | Có cơ chế kiểm soát                        |
+| Nhật ký nền                      | Có giới hạn và cơ chế xả                   |
+
+Đặc biệt, `Module_DoHieuNang.cs` là một thành phần đáng giữ. Nó có khả năng ghi nhận thời gian kẹt UI, thời gian các bước và tình trạng ThreadPool.
+
+Nhưng tôi phát hiện `BatBoDo = true`, nghĩa là hệ thống đo hiệu năng được bật thường trực. Nên đo chi phí của chính công cụ giám sát trước khi quyết định giữ nguyên trong bản phát hành.
+
+### **Các vấn đề ưu tiên**
+
+| Mã    | Vấn đề                                                                    | Ưu tiên |
+| ----- | ------------------------------------------------------------------------- | ------- |
+| ST-01 | Tác vụ nền chặn hiển thị đăng nhập bằng `Task.WaitAll`                    | P1      |
+| ST-02 | Kiểm thử PDFium trên máy chỉ có DLL x64                                   | P1      |
+| ST-03 | Kiểm tra tương thích khi nâng cấp dữ liệu V1/V2 lên V5                    | P1      |
+| ST-04 | Kiểm thử phục hồi SQLite khi tiến trình bị đóng bất thường                | P1      |
+| ST-05 | Kiểm tra các thao tác thay thế/xóa DB khi connection pooling còn giữ file | P1      |
+| ST-06 | Kiểm tra quyền sửa trực tiếp DataTable cache                              | P1      |
+| ST-07 | Kiểm tra nhật ký bị đầy hàng đợi                                          | P1      |
+| ST-08 | Kiểm tra giải phóng Form, Bitmap, Font, PDF Document và GDI handles       | P2      |
+| ST-09 | Kiểm tra tính tương thích DPI trên nhiều màn hình                         | P2      |
+| ST-10 | Kiểm tra DLL native và chữ ký phát hành                                   | P1      |
+
+### **Vấn đề phần mềm diệt virus**
+
+Tôi không khuyến nghị sử dụng các kỹ thuật như:
+
+- Đóng gói EXE bằng packer.
+- Làm rối mã quá mức.
+- Tự giải nén nhiều lớp khi chạy.
+- Tự sửa đổi file thực thi.
+- Nạp DLL không rõ nguồn gốc.
+- Tạo hành vi giống downloader hoặc injector.
+
+Với phần mềm offline của bạn, nên ưu tiên:
+
+1. Phát hành EXE/DLL có nguồn gốc rõ ràng.
+2. Ký số nhà phát hành nếu có chứng thư phù hợp.
+3. Giữ hash và manifest phát hành.
+4. Không tải mã thực thi từ Internet.
+5. Kiểm tra PDFium và các DLL native.
+6. Duy trì bản phát hành ổn định, ít thay đổi hành vi hệ thống.
+
+Không có kỹ thuật nào đảm bảo mọi phần mềm diệt virus đều không cảnh báo nhầm.
+
+## **Bảng tổng hợp kết quả 3 lượt**
+
+# **Nền tảng .NET 10 khá tốt**
+
+Đánh giá định tính từ mã nguồn đã truy xuất, không phải điểm benchmark.
+
+| Nhóm               | Nhận định                    |
+| ------------------ | ---------------------------- |
+| Chuyển đổi .NET 10 | Đã thực hiện                 |
+| Tàn dư .NET 8      | Còn đường dẫn kiểm thử       |
+| Tối ưu JIT/PGO     | Đã có                        |
+| Khởi động          | Còn điểm nghẽn tiềm ẩn       |
+| RAM/cache          | Cần đo ở quy mô 10.000 người |
+| SQLite             | Thiết kế tương đối tốt       |
+| AES                | Có cải tiến đáng kể          |
+| WinForms           | Cần kiểm toán luồng UI       |
+| PDFium             | Cần kiểm tra native DLL      |
+| Kiểm thử tự động   | Cần tăng độ bao phủ          |
+
+### **Thứ tự xử lý tôi đề xuất**
+
+| Thứ tự | Công việc                    | Mục tiêu                               |
+| ------ | ---------------------------- | -------------------------------------- |
+| 1      | Dọn tàn dư NET8              | Build và test thống nhất NET10         |
+| 2      | Sửa Debug/Release            | Debug đúng cấu hình                    |
+| 3      | Sửa `Task.WaitAll`           | Đăng nhập xuất hiện nhanh              |
+| 4      | Kiểm tra cache AES/DataTable | Không tăng RAM, không tranh chấp       |
+| 5      | Kiểm tra SQLite              | Không mất dữ liệu, không khóa file     |
+| 6      | Kiểm toán PDFium             | Không lỗi DLL, không rò RAM            |
+| 7      | Benchmark .NET 10            | Đo hiệu quả thực tế                    |
+| 8      | Kiểm thử bảo mật             | Không làm suy yếu cơ chế cấp khóa      |
+| 9      | Kiểm thử tương thích         | Windows 10/11, DPI, máy cấu hình thấp  |
+| 10     | Kiểm thử phát hành           | Offline, portable, chống cảnh báo nhầm |
+
+## **Những gì chưa thể kết luận**
+
+Tôi cần nói rõ giới hạn của đợt này:
+
+- Đã thực hiện ba lượt phân tích theo ba trọng tâm trên các file cấu hình và mã nguồn quan trọng đã truy xuất.
+- Chưa đọc toàn bộ 119 module và 63 Form từng dòng ba lần.
+- Chưa trực tiếp chạy `dotnet build`, `dotnet test` hoặc publish trên Windows.
+- Chưa đo RAM, CPU, thời gian mở Form trên máy thực tế.
+- Chưa thực hiện kiểm thử tải 10.000 người.
+- Chưa kiểm chứng các file DLL, chữ ký số và kết quả quét antivirus.
+
+Vì vậy, đây là báo cáo kiểm toán sơ bộ có phát hiện cụ thể, chưa phải chứng nhận phần mềm đã hoàn toàn ổn định.
+
+## **Kết luận của tôi**
+
+Tôi không khuyến nghị bạn tiếp tục nâng cấp công nghệ hoặc viết lại phần mềm lúc này.
+
+**Nên đóng băng kiến trúc .NET 10, tập trung tối ưu và ổn định.**
+
+Phần mềm hiện có nhiều kỹ thuật tốt: AES-GCM, cache, SQLite, xử lý song song, ReadyToRun, ProfileOptimization và đo độ trễ UI. Vấn đề còn lại là kiểm chứng chúng hoạt động tốt khi kết hợp với nhau.
+
+Đặc biệt, tôi muốn tránh ba sai lầm:
+
+1. Tối ưu khiến phần mềm chạy nhanh hơn nhưng mất an toàn dữ liệu.
+2. Giảm RAM bằng cách giải phóng cache quá sớm khiến mở Form chậm.
+3. Tối ưu startup khiến giao diện xuất hiện sớm nhưng các tác vụ nền tranh chấp SQLite.
+
+**Bước tiếp theo nên là kiểm toán 32-PASS MANUAL AUDIT trên nhánh .NET 10 hiện tại**, mỗi lượt chỉ tập trung một chủ đề, ghi rõ file, class, method, nguyên nhân, mức độ nghiêm trọng và cách khắc phục. Ưu tiên bắt đầu với Pass 01: toàn bộ dấu vết .NET 8 và tính nhất quán của hệ thống build/test/publish.
+
+Tôi có thể tiếp tục thực hiện Pass 01 theo đúng quy trình đó, không sửa đổi mã nguồn khi chưa có sự đồng ý của bạn.

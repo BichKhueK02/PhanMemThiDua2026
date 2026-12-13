@@ -103,7 +103,7 @@ namespace PhanMemThiDua2026.Tests
         {
             for (var d = new DirectoryInfo(AppContext.BaseDirectory); d != null; d = d.Parent)
             {
-                string p = Path.Combine(d.FullName, "bin", "Release", "net8.0-windows", "Database", "csdlex.xlsx");
+                string p = Path.Combine(d.FullName, "bin", "Release", "net10.0-windows", "Database", "csdlex.xlsx");
                 if (File.Exists(p)) return p;
             }
             return null;
