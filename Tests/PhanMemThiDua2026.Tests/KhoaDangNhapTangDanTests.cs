@@ -24,7 +24,7 @@ public sealed class KhoaDangNhapTangDanTests : IDisposable
     {
         Module_KhoaDangNhapTangDan.QuenTrangThaiRam();
         Module_KhoaDangNhapTangDan.DuongDanThu = null;
-        Module_KhoaDangNhapTangDan.LaMoiTruongPhatTrien = Module_ManifestCSDL.DangChayMoiTruongPhatTrien;
+        Module_KhoaDangNhapTangDan.LaMoiTruongPhatTrien = Module_ManifestCSDL.DangChayTrongDuAn;
         SqliteConnection.ClearAllPools();
         try { Directory.Delete(_thuMuc, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
     }

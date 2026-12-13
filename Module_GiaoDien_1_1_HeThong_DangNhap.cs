@@ -897,7 +897,7 @@ namespace PhanMemThiDua2026
         /// <summary>Chỉ cho kiểm thử: tệp csdl1 tạm. null = csdl1 thật.</summary>
         internal static string? DuongDanThu;
         /// <summary>Chỉ cho kiểm thử: giả lập môi trường phát triển / bản đóng gói.</summary>
-        internal static Func<bool> LaMoiTruongPhatTrien = Module_ManifestCSDL.DangChayMoiTruongPhatTrien;
+        internal static Func<bool> LaMoiTruongPhatTrien = Module_ManifestCSDL.DangChayTrongDuAn;
         private static string DuongDan => DuongDanThu ?? Module_DanduongGPS.DuongDanCSDL1;
         /// <summary>Số phút khóa ứng với lần sai thứ <paramref name="soLanSai"/>: 0 khi chưa tới ngưỡng, rồi 2, 4, 6...</summary>
         internal static int SoPhutKhoa(int soLanSai)

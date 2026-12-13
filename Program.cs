@@ -202,9 +202,8 @@ namespace PhanMemThiDua2026
         {
             // Initialize() (sinh theo .csproj) đã gọi EnableVisualStyles +
             // SetCompatibleTextRenderingDefault + font mặc định, nên không gọi lại ở đây.
+            // Initialize() cũng đã đặt DPI PerMonitorV2 theo <ApplicationHighDpiMode> trong .csproj (trước mọi cửa sổ) => không gọi SetHighDpiMode lần 2.
             ApplicationConfiguration.Initialize();
-            // Mọi thiết lập DPI phải xong trước khi có bất kỳ cửa sổ nào được tạo.
-            Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
             // Chẩn đoán (tắt mặc định): PMTD_KIEM_TRA_LUONG=1 => bắt mọi lần luồng nền chạm control, ghi luong-*.log
             Module_DoHieuNang.BatKiemTraLuongNeuCan();
         }

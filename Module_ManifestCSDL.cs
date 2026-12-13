@@ -198,12 +198,16 @@ namespace PhanMemThiDua2026
         /// </summary>
         internal static bool DangChayMoiTruongPhatTrien()
         {
-            try
-            {
-                return Debugger.IsAttached
-                    || Module_KhoiTaoCSDL.LaMoiTruongPhatTrien()   // exe nằm trong ...\bin\Release\ hoặc ...\bin\Debug\ (kể cả bản chép ra để chạy thử)
-                    || (Environment.ProcessPath is { } exe && Module_LoiTatDesktop.NamTrongDuAn(exe));
-            }
+            try { return DangChayTrongDuAn() || Module_KhoiTaoCSDL.LaMoiTruongPhatTrien(); }   // + exe trong ...\bin\Release\ | ...\bin\Debug\ (kể cả bản chép ra chạy thử)
+            catch { return false; }
+        }
+        /// <summary>
+        /// Điều kiện HẸP (gắn trình gỡ lỗi hoặc exe nằm dưới thư mục có tệp dự án). Khóa đăng nhập tăng dần dùng điều kiện này:
+        /// chỉ đặt tên thư mục cài đặt là bin\Release không được bỏ giờ khóa.
+        /// </summary>
+        internal static bool DangChayTrongDuAn()
+        {
+            try { return Debugger.IsAttached || (Environment.ProcessPath is { } exe && Module_LoiTatDesktop.NamTrongDuAn(exe)); }
             catch { return false; }
         }
         /// <summary>Chờ trang chính hiện xong rồi báo. Gọi trên luồng giao diện; không có gì để báo thì thoát ngay.</summary>

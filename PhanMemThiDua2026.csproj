@@ -71,7 +71,7 @@
     <PackageReference Include="ExcelDataReader" Version="3.9.0" />
     <PackageReference Include="ExcelDataReader.DataSet" Version="3.9.0" />
     <PackageReference Include="Krypton.Toolkit" Version="105.26.4.110" />
-    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.15" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.16" />
   </ItemGroup>
   <!-- PdfiumViewer 2.13 biên dịch lại cho .NET 10 từ mã nguồn (gói NuGet cũ cần BinaryFormatter, .NET 9+ đã bỏ): xem ThuVien\PdfiumViewer\PdfiumViewer.csproj -->
   <ItemGroup>
@@ -102,7 +102,6 @@
   <ItemGroup>
     <None Include=".github\copilot-instructions.md" />
     <None Include=".editorconfig" />
-    <None Include="Module_BaoMatAES.cs" />
   </ItemGroup>
   <!-- KHÓA BẢO MẬT: khóa KHÔNG nằm trong .exe và KHÔNG được chép vào bản build (KhoaBaoMat\*.pmtdkey là khóa gốc,
        chỉ dùng để lập kho trong công cụ ServiceKey). Mỗi máy nhận key riêng qua Form_CapKhoa.
