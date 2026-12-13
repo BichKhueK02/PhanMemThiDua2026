@@ -96,7 +96,7 @@ namespace PhanMemThiDua2026
         /// <summary>
         /// Lưu thử MỘT lần mỗi phiên một sổ tính tí hon vào RAM (đủ các loại phần tử tệp xuất có: kiểu chữ, viền, nền, ô gộp,
         /// chữ định dạng riêng, công thức, ngắt trang, trang ẩn) để .NET biên dịch sẵn đường lưu của ClosedXML ở nền.
-        /// Lần bấm Xuất đầu tiên đỡ ~0,5 s biên dịch. Không ghi đĩa; lỗi bỏ qua.
+        /// Lần bấm Xuất đầu tiên đỡ ~0,5 s biên dịch + nạp phông để đo cột. Không ghi đĩa; lỗi bỏ qua.
         /// </summary>
         public static void LamNongLuu()
         {
@@ -119,6 +119,9 @@ namespace PhanMemThiDua2026
                 ws.Cell(4, 2).FormulaA1 = "=A4*2";
                 ws.Row(1).Height = 20;
                 ws.Column(1).Width = 12;
+                // Nạp sẵn bộ đo phông của ClosedXML (lần đầu mỗi phiên phải đọc phông hệ thống) cho các nơi còn dùng AdjustToContents
+                ws.Cell(1, 5).Value = "Đo cỡ chữ";
+                ws.Column(5).AdjustToContents();
                 ws.PageSetup.AddHorizontalPageBreak(2);
                 wb.AddWorksheet("B").Visibility = XLWorksheetVisibility.Hidden;
                 wb.SaveAs(new MemoryStream());

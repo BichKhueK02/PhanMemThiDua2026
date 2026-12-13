@@ -328,6 +328,7 @@ namespace PhanMemThiDua2026
                         {
                             DisplayStyle = ToolStripItemDisplayStyle.Image,
                             ToolTipText = tip[0],
+                            AccessibleName = tip[0],
                             Margin = new Padding(2, 1, 2, 1)
                         };
                         nutLuu.Click += (s, e) => LuuBanSaoTaiLieu();

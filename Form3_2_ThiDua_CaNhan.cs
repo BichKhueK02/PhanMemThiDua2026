@@ -3298,7 +3298,9 @@ namespace PhanMemThiDua2026
                         cellA1.Style.Font.FontColor = XLColor.Black;
                         string textPhienBan = laTanBinh ? $"Phần mềm dành cho {Module_TaiKhoan.TenTB_Hoa}" : "Phần mềm dành cho CBCS";
                         wsVersion.Cell("B1").Value = Module_BaoMatAES.MaHoa(textPhienBan);
-                        wsVersion.Columns().AdjustToContents();
+                        // Sheet ẩn: đặt độ rộng cố định thay vì đo chữ (mã đọc lại chỉ dùng giá trị ô)
+                        wsVersion.Column(1).Width = 50;
+                        wsVersion.Column(2).Width = 60;
                         wsVersion.Hide();
                         // Tự tính độ rộng cột từ dataArray (thay AdjustToContents: đo từng ô rất chậm với hàng nghìn dòng)
                         int ghiChuIdxRong = exportCols.FindIndex(x => x.Name.Equals("GhiChu", StringComparison.OrdinalIgnoreCase));
