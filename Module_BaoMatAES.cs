@@ -865,8 +865,8 @@ public static class Module_BaoMatAES
         try
         {
             string path = Module_DanduongGPS.DuongDanCSDL1;
-            using var conn = new SqliteConnection($"Data Source={path};Pooling=True;");
-            conn.Open();
+            // Kết nối dùng chung (không tự tạo tệp, Pooling=false): trước đây ghép chuỗi tay + Pooling=True giữ khóa csdl1 sau Dispose
+            using var conn = Module_DanduongGPS.MoKetNoiDoc(path);
             using var cmd = conn.CreateCommand();
             cmd.CommandText = "SELECT Key_1, Key_3 FROM Key_KhoiDong WHERE ID = 1";
             using var reader = cmd.ExecuteReader();

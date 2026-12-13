@@ -42,6 +42,31 @@ namespace PhanMemThiDua2026
             DataSource = DuongDanCSDL,
             Pooling = false
         }.ToString();
+        /// <summary>
+        /// Kết nối ghi nhật ký. synchronous / temp_store là thiết lập THEO KẾT NỐI (chỉ journal_mode=WAL lưu trong tệp), nên đặt lại mỗi lần mở:
+        /// mặc định FULL ép ghi đĩa mỗi lô (750 ms). Chỉ hạ NORMAL khi tệp đang ở WAL (an toàn khi mất điện); chế độ khác giữ FULL.
+        /// </summary>
+        private static SqliteConnection MoKetNoiGhi()
+        {
+            var conn = new SqliteConnection(ConnectionString);
+            try
+            {
+                conn.Open();
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = "PRAGMA journal_mode;";
+                if (string.Equals(cmd.ExecuteScalar() as string, "wal", StringComparison.OrdinalIgnoreCase))
+                {
+                    cmd.CommandText = "PRAGMA synchronous=NORMAL; PRAGMA temp_store=MEMORY;";
+                    cmd.ExecuteNonQuery();
+                }
+                return conn;
+            }
+            catch
+            {
+                conn.Dispose();
+                throw;
+            }
+        }
         // 2) HÀNG ĐỢI GHI LOG (CHỐNG LAG UI)
         //Tối ưu hiệu năng
         private static readonly Lock _lockTaiKhoan = new();
@@ -261,9 +286,7 @@ namespace PhanMemThiDua2026
                         MaHoaAnToan(GetMachineID());
                     string resolvedSystemAccount =
                         ResolveTaiKhoan("SYSTEM");
-                    using var conn =
-                        new SqliteConnection(ConnectionString);
-                    conn.Open();
+                    using var conn = MoKetNoiGhi();
                     using var transaction =
                         conn.BeginTransaction();
                     try
@@ -443,9 +466,7 @@ VALUES
         {
             try
             {
-                using var conn =
-                    new SqliteConnection(ConnectionString);
-                conn.Open();
+                using var conn = MoKetNoiGhi();
                 using var countCmd =
                     conn.CreateCommand();
                 countCmd.CommandText =
