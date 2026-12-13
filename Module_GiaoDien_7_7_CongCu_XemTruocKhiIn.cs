@@ -11,7 +11,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 namespace PhanMemThiDua2026
 {
-    internal sealed class MoHinhTrangIn : IDisposable
+    internal sealed partial class MoHinhTrangIn : IDisposable
     {
         // ======================= DỮ LIỆU CHỤP TỪ TRANG TÍNH =======================
         private readonly record struct KieuChu(string Ten, float Co, FontStyle Kieu, Color Mau);
@@ -544,7 +544,8 @@ namespace PhanMemThiDua2026
         private readonly Dictionary<(XLBorderStyleValues, Color), Pen> _but = new();
         private Bitmap? _bmpDo;
         private Graphics? _gDo;
-        private static readonly Regex RxTu = new(@"\r?\n|[ \t]+|[^ \t\r\n]+", RegexOptions.Compiled);
+        [GeneratedRegex(@"\r?\n|[ \t]+|[^ \t\r\n]+")]
+        private static partial Regex RxTu { get; }
         private static readonly StringFormat KieuDo = TaoKieuDo();
         private static StringFormat TaoKieuDo()
         {
@@ -888,7 +889,8 @@ namespace PhanMemThiDua2026
             if (v.Kieu == XLBorderStyleValues.Double) { g.KeDuong(p, xv - 0.75f, y1, xv - 0.75f, y2); g.KeDuong(p, xv + 0.75f, y1, xv + 0.75f, y2); }
             else g.KeDuong(p, xv, y1, xv, y2);
         }
-        private static readonly Regex RxMaChan = new(@"&""[^""]*""|&\d+|&[BIUSEXYKbiusexyk](?:[0-9A-Fa-f]{6})?", RegexOptions.Compiled);
+        [GeneratedRegex(@"&""[^""]*""|&\d+|&[BIUSEXYKbiusexyk](?:[0-9A-Fa-f]{6})?")]
+        private static partial Regex RxMaChan { get; }
         private string ThayMaChan(string s, int chiSo)
         {
             if (string.IsNullOrEmpty(s)) return "";

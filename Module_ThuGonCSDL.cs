@@ -26,7 +26,7 @@ namespace PhanMemThiDua2026
     /// Module KHÔNG phụ thuộc module khác của phần mềm (kiểm thử độc lập được). Người gọi chịu trách nhiệm lấy khóa bảo trì
     /// (Module_BaoVeDuLieu.ChayDocQuyenAsync) để không chạy song song với VACUUM nền.
     /// </summary>
-    internal static class Module_ThuGonCSDL
+    internal static partial class Module_ThuGonCSDL
     {
         // ===================== NGƯỠNG =====================
         private const long SO_DONG_TOI_THIEU_DE_QUET = 1_000;        // bảng nhỏ hơn: không thể đủ 500 dòng trùng với tỉ lệ ≥ 50%
@@ -41,7 +41,8 @@ namespace PhanMemThiDua2026
         private const string BANG_TAM_BAN = "temp.\"__pmtd_ban\"";
         private const string COT_RID = "__pmtd_rid";
         private static readonly string[] BiDanhRowid = { "rowid", "_rowid_", "oid" };
-        private static readonly Regex ReWithoutRowid = new(@"\bWITHOUT\s+ROWID\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+        [GeneratedRegex(@"\bWITHOUT\s+ROWID\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+        private static partial Regex ReWithoutRowid { get; }
         // ===================== KẾT QUẢ =====================
         internal sealed record BangTrungLap(string Ten, long SoDong, long SoDongTrung, long ByteTrungUocTinh)
         {

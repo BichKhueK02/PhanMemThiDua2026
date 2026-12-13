@@ -371,7 +371,7 @@ namespace PhanMemThiDua2026
     ///  - Dòng thông báo "HH:mm:ss ✔ ..." => biểu tượng tròn TỰ VẼ theo loại (không dùng emoji bị vỡ font) + nội dung + giờ mờ bên phải.
     ///  - Chữ vẽ bằng TextRenderer (nền đặc => ClearType sắc nét), chiều cao dòng nhân theo DPI (trước: cố định 23 px nên bị cắt ở 125–150%).
     /// </summary>
-    internal static class Module_ThongBaoHienDai
+    internal static partial class Module_ThongBaoHienDai
     {
         private static readonly Font FontNhan = new Font(Module_HeThong.TenFontHeThong, 9F, FontStyle.Regular);
         private static readonly Font FontGiaTri = new Font(Module_HeThong.TenFontHeThongDam, 9F, FontStyle.Regular);
@@ -384,7 +384,8 @@ namespace PhanMemThiDua2026
         private static readonly Color MauKe = Color.FromArgb(226, 232, 240);
         private static readonly Color MauChon = Color.FromArgb(245, 243, 255);
         private static readonly Color MauVienChon = Color.FromArgb(221, 214, 254);
-        private static readonly Regex MauGioDau = new(@"^(\d{2}:\d{2}:\d{2})\s*", RegexOptions.Compiled);
+        [GeneratedRegex(@"^(\d{2}:\d{2}:\d{2})\s*")]
+        private static partial Regex MauGioDau { get; }
         private const TextFormatFlags CoChu = TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.VerticalCenter |
                                               TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding | TextFormatFlags.Left;
         // Dòng gọn (trước 30 px/96 DPI => quá thưa, ít dòng hiện được): 22 px vừa chữ 9pt + biểu tượng 14 px, vẫn nhân theo DPI

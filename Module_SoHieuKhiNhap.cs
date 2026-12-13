@@ -9,7 +9,7 @@ namespace PhanMemThiDua2026
     /// <summary>Ba phương thức nhập Form2_2_PhanLoai_DanhSach hỏi người dùng.</summary>
     public enum CachNapExcel { ChiCapNhat, NapThem, XoaHetRoiNap }
 
-    internal static class Module_SoHieuKhiNhap
+    internal static partial class Module_SoHieuKhiNhap
     {
         /// <summary>1 dòng trong tệp Excel.</summary>
         public readonly record struct DongNhap(int DongExcel, string HoVaTen, string SoHieu, string NamSinh, string QueQuan, string DonVi);
@@ -50,8 +50,10 @@ namespace PhanMemThiDua2026
 
         private const System.Text.RegularExpressions.RegexOptions KieuSoSanh =
             System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant;
-        private static readonly System.Text.RegularExpressions.Regex _maTanBinh = new(@"^TB[0-9]{4,}$", KieuSoSanh);
-        private static readonly System.Text.RegularExpressions.Regex _maHocVien = new(@"^HV[0-9]{4,}$", KieuSoSanh);
+        [System.Text.RegularExpressions.GeneratedRegex(@"^TB[0-9]{4,}$", KieuSoSanh)]
+        private static partial System.Text.RegularExpressions.Regex _maTanBinh { get; }
+        [System.Text.RegularExpressions.GeneratedRegex(@"^HV[0-9]{4,}$", KieuSoSanh)]
+        private static partial System.Text.RegularExpressions.Regex _maHocVien { get; }
 
         /// <summary>
         /// Số hiệu (đã qua <see cref="LamSachSoHieu"/>) hợp lệ: đúng 6 chữ cái / chữ số không dấu (725792, 092912, H40769);

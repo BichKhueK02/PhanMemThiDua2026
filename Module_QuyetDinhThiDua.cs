@@ -24,7 +24,7 @@ namespace PhanMemThiDua2026
         /// <summary>Tên tệp lưu bỏ đuôi .bak, dùng làm chữ hiển thị trong cây.</summary>
         public string TenHienThi => Path.GetFileNameWithoutExtension(DuongDan);
     }
-    internal static class Module_QuyetDinhThiDua
+    internal static partial class Module_QuyetDinhThiDua
     {
         /// <summary>Tệp từ ngưỡng này trở lên bị từ chối.</summary>
         public const long DungLuongToiDa = 100L * 1024 * 1024;
@@ -33,10 +33,10 @@ namespace PhanMemThiDua2026
         private const string TenChiMuc = "ChiMuc.json";
         private const string DuoiLuu = ".bak";
         private static readonly Lock _khoa = new();
-        private static readonly Regex _mauThuMucNam = new(@"^Nam_\d{4}$", RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
-        private static readonly Regex _mauTen = new(
-            @"^(?<stt>\d+)\. QuyetDinh_ThiDua_(?<nam>\d{4})_(?<ma>[A-Z0-9]{6})_(?<ngay>\d{8})\.bak$",
-            RegexOptions.Compiled | RegexOptions.CultureInvariant);
+        [GeneratedRegex(@"^Nam_\d{4}$", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
+        private static partial Regex _mauThuMucNam { get; }
+        [GeneratedRegex(@"^(?<stt>\d+)\. QuyetDinh_ThiDua_(?<nam>\d{4})_(?<ma>[A-Z0-9]{6})_(?<ngay>\d{8})\.bak$", RegexOptions.CultureInvariant)]
+        private static partial Regex _mauTen { get; }
         private sealed class BanGhiChiMuc
         {
             public string Tep { get; set; } = "";        // tên tệp lưu (không kèm thư mục)
@@ -424,7 +424,8 @@ namespace PhanMemThiDua2026
             }
         }
         // ===================== THÔNG MINH: ĐOÁN NĂM, PHÁT HIỆN TRÙNG =====================
-        private static readonly Regex _mauNam = new(@"(?<!\d)(20\d{2})(?!\d)", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+        [GeneratedRegex(@"(?<!\d)(20\d{2})(?!\d)", RegexOptions.CultureInvariant)]
+        private static partial Regex _mauNam { get; }
         /// <summary>
         /// Đoán năm của quyết định: ưu tiên tên tệp (vd "2021-1.pdf", "QD năm 2019"), sau đó tên thư mục cha gần nhất
         /// nếu thư mục đó chỉ chứa ĐÚNG MỘT năm (thư mục "NĂM 2020-2021" mơ hồ nên bỏ qua). Không đoán được -> null.

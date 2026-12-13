@@ -1872,8 +1872,15 @@ WHERE ID = 1", conn);
             if (label11.Font.Size != coChuMoi)
             {
                 // Giữ nguyên kiểu chữ (FontFamily) và định dạng (Style: Bold, Italic...) hiện có
-                label11.Font = new Font(label11.Font.FontFamily, coChuMoi, label11.Font.Style);
+                DoiFontRieng(label11, new Font(label11.Font.FontFamily, coChuMoi, label11.Font.Style));
             }
+        }
+        /// <summary>Gán font mới rồi giải phóng font cũ (font riêng do Designer/hàm này tạo; không giải phóng font của form/hệ thống) - tránh rò handle GDI.</summary>
+        private void DoiFontRieng(Control c, Font moi)
+        {
+            Font cu = c.Font;
+            c.Font = moi;
+            if (!ReferenceEquals(cu, moi) && !ReferenceEquals(cu, Font) && !ReferenceEquals(cu, Control.DefaultFont)) cu.Dispose();
         }
         private void GanNgayThangNamVaoCombobox(bool khoaCombobox)
         {
@@ -3051,7 +3058,7 @@ WHERE ID = 1", conn);
                 if (shellAppType == null) return false;
                 dynamic shellApp = Activator.CreateInstance(shellAppType)!;
                 dynamic cacCuaSo = shellApp.Windows();
-                string targetPath = duongDanCanMo.TrimEnd('\\').ToLower();
+                string targetPath = duongDanCanMo.TrimEnd('\\');
                 foreach (dynamic cuaSo in cacCuaSo)
                 {
                     try
@@ -3061,8 +3068,8 @@ WHERE ID = 1", conn);
                             continue; // bỏ qua cửa sổ trình duyệt (IE/Edge cũ dùng chung COM này)
                         string url = cuaSo.LocationURL;
                         if (string.IsNullOrEmpty(url)) continue;
-                        string localPath = new Uri(url).LocalPath.TrimEnd('\\').ToLower();
-                        if (localPath == targetPath)
+                        string localPath = new Uri(url).LocalPath.TrimEnd('\\');
+                        if (string.Equals(localPath, targetPath, StringComparison.OrdinalIgnoreCase))
                         {
                             IntPtr hWnd = new IntPtr((long)cuaSo.HWND);
                             if (IsIconic(hWnd))

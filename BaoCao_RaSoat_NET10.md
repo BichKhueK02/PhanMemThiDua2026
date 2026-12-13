@@ -1,791 +1,1449 @@
-Đối chiếu BaoCao_RaSoat_NET10.md và AI.txt với mã nguồn (commit 537179e, 13-12-2026)
+nhận xét 1
+From 67c02f469d774d249f44984411967722523c05e2 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 13 Dec 2026 15:34:53 +0000
+Subject: [PATCH] =?UTF-8?q?Chuy=E1=BB=83n=20c=C3=A1c=20Regex=20t=C4=A9nh?=
+ =?UTF-8?q?=20sang=20[GeneratedRegex]=20(thu=E1=BB=99c=20t=C3=ADnh=20parti?=
+ =?UTF-8?q?al,=20C#=2013+)?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
 
-Bản vá: ban-va/0001-toi-uu-net10.patch (áp trên 537179e bằng git am), hoặc chép đè các tệp trong ban-va/tep-thay-the/. Chưa build: máy rà không có .NET SDK; cài SDK và tải gói NuGet cần bạn đồng ý. Mọi chỗ sửa đã đọc lại từng dòng, nhưng vẫn cần build một lần trên máy bạn.
+Không dựng/biên dịch Regex lúc chạy (RegexOptions.Compiled dùng Reflection.Emit), giữ nguyên tên và nơi gọi.
 
-1. Bạn đã tự sửa (có trong 537179e), mình kiểm lại thấy đúng
-Module_BaoMatAES.LaySignatureHeThong dùng MoKetNoiDoc (bỏ chuỗi ghép tay, Pooling=True).
-Module_NhatKy: MoKetNoiGhi() đặt lại synchronous=NORMAL mỗi kết nối, chỉ khi tệp ở WAL. Tốt hơn đề xuất gốc của mình.
-Program.cs bỏ SetHighDpiMode thừa; .csproj bỏ <None Include="Module_BaoMatAES.cs"/>; Microsoft.Data.Sqlite 10.0.16.
-2. Mình vừa sửa trong bản vá
-Tệp	Sửa gì	Vì sao
-Form4_3_KhenThuong_TapThe.cs, Form4_5_KhenThuong_TapTheNamCu.cs	thêm DoiFontNoiDung(): gán font mới rồi giải phóng font cũ ở 3 chỗ phóng/thu chữ và nạp cỡ chữ đã lưu	mỗi lần bấm phóng/thu chữ trước đây rò 1 handle GDI (Windows giới hạn 10.000 handle/tiến trình)
-Module_GiaoDien_2_8_PhanLoai_PhanTichQuanSo.cs	DinhThanhTrangThai: dùng chung 1 Font cho thanh trạng thái	trước đây mỗi lần định dạng form tạo 1 Font cho từng mục, không bao giờ giải phóng
-PhanMemThiDua2026.csproj	BCrypt.Net-Next 4.2.0 → 4.2.1	bản vá cùng dòng
-Tests/...Tests.csproj	Microsoft.NET.Test.Sdk 17.12.0 → 18.13.0; xunit.runner.visualstudio 2.8.2 → 3.1.5	gói thời .NET 8; runner 3.1.5 vẫn chạy với xunit 2.9.3
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ Form6_8_CaiDat_TyLeQuyDinhE29.cs                    |  4 ++--
+ Module_CheDoDoiTuong.cs                             |  6 +++---
+ Module_GiaoDien_2_11_PhanLoai_TraCuuThiDuaGanDay.cs |  6 +++---
+ Module_GiaoDien_7_7_CongCu_XemTruocKhiIn.cs         |  8 +++++---
+ Module_QuyetDinhThiDua.cs                           | 13 +++++++------
+ Module_SoHieuKhiNhap.cs                             |  8 +++++---
+ Module_ThongBao.cs                                  |  5 +++--
+ Module_ThuGonCSDL.cs                                |  5 +++--
+ Module_XuatTongHop.cs                               | 12 ++++++------
+ 9 files changed, 37 insertions(+), 30 deletions(-)
 
-Logic nghiệp vụ, tên hàm, tên biến không đổi.
+diff --git a/Form6_8_CaiDat_TyLeQuyDinhE29.cs b/Form6_8_CaiDat_TyLeQuyDinhE29.cs
+index 374ad81..fb4d8ee 100644
+--- a/Form6_8_CaiDat_TyLeQuyDinhE29.cs
++++ b/Form6_8_CaiDat_TyLeQuyDinhE29.cs
+@@ -209,8 +209,8 @@ namespace PhanMemThiDua2026
+             }
+         }
+         private static readonly string[] CotDuLieuTyLe = { "Loai_1", "Loai_2", "Loai_3", "Loai_4", "Khong_PL" };
+-        private static readonly System.Text.RegularExpressions.Regex QuyTacTenBangHopLe =
+-            new(@"^[A-Za-z0-9_]+$", System.Text.RegularExpressions.RegexOptions.Compiled);
++        [System.Text.RegularExpressions.GeneratedRegex(@"^[A-Za-z0-9_]+$")]
++        private static partial System.Text.RegularExpressions.Regex QuyTacTenBangHopLe { get; }
+         /// <summary>
+         /// Tải quy định tỷ lệ phân loại tập thể từ CSDL2 lên lưới nhập liệu (_txtGrid).
+         /// Tự động khởi tạo bảng + dữ liệu mặc định nếu chưa tồn tại.
+diff --git a/Module_CheDoDoiTuong.cs b/Module_CheDoDoiTuong.cs
+index e1c180d..2bb725f 100644
+--- a/Module_CheDoDoiTuong.cs
++++ b/Module_CheDoDoiTuong.cs
+@@ -17,7 +17,7 @@ namespace PhanMemThiDua2026
+     /// không thống kê thi đua tập thể) nên LaPhienBanTanBinh()/LaCheDoTanBinh() vẫn trả true cho cả hai;
+     /// chỉ DỮ LIỆU là tách riêng. Không bao giờ viết cứng "..._TanBinh" ở form/module: luôn gọi qua đây.
+     /// </summary>
+-    internal static class Module_CheDoDoiTuong
++    internal static partial class Module_CheDoDoiTuong
+     {
+         public const string TEN_CBCS = "Phiên bản dành cho CBCS";
+         public const string TEN_TANBINH = "Phiên bản dành cho tân binh";
+@@ -87,8 +87,8 @@ namespace PhanMemThiDua2026
+ 
+         // ===================== NHÃN GIAO DIỆN THEO CHẾ ĐỘ =====================
+         // Chữ "CBCS" đứng riêng (không dính chữ/số/_ : "DanhSachCBCS", "ThongKeCBCS_" giữ nguyên)
+-        private static readonly System.Text.RegularExpressions.Regex _chuCBCS =
+-            new(@"(?<![\p{L}\p{N}_])CBCS(?![\p{L}\p{N}_])", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
++        [System.Text.RegularExpressions.GeneratedRegex(@"(?<![\p{L}\p{N}_])CBCS(?![\p{L}\p{N}_])", System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
++        private static partial System.Text.RegularExpressions.Regex _chuCBCS { get; }
+         /// <summary>Đổi chữ "CBCS" trong nhãn thành "Tân binh"/"Học viên" theo chế độ đang chạy (CBCS: giữ nguyên).</summary>
+         public static string DoiChuCBCS(string? s)
+         {
+diff --git a/Module_GiaoDien_2_11_PhanLoai_TraCuuThiDuaGanDay.cs b/Module_GiaoDien_2_11_PhanLoai_TraCuuThiDuaGanDay.cs
+index 1288fd4..5d937d7 100644
+--- a/Module_GiaoDien_2_11_PhanLoai_TraCuuThiDuaGanDay.cs
++++ b/Module_GiaoDien_2_11_PhanLoai_TraCuuThiDuaGanDay.cs
+@@ -171,7 +171,7 @@ namespace PhanMemThiDua2026
+     //   chỉ mục SQLite không dùng được. Thay vào đó mỗi tệp chỉ quét + giải mã 1 lần để lập chỉ mục TRONG RAM
+     //   (Số hiệu -> rowid), các tệp chạy song song; lần tra sau chỉ đọc đúng rowid. Tệp đổi (giờ sửa / kích thước) => lập lại.
+     // =====================================================================================
+-    internal static class Module_TraCuuGanDay
++    internal static partial class Module_TraCuuGanDay
+     {
+         public const string KHONG_TIM_THAY = "Không tìm thấy";
+ 
+@@ -208,8 +208,8 @@ namespace PhanMemThiDua2026
+         }
+ 
+         // ===================== 1. TRA CỨU =====================
+-        private static readonly Regex _tenTep = new(@"^(ThiDua|KhenThuong)_CBCS_Nam(\d{4})\.db$",
+-            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
++        [GeneratedRegex(@"^(ThiDua|KhenThuong)_CBCS_Nam(\d{4})\.db$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
++        private static partial Regex _tenTep { get; }
+ 
+         public static Task<KetQua> TraCuuAsync(string thuMuc, string soHieu, CancellationToken ct = default) =>
+             Task.Run(() => TraCuu(thuMuc, soHieu, ct), ct);
+diff --git a/Module_GiaoDien_7_7_CongCu_XemTruocKhiIn.cs b/Module_GiaoDien_7_7_CongCu_XemTruocKhiIn.cs
+index 860fe8f..f929531 100644
+--- a/Module_GiaoDien_7_7_CongCu_XemTruocKhiIn.cs
++++ b/Module_GiaoDien_7_7_CongCu_XemTruocKhiIn.cs
+@@ -11,7 +11,7 @@ using System.Text;
+ using System.Text.RegularExpressions;
+ namespace PhanMemThiDua2026
+ {
+-    internal sealed class MoHinhTrangIn : IDisposable
++    internal sealed partial class MoHinhTrangIn : IDisposable
+     {
+         // ======================= DỮ LIỆU CHỤP TỪ TRANG TÍNH =======================
+         private readonly record struct KieuChu(string Ten, float Co, FontStyle Kieu, Color Mau);
+@@ -544,7 +544,8 @@ namespace PhanMemThiDua2026
+         private readonly Dictionary<(XLBorderStyleValues, Color), Pen> _but = new();
+         private Bitmap? _bmpDo;
+         private Graphics? _gDo;
+-        private static readonly Regex RxTu = new(@"\r?\n|[ \t]+|[^ \t\r\n]+", RegexOptions.Compiled);
++        [GeneratedRegex(@"\r?\n|[ \t]+|[^ \t\r\n]+")]
++        private static partial Regex RxTu { get; }
+         private static readonly StringFormat KieuDo = TaoKieuDo();
+         private static StringFormat TaoKieuDo()
+         {
+@@ -888,7 +889,8 @@ namespace PhanMemThiDua2026
+             if (v.Kieu == XLBorderStyleValues.Double) { g.KeDuong(p, xv - 0.75f, y1, xv - 0.75f, y2); g.KeDuong(p, xv + 0.75f, y1, xv + 0.75f, y2); }
+             else g.KeDuong(p, xv, y1, xv, y2);
+         }
+-        private static readonly Regex RxMaChan = new(@"&""[^""]*""|&\d+|&[BIUSEXYKbiusexyk](?:[0-9A-Fa-f]{6})?", RegexOptions.Compiled);
++        [GeneratedRegex(@"&""[^""]*""|&\d+|&[BIUSEXYKbiusexyk](?:[0-9A-Fa-f]{6})?")]
++        private static partial Regex RxMaChan { get; }
+         private string ThayMaChan(string s, int chiSo)
+         {
+             if (string.IsNullOrEmpty(s)) return "";
+diff --git a/Module_QuyetDinhThiDua.cs b/Module_QuyetDinhThiDua.cs
+index 93b7072..e95898f 100644
+--- a/Module_QuyetDinhThiDua.cs
++++ b/Module_QuyetDinhThiDua.cs
+@@ -24,7 +24,7 @@ namespace PhanMemThiDua2026
+         /// <summary>Tên tệp lưu bỏ đuôi .bak, dùng làm chữ hiển thị trong cây.</summary>
+         public string TenHienThi => Path.GetFileNameWithoutExtension(DuongDan);
+     }
+-    internal static class Module_QuyetDinhThiDua
++    internal static partial class Module_QuyetDinhThiDua
+     {
+         /// <summary>Tệp từ ngưỡng này trở lên bị từ chối.</summary>
+         public const long DungLuongToiDa = 100L * 1024 * 1024;
+@@ -33,10 +33,10 @@ namespace PhanMemThiDua2026
+         private const string TenChiMuc = "ChiMuc.json";
+         private const string DuoiLuu = ".bak";
+         private static readonly Lock _khoa = new();
+-        private static readonly Regex _mauThuMucNam = new(@"^Nam_\d{4}$", RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+-        private static readonly Regex _mauTen = new(
+-            @"^(?<stt>\d+)\. QuyetDinh_ThiDua_(?<nam>\d{4})_(?<ma>[A-Z0-9]{6})_(?<ngay>\d{8})\.bak$",
+-            RegexOptions.Compiled | RegexOptions.CultureInvariant);
++        [GeneratedRegex(@"^Nam_\d{4}$", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
++        private static partial Regex _mauThuMucNam { get; }
++        [GeneratedRegex(@"^(?<stt>\d+)\. QuyetDinh_ThiDua_(?<nam>\d{4})_(?<ma>[A-Z0-9]{6})_(?<ngay>\d{8})\.bak$", RegexOptions.CultureInvariant)]
++        private static partial Regex _mauTen { get; }
+         private sealed class BanGhiChiMuc
+         {
+             public string Tep { get; set; } = "";        // tên tệp lưu (không kèm thư mục)
+@@ -424,7 +424,8 @@ namespace PhanMemThiDua2026
+             }
+         }
+         // ===================== THÔNG MINH: ĐOÁN NĂM, PHÁT HIỆN TRÙNG =====================
+-        private static readonly Regex _mauNam = new(@"(?<!\d)(20\d{2})(?!\d)", RegexOptions.Compiled | RegexOptions.CultureInvariant);
++        [GeneratedRegex(@"(?<!\d)(20\d{2})(?!\d)", RegexOptions.CultureInvariant)]
++        private static partial Regex _mauNam { get; }
+         /// <summary>
+         /// Đoán năm của quyết định: ưu tiên tên tệp (vd "2021-1.pdf", "QD năm 2019"), sau đó tên thư mục cha gần nhất
+         /// nếu thư mục đó chỉ chứa ĐÚNG MỘT năm (thư mục "NĂM 2020-2021" mơ hồ nên bỏ qua). Không đoán được -> null.
+diff --git a/Module_SoHieuKhiNhap.cs b/Module_SoHieuKhiNhap.cs
+index a27b88a..66bfd15 100644
+--- a/Module_SoHieuKhiNhap.cs
++++ b/Module_SoHieuKhiNhap.cs
+@@ -9,7 +9,7 @@ namespace PhanMemThiDua2026
+     /// <summary>Ba phương thức nhập Form2_2_PhanLoai_DanhSach hỏi người dùng.</summary>
+     public enum CachNapExcel { ChiCapNhat, NapThem, XoaHetRoiNap }
+ 
+-    internal static class Module_SoHieuKhiNhap
++    internal static partial class Module_SoHieuKhiNhap
+     {
+         /// <summary>1 dòng trong tệp Excel.</summary>
+         public readonly record struct DongNhap(int DongExcel, string HoVaTen, string SoHieu, string NamSinh, string QueQuan, string DonVi);
+@@ -50,8 +50,10 @@ namespace PhanMemThiDua2026
+ 
+         private const System.Text.RegularExpressions.RegexOptions KieuSoSanh =
+             System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant;
+-        private static readonly System.Text.RegularExpressions.Regex _maTanBinh = new(@"^TB[0-9]{4,}$", KieuSoSanh);
+-        private static readonly System.Text.RegularExpressions.Regex _maHocVien = new(@"^HV[0-9]{4,}$", KieuSoSanh);
++        [System.Text.RegularExpressions.GeneratedRegex(@"^TB[0-9]{4,}$", KieuSoSanh)]
++        private static partial System.Text.RegularExpressions.Regex _maTanBinh { get; }
++        [System.Text.RegularExpressions.GeneratedRegex(@"^HV[0-9]{4,}$", KieuSoSanh)]
++        private static partial System.Text.RegularExpressions.Regex _maHocVien { get; }
+ 
+         /// <summary>
+         /// Số hiệu (đã qua <see cref="LamSachSoHieu"/>) hợp lệ: đúng 6 chữ cái / chữ số không dấu (725792, 092912, H40769);
+diff --git a/Module_ThongBao.cs b/Module_ThongBao.cs
+index 3330ceb..ae8cb4a 100644
+--- a/Module_ThongBao.cs
++++ b/Module_ThongBao.cs
+@@ -371,7 +371,7 @@ namespace PhanMemThiDua2026
+     ///  - Dòng thông báo "HH:mm:ss ✔ ..." => biểu tượng tròn TỰ VẼ theo loại (không dùng emoji bị vỡ font) + nội dung + giờ mờ bên phải.
+     ///  - Chữ vẽ bằng TextRenderer (nền đặc => ClearType sắc nét), chiều cao dòng nhân theo DPI (trước: cố định 23 px nên bị cắt ở 125–150%).
+     /// </summary>
+-    internal static class Module_ThongBaoHienDai
++    internal static partial class Module_ThongBaoHienDai
+     {
+         private static readonly Font FontNhan = new Font(Module_HeThong.TenFontHeThong, 9F, FontStyle.Regular);
+         private static readonly Font FontGiaTri = new Font(Module_HeThong.TenFontHeThongDam, 9F, FontStyle.Regular);
+@@ -384,7 +384,8 @@ namespace PhanMemThiDua2026
+         private static readonly Color MauKe = Color.FromArgb(226, 232, 240);
+         private static readonly Color MauChon = Color.FromArgb(245, 243, 255);
+         private static readonly Color MauVienChon = Color.FromArgb(221, 214, 254);
+-        private static readonly Regex MauGioDau = new(@"^(\d{2}:\d{2}:\d{2})\s*", RegexOptions.Compiled);
++        [GeneratedRegex(@"^(\d{2}:\d{2}:\d{2})\s*")]
++        private static partial Regex MauGioDau { get; }
+         private const TextFormatFlags CoChu = TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.VerticalCenter |
+                                               TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding | TextFormatFlags.Left;
+         // Dòng gọn (trước 30 px/96 DPI => quá thưa, ít dòng hiện được): 22 px vừa chữ 9pt + biểu tượng 14 px, vẫn nhân theo DPI
+diff --git a/Module_ThuGonCSDL.cs b/Module_ThuGonCSDL.cs
+index 38ba427..93ebcfa 100644
+--- a/Module_ThuGonCSDL.cs
++++ b/Module_ThuGonCSDL.cs
+@@ -26,7 +26,7 @@ namespace PhanMemThiDua2026
+     /// Module KHÔNG phụ thuộc module khác của phần mềm (kiểm thử độc lập được). Người gọi chịu trách nhiệm lấy khóa bảo trì
+     /// (Module_BaoVeDuLieu.ChayDocQuyenAsync) để không chạy song song với VACUUM nền.
+     /// </summary>
+-    internal static class Module_ThuGonCSDL
++    internal static partial class Module_ThuGonCSDL
+     {
+         // ===================== NGƯỠNG =====================
+         private const long SO_DONG_TOI_THIEU_DE_QUET = 1_000;        // bảng nhỏ hơn: không thể đủ 500 dòng trùng với tỉ lệ ≥ 50%
+@@ -41,7 +41,8 @@ namespace PhanMemThiDua2026
+         private const string BANG_TAM_BAN = "temp.\"__pmtd_ban\"";
+         private const string COT_RID = "__pmtd_rid";
+         private static readonly string[] BiDanhRowid = { "rowid", "_rowid_", "oid" };
+-        private static readonly Regex ReWithoutRowid = new(@"\bWITHOUT\s+ROWID\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
++        [GeneratedRegex(@"\bWITHOUT\s+ROWID\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
++        private static partial Regex ReWithoutRowid { get; }
+         // ===================== KẾT QUẢ =====================
+         internal sealed record BangTrungLap(string Ten, long SoDong, long SoDongTrung, long ByteTrungUocTinh)
+         {
+diff --git a/Module_XuatTongHop.cs b/Module_XuatTongHop.cs
+index c907f4c..e7f0e39 100644
+--- a/Module_XuatTongHop.cs
++++ b/Module_XuatTongHop.cs
+@@ -6,7 +6,7 @@ using System.Diagnostics;
+ using System.Text.RegularExpressions;
+ namespace PhanMemThiDua2026
+ {
+-    internal static class Module_XuatTongHop
++    internal static partial class Module_XuatTongHop
+     {
+         // ===================== API CÔNG KHAI (giữ nguyên) =====================
+         public static string? LinkDanTep;
+@@ -25,11 +25,11 @@ namespace PhanMemThiDua2026
+         private const double CO_CHU_TOI_DA = 16;
+         private const double CO_CHU_TOI_THIEU = 8;
+         private const double BUOC_CO_CHU = 0.5;
+-        // Regex tạo 1 lần, không dùng RegexOptions.Compiled (tránh tốn RAM/JIT cho vài lần gọi)
+-        private static readonly Regex RxNgayThuan =
+-            new(@"^\d{1,2}\s*[/\-.]\s*\d{1,2}\s*[/\-.]\s*\d{2,4}$");
+-        private static readonly Regex RxNgayHaiSo =
+-            new(@"^\D*\d{1,2}\s*[/\-.]\s*\d{1,2}\s*[/\-.]\s*(\d{2})\s*$");
++        // Regex sinh sẵn lúc biên dịch: không dựng/JIT lúc chạy, không tốn RAM như RegexOptions.Compiled
++        [GeneratedRegex(@"^\d{1,2}\s*[/\-.]\s*\d{1,2}\s*[/\-.]\s*\d{2,4}$")]
++        private static partial Regex RxNgayThuan { get; }
++        [GeneratedRegex(@"^\D*\d{1,2}\s*[/\-.]\s*\d{1,2}\s*[/\-.]\s*(\d{2})\s*$")]
++        private static partial Regex RxNgayHaiSo { get; }
+         // ===================== LƯU FILE AN TOÀN =====================
+         /// <summary>
+         /// Lưu Excel an toàn bằng tệp tạm duy nhất cùng thư mục; xác minh gói XLSX trước khi thay thế.
+-- 
+2.43.0
 
-3. Mục trong AI.txt: đúng hay sai
-Nhận xét AI.txt	Kết luận	Xử lý
-Debug trong .sln trỏ sang Release	Đúng một phần: dự án chính và PdfiumViewer (Debug|Any CPU → Release); dự án Tests thì đúng Debug	Chưa sửa: có thể bạn cố ý chạy Release khi bấm F5. Bạn xác nhận thì mình sửa
-Test Excel thiếu mẫu vẫn "xanh" (XuatCapPhatCSTDTests)	Đúng	Chưa sửa: đổi thành báo lỗi có thể làm CI đỏ nếu máy CI không có mẫu
-BatBoDo = true, canh gác 20 ms chạy thường trực	Sai một nửa: chỉ chạy trong phiên đo có giới hạn (90 s lúc khởi động, 3 s khi chuyển trang, 5–10 s vài chỗ), không thường trực	Không sửa. Nhật ký hieunang-*.log của nó chính là dữ liệu tốt nhất để tìm chỗ chậm thật
-Task.WaitAll trước Application.Run chặn khởi động	Có thật nhưng cố ý: 3 việc chạy song song với lúc dựng form đăng nhập, chờ để form không nháy màu. AI cũng khuyên không xóa	Không sửa khi chưa có số đo
-Băm SHA-256 manifest đồng bộ lúc khởi động	Đúng là đồng bộ, và bắt buộc trước khi mở CSDL. Băm song song 5 tệp có thể chậm hơn trên ổ HDD	Không sửa khi chưa đo trên máy HDD
-Form3_2 gọi GC.Collect() khi xóa tệp lỗi	Có, nhưng chỉ ở nhánh dự phòng hiếm (xóa tệp lỗi lần 1), đã ClearAllPools() trước	Không sửa, ảnh hưởng không đáng kể
-Kho giao diện gọi CreateControl(bool) qua reflection	Đúng, là API nội bộ của WinForms	Không sửa: đang chạy được trên .NET 10; thay bằng cách khác có thể đổi hành vi nạp trang
-Đã bỏ chép *_cor3.dll, chỉ còn tên trong danh sách trắng	Đúng	Giữ (phục vụ máy nâng cấp từ bản cũ)
-ReadyToRun chỉ bật khi publish có RID	Đúng (trùng mục B5 của báo cáo)	Chưa sửa: đổi .csproj làm đổi thư mục bin, ảnh hưởng LaMoiTruongPhatTrien và test
-PdfiumViewer tắt analyzer	Đúng, cố ý cho mã thư viện cũ	Không sửa
-Native AOT/Trimming không nên bật	Đúng	Không làm
-4. Mình tự đính chính báo cáo trước
-A3 (field khóa public static): nói quá. Chỉ chính phần mềm và dự án Tests ghi vào; đổi sang property không tăng an toàn thật. Bỏ.
-C9 (reader["Cot"] ở Module_XuatTongHop:345): bảng chỉ huy rất ít dòng, lợi ích không đáng kể. Bỏ.
-C6 (InvokeAsync Form3_9): đúng nhưng không giúp tốc độ; chưa build được để chắc không vướng cảnh báo API thử nghiệm. Hoãn.
-B6 (Form.ScreenCaptureMode): chưa kiểm được tên kiểu enum trên tài liệu API; sẽ thêm khi build được.
-5. Về "nhanh gấp 10 lần"
-
-Bản vá này sửa độ ổn định (rò handle GDI khi dùng lâu), không phải tăng tốc gấp 10. Mã hiện tại đã có hầu hết kỹ thuật tăng tốc chính (ReadyToRun, Multicore JIT, kho giao diện dựng sẵn, bộ nhớ đệm, ghi nền). Muốn nhanh hơn rõ rệt phải biết chính xác bước nào chậm trên máy cơ quan. Phần mềm đã tự ghi số đo đó vào Database\NhatKyNhaPhatTrien\hieunang-*.log. Có vài tệp log từ máy chậm, mình sửa đúng chỗ và báo số trước/sau.
 
 
 Nhận xét 2
+Danh sách 10 điểm đã xong. Mã của bạn đã khá hiện đại, nên không còn mục nào làm nhanh gấp nhiều lần. Bảy mục đáng làm nhất:
 
-From 0bb31b531f4290034860382dd368c85aa0d4523f Mon Sep 17 00:00:00 2001
-From: Claude <noreply@anthropic.com>
-Date: Sun, 13 Dec 2026 15:17:56 +0000
-Subject: [PATCH] =?UTF-8?q?S=E1=BB=ADa=20r=C3=B2=20Font=20GDI=20(Form4=5F3?=
- =?UTF-8?q?,=20Form4=5F5,=20thanh=20tr=E1=BA=A1ng=20th=C3=A1i=202=5F8);=20?=
- =?UTF-8?q?n=C3=A2ng=20BCrypt=204.2.1=20v=C3=A0=20g=C3=B3i=20ki=E1=BB=83m?=
- =?UTF-8?q?=20th=E1=BB=AD?=
-MIME-Version: 1.0
-Content-Type: text/plain; charset=UTF-8
-Content-Transfer-Encoding: 8bit
+Phát hành bằng dotnet publish -r win-x64: chép thẳng bin\Release thì ReadyToRun không chạy, nên mở form lần đầu sẽ chậm.
+JSON source generator: cho Module_ManifestCSDL và Module_DinhDangKhoa, khởi động nhanh hơn vài chục ms, tệp khóa cũ vẫn đọc được.
+Font còn rò: Form5_4 dòng 398 và 417, Form1_6 dòng 1875. Dùng lại DoiFontNoiDung.
+Lưới dùng AllCells: Form4_6 dòng 673 và Form2_11 dòng 220. Đổi sang DisplayedCells, nhanh rõ với lưới nhiều dòng.
+PRAGMA cache_size, temp_store=MEMORY: thêm trong MoKetNoi. Hai PRAGMA này không ghi vào tệp, nên an toàn với máy chạy bản cũ.
+InvokeAsync tự viết: Form3_9 dòng 491, có thể xóa vì .NET 9 đã có sẵn.
+ToLower() khi so sánh chuỗi: Form7_1 dòng 818 và Form1_6 dòng 3054, 3064. Đổi sang OrdinalIgnoreCase.
 
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
----
- Form4_3_KhenThuong_TapThe.cs                       | 14 +++++++++++---
- Form4_5_KhenThuong_TapTheNamCu.cs                  | 14 +++++++++++---
- Module_GiaoDien_2_8_PhanLoai_PhanTichQuanSo.cs     |  6 +++++-
- PhanMemThiDua2026.csproj                           |  2 +-
- .../PhanMemThiDua2026.Tests.csproj                 |  4 ++--
- 5 files changed, 30 insertions(+), 10 deletions(-)
-
-diff --git a/Form4_3_KhenThuong_TapThe.cs b/Form4_3_KhenThuong_TapThe.cs
-index ea7bea2..a866d20 100644
---- a/Form4_3_KhenThuong_TapThe.cs
-+++ b/Form4_3_KhenThuong_TapThe.cs
-@@ -890,7 +890,7 @@ namespace PhanMemThiDua2026
-             float currentSize = richTextBox1_NoiDungKhenThuong.Font.Size;
-             if (currentSize < 36.0f)
-             {
--                richTextBox1_NoiDungKhenThuong.Font = new Font(richTextBox1_NoiDungKhenThuong.Font.FontFamily, currentSize + 2, richTextBox1_NoiDungKhenThuong.Font.Style);
-+                DoiFontNoiDung(richTextBox1_NoiDungKhenThuong, new Font(richTextBox1_NoiDungKhenThuong.Font.FontFamily, currentSize + 2, richTextBox1_NoiDungKhenThuong.Font.Style));
-                 Module_CoChuVanBan.Ghi(Module_CoChuVanBan.KhoaKhenThuongTapThe, richTextBox1_NoiDungKhenThuong.Font.Size);
-             }
-         }
-@@ -899,7 +899,7 @@ namespace PhanMemThiDua2026
-             float currentSize = richTextBox1_NoiDungKhenThuong.Font.Size;
-             if (currentSize > 8.0f)
-             {
--                richTextBox1_NoiDungKhenThuong.Font = new Font(richTextBox1_NoiDungKhenThuong.Font.FontFamily, currentSize - 2, richTextBox1_NoiDungKhenThuong.Font.Style);
-+                DoiFontNoiDung(richTextBox1_NoiDungKhenThuong, new Font(richTextBox1_NoiDungKhenThuong.Font.FontFamily, currentSize - 2, richTextBox1_NoiDungKhenThuong.Font.Style));
-                 Module_CoChuVanBan.Ghi(Module_CoChuVanBan.KhoaKhenThuongTapThe, richTextBox1_NoiDungKhenThuong.Font.Size);
-             }
-         }
-@@ -910,7 +910,15 @@ namespace PhanMemThiDua2026
-             if (rtb == null || rtb.IsDisposed) return;
-             float? coChu = Module_CoChuVanBan.Doc(Module_CoChuVanBan.KhoaKhenThuongTapThe, 6f, 40f);
-             if (coChu == null || Math.Abs(coChu.Value - rtb.Font.Size) < 0.01f) return;
--            rtb.Font = new Font(rtb.Font.FontFamily, coChu.Value, rtb.Font.Style);
-+            DoiFontNoiDung(rtb, new Font(rtb.Font.FontFamily, coChu.Value, rtb.Font.Style));
-+        }
-+        /// <summary>Gán font mới rồi giải phóng font cũ (mỗi lần phóng/thu chữ trước đây rò 1 handle GDI).
-+        /// Font cũ do Designer/hàm này tạo riêng cho ô nội dung; không giải phóng font dùng chung của form/hệ thống.</summary>
-+        private void DoiFontNoiDung(RichTextBox rtb, Font moi)
-+        {
-+            Font cu = rtb.Font;
-+            rtb.Font = moi;
-+            if (!ReferenceEquals(cu, moi) && !ReferenceEquals(cu, Font) && !ReferenceEquals(cu, Control.DefaultFont)) cu.Dispose();
-         }
-         private Task LoadComboBoxHinhThucKTAsync(bool forceReload = false) => BuildGlobalCacheAsync(forceReload);
-         private async void xoaToanBoDuLieu_ToolStripMenuItem_Click(object? sender, EventArgs e)
-diff --git a/Form4_5_KhenThuong_TapTheNamCu.cs b/Form4_5_KhenThuong_TapTheNamCu.cs
-index c6044a5..4563948 100644
---- a/Form4_5_KhenThuong_TapTheNamCu.cs
-+++ b/Form4_5_KhenThuong_TapTheNamCu.cs
-@@ -1206,7 +1206,7 @@ namespace PhanMemThiDua2026
-             float currentSize = richTextBox1_NoiDungKhenThuong.Font.Size;
-             if (currentSize < 36.0f)
-             {
--                richTextBox1_NoiDungKhenThuong.Font = new Font(richTextBox1_NoiDungKhenThuong.Font.FontFamily, currentSize + 2, richTextBox1_NoiDungKhenThuong.Font.Style);
-+                DoiFontNoiDung(richTextBox1_NoiDungKhenThuong, new Font(richTextBox1_NoiDungKhenThuong.Font.FontFamily, currentSize + 2, richTextBox1_NoiDungKhenThuong.Font.Style));
-                 Module_CoChuVanBan.Ghi(Module_CoChuVanBan.KhoaKhenThuongTapTheNamCu, richTextBox1_NoiDungKhenThuong.Font.Size);
-             }
-         }
-@@ -1216,7 +1216,7 @@ namespace PhanMemThiDua2026
-             float currentSize = richTextBox1_NoiDungKhenThuong.Font.Size;
-             if (currentSize > 8.0f)
-             {
--                richTextBox1_NoiDungKhenThuong.Font = new Font(richTextBox1_NoiDungKhenThuong.Font.FontFamily, currentSize - 2, richTextBox1_NoiDungKhenThuong.Font.Style);
-+                DoiFontNoiDung(richTextBox1_NoiDungKhenThuong, new Font(richTextBox1_NoiDungKhenThuong.Font.FontFamily, currentSize - 2, richTextBox1_NoiDungKhenThuong.Font.Style));
-                 Module_CoChuVanBan.Ghi(Module_CoChuVanBan.KhoaKhenThuongTapTheNamCu, richTextBox1_NoiDungKhenThuong.Font.Size);
-             }
-         }
-@@ -1227,7 +1227,15 @@ namespace PhanMemThiDua2026
-             if (rtb == null || rtb.IsDisposed) return;
-             float? coChu = Module_CoChuVanBan.Doc(Module_CoChuVanBan.KhoaKhenThuongTapTheNamCu, 6f, 40f);
-             if (coChu == null || Math.Abs(coChu.Value - rtb.Font.Size) < 0.01f) return;
--            rtb.Font = new Font(rtb.Font.FontFamily, coChu.Value, rtb.Font.Style);
-+            DoiFontNoiDung(rtb, new Font(rtb.Font.FontFamily, coChu.Value, rtb.Font.Style));
-+        }
-+        /// <summary>Gán font mới rồi giải phóng font cũ (mỗi lần phóng/thu chữ trước đây rò 1 handle GDI).
-+        /// Font cũ do Designer/hàm này tạo riêng cho ô nội dung; không giải phóng font dùng chung của form/hệ thống.</summary>
-+        private void DoiFontNoiDung(RichTextBox rtb, Font moi)
-+        {
-+            Font cu = rtb.Font;
-+            rtb.Font = moi;
-+            if (!ReferenceEquals(cu, moi) && !ReferenceEquals(cu, Font) && !ReferenceEquals(cu, Control.DefaultFont)) cu.Dispose();
-         }
-         //private void kryptonButton1_Thoat_Click(object? sender, EventArgs e)
-         //{
-diff --git a/Module_GiaoDien_2_8_PhanLoai_PhanTichQuanSo.cs b/Module_GiaoDien_2_8_PhanLoai_PhanTichQuanSo.cs
-index 4704e10..06b6969 100644
---- a/Module_GiaoDien_2_8_PhanLoai_PhanTichQuanSo.cs
-+++ b/Module_GiaoDien_2_8_PhanLoai_PhanTichQuanSo.cs
-@@ -149,6 +149,9 @@ namespace PhanMemThiDua2026
-             d.StateSelected.DataCell.Back.Color1 = Color.FromArgb(237, 233, 254);
-             d.StateSelected.DataCell.Back.Color2 = Color.FromArgb(237, 233, 254);
-         }
-+        // Font thanh trạng thái dùng chung (trước đây mỗi lần định dạng form tạo 1 Font mới cho TỪNG mục => rò handle GDI).
-+        // ToolStripItem không sở hữu Font được gán nên dùng chung an toàn; chỉ chạy trên luồng UI.
-+        private static Font? _fontThanhTrangThai;
-         private static void DinhThanhTrangThai(Form f)
-         {
-             var ss = Tim<StatusStrip>(f, "statusStrip1");
-@@ -157,7 +160,8 @@ namespace PhanMemThiDua2026
-             ss.ForeColor = MauChuPhu;
-             ss.SizingGrip = false;
-             ss.Padding = new Padding(10, 0, 10, 0);
--            foreach (ToolStripItem it in ss.Items) it.Font = new Font(Module_HeThong.TenFontHeThong, 9F, FontStyle.Regular, GraphicsUnit.Point);
-+            _fontThanhTrangThai ??= new Font(Module_HeThong.TenFontHeThong, 9F, FontStyle.Regular, GraphicsUnit.Point);
-+            foreach (ToolStripItem it in ss.Items) it.Font = _fontThanhTrangThai;
-         }
-     }
-     /// <summary>
-diff --git a/PhanMemThiDua2026.csproj b/PhanMemThiDua2026.csproj
-index 8222ae0..8564823 100644
---- a/PhanMemThiDua2026.csproj
-+++ b/PhanMemThiDua2026.csproj
-@@ -66,7 +66,7 @@
-     <EmbeddedResource Include="Icon\CoDien\Form1_2_HeThong_DangKyTaiKhoan__pictureBox2_AnhDaiDienAdmin.png" LogicalName="CoDien.%(Filename)%(Extension)" />
-   </ItemGroup>
-   <ItemGroup>
--    <PackageReference Include="BCrypt.Net-Next" Version="4.2.0" />
-+    <PackageReference Include="BCrypt.Net-Next" Version="4.2.1" />
-     <PackageReference Include="ClosedXML" Version="0.105.1" />
-     <PackageReference Include="ExcelDataReader" Version="3.9.0" />
-     <PackageReference Include="ExcelDataReader.DataSet" Version="3.9.0" />
-diff --git a/Tests/PhanMemThiDua2026.Tests/PhanMemThiDua2026.Tests.csproj b/Tests/PhanMemThiDua2026.Tests/PhanMemThiDua2026.Tests.csproj
-index 54977d6..9132f47 100644
---- a/Tests/PhanMemThiDua2026.Tests/PhanMemThiDua2026.Tests.csproj
-+++ b/Tests/PhanMemThiDua2026.Tests/PhanMemThiDua2026.Tests.csproj
-@@ -9,9 +9,9 @@
-     <IsTestProject>true</IsTestProject>
-   </PropertyGroup>
-   <ItemGroup>
--    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
-+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
-     <PackageReference Include="xunit" Version="2.9.3" />
--    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2">
-+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5">
-       <PrivateAssets>all</PrivateAssets>
-       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-     </PackageReference>
--- 
-2.43.0
+Tệp có code thay thế cho từng mục, kèm phần "không nên làm", ví dụ ScreenCaptureMode, vì bạn cố ý tránh để phần mềm diệt virus không bắt.
 
 
+Danh sách điểm chưa tối ưu / chưa dùng kỹ thuật mới (để đối chiếu và tự sửa)
 
-Nhận xét 3
-Tôi sẽ rà soát theo hướng kiểm toán kỹ thuật và tối ưu thực chất, không mặc định các nhận xét trong BaoCao_RaSoat_NET10.md hay AI.txt đều đúng.
+Rà trên commit 07ae48b (13/12/2026). Xếp theo lợi ích giảm dần, đã bỏ các mục bạn đã sửa. Ràng buộc: giữ nguyên mã hóa v1 đến v6 và khóa cũ; không mục nào dưới đây đổi định dạng dữ liệu hay CSDL. Mức lợi là ước lượng. Muốn biết chính xác thì cần đo bằng tệp hieunang-*.log trên máy cơ quan.
 
-Có 5 mục tiêu chính:
-1. Tốc độ phản hồi: mở chức năng nhanh, bấm là phản hồi, hạn chế treo giao diện, giảm thời gian chờ và tải dữ liệu.
-2. Hiệu năng: tối ưu CPU, RAM, SQLite, truy vấn, cấp phát bộ nhớ, xử lý bất đồng bộ và khởi tạo WinForms.
-3. Tương thích .NET 10: loại bỏ phần cấu hình, API và kỹ thuật cũ không còn phù hợp; tận dụng các cải tiến thực sự có lợi của .NET 10 và C#.
-4. An toàn, ổn định: giữ nguyên logic nghiệp vụ, dữ liệu, cấu trúc bảng, tên module và khả năng chạy trên máy tính cơ quan cấu hình thấp.
-5. Không tối ưu mù quáng: chỉ sửa khi có căn cứ từ mã nguồn, phân tích tác động và kiểm thử.
-Một lưu ý quan trọng: mục tiêu tăng tốc 10 lần là mục tiêu phấn đấu, không thể cam kết trước khi đo benchmark. Có chức năng có thể nhanh hơn nhiều lần, nhưng cũng có chức năng chỉ cải thiện một tỷ lệ nhỏ. Tôi sẽ ưu tiên tốc độ cảm nhận thực tế thay vì chỉ làm đẹp các con số benchmark.
-1. Kết quả đối chiếu GitHub
-Tôi đã truy cập repository và đọc trực tiếp hai tài liệu cùng các tệp nguồn quan trọng.
-- BaoCao_RaSoat_NET10.md
-- AI.txt
-- PhanMemThiDua2026.csproj
-- Module_HieuNangGiaoDien.cs
-- Module_BaoMatAES.cs
+Nhận xét chung: mã đã hiện đại hơn mức thường gặp. Đã dùng kiểu Lock (32 chỗ, chỉ còn 1 chỗ dùng object nhưng đó là thẻ định danh, không phải khóa), ArrayPool, stackalloc, string.Create, giải mã song song, lệnh SQL chuẩn bị sẵn dùng lại trong vòng lặp, và có bắt lỗi toàn cục cho async void (Program.cs:523–549). Vì vậy không còn mục nào cho tăng tốc gấp nhiều lần.
 
-Đã xác nhận
- Dự án hiện thực sự sử dụng .NET 10, không còn đơn thuần là kế hoạch nâng cấp.
-Hạng mục	Trạng thái thực tế
-TargetFramework	net10.0-windows
-SDK	10.0.405
-Microsoft.Data.Sqlite	10.0.16
-Tiered PGO	Đã cấu hình
-ReadyToRun	Đã cấu hình có điều kiện
-AES-GCM	Đã triển khai
-Span / ArrayPool	Đã sử dụng
-System.Threading.Lock	Đã sử dụng
-Test project	Đã chuyển .NET 10
-PdfiumViewer	Có project biên dịch riêng cho .NET 10
+1. ReadyToRun chỉ có tác dụng khi publish kèm RID (lợi: CAO cho khởi động, nếu đang phát hành bằng bản build thường)
+Hiện trạng: PhanMemThiDua2026.csproj:42 có <PublishReadyToRun Condition="'$(RuntimeIdentifier)' != ''">true</PublishReadyToRun>. Repo không có tệp .pubxml nào. Nếu bạn chép thư mục bin\Release sang máy cơ quan thì R2R không chạy, và lần mở đầu mỗi form vẫn phải JIT các InitializeComponent rất lớn.
+Đề xuất: không cần sửa .csproj. Chỉ cần phát hành bằng lệnh sau rồi chép thư mục publish đi:
+dotnet publish PhanMemThiDua2026.csproj -c Release -r win-x64 --self-contained false -o publish
 
-2. Những nhận xét AI đúng và sai
-Có một số điểm quan trọng cần điều chỉnh.
-Nhận xét	Đánh giá	Kết quả đối chiếu
-Tối ưu SQLite ghi nhật ký	Đã xử lý	Mã hiện tại đã có MoKetNoiGhi() kiểm tra WAL và thiết lập NORMAL
-Kết nối SQLite trong AES	Đã xử lý	LaySignatureHeThong() đã sử dụng MoKetNoiDoc(), không còn cách kết nối cũ
-Package SQLite cần nâng 10.0.16	Đã xử lý	Đang là 10.0.16
-Package kiểm thử cũ	Còn tồn tại	Test SDK 17.12.0, runner 2.8.2
-CI thiếu Publish thực tế	Còn tồn tại	Workflow hiện chỉ Restore, kiểm tra lỗ hổng, Build và Test
-Khóa mã hóa có field public ghi được	Cần xử lý	Các field khóa trong Module_DanduongGPS vẫn có thể bị gán từ bên ngoài
-Tàn dư DLL WPF	Cần phân biệt	Đã bỏ khỏi ánh xạ thư viện lõi nhưng vẫn giữ tên trong danh sách cho phép để tương thích bản cũ
-Ép GC khi rảnh	Cần đo	Chưa có căn cứ để kết luận nên bỏ hoặc thay bằng GC.ConserveMemory
+Hoặc tạo Properties\PublishProfiles\MayCoQuan.pubxml với RuntimeIdentifier=win-x64, SelfContained=false.
 
-Một lỗi kỹ thuật trong báo cáo cần sửa:
+Rủi ro: thấp. Tệp phát hành lớn hơn. Máy vẫn cần .NET 10 Desktop Runtime như hiện nay.
+2. System.Text.Json chưa dùng source generator (lợi: VỪA, khởi động; khoảng vài chục ms ở lần gọi đầu)
+Hiện trạng: Module_ManifestCSDL.cs:468 và :483 (chạy lúc khởi động, trước khi mở CSDL), Module_DinhDangKhoa.cs:62, 70, 80, 86, 105, 117, 168, 186 (đọc tệp khóa lúc khởi động), Module_QuyetDinhThiDua.cs:97, 112, Module_ChuyenGiaoDuLieu.cs:1177. Cả 13 chỗ gọi JsonSerializer theo reflection, nên lần đầu phải dựng metadata.
+Đề xuất (Module_ManifestCSDL): thêm partial cho lớp, thêm context lồng bên trong, rồi truyền context vào 2 chỗ gọi:
+csharp
+internal static partial class Module_ManifestCSDL
+{
+    [System.Text.Json.Serialization.JsonSerializable(typeof(DuLieuManifest))]
+    private sealed partial class NguCanhJson : System.Text.Json.Serialization.JsonSerializerContext { }
+    // dòng 468:
+    return JsonSerializer.Deserialize(dong[0], NguCanhJson.Default.DuLieuManifest);
+    // dòng 483:
+    string json = JsonSerializer.Serialize(m, NguCanhJson.Default.DuLieuManifest);
 
-Báo cáo đề xuất:
-ScreenCaptureMode = ScreenCaptureMode.HideContent;
+Module_DinhDangKhoa làm tương tự: [JsonSerializable(typeof(Lop1))], Lop2, DeNghiCapKey, BoKhoaGoc. Context phải lồng trong lớp, vì Lop1 và Lop2 là private.
+
+Rủi ro: thấp đến vừa. Với tùy chọn mặc định, JSON đọc và ghi giống bản reflection. Tệp khóa cũ vẫn đọc được vì phần giải mã và xác thực nằm trước bước Deserialize. Nên thử mở 1 tệp khóa cũ và 1 manifest cũ trước khi phát hành.
+3. Font gán thẳng, lặp lại nhiều lần, không giải phóng font cũ (lợi: VỪA, chống rò handle GDI khi dùng lâu)
+
+Cùng lỗi với Form4_3 mà bạn đã sửa:
+
+Form5_4_BaNhat_TomTatThanhTich.cs:398 (nút tăng/giảm cỡ chữ) và :417 (ApDungCoChuDaLuu).
+Form1_6_HeThong_TrangChu.cs:1875 (DieuChinhCoChuLabel11, chạy mỗi lần label11.TextChanged).
+Đề xuất: chép hàm DoiFontNoiDung đã dùng ở Form4_3 vào từng form, đổi kiểu tham số thành Control:
+csharp
+private void DoiFontNoiDung(Control c, Font moi)
+{
+    Font cu = c.Font;
+    c.Font = moi;
+    if (!ReferenceEquals(cu, moi) && !ReferenceEquals(cu, Font) && !ReferenceEquals(cu, Control.DefaultFont)) cu.Dispose();
+}
+// Form5_4:398 => DoiFontNoiDung(richTextBox1_TomTatThanhTichBaNhat, new Font(fontHienTai.FontFamily, kichThuocMoi, fontHienTai.Style, GraphicsUnit.Point));
+// Form1_6:1875 => DoiFontNoiDung(label11, new Font(label11.Font.FontFamily, coChuMoi, label11.Font.Style));
+Các chỗ new Font(...) chỉ chạy một lần lúc dựng form (Module_GiaoDien_1_1 dòng 61–130, 267, 372, 391; Form3_9:815, 1082; Form7_6:85, 121; Form2_7:101; Module_GiaoDien_2_10:365, 371) thì không cần sửa gấp. Bộ dọn rác (GC) sẽ thu hồi khi form đóng.
+Rủi ro: thấp.
+4. Lưới tự đo chiều cao mọi dòng (AutoSizeRowsMode.AllCells) (lợi: VỪA đến CAO nếu lưới có hàng trăm dòng trở lên)
+Hiện trạng: Form4_6_KhenThuong_ChiTiet.cs:673 (AllCells cùng WrapMode = True), Form2_11_PhanLoai_TraCuuThiDuaGanDay.cs:220. Với AllCells, mỗi lần nạp lại hay đổi cột, lưới đo chữ của mọi dòng.
+Đề xuất: đổi thành DataGridViewAutoSizeRowsMode.DisplayedCells, chỉ đo các dòng đang hiện trên màn hình:
+csharp
+grid.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.DisplayedCells;
+Rủi ro: thấp. Chiều cao dòng tính khi dòng cuộn vào màn hình, nên thanh cuộn có thể nhảy nhẹ lúc cuộn nhanh. Nếu lưới chỉ có vài chục dòng thì giữ nguyên.
+5. SQLite chưa đặt bộ đệm cho kết nối đọc thường (lợi: NHỎ đến VỪA, cần đo)
+Hiện trạng: chỉ Module_ChuyenGiaoDuLieu.cs:83 và Form2_9_PhanLoai_TrungTen.cs:431 đặt cache_size, temp_store, mmap_size. Mọi kết nối khác dùng mặc định của SQLite (bộ đệm khoảng 2 MB, sắp xếp và GROUP BY ghi ra tệp tạm).
+Đề xuất: trong Module_KetNoiCSDL.MoKetNoi (dòng 56, có 59 nơi gọi), ngay sau cn.Open();, thêm:
+csharp
+using (var p = cn.CreateCommand())
+{
+    p.CommandText = "PRAGMA cache_size=-16384; PRAGMA temp_store=MEMORY;";   // 16 MB đệm, bảng tạm trong RAM
+    p.ExecuteNonQuery();
+}
+
+Cả hai PRAGMA chỉ có tác dụng trên kết nối đang mở, không ghi vào tệp CSDL, nên máy chạy bản cũ không bị ảnh hưởng.
+
+Rủi ro: thấp. Mỗi kết nối tốn thêm tối đa 16 MB RAM khi thật sự dùng tới. Nhiều chỗ khác vẫn tự gọi new SqliteConnection( mà không qua MoKetNoi, nên lợi ích chỉ có ở 59 nơi gọi hàm này.
+6. InvokeAsync tự viết trong khi .NET 9 đã có sẵn (lợi: NHỎ, mã gọn hơn)
+Hiện trạng: Form3_9_ThiDua_TinhPhanLoaiThang.cs:491 tự viết Task InvokeAsync(Action) bằng TaskCompletionSource và BeginInvoke.
+Đề xuất: xóa hàm này. Từ .NET 9, Control.InvokeAsync(Action, CancellationToken = default) có sẵn, nên chỗ gọi ở dòng 341 giữ nguyên.
+Rủi ro: thấp. Có một khác biệt: khi form đã đóng, bản tự viết trả về Task bị hủy, còn bản có sẵn có thể ném lỗi. Nên giữ if (IsDisposed) return; trước lời gọi.
+7. So sánh chuỗi bằng ToLower()/ToUpper() (lợi: NHỎ)
+Hiện trạng: Form7_1_CongCu_SucKhoeCSDL.cs:818 (journalMode.ToLower() == "wal"), Form1_6_HeThong_TrangChu.cs:3054 và 3064 (so đường dẫn).
+Đề xuất:
+csharp
+if (string.Equals(journalMode, "wal", StringComparison.OrdinalIgnoreCase))
+// đường dẫn: string.Equals(a.TrimEnd('\\'), b.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)
+Các chỗ ToUpper() dùng để hiển thị tiếng Việt thì giữ nguyên, vì cần theo culture.
+8. Lệnh SQL tạo lại trong vòng lặp (lợi: NHỎ)
+Module_NhatKy.cs:450: mỗi dòng nhật ký tạo một SqliteCommand mới. Nên tạo một lệnh trước vòng lặp và chỉ đổi giá trị tham số, giống cách Form5_2 và Module_DongBo đang làm.
+9. Bảng tra tĩnh chỉ đọc chưa dùng FrozenDictionary/FrozenSet (.NET 8+) (lợi: RẤT NHỎ)
+Module_Sidebar.cs:280 BangChuDe, Form3_13:16 KetQuaChuan, Module_KhoiTaoCSDL.cs:54 và 65, Module_BaNhat.cs:81. Đã kiểm: không chỗ nào thêm hay xóa phần tử sau khi khởi tạo.
+Ví dụ: private static readonly FrozenDictionary<string,string> KetQuaChuan = new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase){...}.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase); (cần using System.Collections.Frozen;). Số lần tra ít nên chỉ làm nếu muốn mã đồng bộ kiểu mới.
+10. DllImport → LibraryImport (lợi: NHỎ, chủ yếu cho tương lai)
+165 khai báo DllImport trong 39 tệp, nhiều nhất ở Module_GiaoDien_1_5_HeThong_KhungChinh.cs (28) và Module_HeThong.cs (12).
+[LibraryImport] (.NET 7+) sinh sẵn mã chuyển đổi lúc biên dịch. Tốc độ gần như không đổi với các hàm Win32 chỉ nhận số và con trỏ.
+Không nên đổi hàng loạt: phải khai báo rõ cách chuyển chuỗi và bool (11 chỗ có tham số string), làm sai sẽ lỗi lúc chạy. Chỉ đổi dần khi sửa từng tệp.
+Không nên làm (đã cân nhắc)
+Form.FormScreenCaptureMode (.NET 9): chặn chụp màn hình nhưng dùng SetWindowDisplayAffinity. Chính bạn đã ghi ở Module_GiaoDien_1_5:388 là cố ý tránh API này vì phần mềm diệt virus hay bắt.
+Native AOT, trimming: WinForms chưa hỗ trợ.
+Đổi các async void không phải hàm sự kiện: Program.cs đã bắt lỗi toàn cục, nên lỗi không làm sập phần mềm.
+Các Thread.Sleep và .GetAwaiter().GetResult(): đã xem từng chỗ. Chúng chạy ở luồng nền, hoặc là vòng chờ có giới hạn, hoặc cố ý chạy lúc khởi động, nên không gây đứng giao diện.
+Đổi DataTable sang kiểu dữ liệu riêng (186 chỗ): phải viết lại nhiều, mà chưa có số đo cho thấy đây là chỗ chậm.
+Mọi thay đổi định dạng mã hóa hay CSDL: giữ nguyên theo quyết định của bạn.
+
+Tôi sẽ tách rõ hai vấn đề để bạn đối chiếu khi sửa:
+1. Điểm chưa tối ưu trong mã nguồn hiện tại: chỉ ra module, hàm hoặc cách triển khai đã thấy trong lần rà soát trước; không suy diễn rằng mọi đoạn mã đều có lỗi.
+2. Kỹ thuật C# 14 và .NET 10 nên cân nhắc áp dụng: phân biệt tính năng mới thực sự có ích với tính năng mới nhưng không đem lại lợi ích đáng kể cho ứng dụng WinForms/SQLite.
+Một nguyên tắc quan trọng: không phải cứ chuyển mã sang API mới của .NET 10 là nhanh hơn. Mỗi thay đổi phải có lý do, giữ nguyên định dạng dữ liệu và nghiệp vụ, đồng thời đo được hiệu quả trước/sau.
+
+Tôi đã đối chiếu lại mã nguồn trên nhánh mặc định của GitHub, tập trung vào ba tệp Module_BaoMatAES.cs, Module_DataLoader.cs, Module_DanduongGPS.cs và cấu hình .csproj.
+
+Có một điểm đáng chú ý: mã nguồn đã áp dụng khá nhiều kỹ thuật hiện đại rồi. Không thể nói hệ thống đang dùng cách mã hóa cũ hoặc chưa tận dụng .NET 10. Những điểm cần sửa chủ yếu là giới hạn đầu vào, cấp phát bộ nhớ, vòng đời buffer nhạy cảm và cách tải dữ liệu.
+
+Dưới đây là danh sách để bạn đối chiếu trực tiếp.
+I. Các điểm chưa tối ưu trong mã nguồn hiện tại
+1. GiaiMaV6() – cần ưu tiên sửa
+P1 – Ưu tiên cao
+Vị trí: Module_BaoMatAES.cs, dòng 720–735.
+
+Hiện tại:
+private static string GiaiMaV6(string s, OCSDL1 o)
+{
+    byte[] goi = Convert.FromBase64String(
+        s.Substring(PREFIX_V6.Length));
+
+    int n = goi.Length - V5_PHU;
+
+    if (n <= 0 || n % V6_KHOI_DEM != 0)
+        return string.Empty;
+
+    byte[] ro = new byte[n];
+
+    // ...
+}
 
 
-Tên thuộc tính WinForms chính xác là:
-FormScreenCaptureMode = ScreenCaptureMode.HideContent;
+Vấn đề:
+- Substring() tạo chuỗi trung gian.
+- Convert.FromBase64String() tạo mảng mới.
+- Chưa kiểm tra giới hạn độ dài trước khi giải mã Base64.
+- Sau đó tiếp tục tạo thêm mảng plaintext.
+- AesGcm và khóa phụ được tạo lại ở mỗi lần gọi.
+- AadV6() cũng tạo mảng byte mới mỗi lần.
+Nếu dữ liệu đầu vào bị lỗi hoặc có một trường dữ liệu bất thường rất lớn, chương trình có thể phải cấp phát lượng RAM lớn trước khi xác định dữ liệu không hợp lệ.
+
+Phương án sửa:
+1. Kiểm tra tiền tố và độ dài Base64 trước.
+2. Kiểm tra giới hạn kích thước phù hợp với từng loại dữ liệu CSDL1.
+3. Dùng Convert.TryFromBase64Chars().
+4. Dùng ArrayPool<byte> cho dữ liệu lớn, hoặc stackalloc cho dữ liệu nhỏ.
+5. Xác minh cấu trúc nonce, ciphertext, tag và padding trước khi giải mã.
+6. Tái sử dụng các AAD cố định thay vì tạo mảng mỗi lần.
+7. Luôn xóa buffer plaintext trong finally.
+Ví dụ hướng xử lý:
+ReadOnlySpan<char> b64 =
+    s.AsSpan(PREFIX_V6.Length);
+
+// Kiểm tra độ dài trước khi cấp phát
+// Giới hạn phải dựa trên kích thước dữ liệu hợp lệ
+// của từng trường CSDL1.
+
+byte[]? rented = null;
+
+try
+{
+    // Dùng buffer có kích thước đã kiểm soát.
+    // Convert.TryFromBase64Chars(...)
+    // AesGcm.Decrypt(...)
+}
+finally
+{
+    // Xóa vùng nhớ chứa plaintext.
+    // Trả buffer về ArrayPool với clearArray: true.
+}
 
 
-Đây là tính năng có thật của WinForms .NET 10, nhưng cũng cần lưu ý nó không bảo vệ khỏi mọi hình thức chụp màn hình. 
+Không nên copy nguyên ví dụ trên thành mã chạy ngay; cần triển khai đầy đủ phần kiểm tra kích thước và giải mã.
+2. GiaiMaV5() – thiếu giới hạn kích thước đầu vào
+P1 – Ưu tiên cao
+Vị trí: Module_BaoMatAES.cs, dòng 601–630.
+
+Đoạn cần chú ý:
+int maxBytes = (b64.Length / 4 + 1) * 3;
+int need = maxBytes * 2;
+
+Span<byte> buf = need <= STACK_BYTES
+    ? stackalloc byte[STACK_BYTES]
+    : (rented = ArrayPool<byte>.Shared.Rent(need));
+
+
+Ưu điểm là đã sử dụng:
+- ReadOnlySpan<char>.
+- Convert.TryFromBase64Chars.
+- ArrayPool<byte>.
+- AesGcm.Decrypt() với Span.
+- Xóa buffer sau khi xử lý.
+Nhưng có một thiếu sót: kích thước buffer được tính từ độ dài chuỗi đầu vào trước khi xác định dữ liệu có hợp lệ hay không.
+
+Đề xuất:
+- Xác định kích thước tối đa hợp lệ theo từng loại cột.
+- Kiểm tra Base64 có chiều dài hợp lệ trước khi thuê buffer.
+- Kiểm tra kích thước ciphertext sau khi giải Base64.
+- Từ chối dữ liệu vượt giới hạn với trạng thái lỗi rõ ràng.
+- Không đặt một giới hạn quá nhỏ khiến dữ liệu ghi chú hoặc nội dung hợp lệ hiện có không đọc được.
+Điểm này nên áp dụng tương tự cho các đường giải mã v2 và nhật ký.
+3. Cache giải mã – giới hạn theo số phần tử chưa đủ
+P1 – Hiệu năng và RAM
+Vị trí: Module_BaoMatAES.cs, dòng 51–71 và 395–413.
+
+Hiện tại:
+private const int MAX_CACHE_SIZE = 300000;
+
+private static readonly ConcurrentDictionary<string, string>
+    _giaiMaCache = new(
+        Math.Max(Environment.ProcessorCount, 4),
+        CACHE_DUNG_LUONG_BAN_DAU,
+        StringComparer.Ordinal);
+
+
+Đây là một quyết định hợp lý về tốc độ: giải mã một lần, các lần hiển thị sau lấy từ cache.
+
+Tuy nhiên:
+- Giới hạn 300.000 phần tử không phải giới hạn RAM.
+- Dictionary chứa cả khóa là chuỗi mã hóa và giá trị là chuỗi đã giải mã.
+- Còn phải tính bộ nhớ của chuỗi, đối tượng và cấu trúc Dictionary.
+- Một số dữ liệu có thể dài hơn đáng kể so với tên hoặc đơn vị.
+Phương án đề xuất:
+Nội dung	Cách cải tiến
+Giới hạn cache	Chuyển sang ngân sách RAM ước tính
+Dữ liệu thường dùng	Giữ cache ưu tiên
+Dữ liệu quét một lần	Dùng GiaiMaKhongLuuDem()
+Đăng xuất	Xóa cache plaintext
+Đổi khóa	Xóa cache cũ
+Khôi phục CSDL	Xóa cache và tăng phiên
+Máy ít RAM	Tự giảm giới hạn cache
+
+Không nên thay ConcurrentDictionary bằng một bộ nhớ đệm phức tạp ngay lập tức. Có thể bắt đầu bằng cách bổ sung bộ đếm dung lượng ước tính và cơ chế loại bỏ theo nhóm.
+
+Cần đo RAM thực tế trước khi quyết định giới hạn mới.
+4. AES:v5 nhật ký – buffer plaintext chưa được dọn trong mọi trường hợp
+P1 – Bảo mật bộ nhớ
+Vị trí:
+- MaHoaNhatKyV5(): dòng 1328–1348.
+- GiaiMaNhatKyV5(): dòng 1350–1379.
+Ví dụ hiện tại:
+Encoding.UTF8.GetBytes(
+    chuoiGoc.AsSpan(), data);
+
+// ...
+
+string r = DongGoi(
+    PREFIX_NHATKY_V5, payload);
+
+buf.Slice(0, NK5_V + n).Clear();
+
+return r;
+
+
+Vấn đề là buf.Clear() được thực hiện trước khi trả kết quả bình thường, nhưng không nằm trong finally.
+
+Nếu xảy ra exception trước đó, plaintext vẫn còn trong vùng nhớ stack cho đến khi vùng stack được sử dụng lại.
+
+Ở hàm giải mã cũng có tình huống tương tự: raw.Clear() không bao phủ toàn bộ đường thoát bất thường.
+
+Đề xuất:
+
+Dùng try/finally bao trùm toàn bộ vòng đời buffer:
+Span<byte> buf =
+    stackalloc byte[NK5_V + NK5_BAN_RO_TOI_DA];
+
+try
+{
+    // Mã hóa hoặc giải mã.
+}
+finally
+{
+    buf.Clear();
+}
+
+
+Với các buffer khác, bao gồm mac, raw, data, cần xem xét vị trí xóa tương ứng.
+
+Đây là cải tiến bảo mật bộ nhớ, không phải cải tiến tốc độ.
+5. AadV6() – tạo dữ liệu không cần thiết lặp đi lặp lại
+P2 – Tối ưu nhỏ
+Vị trí: dòng 659–663.
+
+Hiện tại:
+private static byte[] AadV6(OCSDL1 o)
+{
+    var (bang, cot) = ViTriO(o);
+
+    return Encoding.ASCII.GetBytes(
+        $"PMTD|v6|csdl1|{bang}.{cot}");
+}
+
+
+Các giá trị AAD này là cố định.
+
+Không cần tạo chuỗi nội suy và mảng byte mới ở mỗi lần mã hóa/giải mã.
+
+Đề xuất:
+
+Tạo sẵn AAD cho từng OCSDL1:
+private static readonly byte[][] AadV6Cache =
+{
+    // Các AAD cố định theo đúng thứ tự OCSDL1.
+};
+
+
+Sau đó lấy vùng nhớ tương ứng.
+
+Lưu ý: AAD là một phần của định dạng mật mã. Không được thay đổi nội dung AAD của dữ liệu đã ghi.
+
+Đây là tối ưu nhỏ vì CSDL1 chỉ có một số lượng trường giới hạn. Không nên xếp nó trước các vấn đề cache và DataLoader.
+6. MaHoaV6() – nhiều lần cấp phát mảng
+Vị trí: dòng 703–718.
+
+Hiện tại:
+byte[] ro = new byte[
+    (n / V6_KHOI_DEM + 1) * V6_KHOI_DEM
+];
+
+byte[] goi = new byte[V5_PHU + ro.Length];
+
+
+Mỗi lần mã hóa tạo ít nhất hai mảng lớn, chưa kể kết quả Base64.
+
+Đề xuất:
+- Sử dụng một vùng nhớ tạm có thể chia thành các phần.
+- Với dữ liệu nhỏ, ưu tiên stackalloc.
+- Với dữ liệu lớn, cân nhắc ArrayPool<byte>.
+- Tạo kết quả Base64 từ Span.
+- Xóa vùng plaintext trong finally.
+Tuy nhiên, đây là dữ liệu tài khoản, mật khẩu và token; số lượng thao tác thường nhỏ. Tôi xếp tối ưu này sau GiaiMaV6().
+
+Không nên đánh đổi tính đơn giản và an toàn chỉ để giảm một vài lần cấp phát mỗi lần đăng ký tài khoản.
+
+II. Những điểm trong DataLoader chưa khai thác hết khả năng tối ưu
+Đây có thể là nơi tạo ra khác biệt lớn hơn cả việc tối ưu AES.
+7. Module_NapDanhSach.Doc() – đọc toàn bộ bảng rồi mới xử lý
+P1 – Hiệu năng
+Vị trí: Module_DataLoader.cs, dòng 155–212.
+
+Hiện tại:
+doc.CommandText = $"SELECT * FROM {bang}";
+
+
+Sau đó:
+var dong = new List<object[]>();
+
+
+Toàn bộ dữ liệu được đọc vào List<object[]>, giải mã song song rồi mới đưa vào DataTable.
+
+Cách này có ưu điểm rõ ràng: không phải sửa từng ô trong DataTable sau khi nạp, tránh chi phí cập nhật chỉ mục nhiều lần.
+
+Nhưng nó cũng có nhược điểm:
+- Tất cả dữ liệu phải nằm trong RAM trước khi hiển thị.
+- Mỗi dòng tạo một object[].
+- DataTable tiếp tục tạo cấu trúc lưu trữ riêng.
+- Hai cấu trúc cùng tồn tại trong giai đoạn chuyển đổi.
+- Người dùng phải chờ quá trình hoàn thành nếu cần toàn bộ bảng mới được sử dụng.
+Phương án đề xuất:
+
+Không xóa cách hiện tại. Hãy phát triển hai đường tải:
+Đường tải	Mục đích
+Full preload	Dùng cho dữ liệu cần sẵn sàng toàn bộ
+Partial/lazy load	Dùng cho danh sách lớn, chỉ tải dữ liệu cần hiển thị
+
+Với Form có hàng nghìn người, nên nghiên cứu DataGridView.VirtualMode hoặc cơ chế phân trang.
+
+Đặc biệt, chỉ giải mã dữ liệu thực sự cần hiển thị. Không nên giải mã mọi cột chỉ vì câu lệnh SELECT * đã đọc toàn bộ chúng.
+
+Tuy nhiên, phải kiểm tra các Form đang sử dụng DataTable trước khi thay đổi danh sách cột. Không được bỏ cột mà nghiệp vụ đang cần.
+8. Parallel.For() – chưa có khả năng hủy tác vụ
+P2 – Ổn định và phản hồi giao diện
+Vị trí: dòng 189–202.
+
+Hiện tại:
+var tuyChon = new ParallelOptions
+{
+    MaxDegreeOfParallelism = soLuong > 0
+        ? soLuong
+        : Math.Max(1, Environment.ProcessorCount - 1)
+};
+
+Parallel.For(0, dong.Count, tuyChon, i =>
+{
+    // Giải mã dữ liệu.
+});
+
+
+Đây là cách xử lý song song phù hợp cho công việc CPU-bound.
+
+Nhưng hiện chưa có CancellationToken.
+
+Tình huống có thể gặp:
+- Người dùng đăng xuất.
+- Người dùng đổi chế độ CBCS/Tân binh/Học viên.
+- Người dùng đóng Form.
+- Một tác vụ preload cũ vẫn đang giải mã dữ liệu.
+- Tác vụ mới bắt đầu trong khi tác vụ cũ chưa hoàn tất.
+Module_DataCache đã có cơ chế phiên _phien để tránh lưu bảng cũ sau khi dữ liệu thay đổi. Đây là điểm tốt. Nhưng cơ chế phiên không tự động dừng công việc đang chạy.
+
+Đề xuất:
+
+Thêm CancellationToken vào các tầng xử lý:
+public static DataTable Doc(
+    SqliteConnection cn,
+    string bang,
+    IReadOnlyCollection<string> cotGiaiMa,
+    Func<string, string> giaiMa,
+    CancellationToken cancellationToken,
+    int soLuong = 0)
+
+
+Sau đó:
+var tuyChon = new ParallelOptions
+{
+    MaxDegreeOfParallelism = soLuong,
+    CancellationToken = cancellationToken
+};
+
+
+Đồng thời kiểm tra token trong vòng đọc SQLite và các bước sắp xếp dữ liệu.
+
+Phải bảo đảm tác vụ bị hủy không ghi một bảng dữ liệu dở dang vào cache.
+9. SELECT * – nên đánh giá lại
+Vị trí: dòng 162–163.
+
+Đọc tất cả cột không phải lúc nào cũng tối ưu.
+
+Nếu một màn hình chỉ cần 12 cột, việc đọc 40 cột có thể tăng:
+- Số byte đọc từ SQLite.
+- Số đối tượng được tạo.
+- Lượng dữ liệu giữ trong RAM.
+- Thời gian chuyển đổi kiểu dữ liệu.
+Đề xuất: cho phép người gọi truyền danh sách cột cần lấy, nhưng chỉ áp dụng sau khi rà soát các Form phụ thuộc vào DataTable đầy đủ.
+
+Không nên thay SELECT * bằng danh sách cột cố định rồi làm mất các trường mà Form đang sử dụng.
+10. Sắp xếp dữ liệu ở C# – cần benchmark với SQLite
+Vị trí: dòng 204–211.
+
+Hiện tại:
+IEnumerable<object[]> thuTu =
+    oStt < 0
+        ? dong
+        : dong.OrderBy(o => So(o, oStt))
+              .ThenBy(o => So(o, oId));
+
+
+Có thể cân nhắc đưa ORDER BY STT, ID vào SQLite, tận dụng chỉ mục phù hợp.
+
+Nhưng không thể khẳng định SQLite sẽ nhanh hơn. Nếu chưa có index phù hợp, SQLite có thể phải sắp xếp bằng temporary B-tree.
+
+Đề xuất thử nghiệm:
+- Cách A: đọc rồi sắp xếp bằng LINQ hiện tại.
+- Cách B: SQLite ORDER BY STT, ID.
+- Đo trên 1.000, 5.000, 10.000 bản ghi.
+- Kiểm tra thứ tự kết quả phải giống hệt nhau.
+Chỉ chọn phương án nhanh hơn trong điều kiện thực tế.
+
+III. Kỹ thuật C# 14 và .NET 10 đã có, chưa có và nên áp dụng
+Phần này rất quan trọng: không nên nhầm tính năng ngôn ngữ mới với tối ưu hiệu năng.
+
+Microsoft công bố .NET 10 có cải thiện JIT, inlining, devirtualization, stack allocation và nhiều tối ưu runtime. C# 14 là phiên bản ngôn ngữ tương ứng với .NET 10. 
+
+Microsoft Learn+2
+
+11. Bảng đối chiếu kỹ thuật
+Kỹ thuật	Mã nguồn hiện tại	Đề xuất
+Span<T> / ReadOnlySpan<T>	Đã áp dụng	Tiếp tục mở rộng ở v6
+stackalloc	Đã áp dụng	Rà soát kích thước stack
+ArrayPool<T>	Đã áp dụng	Kiểm soát giới hạn và xóa buffer
+Convert.TryFromBase64Chars	Đã áp dụng	Bổ sung kiểm tra kích thước trước
+Convert.TryToBase64Chars	Đã áp dụng	Tiếp tục dùng
+RandomNumberGenerator.Fill	Đã áp dụng	Giữ nguyên
+HMACSHA256.HashData	Đã áp dụng	Giữ nguyên
+CryptographicOperations.ZeroMemory	Đã áp dụng	Mở rộng đúng vòng đời buffer
+System.Threading.Lock	Đã áp dụng	Tiếp tục sử dụng
+Parallel.For	Đã áp dụng	Bổ sung hủy tác vụ
+C# 14 Span conversions	Chưa khai thác hết	Áp dụng khi giúp mã Span gọn và rõ hơn
+C# 14 Extension members	Chưa cần	Không có lợi ích tốc độ rõ ràng
+C# 14 field keyword	Chưa cần	Chỉ dùng khi viết property phù hợp
+C# 14 null-conditional assignment	Chưa cần	Chủ yếu giảm cú pháp
+C# 14 partial constructors/events	Chưa cần	Không phải tối ưu hiệu năng
+.NET 10 JIT inlining	Runtime tự tối ưu	Không cần tự viết lại để ép JIT
+.NET 10 devirtualization	Runtime tự tối ưu	Benchmark hot path
+.NET 10 stack allocation	Runtime tự tối ưu	Tránh tạo cấu trúc dư thừa
+.NET 10 AES KeyWrap with Padding	Không phù hợp	Không thay AES-GCM bằng KeyWrap
+
+Lưu ý: Span, ArrayPool, AesGcm Span API và các API Base64 dạng Try đã có từ những phiên bản .NET trước. Không nên ghi nhận chúng là tính năng mới riêng của .NET 10.
+12. C# 14: tính năng đáng chú ý nhất đối với dự án
+C# 14 có hỗ trợ chuyển đổi Span tự nhiên hơn:
+byte[] data = new byte[1024];
+
+ReadOnlySpan<byte> readOnly = data;
+Span<byte> writable = data;
+
+
+Điều này giúp thiết kế API thao tác buffer thuận tiện hơn, nhưng bản thân phép chuyển đổi không tự làm chương trình nhanh gấp nhiều lần.
+
+C# 14 cũng có Extension Members và field-backed properties. Đây là những tính năng tốt cho tổ chức mã nguồn, nhưng không nên đưa vào các module mật mã chỉ để làm mã trông hiện đại hơn. 
 
 Microsoft Learn+1
 
-3. Những điểm tôi muốn ưu tiên hơn các tối ưu nhỏ
-P0 – Tốc độ mở giao diện
-Module_HieuNangGiaoDien.cs có cơ chế kho giao diện:
-- Khởi tạo Form.
-- Chạy Load.
-- Nạp dữ liệu.
-- Vẽ giao diện trước khi người dùng sử dụng.
-Cách này có thể làm thao tác chuyển trang nhanh hơn, nhưng phải trả giá bằng RAM và CPU.
+13. .NET 10 JIT – đang được hưởng lợi mà không cần sửa từng hàm
+Trong .csproj hiện có:
+<TieredCompilation>true</TieredCompilation>
+<TieredPGO>true</TieredPGO>
 
-Tôi ưu tiên chuyển sang mô hình:
-- Form nhẹ: có thể chuẩn bị trước.
-- Form nặng: chỉ khởi tạo khi thực sự cần.
-- Dữ liệu đã tải: giữ cache có giới hạn.
-- Dữ liệu thay đổi: chỉ tải lại phần cần thiết.
-- Không tải lại toàn bộ Form khi chuyển menu.
-Đặc biệt cần tránh preload ngầm các Form nghiệp vụ nặng trước đăng nhập.
-P1 – Tối ưu DataLoader
-Đây là khu vực cần kiểm toán sâu:
-- Tránh truy vấn SQLite lặp lại.
-- Giảm sao chép DataTable không cần thiết.
-- Đọc dữ liệu theo lô.
-- Tối ưu giải mã AES hàng loạt.
-- Không chạy xử lý nặng trên UI thread.
-- Hủy tác vụ khi Form đóng.
-- Tránh nhiều Form cùng nạp một dữ liệu.
-P2 – SQLite
-Không thêm chỉ mục hàng loạt.
 
-Phải kiểm tra:
-- EXPLAIN QUERY PLAN.
-- Full Table Scan.
-- Chỉ mục trùng lặp.
-- Truy vấn JOIN.
-- Truy vấn lọc theo năm, đơn vị, số hiệu.
-- WAL và thời gian transaction.
-Giữ nguyên cấu trúc bốn CSDL và toàn bộ tên bảng, cột hiện có.
-P3 – .NET 10 và C# 14
-Microsoft đã có những cải tiến JIT, devirtualization, stack allocation và tối ưu GC trong .NET 10. C# 14 bổ sung các khả năng Span, extension members và field-backed properties.
+Và:
+<PublishReadyToRun
+    Condition="'$(RuntimeIdentifier)' != ''">
+    true
+</PublishReadyToRun>
 
-Không cần viết lại toàn bộ mã C# để hưởng lợi từ các tối ưu JIT của runtime. 
 
-.NET Blog+2
+Đây là hướng cấu hình tốt.
 
-4. Một điểm quan trọng về quyền sửa GitHub
-Chưa thể ghi thay đổi lên GitHub
-Tôi đã thử tạo nhánh riêng audit/net10-performance-review-2026-12-13 để không ảnh hưởng master, nhưng GitHub trả về lỗi 403 – integration không có quyền tạo nhánh.
+.NET 10 tự cải thiện khả năng inline, tối ưu vòng lặp và stack allocation. Vì vậy, không cần biến tất cả foreach thành for, hoặc thay toàn bộ LINQ bằng vòng lặp thủ công, nếu chưa có benchmark chứng minh lợi ích. 
 
-Vì vậy, tôi chưa sửa hoặc commit hai tài liệu và không tuyên bố đã sửa mã nguồn.
+Microsoft Learn
 
-5. Kế hoạch kiểm toán tiếp theo
-Tôi đề xuất thực hiện theo thứ tự:
-Giai đoạn	Nội dung
-01	Sửa và hợp nhất các nhận xét sai trong hai báo cáo
-02	Kiểm toán toàn bộ cơ chế khởi động và kho giao diện
-03	Kiểm toán DataLoader, cache AES và SQLite
-04	Kiểm toán đa luồng, async, UI thread
-05	Kiểm toán rò rỉ RAM, GDI, Handle và GC
-06	Tối ưu Excel, PDF và DataGridView
-07	Rà soát kỹ thuật C# 14 và .NET 10
-08	Kiểm thử hồi quy toàn bộ nghiệp vụ
-09	Benchmark trước và sau tối ưu
-10	Kiểm thử phát hành trên nhiều cấu hình máy
+Một việc cần kiểm tra thêm là quy trình phát hành có thực sự publish với Runtime Identifier phù hợp hay không. Nếu không có RID, điều kiện PublishReadyToRun không được kích hoạt.
 
-Tiêu chuẩn nghiệm thu:
-- Không mất dữ liệu.
-- Không thay đổi logic nghiệp vụ.
-- Không đổi cấu trúc CSDL.
-- Không phá cơ chế cấp phép và mã hóa.
-- Không làm hỏng backup/restore.
-- Hoạt động offline.
-- Hỗ trợ CBCS, Tân binh, Học viên.
-- Kiểm thử quy mô 10.000 người.
-- Đo thời gian mở Form, chuyển trang, truy vấn và xuất báo cáo.
-Quan điểm cuối cùng: Tôi không muốn biến PhanMemThiDua2026 thành một dự án có thật nhiều kỹ thuật mới nhưng lại nặng hơn, tốn RAM hơn hoặc khó bảo trì hơn.
+IV. Đánh giá riêng từng cơ chế mã hóa
+Cơ chế	Đánh giá	Hướng xử lý
+AES-GCM v5 dữ liệu ô	Tốt	Giữ, bổ sung giới hạn đầu vào
+AES-GCM v6 CSDL1	Tốt	Tối ưu buffer và AAD
+AES-CBC v1/v2	Di sản	Giữ đọc dữ liệu cũ
+AES-GCM v4 nhật ký	Tốt	Giữ bộ giải mã
+AES-CTR + HMAC nhật ký v5	Cần kiểm toán	Kiểm tra thiết kế, dọn buffer, đánh giá rò rỉ tính bằng nhau
+Mã hóa CSDL theo khối	Có tối ưu	Kiểm tra giới hạn khối và phục hồi lỗi
+Quản lý khóa	Có thể cải thiện	Tập trung vòng đời khóa
 
-Mục tiêu là cảm giác sử dụng gần như ứng dụng web: nhấn nút phản hồi ngay, chuyển trang nhanh, dữ liệu xuất hiện nhanh, nhưng vẫn giữ độ tin cậy của phần mềm WinForms offline.
+Một lưu ý quan trọng: AES-CTR + HMAC nhật ký v5 hiện là thiết kế xác định, tức cùng plaintext có thể tạo cùng ciphertext. Điều này giúp cache và truy vấn nhanh hơn, nhưng làm lộ thông tin về sự trùng lặp. Không nên gọi nó là chuẩn AES-SIV nếu chưa chứng minh tương đương với một construction đã được chuẩn hóa.
 
-Bước tiếp theo nên là kiểm toán sâu từng module và tạo các bản sửa nhỏ, có kiểm thử, trên nhánh riêng trước khi đưa vào bản phát hành.
+Tôi không đề xuất xóa định dạng này ngay. Cần kiểm toán độc lập trước khi quyết định giữ làm định dạng ghi mới hay chuyển sang AES-GCM.
 
-Nhận xét 5
-Đối chiếu NET 10 -- PhanMemThiDua2026
-Snapshot đã kiểm tra: master -- commit
-537179e569c64a0c38ac4084d2f9ea18b5ce9acb
-Thời điểm commit: 13/12/2026 15:15:36 UTC
-Phạm vi: BaoCao_RaSoat_NET10.md, toàn bộ các phần báo cáo được
-ghép trong AI.txt, project files, solution, CI workflow và các mã
-nguồn liên quan trực tiếp tới khởi động, kho giao diện, SQLite,
-DataLoader, AES, WinForms và kiểm thử.
-Đây là kiểm toán tĩnh theo snapshot Git. Chưa chạy build/test Windows
-hoặc benchmark trên máy cơ quan. Các đề xuất ảnh hưởng thứ tự khởi
-tạo, CSDL, khóa hoặc dữ liệu phải được kiểm thử trước khi đưa vào bản
-phát hành.
+V. Thứ tự sửa tôi đề nghị
+Đây là thứ tự tôi khuyến nghị để bạn và Claude Code đối chiếu, không nên sửa đồng loạt.
+Danh sách công việc ưu tiên
+Có thể dùng trực tiếp làm checklist kiểm tra mã nguồn
+Tiến độ đối chiếu
+0/11
 
-1. Kết luận điều hành
-Dự án đã nhắm .NET 10 thực chất, không phải chỉ đổi TargetFramework.
-Không cần viết lại ứng dụng hoặc thay toàn bộ kiến trúc. Các cơ hội lớn
-nhất nằm ở độ trễ trước khi màn hình hiện, thời gian từ lúc bấm
-menu đến khi trang dùng được, tranh chấp CPU/SQLite khi tải nền,
-và vòng đời Form/Control/tài nguyên native.
 
-Không thể bảo đảm tăng tốc 10 lần cho toàn bộ ứng dụng nếu chưa đo. Mục
-tiêu 10x chỉ có thể đặt cho một thao tác cụ thể sau khi xác định đúng
-nút thắt và đo cùng dữ liệu, cùng máy, cùng bản phát hành.
-2. Những điểm trong hai tài liệu cần sửa lại
-  Nhận xét cũ               Kết quả đối chiếu snapshot hiện tại       Xử lý
-  SQLite app đang ở         PhanMemThiDua2026.csproj hiện dùng      Cập nhật tài liệu
-10.0.15                 Microsoft.Data.Sqlite 10.0.16           
 
-  LaySignatureHeThong()   Hàm hiện gọi                              Đã xử lý; không sửa lại
-còn ghép chuỗi SQLite thủ Module_DanduongGPS.MoKetNoiDoc(path)
-công và bật pooling                                                 
+[ ] 
+GiaiMaV6
+P1
 
-  Nhật ký không đặt         Module_NhatKy.MoKetNoiGhi() kiểm tra    Đã xử lý; không chèn PRAGMA trùng
-synchronous=NORMAL cho  journal mode; nếu là WAL thì đặt
-kết nối ghi mới           synchronous=NORMAL và
-temp_store=MEMORY trên chính kết nối
-mới                                       
+Kiểm tra giới hạn Base64 trước khi cấp phát; bỏ Substring và FromBase64String.
 
-  Program.cs gọi          Hiện chỉ gọi                              Nhận xét cũ đã lỗi thời
-SetHighDpiMode lần hai  ApplicationConfiguration.Initialize()
-và ghi chú DPI đã cấu hình từ project     
 
-  AI.txt đang phản ánh    HEAD hiện tại là 537179e                Hai tài liệu phải ghi rõ snapshot
-commit 08ee65a; báo cáo                                           mới
-chính phản ánh a740b3d                                            
+[ ] 
+GiaiMaV5
+P1
 
-  Test project Debug cũng   Trong .sln, app chính và PdfiumViewer   Lỗi cấu hình chỉ ở app/Pdfium,
-ánh xạ sang Release       ánh xạ Debug|Any CPU sang Release;    không phải cả ba
-test project ánh xạ Debug đúng            
+Bổ sung giới hạn kích thước dữ liệu và kiểm soát buffer.
 
-  Module_DataLoader có    Có thật, nhưng Module_NapDanhSach.Doc   Không bỏ trung gian theo phỏng
-List<object[]> nên cần  chủ động đọc mảng, giải mã song song rồi  đoán; benchmark trước
-bỏ                        mới DataTable.BeginLoadData; comment mã
-nguồn ghi nhận phép đo 10.000 dòng của
-cách cũ/mới                               
 
-  SELECT * trong          DataLoader tạo cache dùng chung, giữ cả   Chưa đủ căn cứ thu hẹp SELECT
-DataLoader chắc chắn thừa cột động/phát sinh để tương thích các màn
-hình                                      
+[ ] 
+MaHoaNhatKyV5 / GiaiMaNhatKyV5
+P1
 
-  Không có GetData()      Có các lời gọi IDataObject.GetData() ở  Nhận xét cũ sai; nên chuyển sang
-thuộc nhóm WFDEV005       Module_KeoThaExcel.cs,                  TryGetData<T>
-Form7_4_CongCu_XuatTepPdf.cs,
-Form3_14_ThiDua_QuanLyQuyetDinh.cs,
-Form3_15_ThiDua_NapQuyetDinh.cs,
-Form2_3_PhanLoai_NhapCBCS.cs            
+Dọn plaintext, MAC và buffer trong finally ở mọi đường thoát.
 
-  Tất cả Form nặng đều      Không đúng hoàn toàn. Tuy nhiên luồng     Cần sửa theo chính sách không
-preload trước đăng nhập   NapKhoAsync(..., truocDangNhap:true)    preload Form4/Form6 trước đăng
-hiện có thể preload                       nhập
-Form6_1_CaiDat_TrangChinh và
-Form4_1_KhenThuong_Vo trước đăng nhập
-trên máy không yếu                        
-CI đã kiểm tra bản        Workflow hiện Restore, vulnerability      Đúng là còn thiếu; Publish bị chặn
-Publish                   check, Build Release và Test; chưa        nếu thiếu
-Publish                                   KhoaBaoMat/KiemTraKhoaGoc.txt,
-nên không được thêm bước publish
-bằng khóa giả vào artifact phát
-hành
-3. Các phát hiện đã xác minh
-P1 -- Preload Form4/Form6 trước đăng nhập trái với chính sách sử dụng
-Vị trí: Form1_5_HeThong_KhungChinh.cs, NapKhoAsync /
-ChayKhoAsync; lời gọi pre-login nằm trong
-Module_GiaoDien_1_5_HeThong_KhungChinh.cs.
 
-Mã hiện tại gọi NapKhoAsync(..., truocDangNhap:true). Trong chuỗi dựng
-kho: - NapTruocFormConCaiDat đang bật và gọi
-BuocKho<Form6_1_CaiDat_TrangChinh>() mà không chặn theo
-truocDangNhap. - NapTruocFormConKhenThuong đang bật và trên máy
-không yếu gọi BuocKho<Form4_1_KhenThuong_Vo>() mà không chặn theo
-truocDangNhap.
+[ ] 
+Cache giải mã
+P1
 
-Như vậy, nhận xét "đã tránh preload Form4/Form6 trước đăng nhập" là
-không đúng với mã hiện tại. Hướng sửa an toàn là chỉ bỏ hai trang này
-khỏi lượt truocDangNhap:true, nhưng vẫn cho lượt
-truocDangNhap:false nạp sau khi khung chính đã hiện và người dùng
-rảnh. Không xóa kho giao diện và không bỏ preload Trang chủ/Phân loại
-nếu benchmark chứng minh có lợi.
-P1 -- Task.WaitAll vẫn chặn trước Application.Run
-Vị trí: Program.cs, Main().
+Đổi từ giới hạn số phần tử đơn thuần sang ngân sách RAM ước tính.
 
-Ba tác vụ theme, màu menu và tạo bảng nhật ký chạy song song, nhưng
-luồng STA vẫn Task.WaitAll(tacVuSong) trước Application.Run(form1).
-Đây là nút thắt tiềm năng của thời gian hiện màn hình đăng nhập.
 
-Không xóa WaitAll ngay. Cần phân loại: 1. Theme tối thiểu bắt buộc
-trước khi hiển thị để tránh nháy màu. 2. Màu menu có thể hoàn thiện sau
-khi hiện nếu không có phụ thuộc. 3. Tạo bảng nhật ký có thể chạy sau khi
-hiện chỉ khi đã xác nhận GhiNhatKy() chỉ enqueue và không mở/ghi trực
-tiếp vào bảng trước TaoBangNhatKy().
+[ ] 
+Module_DataLoader
+P1
 
-Chỉ chuyển việc không thiết yếu sau Shown sau khi kiểm thử thứ tự khởi
-tạo và ghi log trong giai đoạn đăng nhập.
-P1 -- Các API WinForms .NET 10 còn dùng GetData() cũ
-Vị trí: năm tệp nêu trong bảng ở mục 2.
+Bổ sung CancellationToken và tránh tác vụ preload cũ chạy dai dẳng.
 
-.NET 10 có cảnh báo WFDEV005 đối với các phương thức
-DataObject.GetData; hướng thay thế là TryGetData<T>. Đây là nâng cấp
-tương thích/bảo mật clipboard-drag-drop, không phải tối ưu tốc độ lớn.
-Cần giữ nguyên format và kiểu dữ liệu (string[] cho FileDrop, int
-cho định dạng kéo dòng), rồi chạy kiểm thử kéo-thả Excel/PDF và kéo dòng
-trong DataGridView.
-P1 -- Cấu hình Debug của Solution đang build Release
-Vị trí: PhanMemThiDua2026.sln.
 
-Project ứng dụng chính và PdfiumViewer ánh xạ Debug|Any CPU sang
-Release|Any CPU; project test ánh xạ Debug đúng. Điều này làm việc
-debug ứng dụng không phản ánh cấu hình Debug như mong đợi. Nên sửa riêng
-mapping của app và PdfiumViewer, sau đó thêm bước build Solution Debug
-trong CI.
-P1 -- Bí mật/khóa lớp ngoài nằm trong mã nguồn công khai
-Vị trí: Module_DinhDangKhoa.cs (KhoaUngDung),
-Module_CapKhoaDichVu.cs (MAT_KHAU_V1), Module_BaoMatAES.cs (khóa
-fallback chỉ đọc dữ liệu cũ).
+[ ] 
+MaHoaV6
+P2
 
-Các giá trị này không giống nhau về vai trò: - KhoaUngDung là khóa đối
-xứng của lớp ngoài dùng trong định dạng yêu cầu/cấp key. Vì repo công
-khai, lớp ngoài không thể được xem là bí mật chống đối thủ có mã nguồn.
-Lớp khóa trong theo vân tay thiết bị vẫn là một lớp bảo vệ khác; chưa có
-mã nguồn công cụ cấp key trong repo để kết luận toàn bộ quy trình cấp
-khóa bị phá. - MAT_KHAU_V1 được mô tả là khóa tương thích định dạng
-backup cũ. Không xóa nếu còn cần đọc backup cũ. - KhoaV3CuDeDoc() là
-đường đọc dữ liệu Excel legacy; không dùng làm khóa ghi mới theo comment
-và flow hiện tại.
+Giảm cấp phát mảng và tái sử dụng AAD cố định.
 
-Không đổi các hằng số trực tiếp vì có thể làm mất khả năng đọc tệp cũ.
-Cần thiết kế phiên bản mới có xác thực bằng chữ ký số, khóa riêng chỉ ở
-công cụ cấp phép offline, ứng dụng chỉ chứa khóa công khai; giữ reader
-cũ ở chế độ chỉ đọc và có test migration. Chuyển repo Private không xóa
-được lịch sử Git đã lộ.
-P2 -- GC cưỡng bức và bộ đo hiệu năng cần A/B
-- Module_DonBoNhoRanh gọi forced Gen2 GC khi người dùng rảnh và
-  managed memory tăng theo ngưỡng.
-- Module_DoHieuNang có watchdog chu kỳ 20 ms và thread riêng trong
-  phiên đo.
-Không kết luận đây là lỗi chỉ vì có GC.Collect() hoặc watchdog. Đo A/B
-trên máy yếu và máy trung bình: CPU nền, p50/p95 UI latency, GC pause,
-Working Set/Private Bytes, Gen2 count và số GDI/USER handles. Không bật
-GC.ConserveMemory hoặc tắt bộ đo mặc định khi chưa có kết quả.
-P2 -- PdfiumViewer
-ThuVien/PdfiumViewer/PdfiumViewer.csproj tắt analyzers và
-WarningLevel. Có lý do vì đây là mã nguồn cũ biên dịch lại, nhưng không
-nên để cảnh báo bị che khuất vô thời hạn. Giữ thư viện trước mắt; lập
-cấu hình audit riêng, thu hẹp suppression theo cảnh báo đã xác minh,
-kiểm tra nguồn/hash/kiến trúc của pdfium-x64.dll, PDF hỏng/lớn,
-mở-đóng liên tục và native handles. Không thay PdfiumViewer chỉ để chạy
-theo phiên bản mới.
-P2 -- Kiểm thử mẫu Excel chưa thực sự bắt buộc
-XuatCapPhatCSTDTests.DungSheet_TuMauThat() trả về bình thường nếu
-không tìm thấy csdlex.xlsx hoặc thiếu sheet. Cách này phù hợp khi
-fixture không được phân phối trong repo, nhưng CI xanh không chứng minh
-mẫu thật đã được kiểm thử. Nên có fixture đã ẩn danh/không chứa dữ liệu
-thật hoặc một job kiểm thử mẫu riêng; nếu fixture không có thì báo rõ
-trạng thái "không chạy", không coi là coverage đã đạt.
-P2 -- Các dự án phụ không có mã nguồn trong cây Git hiện tại
-Cây Git có 485 mục và đúng 3 .csproj: app, test, PdfiumViewer. Không
-thấy project source cho ServiceBackup, ServiceRestore, ServiceData,
-Uninstall hoặc LicenseAuthority. Điều này không chứng minh các EXE không
-tồn tại ở bản cài, nhưng việc build/audit source các công cụ phụ chưa
-thể xác nhận từ repo này.
-4. Các nhận xét AI không nên áp dụng nguyên văn
-1. Bỏ List<object[]> khỏi DataLoader: chưa có căn cứ; cách hiện
-   tại được thiết kế để giải mã trên mảng trước khi nạp DataTable,
-   tránh cập nhật từng ô sau DataTable.Load.
-2. Thu hẹp SELECT * trong DataLoader: có thể làm mất cột phát
-   sinh/dynamic được cache dùng chung. Chỉ tối ưu theo từng màn hình
-   hoặc sau khi chứng minh không còn consumer cần cột đó.
-3. Thêm synchronous=NORMAL ở mọi kết nối SQLite: sai và nguy
-   hiểm. Hiện nhật ký đã áp dụng theo kết nối khi journal mode là WAL.
-   Không hạ synchronous đại trà ở DB dùng journal DELETE.
-4. Xóa tên DLL *_cor3.dll khỏi danh sách nhận diện: không nên;
-   tên còn để nhận diện dấu vết từ bản nâng cấp cũ. Danh sách thư viện
-   lõi thực tế đã bỏ các DLL đó.
-5. Đổi mọi async void thành async Task: chỉ đúng với hàm không
-   phải event handler và khi caller có thể await/quan sát vòng đời.
-   HienThongBaoSauDangNhap hiện có try/catch; không mô tả là lỗi
-   ngoại lệ không được bắt.
-6. Dùng GC.ConserveMemory=5 mặc định: chỉ là thử nghiệm cấu hình
-   GC, không phải nút tăng tốc chắc chắn.
-7. Thay toàn bộ DataTable, bật NativeAOT/trimming/single-file:
-   không làm đại trà với WinForms/Krypton/reflection/PDFium/native
-   SQLite.
-8. Chuyển mọi DllImport sang LibraryImport, mọi Dictionary sang
-   FrozenDictionary: không tạo ra mức tăng tốc đáng kể nếu không phải
-   hot path; nhiều API được đề xuất không phải tính năng riêng của .NET10.
-5. Phân biệt kỹ thuật .NET 10 và kỹ thuật có từ trước
-  Kỹ thuật/API                  Phiên bản/ý nghĩa       Khuyến nghị
-  JIT inlining,                 Runtime .NET 10; tự     Giữ mã rõ ràng,
-devirtualization, loop        động áp dụng khi JIT    benchmark hot path;
-inversion, stack allocation   thấy phù hợp            không viết lại toàn bộ
-improvements                                          
 
-  Form.ScreenCaptureMode      WinForms .NET 10        Chỉ cân nhắc cho form
-chứa thông tin nhạy
-cảm; không tăng tốc và
-không bảo vệ mọi cách
-chụp màn hình
+[ ] 
+Module_NapDanhSach.Doc
+P2
 
-  IDataObject.TryGetData<T> / WinForms .NET 10        Nên thay các
-WFDEV005                                              GetData() hiện có
+Đánh giá tải một phần, tránh giữ đồng thời nhiều bản dữ liệu lớn.
 
-  Control.InvokeAsync         Có từ .NET 9, dùng được Dùng cho marshal UI
-trên .NET 10            async đúng chỗ; không
-chạy việc nặng bên
-trong callback UI
 
-  System.Threading.Lock       .NET 9 / C# 13          Dự án đã sử dụng; không
-thay lock máy móc
+[ ] 
+Module_NapDanhSach.Doc
+P2
 
-  FrozenDictionary            .NET 8                  Chỉ dùng cho lookup bất
-biến, đo được lợi ích
+Benchmark ORDER BY ở SQLite so với LINQ.
 
-  PeriodicTimer               .NET 6                  Không phải API mới của
-.NET 10
 
-  Span<T>, Memory<T>,       Có từ các phiên bản     Tiếp tục dùng ở đường
-ArrayPool<T>                trước .NET 10           xử lý nóng phù hợp
+[ ] 
+Module_DataCache
+P2
 
-  LibraryImport,              Có từ .NET 7            Chuyển đổi có chọn lọc;
-GeneratedRegex                                      không kỳ vọng tăng tốc
-giao diện rõ rệt
-Tiered PGO / ReadyToRun       Đã có trong project     Xác minh bản Publish có
-RID; so sánh cold/warm
-start
-6. Lộ trình tối ưu đúng trọng tâm "bấm là hiện"
-Đợt 1 -- phản hồi giao diện
-- Không preload Form4/Form6 trước đăng nhập; chỉ nạp sau khi khung
-  chính hiện và người dùng rảnh.
-- Đo từng giai đoạn Program.Main, Form1_1, xác thực, dựng
-  Form1_5, first paint và trang đầu tiên.
-- Phân loại tác vụ trước Application.Run; chỉ giữ công việc bắt buộc
-  trước hiển thị.
-- Khi người dùng bấm trang chưa sẵn sàng: hiện khung trang ngay, tải
-  dữ liệu nền, có trạng thái chờ/hủy; không khóa UI.
-Đợt 2 -- dữ liệu
-- Giữ DataLoader hiện tại làm baseline; đo đọc SQLite, giải mã AES,
-  tạo DataTable, sort và bind riêng.
-- Dùng EXPLAIN QUERY PLAN với truy vấn thật; kiểm tra index theo
-  điều kiện lọc/sắp xếp; không index tất cả cột.
-- Đo cache AES hit/miss/eviction và invalidation sau đổi năm/chế
-  độ/restore.
-Đợt 3 -- RAM và độ ổn định
-- A/B forced GC và watchdog.
-- Kiểm tra Form/Control/Font/Bitmap/Workbook/SQLite/native PDFium
-  disposal.
-- Stress mở/đóng Form và chuyển CBCS/Tân binh/Học viên.
-- Không thay format AES, schema SQLite hoặc thứ tự nghiệp vụ.
-Đợt 4 -- build/test/release
-- Sửa mapping Debug cho app/PdfiumViewer.
-- CI build Solution Debug, Release và test.
-- Thêm Publish win-x64 có kiểm soát. Publish hiện yêu cầu
-  KhoaBaoMat/KiemTraKhoaGoc.txt; không đưa khóa giả vào bản phát
-  hành.
-- Bổ sung test fixture Excel đã ẩn danh và tích hợp backup/restore.
-7. Tiêu chí nghiệm thu
-Đo cùng máy, cùng dữ liệu, cùng cấu hình Release: - Cold start và warm
-start. - Login click → main form interactive. - Menu click → first paint
-và first usable data. - p50/p95 thời gian phản hồi UI; mục tiêu thao tác
-thường dưới 100 ms khi không phải chờ I/O. - CPU/RAM lúc idle và khi
-preload. - 1.000 / 5.000 / 10.000 người; CBCS/Tân binh/Học viên. -
-GDI/USER handles trước và sau chu kỳ mở/đóng Form. - Không mất dữ liệu,
-không thay đổi kết quả phân loại/khen thưởng, backup/restore đọc được dữ
-liệu cũ.
+Kiểm tra mọi nơi có sửa DataTable trả về từ cache chỉ đọc.
 
-Kết luận: ưu tiên sửa chiến lược preload và các đường UI bị chặn
-trước khi tối ưu vi mô C#. Những thay đổi GC, SQLite PRAGMA, khóa và
-định dạng dữ liệu chỉ được thực hiện sau khi có số liệu và test hồi quy.
 
-Nhận xét 7
-AI.txt – BẢN ĐÃ LỌC NHẬN XÉT (snapshot master 537179e)
+[ ] 
+Cấu hình Publish
+P3
 
-Tài liệu AI.txt cũ là nhiều báo cáo ghép nối, chứa các snapshot/commit cũ và một số nhận định đã được sửa trong mã nguồn. Không dùng nguyên văn các phần cũ làm chỉ thị sửa code.
+Xác minh ReadyToRun thực sự bật trong bản phát hành.
 
-ĐÚNG / NÊN GIỮ
-- Dự án chính, test và PdfiumViewer nhắm net10.0-windows; SDK 10.0.405.
-- ReadyToRun chỉ bật khi có RuntimeIdentifier; CI hiện chưa Publish.
-- Program.Main còn Task.WaitAll trước Application.Run.
-- Module_DonBoNhoRanh có forced Gen2 GC; cần A/B, không tự kết luận phải bỏ.
-- Module_DoHieuNang có watchdog 20 ms; cần đo chi phí.
-- PdfiumViewer 2.13 đã ngừng phát triển và project tắt analyzers/WarningLevel; cần audit riêng, không thay ngay.
-- Kho giao diện dùng reflection gọi Control.CreateControl(bool) non-public; đây là phụ thuộc implementation nội bộ, cần kế hoạch thay bằng khởi tạo dữ liệu/giao diện rõ ràng.
-- SQLite indexes phải kiểm bằng EXPLAIN QUERY PLAN; không thêm index hàng loạt.
-- CI thiếu Publish; cần xử lý điều kiện KiemTraKhoaGoc.txt trước khi thêm job Publish.
-- Test DungSheet_TuMauThat có thể return nếu thiếu mẫu Excel; CI không chứng minh mẫu thật đã được kiểm thử.
-- Cây Git có 3 csproj; không thấy source project ServiceBackup/ServiceRestore/ServiceData/Uninstall/LicenseAuthority.
-- GetData() còn ở Module_KeoThaExcel, Form7_4, Form3_14, Form3_15, Form2_3; chuyển sang IDataObject.TryGetData<T> để xử lý WFDEV005.
 
-ĐÃ ĐƯỢC SỬA / NHẬN XÉT CŨ LỖI THỜI
-- Module_BaoMatAES.LaySignatureHeThong đã dùng Module_DanduongGPS.MoKetNoiDoc; không còn đoạn ghép chuỗi SQLite được nêu trong báo cáo cũ.
-- Module_NhatKy.MoKetNoiGhi đặt synchronous=NORMAL và temp_store=MEMORY trên kết nối ghi mới khi DB đang WAL; không chèn PRAGMA trùng và không áp dụng đại trà.
-- Program.cs chỉ gọi ApplicationConfiguration.Initialize; nhận xét gọi SetHighDpiMode lần hai đã cũ.
-- Microsoft.Data.Sqlite hiện là 10.0.16, không phải 10.0.15.
-- Không thấy bằng chứng để kết luận BinaryFormatter đang được thực thi chỉ từ chuỗi/comment trong RESX.
-- `List<object[]>` trong Module_NapDanhSach.Doc là một phần thiết kế đọc/giải mã song song rồi bulk-load DataTable; không bỏ nếu chưa benchmark.
-- `SELECT *` trong DataLoader giữ schema/cột động của cache dùng chung; không thu hẹp tùy tiện.
+[ ] 
+Benchmark
+P3
 
-PHÁT HIỆN CỤ THỂ CẦN SỬA
-- Form1_5_HeThong_KhungChinh.ChayKhoAsync được gọi với truocDangNhap:true từ Module_GiaoDien_1_5. Hiện Form6_1_CaiDat luôn có thể được preload trước login; Form4_1_KhenThuong có thể preload trên máy không yếu. Cần thêm điều kiện `!truocDangNhap` cho hai bước này; vẫn cho preload sau khi Form1_5 hiện và người dùng rảnh.
-- PhanMemThiDua2026.sln ánh xạ Debug|Any CPU của app chính và PdfiumViewer sang Release; test project Debug mapping đúng. Sửa riêng app/Pdfium rồi build Solution Debug trong CI.
-- `KhoaUngDung` và `MAT_KHAU_V1` là giá trị hardcode trong repo public. Không thay thẳng vì tương thích file key/backup cũ; cần thiết kế định dạng mới có chữ ký số và reader legacy chỉ đọc.
+Đo 1/2/4 luồng, cache nóng/lạnh, 1.000/5.000/10.000 người.
 
-KHÔNG ÁP DỤNG MÁY MÓC
-- Không hứa 10x nếu chưa benchmark.
-- Không bỏ Task.WaitAll trước khi tách phụ thuộc theme/menu/nhật ký.
-- Không xóa danh sách nhận diện DLL *_cor3.dll; nó có thể cần cho nâng cấp bản cũ.
-- Không đổi mọi async void; event handler vẫn cần async void và caller phải quản lý Task khi chuyển đổi.
-- Không bật GC.ConserveMemory mặc định khi chưa A/B.
-- Không bật NativeAOT, trimming hoặc single-file đại trà cho WinForms/Krypton/reflection/PDFium.
-- Không xóa List<object[]> hoặc thay DataTable toàn dự án.
-- Không đổi schema SQLite, tên bảng/cột/Form/Module hoặc định dạng AES khi chưa có test migration.
 
-KỸ THUẬT .NET
-- .NET 10 runtime tự có cải tiến JIT/inlining/devirtualization/loop inversion/stack allocation; không cần viết lại code chỉ để “gọi API mới”.
-- ScreenCaptureMode là WinForms .NET 10 nhưng phục vụ bảo mật chụp màn hình, không tăng tốc.
-- IDataObject.TryGetData<T> là thay thế đúng cho GetData cũ (WFDEV005).
-- Control.InvokeAsync có từ .NET 9, dùng được trên .NET 10.
-- System.Threading.Lock là .NET 9/C#13; FrozenDictionary là .NET 8; PeriodicTimer là .NET 6; Span/ArrayPool/LibraryImport/GeneratedRegex có từ trước .NET 10.
 
-ƯU TIÊN THỰC HIỆN
-1. Không preload Form4/Form6 trước đăng nhập.
-2. Đo và phân loại tác vụ chặn trước Application.Run.
-3. Chuyển các IDataObject.GetData sang TryGetData<T>.
-4. Sửa mapping Debug và bổ sung build Solution Debug trong CI.
-5. Benchmark DataLoader/SQLite/AES/GC/UI latency với 1k/5k/10k người.
-6. Kiểm toán Pdfium/native DLL và khóa lớp ngoài.
+VI. Các tệp nguồn để bạn kiểm tra trực tiếp
+Tôi khuyến nghị mở đúng các vùng mã sau:
 
-Nhận xét 8
-Rà soát code nào tàn dư của NET8 để sửa đổi sang NET10. Không sửa những gì đã đúng và không cần thiết.
+1. Module_BaoMatAES.cs – mã hóa và giải mã AES
+- Dòng 395–459: cache và giải mã.
+- Dòng 535–632: AES-GCM v5.
+- Dòng 633–735: AES-GCM v6.
+- Dòng 1266–1407: mã hóa nhật ký.
+2. Module_DataLoader.cs – tải dữ liệu và cache
+- Dòng 13–80: preload.
+- Dòng 83–130: DataCache.
+- Dòng 141–219: đọc và giải mã danh sách.
+3. Module_DanduongGPS.cs – quản lý khóa
 
-nHẬN XÉT 9
-Phân tích mã hóa / giải mã (Module_BaoMatAES) trên .NET 10
+4. PhanMemThiDua2026.csproj – cấu hình .NET 10
 
-Ngày 13/12/2026, đọc trên mã nguồn bản 537179e.
+Các dòng tham chiếu ở trên dựa trên nội dung mã nguồn đã đọc; số dòng có thể thay đổi khi có commit mới.
 
-Kết luận
+Kết luận của tôi
+Nếu mục tiêu là tăng tốc rõ rệt, tôi sẽ không ưu tiên viết lại AES-GCM. Cơ chế v5 hiện đã tận dụng khá tốt Span, stackalloc, ArrayPool, nonce pool và AES-GCM.
 
-Cơ chế hiện tại đã ổn và đã nhanh. Lớp mã hóa không phải chỗ làm phần mềm chậm. Nếu tối ưu thêm ở đây thì chỉ nhanh hơn vài phần trăm, không thể "nhanh như web". Tôi có sửa 1 điểm an toàn (mục 3). Không đổi định dạng dữ liệu, không đổi khóa mặc định. Dữ liệu cũ đọc được như trước.
+Tôi sẽ tập trung theo thứ tự:
+1. Sửa giới hạn đầu vào và cấp phát trong GiaiMaV5/GiaiMaV6.
+2. Sửa vòng đời buffer plaintext của nhật ký v5.
+3. Tối ưu cache giải mã theo RAM.
+4. Bổ sung hủy tác vụ và cải thiện DataLoader.
+5. Tối ưu cách hiển thị dữ liệu lớn thay vì giải mã toàn bộ trước khi mở Form.
+Đặc biệt, không được thay đổi AAD, khóa dẫn xuất, nonce, tag hoặc cấu trúc bản mã trong đợt tối ưu này. Mỗi thay đổi cần có kiểm thử đọc dữ liệu cũ, ghi dữ liệu mới, sai khóa, sai tag, dữ liệu hỏng và khôi phục sau khi chương trình bị dừng.
 
-1. Vì sao đã nhanh
-Mỗi luồng có engine AES riêng, dùng lại, không tạo mới mỗi lần gọi (v2 dùng ECB + XOR tay, v5 dùng AesGcm theo luồng, NK5 có pool 8 engine).
-Nonce lấy từ pool 64, dùng stackalloc / ArrayPool / string.Create, nên hầu như không cấp phát rác.
-Có cache bản rõ (tối đa 300k mục). Các vòng quét một lượt dùng GiaiMaKhongLuuDem để khỏi làm đầy cache.
-Khi giải mã hàng loạt đã chạy song song: Module_DataLoader (Parallel.For, số luồng bằng ProcessorCount/2), Form2_2, Form3_2, Form5_2, Form1_9, Module_XuatPhieu, Module_GiaoDien_2_11.
-Tệp CSDL mã hóa theo khối 64 KB (GCM, kiểu streaming), nên RAM không tăng theo kích thước tệp.
-.NET 10 không có API mã hóa mới nào nhanh hơn những gì mã đang dùng. AesGcm, AES-NI và Span đã được tận dụng hết.
-2. Mức an toàn từng định dạng
-Định dạng	Cơ chế	Đánh giá
-v5 (csdl2–5)	AES-256-GCM, nonce ngẫu nhiên, AAD, khóa con qua HMAC	Tốt
-v6 (csdl1)	GCM, AAD = bảng.cột, đệm 32 byte	Tốt
-AES:v4 / AES:v5 (nhật ký)	GCM / NK5 (tất định, có xác thực)	Tốt. NK5 để lộ việc hai giá trị nhật ký bằng nhau, chấp nhận được
-v3 (Excel)	PBKDF2 2000 vòng + HMAC	Ổn. Số vòng PBKDF2 thấp, nhưng tăng lên sẽ làm chậm và không đọc được tệp cũ
-v1 / v2 (dữ liệu cũ)	CBC, không có MAC	Yếu hơn. Phần kiểm tra UTF-8 đã giảm rủi ro. Chỉ còn để đọc dữ liệu cũ
-3. Đã sửa (bản vá 0002, nằm trong ban-va/)
-LayKhoaHeThongDungChung(): khi chưa nạp được khóa hệ thống, hàm này rơi về một khóa dự phòng viết cứng trong mã nguồn, ai có mã nguồn cũng biết khóa đó. Bản sao lưu tạo bằng khóa này kém an toàn và không khôi phục được ở máy bình thường. Nay hàm ném InvalidOperationException. Nơi gọi duy nhất (Module_CapKhoaDichVu.KhoiChay) đã kiểm tra KhoaDaSanSang trước và có try/catch, Form6_1 cũng kiểm tra trước. Vì vậy khi chạy bình thường, hành vi không đổi.
-Sửa lại chú thích tương ứng ở Form6_1 (dòng 1975).
-Tệp thay thế trực tiếp: ban-va/tep-thay-the/Module_BaoMatAES.cs, Form6_1_CaiDat_TrangChinh.cs.
-4. Nên làm sau (đề xuất, chưa sửa vì cần đổi định dạng)
-Đầu tệp sao lưu CSDL chưa được xác thực. Phần đầu (magic, phiên bản, nonce, số khối) không nằm trong AAD, và không có cờ "khối cuối". Người sửa được tệp có thể cắt bớt tệp đúng ranh giới khối rồi sửa số khối mà không bị phát hiện. Cách sửa: thêm phiên bản 0x2027. Đưa đầu tệp vào AAD và thêm cờ khối cuối vào AAD của khối cuối. Khi đọc, vẫn nhận được 0x2026 cũ.
-Dữ liệu v1/v2 cũ: có thể chuyển dần sang v5 khi ghi lại. Lưu ý: máy chạy bản phần mềm cũ sẽ không đọc được dữ liệu v5, nên chỉ làm khi mọi máy đã lên bản mới.
-Trường hợp biên: MaHoa để nguyên đầu vào nào trông giống "v5|…" base64 (coi như đã mã hóa rồi). Người dùng gõ đúng chuỗi như vậy thì dữ liệu sẽ lưu ở dạng rõ. Rất hiếm, nên ghi nhận thay vì sửa.
-Cache 300k bản rõ trong RAM: đây là đánh đổi có chủ ý để chạy nhanh. Trên máy ít RAM (4 GB) có thể hạ xuống 100k.
-Khóa dạng string: không xóa được khỏi RAM. Muốn đổi thì phải sửa nhiều chỗ, nên không đáng làm lúc này.
-Bí mật viết cứng trong mã: đã nêu ở BaoCao_RaSoat_NET10.md. Đổi khóa là việc của bạn quyết định.
-5. Muốn phần mềm nhanh thật thì cần gì
+Tôi chưa sửa hoặc commit bất kỳ tệp nào trên GitHub. Đây là danh sách phát hiện và đề xuất để bạn kiểm tra, lựa chọn và triển khai có kiểm soát.
+Tôi cho rằng đây là một trong những phần cần kiểm toán kỹ nhất của PhanMemThiDua2026. Bởi vì cơ chế mã hóa/giải mã ảnh hưởng đồng thời đến **tốc độ, RAM, độ an toàn dữ liệu, khả năng khôi phục và độ ổn định khi chạy nhiều năm**.
 
-Chỗ chậm nhiều khả năng nằm ở tải dữ liệu, vẽ giao diện Krypton/lưới, hoặc ổ đĩa, không nằm ở AES. Cần các tệp hieunang-*.log lấy từ một máy cơ quan bị chậm để đo đúng chỗ, rồi mới sửa có số liệu.
+Tôi sẽ không đề xuất thay AES bằng thuật toán khác chỉ vì thuật toán đó mới hơn trong .NET 10.
 
-nHẬN XÉT 10
-From 2aaa8098811a9888ee5cbfd7fd376eaf58a809b4 Mon Sep 17 00:00:00 2001
-From: Claude <noreply@anthropic.com>
-Date: Sun, 13 Dec 2026 15:23:53 +0000
-Subject: [PATCH 2/2] =?UTF-8?q?Kh=C3=B4ng=20r=C6=A1i=20v=E1=BB=81=20kh?=
- =?UTF-8?q?=C3=B3a=20d=E1=BB=B1=20ph=C3=B2ng=20c=E1=BB=A9ng=20khi=20kh?=
- =?UTF-8?q?=C3=B3a=20h=E1=BB=87=20th=E1=BB=91ng=20ch=C6=B0a=20n=E1=BA=A1p?=
-MIME-Version: 1.0
-Content-Type: text/plain; charset=UTF-8
-Content-Transfer-Encoding: 8bit
+**Nguyên tắc quan trọng:** .NET 10 không tự động làm cho AES nhanh hơn 10 lần. Lợi ích lớn hơn thường đến từ cách tổ chức giải mã, tái sử dụng dữ liệu, giảm cấp phát bộ nhớ, tránh đọc CSDL lặp lại và không giải mã cùng một dữ liệu nhiều lần.
 
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
----
- Form6_1_CaiDat_TrangChinh.cs |  2 +-
- Module_BaoMatAES.cs          | 22 +++++++++-------------
- 2 files changed, 10 insertions(+), 14 deletions(-)
+## **1. Đánh giá cơ chế hiện tại trong mã nguồn**
 
-diff --git a/Form6_1_CaiDat_TrangChinh.cs b/Form6_1_CaiDat_TrangChinh.cs
-index c847a20..133e5a5 100644
---- a/Form6_1_CaiDat_TrangChinh.cs
-+++ b/Form6_1_CaiDat_TrangChinh.cs
-@@ -1972,7 +1972,7 @@ PRAGMA busy_timeout=15000;
-         // ⭐ HÀM DÙNG CHUNG MỞ FORM CACHE RAM
-         /// <summary>
-         /// Chuẩn bị TRƯỚC khi trao quyền cho ServiceBackup / ServiceRestore (KHÔNG đụng tới khóa hay định dạng của dịch vụ):
--        ///  1) Khóa hệ thống phải nạp xong. Nếu chưa, LayKhoaHeThongDungChung sẽ rơi về khóa dự phòng cứng
-+        ///  1) Khóa hệ thống phải nạp xong. Nếu chưa, LayKhoaHeThongDungChung sẽ ném lỗi (trước đây rơi về khóa dự phòng cứng)
-         ///     => bản sao lưu tạo ra không khôi phục được ở máy bình thường. Thà dừng và báo lỗi còn hơn.
-         ///  2) csdl2/csdl3 chạy chế độ WAL: dữ liệu mới nhất có thể còn nằm trong tệp "-wal", mà dịch vụ chỉ chép tệp .db.
-         ///     Gộp WAL vào .db (checkpoint TRUNCATE) và đóng mọi kết nối trong pool để tệp .db trên đĩa đầy đủ, nhất quán,
-diff --git a/Module_BaoMatAES.cs b/Module_BaoMatAES.cs
-index 97134c5..49aa03d 100644
---- a/Module_BaoMatAES.cs
-+++ b/Module_BaoMatAES.cs
-@@ -1175,21 +1175,17 @@ public static class Module_BaoMatAES
-             outNonce[GCM_NONCE_SIZE - 1 - i] ^= (byte)(chunkIndex >> (8 * i));
-         }
-     }
-+    /// <summary>
-+    /// Khóa hệ thống 32 byte (SHA-256 của khóa GPS). Nơi gọi PHẢI tự xóa mảng trả về.
-+    /// Khóa chưa nạp => NÉM InvalidOperationException. Trước đây rơi về khóa dự phòng cứng (ai có mã nguồn cũng biết);
-+    /// nơi gọi duy nhất (Module_CapKhoaDichVu.KhoiChay) đã chặn trường hợp này nên hành vi khi chạy đúng không đổi.
-+    /// </summary>
-     public static byte[] LayKhoaHeThongDungChung()
-     {
--        // Tận dụng cơ chế sinh khóa 256-bit chuẩn đang chạy ngầm của hệ thống
--        string k1 = Module_DanduongGPS.ToiYeuMeoCam1;
--        string k2 = Module_DanduongGPS.ToiYeuMeoCam2;
--        string rawKeyFromGPS = TraLaiTenChoMeoCam(k1 + k2);
--        string keyFinal;
--        if (!string.IsNullOrEmpty(rawKeyFromGPS)) keyFinal = rawKeyFromGPS;
--        else
--        {
--            // Khóa dự phòng (giữ nguyên hành vi cũ để không làm hỏng dữ liệu đã mã hóa bằng nó)
--            string mKpassKey = Encoding.UTF8.GetString(Convert.FromBase64String("eWVLZGV4aUZfNjIwMmF1RGlpaFRtZU1uYWhQ"));
--            keyFinal = TraLaiTenChoMeoCam(mKpassKey);
--        }
--        return VanLyDocHanhTaoKey256(keyFinal);
-+        string rawKeyFromGPS = TraLaiTenChoMeoCam(Module_DanduongGPS.ToiYeuMeoCam1 + Module_DanduongGPS.ToiYeuMeoCam2);
-+        if (string.IsNullOrEmpty(rawKeyFromGPS))
-+            throw new InvalidOperationException("Chưa nạp được tệp khóa bảo mật của phần mềm.");
-+        return VanLyDocHanhTaoKey256(rawKeyFromGPS);
-     }
-     // ===================== 10. MÃ HÓA RIÊNG CHO NHẬT KÝ — V4 (AES-GCM) =====================
-     public const string PREFIX_STEALTH_V2 = "AES:v2|";
--- 
-2.43.0
+Tôi đã kiểm tra trực tiếp `Module_BaoMatAES.cs` (1.412 dòng), `Module_DanduongGPS.cs` và các phần quản lý bộ nhớ liên quan trên GitHub.
 
+**Đánh giá tổng thể**
+
+Cấu trúc mã hóa hiện tại
+
+Khá tốt
+
+Hiệu năng giải mã
+
+Đã tối ưu nhiều
+
+Bảo vệ tính toàn vẹn
+
+Tốt ở định dạng mới
+
+Quản lý khóa trong RAM
+
+Cần cải thiện
+
+Tối ưu giải mã hàng loạt
+
+Cần kiểm toán thêm
+
+Khả năng tương thích dữ liệu cũ
+
+Có cơ chế chuyển đổi
+
+**Kết luận:** Không nên viết lại toàn bộ Module_BaoMatAES. Nền tảng hiện tại có nhiều kỹ thuật tốt. Nên giữ kiến trúc đa phiên bản, tập trung xử lý những điểm có nguy cơ gây chậm, tăng RAM hoặc ảnh hưởng an toàn dữ liệu.
+
+### **1.1. Hiện tại đang sử dụng nhiều định dạng mã hóa**
+
+Đây là điểm đáng chú ý: dự án không sử dụng một cơ chế AES duy nhất.
+
+| Định dạng | Thuật toán     | Vai trò                                |
+| --------- | -------------- | -------------------------------------- |
+| v1/v2     | AES-CBC        | Tương thích dữ liệu cũ                 |
+| v5        | AES-256-GCM    | Dữ liệu nghiệp vụ                      |
+| v6        | AES-256-GCM    | Tài khoản, mật khẩu, Token trong CSDL1 |
+| AES:v2    | AES-CBC        | Nhật ký cũ                             |
+| AES:v4    | AES-GCM        | Nhật ký                                |
+| AES:v5    | AES-CTR + HMAC | Nhật ký mới                            |
+| v3        | AES-CBC + HMAC | Bảo vệ dữ liệu Excel                   |
+
+Điểm tốt là đã có phân chia mục đích sử dụng và giữ khả năng đọc dữ liệu cũ.
+
+Tôi không đề xuất gộp tất cả về một định dạng vì như vậy có thể phá khả năng khôi phục dữ liệu và tương thích các bản phát hành trước.
+
+### **1.2. AES-GCM v5: Đây là nền tảng nên giữ**
+
+Mã nguồn hiện tại có:
+
+- Khóa AES-256.
+- Nonce 12 byte.
+- Authentication Tag 16 byte.
+- AAD phân biệt mục đích sử dụng.
+- Sinh nonce bằng bộ sinh số ngẫu nhiên mật mã.
+- Tái sử dụng đối tượng `AesGcm` theo luồng.
+- Dùng `Span<byte>`, `stackalloc`, `ArrayPool<byte>`.
+
+Đây là thiết kế hợp lý.
+
+Đặc biệt, cơ chế `DongCoV5` lấy 64 nonce từ một lần sinh số ngẫu nhiên rồi cấp từng nonce cho các lần mã hóa.
+
+Điều này giảm chi phí gọi bộ sinh số ngẫu nhiên khi mã hóa nhiều ô.
+
+
+
+Nên giữ
+
+&#x20;AES-GCM, 12-byte nonce và 16-byte tag.
+
+
+
+Một điều kiện bắt buộc: không được sử dụng lại nonce với cùng khóa. Microsoft cũng nhấn mạnh yêu cầu này đối với AES-GCM.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://learn.microsoft.com\&sz=32)
+
+Microsoft Learn+1
+
+
+
+### **1.3. AES-GCM v6: Bảo vệ CSDL1 tốt hơn**
+
+Tôi đánh giá cao việc tách riêng khóa phụ cho CSDL1.
+
+Đặc biệt:
+
+- AAD gắn với bảng và cột.
+- Sao chép bản mã từ cột này sang cột khác sẽ không giải mã được.
+- Có đệm dữ liệu theo khối 32 byte.
+- Không đưa bản rõ vào cache giải mã dùng chung.
+- Có cơ chế nâng cấp dữ liệu cũ trong transaction.
+
+Đây là những quyết định có giá trị về bảo mật.
+
+Tuy nhiên, v6 đang tạo `AesGcm` mới cho từng lần mã hóa/giải mã, đồng thời cấp phát các mảng `byte[]` mới.
+
+Vì CSDL1 thường chỉ có ít trường dữ liệu nên hiện tại chưa phải nút thắt lớn.
+
+**Đề xuất:** giữ nguyên v6 trước mắt. Nếu benchmark cho thấy thao tác đăng nhập hoặc chuyển đổi dữ liệu bị ảnh hưởng, mới tối ưu cấp phát và vòng đời đối tượng mã hóa.
+
+Không nên đưa mật khẩu vào cache chỉ để tăng tốc.
+
+### **1.4. AES-CBC v2: Không nên tiếp tục sử dụng để ghi mới**
+
+Đây là điểm cần phân biệt rõ.
+
+AES-CBC không có xác thực toàn vẹn tích hợp. Nếu bản mã bị sửa, chương trình không thể xác nhận chắc chắn dữ liệu còn nguyên vẹn.
+
+Dự án đã làm đúng một việc quan trọng: mặc định chuyển sang ghi v5, chỉ giữ v2 cho tương thích.
+
+Tôi đề nghị:
+
+- Giữ khả năng đọc v1/v2.
+- Không ghi v2 ở các bản phát hành thông thường.
+- Chỉ bật chế độ ghi v2 khi có nhu cầu tương thích bản cũ đã được xác định.
+- Khi gặp bản mã cũ lỗi, không tự động ghi đè bằng chuỗi rỗng.
+- Kiểm tra bản mã trước khi nâng cấp hàng loạt.
+
+Không được xóa cơ chế đọc dữ liệu cũ vì nó có thể làm mất khả năng phục hồi những CSDL đã tồn tại nhiều năm.
+
+## **2. Những điểm tôi phát hiện cần ưu tiên sửa**
+
+Đây là phần quan trọng hơn việc thay đổi thuật toán.
+
+### **P0 – Kiểm soát khóa mã hóa trong RAM**
+
+Trong `Module_DanduongGPS.cs`, bốn trường khóa đang được khai báo dạng:
+
+```
+public static volatile string ToiCanChuIVMeoCam1_KeyMaHoa;
+public static volatile string ToiCanChuIVMeoCam2_KeyMaHoa;
+public static volatile string ToiYeuMeoCam1_KeyMaHoa;
+public static volatile string ToiYeuMeoCam2_KeyMaHoa;
+```
+
+Việc sử dụng `volatile` giải quyết một phần vấn đề nhìn thấy dữ liệu giữa các luồng, nhưng không làm cho khóa trở thành bất biến.
+
+Ngoài ra, các khóa sau khi giải mã cũng được giữ trong những biến chuỗi tĩnh.
+
+Vấn đề:
+
+- Những thành phần khác có thể thay đổi các trường khóa.
+- Nhiều bản sao chuỗi nhạy cảm có thể tồn tại trong RAM.
+- Không thể chủ động xóa nội dung của đối tượng `string`.
+- Việc thay đổi khóa trong lúc ứng dụng đang hoạt động cần được kiểm soát chặt.
+
+**Phương án:** xây dựng một đối tượng quản lý khóa bất biến, chỉ khởi tạo sau khi xác thực tệp khóa thành công.
+
+Đối tượng này nên:
+
+1. Quản lý vòng đời khóa.
+2. Không cho module khác ghi trực tiếp.
+3. Chỉ cấp quyền sử dụng khóa thông qua các phương thức nội bộ.
+4. Có khả năng xóa mảng byte nhạy cảm khi kết thúc phiên.
+5. Đảm bảo các luồng không nhìn thấy trạng thái nạp khóa dở dang.
+
+Không thay đổi giá trị khóa gốc hoặc cách suy ra khóa hiện tại khi chưa có kế hoạch tương thích dữ liệu.
+
+### **P1 – Bộ nhớ đệm giải mã: Có thể ảnh hưởng đáng kể đến độ mượt**
+
+Trong mã nguồn:
+
+```
+private const int MAX_CACHE_SIZE = 300000;
+private const int CACHE_DON_MOI_LAN = 2000;
+```
+
+Dự án có `ConcurrentDictionary` để lưu kết quả giải mã.
+
+Đây là một trong những tối ưu quan trọng nhất hiện nay.
+
+Ví dụ:
+
+- Lần đầu mở danh sách: phải giải mã dữ liệu.
+- Chuyển sang trang khác rồi quay lại: nếu cache còn dữ liệu thì không cần giải mã lần nữa.
+- Mở lại một bảng có nhiều dữ liệu trùng bản mã: giảm đáng kể số lần thực hiện AES.
+
+Tuy nhiên, tôi thấy có ba vấn đề cần giải quyết.
+
+**Vấn đề thứ nhất: giới hạn theo số lượng, không theo dung lượng thực tế.**
+
+300.000 mục không đồng nghĩa với một mức RAM cố định. Mỗi mục có chuỗi khóa, chuỗi kết quả và chi phí cấu trúc dictionary.
+
+**Vấn đề thứ hai: cache chứa dữ liệu đã giải mã.**
+
+Đây là dữ liệu nhạy cảm, nhất là họ tên, đơn vị, thông tin cá nhân.
+
+**Vấn đề thứ ba: chưa có cơ chế giới hạn RAM theo tình trạng máy.**
+
+Máy 8 GB RAM và máy 32 GB RAM không nhất thiết nên dùng cùng một ngân sách cache.
+
+Tôi đề xuất:
+
+| Hạng mục             | Hướng xử lý                         |
+| -------------------- | ----------------------------------- |
+| Cache                | Giữ nguyên cơ chế                   |
+| Dung lượng           | Chuyển sang giới hạn theo byte      |
+| Máy RAM thấp         | Tự giảm ngân sách                   |
+| Máy RAM cao          | Cho phép cache lớn hơn có kiểm soát |
+| Đăng xuất            | Xóa dữ liệu nhạy cảm không còn cần  |
+| Khôi phục CSDL       | Xóa cache cũ                        |
+| Đổi khóa             | Vô hiệu hóa toàn bộ cache liên quan |
+| Dữ liệu quét một lần | Tiếp tục dùng `GiaiMaKhongLuuDem()` |
+
+Không nên xóa cache liên tục. Làm như vậy sẽ khiến người dùng phải giải mã lại và phần mềm có thể chậm hơn.
+
+### **P1 – AES nhật ký v5: Cần kiểm toán mật mã độc lập**
+
+Đây là điểm tôi đặc biệt muốn bạn chú ý.
+
+Mã nguồn hiện sử dụng một cơ chế tự xây dựng:
+
+- HMAC-SHA256 để tạo giá trị tổng hợp.
+- Cắt còn 12 byte.
+- Dùng giá trị này làm IV.
+- AES-CTR để mã hóa.
+- So sánh HMAC để xác thực.
+
+Mục tiêu là mã hóa xác định: cùng một nội dung thì tạo cùng bản mã, giúp cache nhật ký hiệu quả hơn.
+
+Ý tưởng này có lợi về hiệu suất, nhưng có hai đánh đổi:
+
+1. Người có bản sao CSDL có thể nhận ra các nội dung giống nhau thông qua bản mã giống nhau.
+2. Đây là cấu trúc mật mã tự xây dựng, không phải API AEAD chuẩn có sẵn của .NET.
+
+Tôi không kết luận thuật toán này đã bị phá vỡ. Tuy nhiên, không nên mặc định một cấu trúc AES-CTR + HMAC tự triển khai an toàn chỉ vì từng phép toán thành phần đều là thuật toán chuẩn.
+
+Đề xuất của tôi:
+
+- Tạm giữ khả năng đọc `AES:v5`.
+- Chưa tự động chuyển đổi dữ liệu nhật ký.
+- Kiểm toán độc lập cấu trúc MAC, CTR, giới hạn bộ đếm, xử lý lỗi và xóa bộ nhớ.
+- Nếu không chứng minh được mức an toàn cần thiết, chuyển sang AES-GCM chuẩn cho dữ liệu ghi mới.
+- Chấp nhận đánh đổi một phần khả năng cache nếu cần thiết để có thiết kế mật mã dễ kiểm chứng hơn.
+
+Đặc biệt, hai hàm `MaHoaNhatKyV5()` và `GiaiMaNhatKyV5()` hiện chưa bảo đảm xóa vùng đệm bản rõ trong mọi nhánh ngoại lệ. Nên chuyển thao tác xóa buffer vào `finally`.
+
+Đây là một sửa đổi đáng ưu tiên.
+
+### **P1 – Giới hạn kích thước đầu vào khi giải mã v6**
+
+Trong `GiaiMaV6()`, chương trình đang:
+
+```
+byte[] goi = Convert.FromBase64String(
+    s.Substring(PREFIX_V6.Length));
+```
+
+Sau đó mới kiểm tra độ dài dữ liệu.
+
+Với CSDL bình thường, điều này không gây vấn đề đáng kể. Nhưng nếu một ô dữ liệu bị hỏng hoặc chứa chuỗi bất thường rất dài, chương trình có thể cấp phát bộ nhớ lớn trước khi từ chối dữ liệu.
+
+Nên:
+
+1. Kiểm tra độ dài chuỗi trước.
+2. Xác định giới hạn dữ liệu hợp lệ.
+3. Dùng `Convert.TryFromBase64String` hoặc API Span tương ứng.
+4. Dùng `ArrayPool<byte>` khi kích thước phù hợp.
+5. Luôn xóa buffer chứa bản rõ.
+
+Không được áp giới hạn quá thấp khiến mất khả năng đọc những bản mã hợp lệ đã được tạo từ trước.
+
+### **P1 – Phân biệt giải mã thất bại và dữ liệu rỗng**
+
+Hiện tại nhiều hàm giải mã trả `string.Empty` khi lỗi.
+
+Đây là cách giúp ứng dụng không bị văng lỗi khi đọc dữ liệu, nhưng có một nguy cơ:
+
+- Ô thực sự rỗng.
+- Ô có dữ liệu nhưng sai khóa.
+- Ô bị hỏng.
+- Ô dùng định dạng chưa được nhận diện.
+
+Có thể bị hiểu giống nhau.
+
+Dự án đã có `LaOHong()` và `LaChuoiMa()`. Đây là nền tảng tốt, nhưng cần tiếp tục kiểm tra các điểm ghi dữ liệu, đồng bộ và xóa dữ liệu.
+
+Tôi đã tìm thấy các vị trí gọi `MaHoa_CSDL1()` trong đăng ký tài khoản và thiết lập đăng nhập. Một số vị trí đã kiểm tra kết quả mã hóa rỗng trước khi ghi. Đây là cách làm đúng.
+
+Đề xuất dài hạn: bổ sung kết quả giải mã có trạng thái rõ ràng, chẳng hạn:
+
+```
+enum TrangThaiGiaiMa
+{
+    ThanhCong,
+    DuLieuTrong,
+    DuLieuCuChuaMaHoa,
+    BanMaHong,
+    SaiKhoa,
+    KhongHoTroDinhDang
+}
+```
+
+Không cần sửa tất cả các Form ngay lập tức. Có thể bổ sung lớp tương thích để từng module chuyển đổi dần.
+
+## **3. Tối ưu tốc độ giải mã trên .NET 10**
+
+Đây mới là phần có khả năng cải thiện đáng kể trải nghiệm.
+
+Tôi chia thành ba lớp.
+
+**Lớp 1 – Tối ưu thuật toán và cấp phát**
+
+Đang triển khai tốt
+
+- Span và stackalloc.
+- ArrayPool.
+- AES-GCM.
+- Tái sử dụng đối tượng mật mã.
+- SHA256.HashData và HMACSHA256.HashData.
+
+**Hướng tiếp theo:** giảm bản sao chuỗi và mảng byte, kiểm soát buffer trong mọi nhánh lỗi.
+
+**Lớp 2 – Tối ưu luồng xử lý**
+
+Cần benchmark
+
+- Giải mã song song.
+- Giới hạn số luồng.
+- Không chiếm CPU của giao diện.
+- Tránh nhiều tác vụ giải mã cùng một bản mã.
+- Không giải mã trước những cột không cần hiển thị.
+
+  **Lớp 3 – Tối ưu kiến trúc dữ liệu**
+
+Tiềm năng lớn
+
+- Cache theo phiên.
+- Chỉ giải mã khi cần.
+- Giữ dữ liệu đã giải mã trong phạm vi Form cần dùng.
+- Không nạp toàn bộ dữ liệu của các Form chưa mở.
+- Tách đọc SQLite khỏi xử lý và hiển thị.
+
+### **Một ví dụ cụ thể: Module_DataLoader.cs**
+
+Tôi đã kiểm tra phần nạp danh sách.
+
+Hiện tại:
+
+```
+Parallel.For(
+    0,
+    dong.Count,
+    tuyChon,
+    i =>
+    {
+        // Giải mã các cột
+    });
+```
+
+Đồng thời giới hạn số luồng bằng:
+
+```
+Math.Max(1, Environment.ProcessorCount / 2)
+```
+
+Đây là quyết định hợp lý khi đăng nhập, vì tránh sử dụng toàn bộ CPU.
+
+Nhưng chưa chắc đó là cấu hình nhanh nhất cho mọi máy.
+
+Tôi đề nghị benchmark ba phương án:
+
+| Cấu hình | Mục tiêu                           |
+| -------- | ---------------------------------- |
+| 1 luồng  | Máy yếu, ít nhân                   |
+| 2 luồng  | Máy cơ quan phổ thông              |
+| 4 luồng  | Máy mạnh                           |
+| Tự động  | Chọn theo số nhân và lượng dữ liệu |
+
+Không nên mặc định càng nhiều luồng càng nhanh. AES-GCM vốn đã được tối ưu ở tầng thư viện mật mã và phần cứng. Quá nhiều luồng có thể làm tăng tranh chấp cache, CPU và RAM.
+
+Mục tiêu là Form vẫn phản hồi tốt trong lúc giải mã 10.000 người.
+
+## **4. Những kỹ thuật .NET 10 nên áp dụng thêm**
+
+Tôi không muốn thêm kỹ thuật chỉ để làm mã nguồn trông hiện đại. Đây là những kỹ thuật có lợi ích thực tế đối với dự án.
+
+| Kỹ thuật                             | Vị trí áp dụng                              | Ưu tiên                 |
+| ------------------------------------ | ------------------------------------------- | ----------------------- |
+| `ReadOnlySpan<byte>`                 | Đọc bản mã                                  | Cao                     |
+| `MemoryPool<byte>`                   | Xử lý dữ liệu lớn, tồn tại qua nhiều tác vụ | Trung bình              |
+| `ArrayPool<byte>`                    | Mã hóa/giải mã hàng loạt                    | Đã có, cần hoàn thiện   |
+| `AesGcm` Span API                    | v5, nhật ký                                 | Đã có, tiếp tục sử dụng |
+| `CryptographicOperations.ZeroMemory` | Quản lý khóa và buffer                      | Cao                     |
+| `Parallel.ForEachAsync`              | Công việc bất đồng bộ theo lô               | Cần đánh giá            |
+| `Channel<T>`                         | Pipeline nạp dữ liệu nếu có lợi             | Thấp                    |
+| `FrozenDictionary`                   | Bảng tra cứu khóa cố định                   | Thấp                    |
+| `GC.GetGCMemoryInfo()`               | Điều chỉnh cache                            | Trung bình              |
+| `CancellationToken`                  | Hủy tác vụ giải mã khi đóng Form            | Cao                     |
+
+Microsoft xác nhận các API mã hóa một lần và API Span có thể giảm cấp phát, trong khi AES-GCM có API hỗ trợ trực tiếp các vùng nhớ Span.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://learn.microsoft.com\&sz=32)
+
+Microsoft Learn+2
+
+
+
+Một điểm nữa: không nên đổi PBKDF2 2.000 vòng trong định dạng v3 một cách đơn giản. Đây là tham số nằm trong định dạng dữ liệu cũ. Muốn tăng độ mạnh phải có định dạng mới, phiên bản mới và quy trình chuyển đổi có kiểm chứng.
+
+## **5. Tôi đề xuất kiến trúc mã hóa/giải mã sau tối ưu**
+
+**Tệp khóa thiết bị**
+
+DPAPI / xác thực / nạp khóa
+
+**Bộ quản lý khóa**
+
+Khóa bất biến – kiểm soát vòng đời – phân tách mục đích
+
+**Module_BaoMatAES**
+
+**AES-GCM**
+
+Dữ liệu nghiệp vụ mới
+
+**AES-GCM v6**
+
+Thông tin tài khoản
+
+**Legacy Reader**
+
+v1/v2/v3/v4
+
+**Cache có giới hạn**
+
+Theo byte và phiên
+
+**DataLoader / SQLite / WinForms**
+
+Đọc theo lô – giải mã nền – cập nhật giao diện an toàn
+
+Kiến trúc này không yêu cầu đổi tên bảng, cột hay cấu trúc CSDL hiện tại.
+
+## **6. Kế hoạch kiểm thử để chứng minh tốc độ và độ an toàn**
+
+Tôi đề nghị tạo benchmark riêng cho `Module_BaoMatAES`, không đo chung với thời gian mở Form vì sẽ khó xác định chính xác nguyên nhân.
+
+Bộ kiểm thử đề xuất
+
+| Bài kiểm tra         | Nội dung                                               |
+| -------------------- | ------------------------------------------------------ |
+| AES v5               | Mã hóa 100.000 chuỗi                                   |
+| AES v5               | Giải mã 100.000 chuỗi                                  |
+| Cache nóng           | Giải mã 100.000 bản mã đã có cache                     |
+| Cache lạnh           | Giải mã 100.000 bản mã chưa có cache                   |
+| Song song            | 1, 2, 4 luồng                                          |
+| CSDL1 v6             | Đọc/ghi tài khoản                                      |
+| Nhật ký              | Đọc 100.000 bản ghi                                    |
+| RAM                  | Đo trước, trong và sau khi giải mã                     |
+| Khả năng chịu lỗi    | Bản mã sai, sai Tag, thiếu khóa, mất điện khi nâng cấp |
+| Khả năng tương thích | Dữ liệu từ các phiên bản cũ                            |
+
+**Các cấu hình máy cần kiểm tra:**
+
+- 2 nhân, 4 GB RAM.
+- 4 nhân, 8 GB RAM.
+- 6 nhân, 16 GB RAM.
+- 8 nhân trở lên, 32 GB RAM.
+
+Đặc biệt, phải kiểm tra khi chạy đồng thời Excel, phần mềm diệt virus và phần mềm thi đua.
+
+Các phép đo cần ghi:
+
+- Thời gian trung vị và P95.
+- MB RAM sử dụng.
+- Allocation MB/s.
+- Gen 0/1/2 GC.
+- CPU tổng thể.
+- Thời gian UI bị chặn.
+
+Không chỉ đo một lần rồi kết luận.
+
+## **7. Thứ tự sửa đổi tôi khuyến nghị**
+
+| Thứ tự | Công việc                                        | Mục tiêu                  |
+| ------ | ------------------------------------------------ | ------------------------- |
+| 1      | Sửa xóa buffer trong AES nhật ký v5              | An toàn RAM               |
+| 2      | Kiểm toán cấu trúc AES-CTR + HMAC                | An toàn mật mã            |
+| 3      | Kiểm soát vòng đời khóa                          | An toàn                   |
+| 4      | Giới hạn cache theo byte                         | RAM                       |
+| 5      | Giới hạn đầu vào v6                              | Chống cấp phát bất thường |
+| 6      | Tối ưu DataLoader                                | Tốc độ                    |
+| 7      | Benchmark số luồng                               | Độ mượt                   |
+| 8      | Kiểm tra tất cả điểm ghi dữ liệu khi giải mã lỗi | Chống mất dữ liệu         |
+| 9      | Kiểm thử tương thích và khôi phục                | Ổn định                   |
+
+**Tài liệu và mã nguồn đối chiếu:**
+
+- [Module_BaoMatAES.cs](https://github.com/BichKhueK02/PhanMemThiDua2026/blob/master/Module_BaoMatAES.cs?utm_source=chatgpt.com)
+- [Module_DanduongGPS.cs](https://github.com/BichKhueK02/PhanMemThiDua2026/blob/master/Module_DanduongGPS.cs?utm_source=chatgpt.com)
+- [Module_DataLoader.cs](https://github.com/BichKhueK02/PhanMemThiDua2026/blob/master/Module_DataLoader.cs?utm_source=chatgpt.com)
+- [Microsoft – Cryptography in .NET](https://learn.microsoft.com/en-us/dotnet/standard/security/cross-platform-cryptography?utm_source=chatgpt.com)
+
+## **Kết luận của tôi**
+
+Tôi đánh giá cơ chế mã hóa/giải mã hiện tại đã có nền tảng tốt, đặc biệt là AES-GCM v5/v6, cache, Span, ArrayPool và giải mã song song.
+
+Nhưng có ba việc tôi muốn làm trước tiên:
+
+1. Hoàn thiện quản lý khóa và bộ nhớ nhạy cảm.
+2. Kiểm toán AES nhật ký v5 vì đây là thuật toán tự xây dựng.
+3. Tối ưu cache và DataLoader để tăng tốc thực tế.
+
+**Tôi không khuyến nghị thay toàn bộ thuật toán AES, không mã hóa lại toàn bộ bốn CSDL và không thay đổi định dạng dữ liệu hàng loạt lúc này.**
+
+Mục tiêu cuối cùng là giải mã nhanh hơn nhưng không đánh đổi độ an toàn, không làm tăng RAM vô tội vạ và tuyệt đối không khiến dữ liệu cũ mất khả năng khôi phục.
+
+Một bước tiếp theo rất đáng làm là kiểm toán riêng toàn bộ luồng `Module_BaoMatAES → Module_DataLoader → Form2_2/Form2_3`, từ lúc đọc SQLite đến lúc dữ liệu xuất hiện trên màn hình, để tìm chính xác những lần giải mã thừa và những điểm đang khiến giao diện phải chờ.

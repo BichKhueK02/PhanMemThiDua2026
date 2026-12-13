@@ -171,7 +171,7 @@ namespace PhanMemThiDua2026
     //   chỉ mục SQLite không dùng được. Thay vào đó mỗi tệp chỉ quét + giải mã 1 lần để lập chỉ mục TRONG RAM
     //   (Số hiệu -> rowid), các tệp chạy song song; lần tra sau chỉ đọc đúng rowid. Tệp đổi (giờ sửa / kích thước) => lập lại.
     // =====================================================================================
-    internal static class Module_TraCuuGanDay
+    internal static partial class Module_TraCuuGanDay
     {
         public const string KHONG_TIM_THAY = "Không tìm thấy";
 
@@ -208,8 +208,8 @@ namespace PhanMemThiDua2026
         }
 
         // ===================== 1. TRA CỨU =====================
-        private static readonly Regex _tenTep = new(@"^(ThiDua|KhenThuong)_CBCS_Nam(\d{4})\.db$",
-            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        [GeneratedRegex(@"^(ThiDua|KhenThuong)_CBCS_Nam(\d{4})\.db$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+        private static partial Regex _tenTep { get; }
 
         public static Task<KetQua> TraCuuAsync(string thuMuc, string soHieu, CancellationToken ct = default) =>
             Task.Run(() => TraCuu(thuMuc, soHieu, ct), ct);

@@ -209,8 +209,8 @@ namespace PhanMemThiDua2026
             }
         }
         private static readonly string[] CotDuLieuTyLe = { "Loai_1", "Loai_2", "Loai_3", "Loai_4", "Khong_PL" };
-        private static readonly System.Text.RegularExpressions.Regex QuyTacTenBangHopLe =
-            new(@"^[A-Za-z0-9_]+$", System.Text.RegularExpressions.RegexOptions.Compiled);
+        [System.Text.RegularExpressions.GeneratedRegex(@"^[A-Za-z0-9_]+$")]
+        private static partial System.Text.RegularExpressions.Regex QuyTacTenBangHopLe { get; }
         /// <summary>
         /// Tải quy định tỷ lệ phân loại tập thể từ CSDL2 lên lưới nhập liệu (_txtGrid).
         /// Tự động khởi tạo bảng + dữ liệu mặc định nếu chưa tồn tại.

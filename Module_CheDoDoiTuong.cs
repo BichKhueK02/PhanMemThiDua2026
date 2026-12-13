@@ -17,7 +17,7 @@ namespace PhanMemThiDua2026
     /// không thống kê thi đua tập thể) nên LaPhienBanTanBinh()/LaCheDoTanBinh() vẫn trả true cho cả hai;
     /// chỉ DỮ LIỆU là tách riêng. Không bao giờ viết cứng "..._TanBinh" ở form/module: luôn gọi qua đây.
     /// </summary>
-    internal static class Module_CheDoDoiTuong
+    internal static partial class Module_CheDoDoiTuong
     {
         public const string TEN_CBCS = "Phiên bản dành cho CBCS";
         public const string TEN_TANBINH = "Phiên bản dành cho tân binh";
@@ -87,8 +87,8 @@ namespace PhanMemThiDua2026
 
         // ===================== NHÃN GIAO DIỆN THEO CHẾ ĐỘ =====================
         // Chữ "CBCS" đứng riêng (không dính chữ/số/_ : "DanhSachCBCS", "ThongKeCBCS_" giữ nguyên)
-        private static readonly System.Text.RegularExpressions.Regex _chuCBCS =
-            new(@"(?<![\p{L}\p{N}_])CBCS(?![\p{L}\p{N}_])", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+        [System.Text.RegularExpressions.GeneratedRegex(@"(?<![\p{L}\p{N}_])CBCS(?![\p{L}\p{N}_])", System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
+        private static partial System.Text.RegularExpressions.Regex _chuCBCS { get; }
         /// <summary>Đổi chữ "CBCS" trong nhãn thành "Tân binh"/"Học viên" theo chế độ đang chạy (CBCS: giữ nguyên).</summary>
         public static string DoiChuCBCS(string? s)
         {

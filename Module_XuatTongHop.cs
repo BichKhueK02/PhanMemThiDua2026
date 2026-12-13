@@ -6,7 +6,7 @@ using System.Diagnostics;
 using System.Text.RegularExpressions;
 namespace PhanMemThiDua2026
 {
-    internal static class Module_XuatTongHop
+    internal static partial class Module_XuatTongHop
     {
         // ===================== API CÔNG KHAI (giữ nguyên) =====================
         public static string? LinkDanTep;
@@ -25,11 +25,11 @@ namespace PhanMemThiDua2026
         private const double CO_CHU_TOI_DA = 16;
         private const double CO_CHU_TOI_THIEU = 8;
         private const double BUOC_CO_CHU = 0.5;
-        // Regex tạo 1 lần, không dùng RegexOptions.Compiled (tránh tốn RAM/JIT cho vài lần gọi)
-        private static readonly Regex RxNgayThuan =
-            new(@"^\d{1,2}\s*[/\-.]\s*\d{1,2}\s*[/\-.]\s*\d{2,4}$");
-        private static readonly Regex RxNgayHaiSo =
-            new(@"^\D*\d{1,2}\s*[/\-.]\s*\d{1,2}\s*[/\-.]\s*(\d{2})\s*$");
+        // Regex sinh sẵn lúc biên dịch: không dựng/JIT lúc chạy, không tốn RAM như RegexOptions.Compiled
+        [GeneratedRegex(@"^\d{1,2}\s*[/\-.]\s*\d{1,2}\s*[/\-.]\s*\d{2,4}$")]
+        private static partial Regex RxNgayThuan { get; }
+        [GeneratedRegex(@"^\D*\d{1,2}\s*[/\-.]\s*\d{1,2}\s*[/\-.]\s*(\d{2})\s*$")]
+        private static partial Regex RxNgayHaiSo { get; }
         // ===================== LƯU FILE AN TOÀN =====================
         /// <summary>
         /// Lưu Excel an toàn bằng tệp tạm duy nhất cùng thư mục; xác minh gói XLSX trước khi thay thế.

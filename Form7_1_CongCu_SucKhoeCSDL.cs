@@ -815,7 +815,7 @@ namespace PhanMemThiDua2026
                     string walPath = path + "-wal";
                     string shmPath = path + "-shm";
                     string thongTinFileDem = "";
-                    if (journalMode.ToLower() == "wal")
+                    if (string.Equals(journalMode, "wal", StringComparison.OrdinalIgnoreCase))
                     {
                         long walSize = File.Exists(walPath) ? new FileInfo(walPath).Length : 0;
                         long shmSize = File.Exists(shmPath) ? new FileInfo(shmPath).Length : 0;
