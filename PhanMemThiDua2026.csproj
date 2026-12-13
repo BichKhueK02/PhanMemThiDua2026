@@ -46,11 +46,12 @@
   <!-- ServiceBackup / ServiceRestore là 2 dự án RIÊNG (có .csproj riêng) đặt trong thư mục này để tiện quản lý:
        KHÔNG được biên dịch chung vào phần mềm mẹ (trùng Program/AssemblyInfo => lỗi build). -->
   <!-- Tests\ là dự án kiểm thử xUnit RIÊNG (tham chiếu ngược vào dự án này) => cũng không biên dịch chung. -->
+  <!-- ThuVien\ chứa thư viện bên thứ ba biên dịch từ mã nguồn (có .csproj riêng, nối vào bằng ProjectReference) => không biên dịch chung. -->
   <ItemGroup>
-    <Compile Remove="ServiceBackup\**;ServiceRestore\**;Tests\**" />
-    <EmbeddedResource Remove="ServiceBackup\**;ServiceRestore\**;Tests\**" />
-    <None Remove="ServiceBackup\**;ServiceRestore\**;Tests\**" />
-    <Content Remove="ServiceBackup\**;ServiceRestore\**;Tests\**" />
+    <Compile Remove="ServiceBackup\**;ServiceRestore\**;Tests\**;ThuVien\**" />
+    <EmbeddedResource Remove="ServiceBackup\**;ServiceRestore\**;Tests\**;ThuVien\**" />
+    <None Remove="ServiceBackup\**;ServiceRestore\**;Tests\**;ThuVien\**" />
+    <Content Remove="ServiceBackup\**;ServiceRestore\**;Tests\**;ThuVien\**" />
   </ItemGroup>
   <!-- Cho dự án kiểm thử gọi các lớp internal (Module_KetNoiCSDL, Module_QuyTacPhanLoai...). Không ảnh hưởng bản phát hành. -->
   <ItemGroup>
@@ -75,7 +76,10 @@
     <PackageReference Include="ExcelDataReader.DataSet" Version="3.9.0" />
     <PackageReference Include="Krypton.Toolkit" Version="105.26.4.110" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.15" />
-    <PackageReference Include="PdfiumViewer" Version="2.13.0" />
+  </ItemGroup>
+  <!-- PdfiumViewer 2.13 biên dịch lại cho .NET 10 từ mã nguồn (gói NuGet cũ cần BinaryFormatter, .NET 9+ đã bỏ): xem ThuVien\PdfiumViewer\PdfiumViewer.csproj -->
+  <ItemGroup>
+    <ProjectReference Include="ThuVien\PdfiumViewer\PdfiumViewer.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Compile Update="Properties\Resources.Designer.cs">

@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- PdfiumViewer 2.13.0.0 (Pieter van Ginkel, Apache-2.0: LICENSE; PDFium: LICENSE-PDFium\)
+       Lấy nguyên mã nguồn tag releases/2.13.0.0 trên github.com/pvginkel/PdfiumViewer (dự án đã ngừng phát triển),
+       biên dịch lại cho .NET 10 vì gói NuGet 2.13 (build .NET Framework) lưu ảnh/con trỏ bằng BinaryFormatter
+       => .NET 9+ ném NotSupportedException ngay khi tạo PdfViewer/PdfRenderer.
+       Ở đây tài nguyên được SDK mới đóng gói dạng "preserialized" (System.Resources.Extensions có sẵn trong .NET 10), KHÔNG dùng BinaryFormatter.
+       Không sửa mã nguồn gốc (chỉ bỏ bản dịch tiếng Hà Lan, khóa ký Key.snk và công cụ NuGet). Thư viện native vẫn là
+       pdfium-x64.dll do phần mềm tự nạp (Form7_5_CongCu_HuongDanPDF.DamBaoPdfium). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>Library</OutputType>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>PdfiumViewer</AssemblyName>
+    <RootNamespace>PdfiumViewer</RootNamespace>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <!-- Giữ Properties\AssemblyInfo.cs gốc (phiên bản 2.13.0.0) -->
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <GenerateResourceUsePreserializedResources>true</GenerateResourceUsePreserializedResources>
+    <IsPackable>false</IsPackable>
+    <!-- Nhúng thông tin gỡ lỗi vào DLL: không sinh PdfiumViewer.pdb cạnh exe khi publish
+         (thư mục gốc chỉ chấp nhận tệp trong danh sách trắng Module_KhoiTaoCSDL.TepGocHopLe) -->
+    <DebugType>embedded</DebugType>
+    <!-- Mã bên thứ ba: không bật phân tích/cảnh báo mới của .NET cho mã gốc 2017 -->
+    <EnableNETAnalyzers>false</EnableNETAnalyzers>
+    <WarningLevel>0</WarningLevel>
+    <NoWarn>$(NoWarn);CS0618;SYSLIB0003;SYSLIB0004;SYSLIB0011;SYSLIB0051;WFO1000;CA1416;CS3021</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="pan.cur" LogicalName="PdfiumViewer.pan.cur" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="LICENSE" />
+    <None Include="LICENSE-PDFium\**" />
+  </ItemGroup>
+</Project>
