@@ -149,6 +149,10 @@ namespace PhanMemThiDua2026
             d.StateSelected.DataCell.Back.Color1 = Color.FromArgb(237, 233, 254);
             d.StateSelected.DataCell.Back.Color2 = Color.FromArgb(237, 233, 254);
         }
+        // Font thanh trạng thái dùng chung (trước đây mỗi lần định dạng form tạo 1 Font mới cho TỪNG mục => rò handle GDI).
+        // ToolStripItem không sở hữu Font được gán nên dùng chung an toàn; chỉ chạy trên luồng UI. Đổi phông hệ thống => tạo Font mới.
+        private static Font? _fontThanhTrangThai;
+        private static string? _tenFontThanhTrangThai;   // so theo tên ĐÃ YÊU CẦU (Font.Name đổi thành phông thay thế khi máy thiếu phông)
         private static void DinhThanhTrangThai(Form f)
         {
             var ss = Tim<StatusStrip>(f, "statusStrip1");
@@ -157,7 +161,12 @@ namespace PhanMemThiDua2026
             ss.ForeColor = MauChuPhu;
             ss.SizingGrip = false;
             ss.Padding = new Padding(10, 0, 10, 0);
-            foreach (ToolStripItem it in ss.Items) it.Font = new Font(Module_HeThong.TenFontHeThong, 9F, FontStyle.Regular, GraphicsUnit.Point);
+            if (_fontThanhTrangThai == null || _tenFontThanhTrangThai != Module_HeThong.TenFontHeThong)
+            {
+                _tenFontThanhTrangThai = Module_HeThong.TenFontHeThong;
+                _fontThanhTrangThai = new Font(_tenFontThanhTrangThai, 9F, FontStyle.Regular, GraphicsUnit.Point);
+            }
+            foreach (ToolStripItem it in ss.Items) it.Font = _fontThanhTrangThai;
         }
     }
     /// <summary>

@@ -8,7 +8,9 @@ namespace PhanMemThiDua2026
     public partial class Form3_13_ThiDua_DongBoNamTruoc : Form
     {
         private bool _dangDongBo;   // chỉ đụng tới trên luồng UI nên bool là đủ (bản cũ dùng SemaphoreSlim nhưng không bao giờ Dispose)
-        private static readonly Regex RegexNam = new Regex(@"ThiDua_CBCS_Nam(\d{4})\.db$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        // Sinh sẵn lúc biên dịch (.NET 7+): không dựng/biên dịch Regex lúc chạy như RegexOptions.Compiled
+        [GeneratedRegex(@"ThiDua_CBCS_Nam(\d{4})\.db$", RegexOptions.IgnoreCase)]
+        private static partial Regex RegexNam();
         // Kết quả hợp lệ: tra không phân biệt hoa/thường nhưng LUÔN ghi đúng giá trị chuẩn của hệ thống
         // (bản cũ ghi ToUpper() của chuỗi người dùng: phụ thuộc culture máy và có thể lệch hằng PL_* các form khác đang so sánh)
         private static readonly Dictionary<string, string> KetQuaChuan = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -49,7 +51,7 @@ namespace PhanMemThiDua2026
                 string folderPath = Module_DanduongGPS.ThuMucLichSuThiDua;
                 if (!Directory.Exists(folderPath)) Directory.CreateDirectory(folderPath);
                 var files = Directory.EnumerateFiles(folderPath, "ThiDua_CBCS_Nam*.db")
-                    .Select(p => (Match: RegexNam.Match(Path.GetFileName(p)), FullPath: p))
+                    .Select(p => (Match: RegexNam().Match(Path.GetFileName(p)), FullPath: p))
                     .Where(x => x.Match.Success)
                     .Select(x => new { HienThiNam = x.Match.Groups[1].Value, x.FullPath })
                     .OrderByDescending(x => x.HienThiNam, StringComparer.Ordinal)   // năm mới nhất lên đầu và được chọn sẵn

@@ -890,7 +890,7 @@ namespace PhanMemThiDua2026
             float currentSize = richTextBox1_NoiDungKhenThuong.Font.Size;
             if (currentSize < 36.0f)
             {
-                richTextBox1_NoiDungKhenThuong.Font = new Font(richTextBox1_NoiDungKhenThuong.Font.FontFamily, currentSize + 2, richTextBox1_NoiDungKhenThuong.Font.Style);
+                DoiFontNoiDung(richTextBox1_NoiDungKhenThuong, new Font(richTextBox1_NoiDungKhenThuong.Font.FontFamily, currentSize + 2, richTextBox1_NoiDungKhenThuong.Font.Style));
                 Module_CoChuVanBan.Ghi(Module_CoChuVanBan.KhoaKhenThuongTapThe, richTextBox1_NoiDungKhenThuong.Font.Size);
             }
         }
@@ -899,7 +899,7 @@ namespace PhanMemThiDua2026
             float currentSize = richTextBox1_NoiDungKhenThuong.Font.Size;
             if (currentSize > 8.0f)
             {
-                richTextBox1_NoiDungKhenThuong.Font = new Font(richTextBox1_NoiDungKhenThuong.Font.FontFamily, currentSize - 2, richTextBox1_NoiDungKhenThuong.Font.Style);
+                DoiFontNoiDung(richTextBox1_NoiDungKhenThuong, new Font(richTextBox1_NoiDungKhenThuong.Font.FontFamily, currentSize - 2, richTextBox1_NoiDungKhenThuong.Font.Style));
                 Module_CoChuVanBan.Ghi(Module_CoChuVanBan.KhoaKhenThuongTapThe, richTextBox1_NoiDungKhenThuong.Font.Size);
             }
         }
@@ -910,7 +910,15 @@ namespace PhanMemThiDua2026
             if (rtb == null || rtb.IsDisposed) return;
             float? coChu = Module_CoChuVanBan.Doc(Module_CoChuVanBan.KhoaKhenThuongTapThe, 6f, 40f);
             if (coChu == null || Math.Abs(coChu.Value - rtb.Font.Size) < 0.01f) return;
-            rtb.Font = new Font(rtb.Font.FontFamily, coChu.Value, rtb.Font.Style);
+            DoiFontNoiDung(rtb, new Font(rtb.Font.FontFamily, coChu.Value, rtb.Font.Style));
+        }
+        /// <summary>Gán font mới rồi giải phóng font cũ (mỗi lần phóng/thu chữ trước đây rò 1 handle GDI).
+        /// Font cũ do Designer/hàm này tạo riêng cho ô nội dung; không giải phóng font dùng chung của form/hệ thống.</summary>
+        private void DoiFontNoiDung(RichTextBox rtb, Font moi)
+        {
+            Font cu = rtb.Font;
+            rtb.Font = moi;
+            if (!ReferenceEquals(cu, moi) && !ReferenceEquals(cu, Font) && !ReferenceEquals(cu, Control.DefaultFont)) cu.Dispose();
         }
         private Task LoadComboBoxHinhThucKTAsync(bool forceReload = false) => BuildGlobalCacheAsync(forceReload);
         private async void xoaToanBoDuLieu_ToolStripMenuItem_Click(object? sender, EventArgs e)

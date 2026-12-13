@@ -347,9 +347,13 @@ namespace PhanMemThiDua2026
             var d = s.ToLowerInvariant().Replace('đ', 'd').Normalize(NormalizationForm.FormD);
             var sb = new StringBuilder(d.Length);
             foreach (char c in d)
-                if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
-                    sb.Append(char.IsLetterOrDigit(c) ? c : ' ');
-            return System.Text.RegularExpressions.Regex.Replace(sb.ToString(), " +", " ");
+            {
+                if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark) continue;
+                char ra = char.IsLetterOrDigit(c) ? c : ' ';
+                if (ra == ' ' && sb.Length > 0 && sb[^1] == ' ') continue;   // gộp chuỗi khoảng trắng (thay Regex " +" -> " ": gọi cho mọi nút lúc dựng form)
+                sb.Append(ra);
+            }
+            return sb.ToString();
         }
         // ---------------- Màu theo chức năng ----------------
         private static readonly Dictionary<string, Icon> _iconForm = new();

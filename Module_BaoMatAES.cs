@@ -1175,21 +1175,18 @@ public static class Module_BaoMatAES
             outNonce[GCM_NONCE_SIZE - 1 - i] ^= (byte)(chunkIndex >> (8 * i));
         }
     }
+    /// <summary>
+    /// Khóa hệ thống 32 byte (SHA-256 của khóa GPS). Nơi gọi PHẢI tự xóa mảng trả về.
+    /// Khóa chưa nạp / giải khóa hỏng => NÉM InvalidOperationException. Trước đây rơi về khóa dự phòng cứng (ai có mã nguồn cũng biết)
+    /// => bản sao lưu tạo ra không khôi phục được ở máy bình thường. Nơi gọi duy nhất (Module_CapKhoaDichVu.KhoiChay) đã kiểm
+    /// KhoaDaSanSang và bắt mọi lỗi nên hành vi khi chạy đúng không đổi.
+    /// </summary>
     public static byte[] LayKhoaHeThongDungChung()
     {
-        // Tận dụng cơ chế sinh khóa 256-bit chuẩn đang chạy ngầm của hệ thống
-        string k1 = Module_DanduongGPS.ToiYeuMeoCam1;
-        string k2 = Module_DanduongGPS.ToiYeuMeoCam2;
-        string rawKeyFromGPS = TraLaiTenChoMeoCam(k1 + k2);
-        string keyFinal;
-        if (!string.IsNullOrEmpty(rawKeyFromGPS)) keyFinal = rawKeyFromGPS;
-        else
-        {
-            // Khóa dự phòng (giữ nguyên hành vi cũ để không làm hỏng dữ liệu đã mã hóa bằng nó)
-            string mKpassKey = Encoding.UTF8.GetString(Convert.FromBase64String("eWVLZGV4aUZfNjIwMmF1RGlpaFRtZU1uYWhQ"));
-            keyFinal = TraLaiTenChoMeoCam(mKpassKey);
-        }
-        return VanLyDocHanhTaoKey256(keyFinal);
+        string rawKeyFromGPS = TraLaiTenChoMeoCam(Module_DanduongGPS.ToiYeuMeoCam1 + Module_DanduongGPS.ToiYeuMeoCam2);
+        if (string.IsNullOrEmpty(rawKeyFromGPS))
+            throw new InvalidOperationException("Chưa nạp được tệp khóa bảo mật của phần mềm.");
+        return VanLyDocHanhTaoKey256(rawKeyFromGPS);
     }
     // ===================== 10. MÃ HÓA RIÊNG CHO NHẬT KÝ — V4 (AES-GCM) =====================
     public const string PREFIX_STEALTH_V2 = "AES:v2|";

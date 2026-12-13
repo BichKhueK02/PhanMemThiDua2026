@@ -1972,7 +1972,7 @@ PRAGMA busy_timeout=15000;
         // ⭐ HÀM DÙNG CHUNG MỞ FORM CACHE RAM
         /// <summary>
         /// Chuẩn bị TRƯỚC khi trao quyền cho ServiceBackup / ServiceRestore (KHÔNG đụng tới khóa hay định dạng của dịch vụ):
-        ///  1) Khóa hệ thống phải nạp xong. Nếu chưa, LayKhoaHeThongDungChung sẽ rơi về khóa dự phòng cứng
+        ///  1) Khóa hệ thống phải nạp xong. Nếu chưa, LayKhoaHeThongDungChung sẽ ném lỗi (trước đây rơi về khóa dự phòng cứng)
         ///     => bản sao lưu tạo ra không khôi phục được ở máy bình thường. Thà dừng và báo lỗi còn hơn.
         ///  2) csdl2/csdl3 chạy chế độ WAL: dữ liệu mới nhất có thể còn nằm trong tệp "-wal", mà dịch vụ chỉ chép tệp .db.
         ///     Gộp WAL vào .db (checkpoint TRUNCATE) và đóng mọi kết nối trong pool để tệp .db trên đĩa đầy đủ, nhất quán,
