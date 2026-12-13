@@ -48,15 +48,13 @@ namespace PhanMemThiDua2026
             new("csex.bak", "csdlex.xlsx")
         };
         // Ánh xạ tệp ẩn -> tệp DLL/Config thực thi
+        // Từ .NET 10 (13/12/2026): bản publish của phần mềm và cả 3 exe đi kèm (ServiceData/ServiceKey/Uninstall) KHÔNG còn
+        // 5 tệp *_cor3.dll (thư viện WPF) => không chép lại chúng nữa (data6/7/8/10/12 trong kho là bản .NET 8, đặt cạnh
+        // exe .NET 10 chỉ gây lẫn phiên bản). Tên tệp vẫn nằm trong danh sách trắng để máy cập nhật từ bản cũ không bị báo tệp lạ.
         private static readonly Dictionary<string, string> DanhSachThuVienCore = new()
         {
-            { "data6",  "vcruntime140_cor3.dll" },
-            { "data7",  "wpfgfx_cor3.dll" },
-            { "data8",  "D3DCompiler_47_cor3.dll" },
             { "data9",  "e_sqlite3.dll" },
-            { "data10", "PenImc_cor3.dll" },
-            { "data11", "PhanMemThiDua2026.dll.config" },
-            { "data12", "PresentationNative_cor3.dll" }
+            { "data11", "PhanMemThiDua2026.dll.config" }
         };
         // Các tệp ĐƯỢC PHÉP tồn tại trong CoreDatabaseRepository (data1 -> data12)
         private static readonly string[] DanhSachDataTheoThuTu =
