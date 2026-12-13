@@ -221,11 +221,12 @@ public sealed class OnDinhCheDoTests : IDisposable
         Assert.Equal("Nguyễn Văn Anh", ten);
     }
 
-    private string TaoTep(string ten, params (string SoHieu, string HoTen, string PhanLoai)[] dong)
+    private string TaoTep(string ten, params (string SoHieu, string HoTen, string PhanLoai)[] dong) => TaoTep(ten, "DS", dong);
+    private string TaoTep(string ten, string sheet, params (string SoHieu, string HoTen, string PhanLoai)[] dong)
     {
         string tep = Path.Combine(_thuMuc, ten);
         using var wb = new ClosedXML.Excel.XLWorkbook();
-        var ws = wb.AddWorksheet("DS");
+        var ws = wb.AddWorksheet(sheet);
         string[] tieuDe = { "STT", "Họ và tên", "Số hiệu", "Đơn vị", "Phân loại" };
         for (int c = 0; c < tieuDe.Length; c++) ws.Cell(1, c + 1).Value = tieuDe[c];
         for (int r = 0; r < dong.Length; r++)
@@ -269,6 +270,8 @@ public sealed class OnDinhCheDoTests : IDisposable
         using (var wb = new ClosedXML.Excel.XLWorkbook()) { wb.AddWorksheet("DS").Cell(1, 1).Value = "Họ và tên"; wb.SaveAs(tepThieuCot); }
         string tepThieuNguoi = TaoTep("thieu_nguoi.xlsx", ("111111", "Nguyễn Văn A", "Loại 1"), ("999999", "Người lạ", "Loại 1"));
         string tepDu = TaoTep("du.xlsx", ("111111", "Nguyễn Văn A", "Loại 2"), ("222222", "Trần Văn B", "Loại 3"));
+        string tepKhongAi = TaoTep("khong_ai.xlsx", ("888888", "Người lạ", "Loại 1"));
+        string tepHocVien = TaoTep("hoc_vien.xlsx", "DSHocVien_PhanMemThiDua2026", ("111111", "Nguyễn Văn A", "Loại 1"));
         ChaySTA(() =>
         {
             var bf = BindingFlags.NonPublic | BindingFlags.Instance;
@@ -282,13 +285,28 @@ public sealed class OnDinhCheDoTests : IDisposable
             Application.ThreadException += (_, e) => _loiGiaoDien ??= e.Exception;   // lỗi trên luồng giao diện => làm bài thử thất bại, không hiện hộp lỗi
             var f = new CuaSoNapKetQuaTuDonVi(null) { StartPosition = FormStartPosition.Manual, Location = new Point(-3000, 0) };
             f.Show();
-            // Tệp thiếu cột: báo ngay trên cửa sổ, nút Nạp tắt
-            Cho(() => NhanTep(f, tepThieuCot));
-            Assert.Contains("không hợp lệ", Nhan(f, "_hopLe").Text);
-            Assert.False(NutNap(f).Enabled);
+            // Hộp thông báo từ chối là hộp modal => tự đóng và đếm số lần hiện
+            var hopDaHien = new List<string>();
+            using var dongHop = new System.Windows.Forms.Timer { Interval = 50 };
+            dongHop.Tick += (_, _) =>
+            {
+                foreach (var h in Application.OpenForms.Cast<Form>().Where(x => x != f && x.Modal).ToList()) { hopDaHien.Add(h.GetType().Name); h.Close(); }
+            };
+            dongHop.Start();
+            // Tệp lỗi (thiếu cột / không ai khớp / tệp Học viên khi đang ở CBCS): từ chối bằng hộp thông báo, bỏ chọn tệp, nút Nạp tắt
+            foreach (string tepLoi in new[] { tepThieuCot, tepKhongAi, tepHocVien })
+            {
+                int truoc = hopDaHien.Count;
+                Cho(() => NhanTep(f, tepLoi));
+                Assert.Equal(truoc + 1, hopDaHien.Count);
+                Assert.Contains("từ chối", Nhan(f, "_hopLe").Text);
+                Assert.Equal("", (string)ty.GetField("_tep", bf)!.GetValue(f)!);
+                Assert.False(NutNap(f).Enabled);
+            }
+            Assert.Equal("Cũ", PhanLoaiCua("111111", out _));
             // Còn dòng chưa nạp: nạp phần tìm thấy, giữ cửa sổ + link chi tiết; bấm lại không nạp lần 2
             Cho(() => NhanTep(f, tepThieuNguoi));
-            Assert.Contains("hợp lệ", Nhan(f, "_hopLe").Text);
+            Assert.Contains("nhận diện được 1/2", Nhan(f, "_hopLe").Text);
             Assert.True(NutNap(f).Enabled);
             Cho(() => Nap(f));
             Assert.Contains("Đã nạp 1", Nhan(f, "_ketQua").Text);
@@ -308,6 +326,7 @@ public sealed class OnDinhCheDoTests : IDisposable
             Assert.Equal("Loại 3", PhanLoaiCua("222222", out _));
             BomThongDiep(1600);
             Assert.True(f.IsDisposed);
+            Assert.Equal(3, hopDaHien.Count);                     // nạp được thì không hiện hộp thông báo nào
         });
     }
 

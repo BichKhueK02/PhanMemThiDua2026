@@ -26,12 +26,16 @@ namespace PhanMemThiDua2026
             if (cs == null)
             {
                 cs = new CuaSoNapKetQuaTuDonVi(danhSach);
-                cs.Show();
+                // Gắn với khung chính: luôn nổi trên phần mềm. Không có chủ thì khi sang Explorer lấy tệp, cửa sổ bị che
+                // (không có nút trên thanh tác vụ) => kéo tệp về không thấy chỗ thả, dễ thả nhầm vào trang Danh sách phía sau.
+                var chu = danhSach.FindForm();
+                if (chu is { IsDisposed: false, Visible: true }) cs.Show(chu);
+                else cs.Show();
             }
             else
             {
                 cs.WindowState = FormWindowState.Normal;
-                cs.BringToFront();
+                cs.Activate();
             }
         }
 
@@ -78,9 +82,12 @@ namespace PhanMemThiDua2026
             using var wb = new XLWorkbook(stream);
             DocTieuDe(wb);
         }
-        internal static List<DongTep> DocExcel(string duongDan)
+        internal static List<DongTep> DocExcel(string duongDan) => DocExcel(duongDan, out _);
+        /// <param name="tenSheet">Tên sheet danh sách (DSCBCS_/DSTanBinh_/DSHocVien_... khi tệp do phần mềm xuất) để nhận ra tệp của chế độ khác.</param>
+        internal static List<DongTep> DocExcel(string duongDan, out string tenSheet)
         {
             var ds = new List<DongTep>();
+            tenSheet = "";
             try
             {
                 string? loiGoi = Module_ExcelAnToan.KiemTraGoiDoc(duongDan);
@@ -88,6 +95,7 @@ namespace PhanMemThiDua2026
                 using var stream = File.Open(duongDan, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
                 using var wb = new XLWorkbook(stream);
                 var (ws, cot) = DocTieuDe(wb);
+                tenSheet = ws.Name;
                 int[] oThongTin = CotThongTin.Select(c => cot.TryGetValue(c.Cot, out int o) ? o : -1).ToArray();
                 int cuoi = ws.LastRowUsed()?.RowNumber() ?? 1;
                 for (int r = 2; r <= cuoi; r++)
@@ -113,6 +121,18 @@ namespace PhanMemThiDua2026
             }
             return ds;
         }
+        /// <summary>Chế độ của tệp theo tên sheet do phần mềm xuất (null = tệp tự lập, không rõ).</summary>
+        internal static CheDoDoiTuong? CheDoTheoSheet(string tenSheet) =>
+            tenSheet.StartsWith("DSCBCS_", StringComparison.OrdinalIgnoreCase) ? CheDoDoiTuong.CBCS
+            : tenSheet.StartsWith("DSTanBinh_", StringComparison.OrdinalIgnoreCase) ? CheDoDoiTuong.TanBinh
+            : tenSheet.StartsWith("DSHocVien_", StringComparison.OrdinalIgnoreCase) ? CheDoDoiTuong.HocVien
+            : null;
+        internal static string TenCheDo(CheDoDoiTuong c) => c switch
+        {
+            CheDoDoiTuong.TanBinh => "Tân binh",
+            CheDoDoiTuong.HocVien => "Học viên",
+            _ => "CBCS",
+        };
         // Tệp xuất ra ghi dấu nháy đơn trước số hiệu/năm sinh để Excel giữ dạng chữ => bỏ nếu còn sót
         private static string BoNhay(string? s) => (s ?? "").Trim().TrimStart('\'').Trim();
         /// <summary>Tân binh / Học viên: số hiệu là mã tạm TB00001 / HV00001 => chuẩn hóa để "tb1" và "TB00001" là một.</summary>
@@ -471,39 +491,64 @@ namespace PhanMemThiDua2026
             }
             await NhanTepAsync(tep);
         }
-        /// <summary>Đọc + kiểm tra tệp ngay (cột bắt buộc, có dòng dữ liệu); kết quả hiện ở dòng kiểm tra, không hộp thông báo.</summary>
+        /// <summary>
+        /// Đọc + kiểm tra tệp ngay: đọc được, đủ cột, đúng chế độ, có người nhận diện được theo Số hiệu (chạy thử, không ghi).
+        /// Không đạt => hộp thông báo từ chối, yêu cầu chọn tệp khác, bỏ chọn tệp. Đạt => 1 dòng "✔ Tệp hợp lệ", chờ bấm Bắt đầu nạp.
+        /// </summary>
         private async Task NhanTepAsync(string tep)
         {
             if (_dangXuLy) return;
             int lan = ++_lanChon;
             DatTep(tep, null, "Đang kiểm tra tệp ...", MauMo);
-            var (ds, ngaySua, loi) = await DocTepAsync(tep);
+            UseWaitCursor = true;
+            var kt = await DocTepAsync(tep, _csdl2, CheDoKhiTao);
+            UseWaitCursor = false;
             if (IsDisposed || lan != _lanChon) return;   // đã chọn tệp khác trong lúc đọc
-            _ngaySua = ngaySua;
-            if (ds == null) { DatTep(tep, null, "✖ Tệp không hợp lệ: " + loi, MauDo); return; }
-            int coSoHieu = ds.Count(d => d.SoHieu.Length > 0);
-            if (coSoHieu == 0) { DatTep(tep, null, "✖ Tệp không hợp lệ: không có dòng nào ghi Số hiệu.", MauDo); return; }
-            bool daNap = _khoaDaNap == KhoaTep(tep, ngaySua);
-            DatTep(tep, ds, daNap ? $"✔ Tệp này vừa được nạp ({coSoHieu:N0} dòng có Số hiệu)." : $"✔ Tệp hợp lệ · {coSoHieu:N0} dòng có Số hiệu.",
+            _ngaySua = kt.NgaySua;
+            if (kt.Ds == null) { TuChoi(tep, kt.Loi); return; }
+            bool daNap = _khoaDaNap == KhoaTep(tep, kt.NgaySua);
+            DatTep(tep, kt.Ds, daNap ? $"✔ Tệp này vừa được nạp ({kt.NhanDien:N0} {DongChi})."
+                    : $"✔ Tệp hợp lệ · nhận diện được {kt.NhanDien:N0}/{kt.Ds.Count:N0} {DongChi} theo Số hiệu.",
                 daNap ? MauMo : MauXanh);
         }
-        /// <summary>Đọc tệp ở luồng nền; lỗi trả về lý do ngắn gọn (tệp đang mở, thiếu cột, tệp hỏng...).</summary>
-        private static Task<(List<Module_NapKetQuaTuDonVi.DongTep>? Ds, DateTime NgaySua, string Loi)> DocTepAsync(string tep) => Task.Run(() =>
+        /// <summary>Từ chối tệp: bỏ chọn, ghi lý do trên cửa sổ và báo bằng hộp thông báo, yêu cầu chọn tệp khác.</summary>
+        private void TuChoi(string tep, string lyDo)
         {
+            string ten = Path.GetFileName(tep);
+            DatTep("", null, $"✖ Đã từ chối tệp \"{ten}\" — hãy chọn tệp khác.", MauDo);
+            Module_HopThoaiXanhLa.Hien(this, Text, "Không nạp được tệp này", ten,
+                lyDo + "\n\nDữ liệu chưa thay đổi. Vui lòng chọn tệp khác.", "Đóng", rong: 560);
+        }
+        private sealed record KiemTraTep(List<Module_NapKetQuaTuDonVi.DongTep>? Ds, DateTime NgaySua, string Loi, int NhanDien);
+        /// <summary>Đọc + kiểm tra ở luồng nền; không đạt thì Ds = null kèm lý do (tệp đang mở, thiếu cột, sai chế độ, không ai khớp...).</summary>
+        private static Task<KiemTraTep> DocTepAsync(string tep, string csdl2, CheDoDoiTuong cheDo) => Task.Run(() =>
+        {
+            KiemTraTep Loi(string lyDo) => new(null, default, lyDo, 0);
             try
             {
-                if (!File.Exists(tep)) return (null, default, "không tìm thấy tệp.");
+                if (!File.Exists(tep)) return Loi("Không tìm thấy tệp.");
                 if (!new[] { ".xlsx", ".xlsm" }.Contains(Path.GetExtension(tep), StringComparer.OrdinalIgnoreCase))
-                    return (null, default, "chỉ nhận tệp Excel .xlsx hoặc .xlsm.");
+                    return Loi("Chỉ nhận tệp Excel .xlsx hoặc .xlsm.");
                 DateTime ngaySua = File.GetLastWriteTimeUtc(tep);
-                return ((List<Module_NapKetQuaTuDonVi.DongTep>?)Module_NapKetQuaTuDonVi.DocExcel(tep), ngaySua, "");
+                var ds = Module_NapKetQuaTuDonVi.DocExcel(tep, out string tenSheet);
+                if (ds.Count(d => d.SoHieu.Length > 0) == 0) return Loi("Tệp không có dòng nào ghi Số hiệu.");
+                var cheDoTep = Module_NapKetQuaTuDonVi.CheDoTheoSheet(tenSheet);
+                if (cheDoTep != null && cheDoTep != cheDo)
+                    return Loi($"Tệp là danh sách {Module_NapKetQuaTuDonVi.TenCheDo(cheDoTep.Value)} (sheet \"{tenSheet}\"), "
+                               + $"nhưng phần mềm đang ở chế độ {Module_NapKetQuaTuDonVi.TenCheDo(cheDo)}.");
+                // Chạy thử nhận dạng (không ghi): không ai khớp thì tệp không thuộc danh sách này
+                var thu = Module_NapKetQuaTuDonVi.CapNhatPhanLoai(csdl2, ds, chiXem: true);
+                if (thu.SoCapNhat == 0)
+                    return Loi($"Không có {DongChi} nào trong tệp ({ds.Count:N0} dòng) có Số hiệu trùng với danh sách "
+                               + $"{Module_NapKetQuaTuDonVi.TenCheDo(cheDo)} của phần mềm.");
+                return new KiemTraTep(ds, ngaySua, "", thu.SoCapNhat);
             }
             catch (Exception ex)
             {
-                string lyDo = ex.Message.Contains("being used by another process", StringComparison.OrdinalIgnoreCase)
-                    ? "tệp đang được mở bởi phần mềm khác (Excel...), hãy đóng tệp rồi chọn lại."
-                    : ex.Message.Replace("Không đọc được file Excel: ", "");
-                return (null, default, lyDo);
+                string m = ex.Message.Replace("Không đọc được file Excel: ", "");
+                return Loi(m.Contains("being used by another process", StringComparison.OrdinalIgnoreCase)
+                    ? "Tệp đang được mở bởi phần mềm khác (Excel...). Hãy đóng tệp rồi chọn lại."
+                    : "Tệp không đọc được hoặc sai cấu trúc: " + m);
             }
         });
 
@@ -533,9 +578,9 @@ namespace PhanMemThiDua2026
                 DateTime ngaySua = File.Exists(tep) ? File.GetLastWriteTimeUtc(tep) : default;
                 if (ngaySua != _ngaySua)
                 {
-                    var (dsMoi, ngayMoi, loi) = await DocTepAsync(tep);
-                    if (dsMoi == null) throw new Exception("Tệp vừa bị thay đổi và không còn hợp lệ: " + loi);
-                    (ds, _ngaySua) = (dsMoi, ngayMoi);
+                    var kt = await DocTepAsync(tep, _csdl2, CheDoKhiTao);
+                    if (kt.Ds == null) throw new Exception("Tệp vừa bị thay đổi và không còn hợp lệ: " + kt.Loi);
+                    (ds, _ngaySua) = (kt.Ds, kt.NgaySua);
                 }
                 Module_ThiDuaTapThe.KetQuaDonVi? tapThe = null;
                 bool coTapThe = CheDoKhiTao == CheDoDoiTuong.CBCS;   // chỉ CBCS có thống kê thi đua tập thể (B2..B4)
@@ -572,10 +617,18 @@ namespace PhanMemThiDua2026
                 _thanh.HoanTat(400);
                 // Chi tiết: dòng chưa nạp, cảnh báo, thông tin đã cập nhật theo tệp
                 var ct = new List<string>();
-                void Muc(string tieuDe, IEnumerable<string> dong) { if (ct.Count > 0) ct.Add(""); ct.Add(tieuDe); ct.AddRange(dong); }
+                // Hộp chi tiết phải đo cả khối chữ: 6.000 dòng (~500 nghìn ký tự) làm treo giao diện => mỗi mục tối đa 200 dòng
+                const int ToiDa = 200;
+                void Muc(string tieuDe, IReadOnlyCollection<string> dong)
+                {
+                    if (ct.Count > 0) ct.Add("");
+                    ct.Add(tieuDe);
+                    ct.AddRange(dong.Take(ToiDa));
+                    if (dong.Count > ToiDa) ct.Add($"... và {dong.Count - ToiDa:N0} dòng khác.");
+                }
                 if (kq.KhongTimThay.Count > 0) Muc($"CHƯA NẠP ({kq.KhongTimThay.Count}):", kq.KhongTimThay);
                 if (canhBao.Count > 0) Muc("CẢNH BÁO:", canhBao);
-                if (daGhi.Count > 0) Muc($"THÔNG TIN ĐÃ CẬP NHẬT THEO TỆP ({daGhi.Count} {DongChi}):", daGhi.Select(Module_NapKetQuaTuDonVi.MoTa));
+                if (daGhi.Count > 0) Muc($"THÔNG TIN ĐÃ CẬP NHẬT THEO TỆP ({daGhi.Count} {DongChi}):", daGhi.Select(Module_NapKetQuaTuDonVi.MoTa).ToList());
                 string chiTiet = string.Join("\n", ct);
                 if (kq.SoCapNhat == 0)
                     HienKetQua($"✖ Chưa nạp được {DongChi} nào: không Số hiệu nào của tệp có trong phần mềm.", MauDo, "Xem chi tiết", chiTiet);
@@ -594,6 +647,8 @@ namespace PhanMemThiDua2026
                 if (IsDisposed) return;
                 _thanh.GiaTri = -1;
                 HienKetQua("✖ Nạp không thành công.", MauDo, "Chi tiết lỗi", ex.Message);
+                Module_HopThoaiXanhLa.Hien(this, Text, "Nạp không thành công", tenTep,
+                    ex.Message + "\n\nVui lòng kiểm tra lại tệp hoặc chọn tệp khác.", "Đóng", rong: 560);
             }
             finally
             {

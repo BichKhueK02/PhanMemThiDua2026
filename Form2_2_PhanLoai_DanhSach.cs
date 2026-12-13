@@ -114,7 +114,9 @@ namespace PhanMemThiDua2026
             _actionXuatExcel = SafeAction(() => xuatDuLieuThiDuaRaTepExcel_ToolStripMenuItem.PerformClick());
             // Kéo thả tệp Excel vào trang = "Thêm dữ liệu từ tệp Excel" (đỡ phải bấm chuột phải -> chọn tệp)
             Module_KeoThaExcel.Gan(this, "để nạp danh sách vào hệ thống (.xlsx, .xlsm)",
-                () => Enabled && Visible, async tep => await ChayNhapDuLieuTuFileExcelAsync(tep));
+                // Đang mở cửa sổ "Nhập kết quả phân loại từ đơn vị" thì không nhận: tệp kết quả thả lệch ra đây sẽ bị nạp nhầm thành danh sách
+                () => Enabled && Visible && !Application.OpenForms.OfType<CuaSoNapKetQuaTuDonVi>().Any(),
+                async tep => await ChayNhapDuLieuTuFileExcelAsync(tep));
         }
         // ===== Ô lọc Ghi chú (tạo bằng code, không sửa Designer): đứng sau ô Xếp loại, trước nút làm mới bộ lọc =====
         // Tên trường giữ cố định: Module_GiaoDien_2_2_PhanLoai_DanhSach lấy theo tên bằng reflection.
