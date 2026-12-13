@@ -433,6 +433,10 @@ namespace PhanMemThiDua2026
                 _lblGoiY.Visible = false;
                 if (!_trinhXem!.Visible) _trinhXem.Show();
                 _trinhXem.BringToFront();
+                // "Lưu bản sao" đặt sẵn tên theo tên tệp gốc đã nạp (không có thì tên lưu)
+                _trinhXem.TenTaiLieuKhiLuu = qd.TenGoc.Length > 0
+                    ? (qd.TenGoc.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) ? qd.TenGoc[..^4] : qd.TenGoc)
+                    : qd.TenHienThi;
                 await _trinhXem.LoadPdfAsync(qd.DuongDan);
             }
             catch (Exception ex)

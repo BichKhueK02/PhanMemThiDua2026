@@ -1,130 +1,440 @@
-Phần mềm chạy ổn và khâu vận hành được lo kỹ, nhưng kiến trúc là chỗ yếu: giao diện, nghiệp vụ và SQL trộn chung trong các Form rất lớn.
+# **Nghiên cứu tối ưu xuất Excel cho PhanMemThiDua2026**
 
-Điểm mạnh: có test riêng cho mã hóa V1 đến V6, CI chạy 271 test, SQL dùng tham số, ghi có giao dịch, mật khẩu băm BCrypt.
-Kiến trúc: 51 trên 68 form tự mở kết nối và viết SQL. Form2_2 dài 5.317 dòng. Module gọi ngược lên Form và tự hiện MessageBox, nên không test được và không dùng lại cho web được.
-Biến dùng chung: khoảng 94 biến static ai cũng gán được, như Module_TaiKhoan.TenTaiKhoan_RAM, sẽ sai ngay khi lên web nhiều người dùng.
-Nuốt lỗi: 306 catch { } rỗng. Ở Module_DonVi.cs:50, giải mã lỗi thì chuỗi còn mã hóa hiện ra như tên đơn vị.
-Async: 24 hàm async void không phải sự kiện, nên đổi sang async Task.
-Triển khai: chưa có bộ cài, chưa ký số. ServiceBackup và ServiceRestore không nằm trong repo.
+Mục tiêu không chỉ là làm lệnh xuất Excel chạy nhanh hơn, mà phải tối ưu toàn bộ đường đi dữ liệu:
 
-Lộ trình gồm 3 giai đoạn:
+**SQLite → lấy dữ liệu → xử lý/giải mã → tạo workbook → ghi định dạng → lưu file → thông báo hoàn tất.**
 
-Ngắn hạn: ký số, làm bộ cài, ghi nhật ký thay cho catch rỗng, sửa async void.
-Trung hạn: tách thư viện Core không phụ thuộc WinForms, làm thử trên Form2_2 trước.
-Dài hạn: làm bản web dùng lại Core. Bản này cần CSDL máy chủ, tức là phải nhập dữ liệu cũ sang, khác nguyên tắc không chuyển dữ liệu hiện tại, nên để bạn quyết.
+Một điểm quan trọng: không nên mặc định rằng cứ dùng `async`, `Parallel.For`, `ArrayPool` hay tăng số luồng là Excel sẽ xuất nhanh hơn. Có những đoạn cần chạy nền để giao diện không bị đơ; có đoạn nên xử lý tuần tự để tránh tranh chấp RAM; và có đoạn cần giảm số lần tạo ô/định dạng mới để giảm thời gian đáng kể.
 
-CSDL đang đặt trên từng máy, hay nhiều máy cùng ghi vào một thư mục chia sẻ mạng? Nếu là thư mục chia sẻ thì SQLite dễ hỏng tệp.
-Nhận xét chuyên sâu: Phần mềm Thi đua 2026 (góc nhìn kỹ sư phần mềm)
+Tôi sẽ đối chiếu hướng tối ưu với công nghệ xuất Excel và mã nguồn hiện tại, đặc biệt là ClosedXML, thay vì đề xuất thay thư viện một cách máy móc.
 
-Nguồn: repo BichKhueK02/PhanMemThiDua2026, commit 7d71bf9 (master), ngày 13/12/2026. Chưa build (máy rà không có .NET 10 SDK). Ràng buộc giữ nguyên: đọc được CSDL cũ, giữ mã hóa V1–V6 và khóa cũ, không chuyển đổi dữ liệu.
+## **1. Những gì mã nguồn hiện tại đã làm tốt**
 
-0. Đánh giá chung
+Tôi đã đối chiếu mã nguồn trên nhánh mặc định tại commit `7d71bf9` và thấy dự án đã có một số tối ưu xuất Excel khá đáng kể. Vì vậy, không nên đánh giá rằng hệ thống đang xuất Excel theo kiểu cũ hoàn toàn.
 
-Đây là một sản phẩm chạy được, được chăm chút về chi tiết vận hành (thoát an toàn, chống diệt virus báo nhầm, tương thích dữ liệu, CI có kiểm lỗ hổng). Điểm yếu nằm ở kiến trúc: nghiệp vụ, truy cập dữ liệu và giao diện trộn vào nhau trong các Form rất lớn, trạng thái dùng chung là biến tĩnh. Ở quy mô hiện tại (~162 nghìn dòng, 68 form, 124 module) cách làm này còn giữ được, nhưng mỗi tính năng mới sẽ đắt dần, và đây là rào cản chính cho mục tiêu đưa lên web nội bộ.
+| Thành phần                              | Kỹ thuật hiện có                                                 | Nhận xét                                 |
+| --------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------- |
+| `Module_ExcelAnToan.NapDong()`          | Dùng `InsertData()` thay cho gán từng ô                          | Đúng hướng, giảm thao tác lặp            |
+| `NapDongLuoi()`                         | Đưa dữ liệu từ `IEnumerable` vào ClosedXML theo kiểu lazy        | Tốt, giảm danh sách trung gian           |
+| `DatDoRongCot()`                        | Tự tính độ rộng, tránh `AdjustToContents()` trên toàn bộ dữ liệu | Đúng hướng                               |
+| `ApKieuKhoi()`                          | Tái sử dụng kiểu ô theo nhóm                                     | Có tiềm năng giảm chi phí định dạng      |
+| `TuCoDongNhanh()`                       | Gom các dòng có cùng chữ ký chiều cao                            | Tối ưu chuyên sâu, nhưng cần kiểm thử kỹ |
+| `LuuAnToan()`                           | Ghi tệp tạm, xác minh ZIP/XLSX, sau đó thay thế tệp đích         | Ưu tiên độ an toàn dữ liệu               |
+| `MauMoSong` trong `Module_XuatPhanLoai` | Mở workbook mẫu song song với đọc CSDL                           | Che giấu một phần thời gian chờ          |
 
-Số liệu đo trên mã (không tính ThuVien, Tests):
+Đặc biệt, `Module_XuatNhapDuLieuThiDua` đã có luồng đọc SQLite → giải mã → tạo từng dòng bằng iterator → `NapDongLuoi()`. Đây là một nền tảng tốt để tiếp tục tối ưu, không cần viết lại toàn bộ hệ thống.
 
-Chỉ số	Giá trị
-Tệp .cs / tổng dòng	257 / ~162.000
-Form / Module	68 / 124
-Form tự viết SQL (CommandText, SqliteCommand, MoKetNoi)	51/68 form; 175 lệnh SQL trong Form, 230 trong Module
-Hàm > 100 dòng / > 200 dòng	79 / 10 (dài nhất 592 dòng)
-catch { } rỗng / chỉ có chú thích	306 / 69
-async void	247 (24 không phải hàm sự kiện)
-Trường static có thể ghi (public/internal)	~94
-Module gọi MessageBox.Show	42 lần
-Tệp Module có nhắc tới kiểu Form cụ thể	95
-Interface tự định nghĩa / DI	4 / không có
-Kiểm thử xUnit	39 tệp, 271 ca
-Giao dịch (BeginTransaction) / tham số SQL	92 / 412
-1. Điểm mạnh thật
-Tương thích dữ liệu được kiểm thử: có TuongThichMaHoaTests, MaHoaCSDL1Tests, GiaiMaAnToanTests, NhatKyMaHoaTests. Đây là thứ quý nhất khi phần mềm đã triển khai nhiều máy.
-CI nghiêm túc (.github/workflows/build.yml): ghim SHA cho action, quyền chỉ đọc, kiểm lỗ hổng NuGet kể cả gián tiếp, build Release, chạy test. Nhiều dự án lớn chưa có.
-SQL an toàn với injection: giá trị đi qua tham số (412 chỗ), phần nội suy chủ yếu là tên bảng/cột lấy từ hằng và được bọc [ ]/Q(). Không thấy chỗ nào ghép giá trị người dùng vào câu lệnh.
-Ghi dữ liệu có giao dịch (92 chỗ), nhật ký dùng WAL + synchronous=NORMAL hợp lý (Module_NhatKy.cs:136).
-Xử lý lỗi toàn cục đủ (Program.cs:523–549) và thoát an toàn có giới hạn thời gian (Module_ThoatAnToan).
-Mật khẩu dùng BCrypt, khóa hệ thống đã thôi trả khóa dự phòng cứng.
-Ý thức về môi trường cơ quan: tránh API nhạy cảm, không cần quyền admin, lối tắt bằng IShellLinkW, kiểm chữ ký tệp đi kèm.
-Đã theo kịp .NET 10: Nullable bật, System.Threading.Lock, [GeneratedRegex], Microsoft.Data.Sqlite 10, PdfiumViewer biên dịch lại thay BinaryFormatter.
-Phiên bản một nguồn (csproj:10–17) và chú thích tiếng Việt kỹ, giải thích lý do chứ không chỉ mô tả.
-2. Điểm yếu và rủi ro (theo mức nặng)
-2.1 Kiến trúc: Form "toàn năng", không có tầng nghiệp vụ (NẶNG)
-Form lớn: Form2_2_PhanLoai_DanhSach.cs 5.317 dòng, Form3_2_ThiDua_CaNhan.cs 4.009, Form1_6_HeThong_TrangChu.cs 3.825, Form4_2 2.511, Form6_1 2.337.
-Hàm lớn: Module_ChuyenGiaoDuLieu.cs:604 DocMangJsonTheoLuong 592 dòng; Form6_6:340 kryptonButton1_NhapData_Click 362 dòng; Form3_2:2994 kryptonButton_XuatData_Click 350 dòng; Form3_2:3531 NhapTuTepExcelAsync 302; Form2_2:3919 ChayNhapDuLieuTuFileExcelAsync 282.
-51/68 form tự mở kết nối và viết SQL. Quy tắc tính thi đua, đọc Excel, ghi CSDL và cập nhật lưới nằm chung một hàm sự kiện.
-Chiều phụ thuộc bị vòng: Module gọi ngược Form (95 tệp) và tự hiện MessageBox (42 lần), nên Module cũng không tách khỏi WinForms được.
-Hệ quả:
-Không kiểm thử được phần nghiệp vụ nằm trong Form (271 test hiện chỉ phủ phần đã tách ra Module).
-Không dùng lại được cho web: mọi quy tắc phải viết lại hoặc tách ra trước.
-Sửa một chỗ dễ vỡ chỗ khác vì trạng thái và luồng nằm rải rác.
-2.2 Trạng thái toàn cục có thể ghi (NẶNG với web, VỪA với WinForms)
-~94 trường static public/internal không readonly. Ví dụ Module_TaiKhoan.TenTaiKhoan_RAM (Module_DanduongGPS.cs:367) là public static string ai cũng gán được, 352 chỗ dùng Module_TaiKhoan..
-Khóa phiên làm việc (Module_DanduongGPS.ToiYeuMeoCam1_KeyMaHoa...) cũng là static dùng chung.
-Với một người dùng/một tiến trình thì chạy được. Trên web (nhiều người cùng lúc, một tiến trình) thì sai ngay: người này thấy tài khoản/khóa của người kia.
-2.3 Nuốt lỗi im lặng (VỪA)
-306 catch { } rỗng, 69 catch chỉ có chú thích. Phần lớn ở mã giao diện (vẽ, hoạt ảnh) là chấp nhận được.
-Ở đường dữ liệu thì nguy hiểm: lỗi đọc/giải mã bị nuốt thì kết quả sai mà không ai biết. Ví dụ:
-Form2_2_PhanLoai_DanhSach.cs:4326: lỗi khi nạp danh sách chức vụ bị nuốt cả khối → danh sách rỗng im lặng.
-Module_DonVi.cs:50: giải mã tên đơn vị lỗi → giữ nguyên chuỗi mã hóa và hiển thị như tên đơn vị.
-Form3_2_ThiDua_CaNhan.cs:3646: giải mã phiên bản tệp Excel lỗi → coi như tệp không có phiên bản, không ghi lý do.
-Các try { Rollback(); } catch { } (Form2_3:566, 1304, 1863; Module_DongBo:493) là chấp nhận được.
-Đề xuất: quy ước 2 loại. Mã vẽ/hoạt ảnh: giữ. Mã đọc/ghi tệp, CSDL, giải mã: ít nhất ghi Module_NhatKy hoặc Debug.WriteLine + trả trạng thái lỗi.
-2.4 Bất đồng bộ (VỪA)
-247 async void, trong đó 24 không phải hàm sự kiện. Lỗi trong đó chỉ được bắt bởi handler toàn cục, mất ngữ cảnh (đang lưu gì, form nào).
-Đề xuất: hàm không phải sự kiện đổi thành async Task; hàm sự kiện bọc try/catch ở đầu và báo lỗi theo ngữ cảnh.
-2.5 Truy cập dữ liệu (VỪA)
-Không có lớp truy cập dữ liệu thống nhất: mỗi Form tự viết SQL, tự đọc DataReader, tự giải mã. Cùng một bảng được đọc ở nhiều nơi với SQL khác nhau.
-CSDL chính dùng journal mặc định (rollback), chỉ nhật ký dùng WAL. Nếu cơ quan đặt CSDL trên thư mục chia sẻ mạng cho nhiều máy cùng ghi, SQLite qua SMB dễ hỏng khóa/hỏng tệp. Cần xác nhận cách triển khai thực tế.
-Mã hóa theo từng trường (V5/V6 GCM) khiến không dùng được chỉ mục/tìm kiếm SQL trên cột mã hóa; hiện bù bằng giải mã song song + cache 300k mục. Cách này có trần khi dữ liệu tăng nhiều năm.
-30 chỗ new DataTable: nặng RAM với bảng lớn, không có kiểu.
-2.6 Bảo mật (VỪA, biết rõ giới hạn)
-Khóa giải mã nằm trong tệp khóa đi kèm và một phần nhúng trong mã. Ai có exe + tệp khóa + CSDL đều giải mã được. Đây là bảo vệ ở mức "người dùng thường không đọc được", không phải chống người có quyền vào máy. Không đổi được vì ràng buộc V1–V6; nên ghi rõ mô hình đe dọa này trong tài liệu.
-Quyền (admin/người dùng) kiểm ở phía giao diện, trạng thái đăng nhập là biến static. Chấp nhận được cho ứng dụng cài máy, không dùng lại được cho web.
-Chưa ký số exe/DLL (xem RaSoat_DiemNghen_va_DietVirus.md).
-2.7 Kiểm thử (VỪA)
-Tốt: 271 ca, có test tương thích mã hóa, CI chạy test.
-Thiếu: không có test cho luồng nghiệp vụ trong Form (nhập Excel, tính phân loại tháng, xuất biên bản…) vì logic chưa tách ra.
-Không có số đo độ phủ. Nên thêm coverlet vào CI để biết phần nào chưa có test.
-2.8 Triển khai và cập nhật (VỪA)
-Không có bộ cài chuẩn, chưa ký số, không có cơ chế cập nhật; ServiceBackup/ServiceRestore không nằm trong repo này (csproj:51 loại trừ thư mục nhưng thư mục không có trên git) nên không build lại được toàn bộ sản phẩm từ một repo.
-Đề xuất: đưa 2 dự án dịch vụ vào cùng solution (hoặc repo riêng có CI), bộ cài Inno Setup/WiX có ký số, ghi phiên bản CSDL tối thiểu trong bộ cài.
-2.9 Đặt tên và tổ chức tệp (NHẸ nhưng tốn công bảo trì)
-Tên mặc định của Designer còn nhiều: label11, kryptonButton1_NhapData_Click, richTextBox1_TomTatThanhTichBaNhat.
-Tên không gợi nghĩa: ToiYeuMeoCam1, HanhTrinhToiColombiaAsync, HoaVanNoTrenDuongRaChienDich256v1, Module_DanduongGPS (chứa khóa và tài khoản). Người mới không đoán được chức năng. Không đổi tên phần liên quan khóa nếu chưa có test bao quanh; có thể thêm chú thích /// <summary> nói rõ vai trò.
-Một tệp nhiều lớp/nhiều namespace: Module_TaiKhoan nằm trong Module_DanduongGPS.cs:365; Module_GiaoDien_1_5_HeThong_KhungChinh.cs có 4 khối namespace.
-Báo cáo (BaoCao_RaSoat_NET10.md, 2.192 dòng thay đổi ở commit 7d71bf9) nằm lẫn với mã ở thư mục gốc; nên chuyển vào docs/.
-2.10 Ghi chú về commit 7d71bf9
-Đã áp đúng bản vá GeneratedRegex và sửa so sánh chữ hoa/thường (Form1_6:3027/3142, Form7_1). Tốt.
-DoiFontRieng (Form1_6_HeThong_TrangChu.cs:1879, Form5_4_BaNhat_TomTatThanhTich.cs:420):
-Đúng ở 2 chỗ đang dùng vì Designer có gán Font riêng cho label11 và richTextBox1_TomTatThanhTichBaNhat.
-Nhưng hàm bị chép 2 lần, và nếu sau này dùng cho control không có Font riêng thì c.Font là font kế thừa từ Panel cha, hàm sẽ Dispose font của Panel (lỗi "Parameter is not valid" khi vẽ).
-Đề xuất: đưa vào 1 module dùng chung và thêm điều kiện !ReferenceEquals(cu, c.Parent?.Font).
-3. Lộ trình cải thiện (giữ CSDL cũ và V1–V6)
-Ngắn hạn (1–4 tuần, rủi ro thấp)
-Ký số + bộ cài chuẩn; đưa ServiceBackup/ServiceRestore vào cùng solution và CI.
-Quy ước xử lý lỗi: thay catch { } ở đường đọc/ghi dữ liệu bằng ghi nhật ký (bắt đầu từ Form2_2, Form3_2, Module_DonVi và các chỗ giải mã).
-24 async void không phải sự kiện → async Task.
-Gộp DoiFontRieng vào module chung; dọn 10 mục ở DanhSach_DiemToiUu_NET10.md.
-Thêm đo độ phủ test vào CI; chuyển các tệp báo cáo vào docs/.
-Xác nhận cách đặt CSDL trên các máy (từng máy hay thư mục chia sẻ). Nếu chia sẻ: cảnh báo và có quy trình một người ghi.
-Trung hạn (1–3 tháng): tách tầng nghiệp vụ, KHÔNG đổi dữ liệu
-Tạo dự án thư viện PhanMemThiDua2026.Core (net10.0, không tham chiếu WinForms).
-Chuyển dần theo từng nghiệp vụ, mỗi lần một form, bắt đầu từ form lớn nhất:
-KhoDuLieu (repository) theo bảng: đọc/ghi + giải mã V1–V6 tập trung một chỗ, trả về lớp dữ liệu có kiểu (record) thay DataTable.
-DichVu nghiệp vụ: PhanLoai, ThiDua, KhenThuong, BaNhat. Nhận dữ liệu vào, trả kết quả/lỗi ra, không MessageBox.
-Form chỉ còn: lấy dữ liệu từ ô nhập → gọi dịch vụ → hiển thị.
-Thay biến static phiên làm việc bằng đối tượng PhienLamViec (tài khoản, quyền, khóa) truyền vào dịch vụ. WinForms vẫn giữ một thể hiện duy nhất nên hành vi không đổi.
-Viết test cho từng dịch vụ trước khi chuyển (chụp kết quả cũ làm chuẩn, so sánh sau khi chuyển).
-Tách hàm > 200 dòng thành các bước có tên.
-Dài hạn (3–12 tháng): web nội bộ
-Khi Core đã có đủ dịch vụ: dựng ASP.NET Core (Blazor Server hoặc API + giao diện web) dùng lại nguyên Core.
-Xác thực theo người dùng trên máy chủ (cookie/Windows Authentication trong mạng cơ quan), phân quyền ở máy chủ, không ở giao diện.
-Dữ liệu:
-Web nhiều người ghi đồng thời thì SQLite một tệp không phù hợp; nên dùng SQL Server Express hoặc PostgreSQL.
-Việc này buộc phải có bước nhập dữ liệu từ CSDL cũ. Đề xuất công cụ chỉ đọc CSDL cũ (dùng lại bộ giải mã V1–V6 trong Core), không sửa tệp gốc; bản WinForms vẫn chạy song song với CSDL cũ. Đây là quyết định của bạn vì khác với nguyên tắc "không chuyển đổi dữ liệu" hiện tại.
-Mã hóa trên máy chủ: dùng mã hóa ổ đĩa/CSDL (TDE) + quản lý khóa trên máy chủ, thay cho khóa nằm ở máy người dùng.
-Ghi nhật ký tập trung, sao lưu theo lịch trên máy chủ thay cho ServiceBackup trên từng máy.
-4. Ưu tiên nếu chỉ làm 3 việc
-Ký số + bộ cài (giảm báo nhầm, triển khai sạch).
-Tách Core cho một nghiệp vụ lớn nhất (Form2_2 phân loại) kèm test, làm mẫu cho các form còn lại.
-Quy ước xử lý lỗi ở đường dữ liệu (bớt "tưởng đã lưu").
+## **2. Điểm nghẽn đáng ưu tiên nhất: bộ nhớ khi lưu workbook**
+
+Ưu tiên P1 – cần benchmark và kiểm tra thiết kế
+
+Trong `Module_ExcelAnToan.LuuAnToan()`, quy trình hiện tại có dạng:
+
+1. ClosedXML dựng workbook trong bộ nhớ.
+2. `wb.SaveAs(bo)` ghi toàn bộ XLSX vào `MemoryStream`.
+3. Mở `FileStream` cho tệp tạm.
+4. `bo.CopyTo(fs)` sao chép nội dung từ RAM xuống đĩa.
+5. Đọc lại gói ZIP để xác minh.
+6. Thay thế tệp đích.
+
+Cách này an toàn, nhưng có một chi phí: trong thời gian lưu, RAM phải giữ cả workbook nội bộ lẫn bộ đệm XLSX đã nén. Ngoài ra còn có bộ đệm I/O và các đối tượng tạm do quá trình ghi tạo ra.
+
+**Đề xuất nghiên cứu: ghi trực tiếp vào tệp tạm bằng FileStream, sau đó xác minh và thay thế nguyên tử.**
+
+Luồng dự kiến:
+
+```
+Workbook
+   │
+   ▼
+FileStream (tệp .tmp cùng thư mục)
+   │
+   ▼
+Flush + đóng luồng
+   │
+   ▼
+Xác minh gói XLSX
+   │
+   ▼
+File.Replace / File.Move
+```
+
+Không có nghĩa là phải bỏ `LuuAnToan()`. Nên giữ nguyên giao diện hàm hiện tại, bổ sung một đường ghi trực tiếp có kiểm soát và chỉ chuyển sang dùng sau khi kiểm thử:
+
+- Workbook có được lưu đầy đủ khi ghi trực tiếp không?
+- Có thể mở lại file bằng ClosedXML và Excel không?
+- Có giữ được `.xlsx`, `.xlsm` và các mẫu hiện tại không?
+- Nếu lưu thất bại, tệp cũ có còn nguyên không?
+- Có phát sinh lỗi khi workbook được lưu lần thứ hai không?
+
+Lưu ý: mã nguồn hiện có giải thích việc giữ `MemoryStream` để hỗ trợ trường hợp workbook còn được lưu lại. Vì vậy, không nên thay tất cả bằng `FileStream` ngay. Cần phân loại nơi gọi: workbook chỉ lưu một lần và workbook có khả năng lưu nhiều lần. Đây là tối ưu có khả năng giảm đỉnh RAM, nhưng phải đo trước khi kết luận.
+
+Một chi tiết khác: `ThuXuatVaoRam()` dùng `noiDung.ToArray()`, tạo thêm một bản sao toàn bộ nội dung XLSX. Đường này chỉ phục vụ kiểm thử giao diện theo chú thích hiện tại, không phải luồng xuất thông thường; không nên nhầm nó với chi phí RAM của người dùng cuối.
+
+## **3. Giảm dữ liệu trung gian trước khi đưa vào Excel**
+
+Ưu tiên P1 – tối ưu RAM
+
+Tôi thấy một điểm đáng chú ý trong `Module_HoTroLuuDataTheoNamCu.XuatExcelLichSuCore()`:
+
+```
+var dongDuLieu = new List<object?[]>(rowCount);
+
+for (int r = 0; r < rowCount; r++)
+{
+    int actualIndex = filteredIndexes[r];
+    var d = new object?[colCount];
+    d[0] = r + 1;
+
+    for (int c = 0; c < layCot.Length; c++)
+        d[c + 1] = layCot[c](actualIndex);
+
+    dongDuLieu.Add(d);
+}
+
+Module_ExcelAnToan.NapDong(
+    ws, excelStartRow + 1, 1, dongDuLieu);
+```
+
+Đoạn này tạo trước toàn bộ danh sách `object[]`, sau đó mới đưa vào workbook. Trong khi đó, ClosedXML còn phải giữ các ô và dữ liệu của workbook để ghi ra tệp.
+
+**Hướng cải tiến:** chuyển sang iterator và dùng `NapDongLuoi()`:
+
+```
+IEnumerable<object?[]> TaoDongDuLieu()
+{
+    for (int r = 0; r < rowCount; r++)
+    {
+        int actualIndex = filteredIndexes[r];
+        var dong = new object?[colCount];
+
+        dong[0] = r + 1;
+
+        for (int c = 0; c < layCot.Length; c++)
+            dong[c + 1] = layCot[c](actualIndex);
+
+        yield return dong;
+    }
+}
+
+Module_ExcelAnToan.NapDongLuoi(
+    ws,
+    excelStartRow + 1,
+    1,
+    TaoDongDuLieu());
+```
+
+Đây là ví dụ hướng thay đổi, chưa phải bản vá có thể đưa thẳng vào dự án: cần kiểm tra đầy đủ cách xử lý dòng rỗng, kiểu dữ liệu và thời điểm sử dụng `rowCount`.
+
+Lợi ích:
+
+- Không phải giữ đồng thời một danh sách lớn các mảng dòng trung gian.
+- Tạo từng dòng khi ClosedXML yêu cầu.
+- Giảm áp lực bộ nhớ khi xuất danh sách dài.
+- Tận dụng luôn hàm `NapDongLuoi()` đã có.
+
+Tuy nhiên, cần hiểu đúng: **iterator không biến ClosedXML thành thư viện xuất Excel streaming hoàn toàn**. ClosedXML vẫn phải lưu mô hình workbook trong RAM. Nó chỉ loại bỏ một phần dữ liệu trung gian.
+
+### **Các vị trí nên kiểm tra tiếp**
+
+| Vị trí                                     | Hiện trạng tôi tìm thấy                              | Hướng tối ưu                                                                          |
+| ------------------------------------------ | ---------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `Module_HoTroLuuDataTheoNamCu.cs`          | Tạo `List<object?[]>`                                | Chuyển sang iterator                                                                  |
+| `Form2_10_PhanLoai_CBCSTrongDienQuanLy.cs` | Có danh sách model rồi mới chiếu sang dữ liệu Excel  | Xem có thể xuất từ snapshot hiện tại mà không tạo thêm danh sách trung gian hay không |
+| `Module_XuatNhapDuLieuThiDua.cs`           | Đã đọc SQLite bằng `SqliteDataReader`, tạo dòng lười | Giữ kiến trúc này                                                                     |
+| `Module_ExcelAnToan.cs`                    | Đã có `NapDong`, `NapDongLuoi`                       | Chuẩn hóa thành bộ công cụ xuất chung                                                 |
+
+Không nên xóa `List<CBCSQuanLyModel>` trong Form2_10 một cách máy móc. Nếu người dùng đang xuất danh sách đã lọc, sắp xếp hoặc chỉnh sửa trên giao diện thì phải giữ đúng snapshot dữ liệu mà họ nhìn thấy.
+
+## **4. Tối ưu định dạng Excel – giảm số thao tác trên từng ô**
+
+Đây là một trong những nơi có thể tăng tốc mà không cần thay thư viện.
+
+### **4.1. Đặt định dạng cấp Sheet trước khi ghi dữ liệu**
+
+Dự án đã thực hiện đúng cách này ở `Module_XuatNhapDuLieuThiDua.TaoWorkbookDanhSach()`:
+
+```
+var ws = wb.Worksheets.Add("DanhSach");
+
+ws.Style.Font.FontName =
+    Module_HeThong.Font_Times_New_Roman;
+
+ws.Style.Font.FontSize = 13;
+```
+
+Nên tiếp tục áp dụng nguyên tắc:
+
+- Đặt font mặc định của Sheet trước khi nạp dữ liệu.
+- Đặt định dạng số cho cả cột nếu toàn cột có cùng quy tắc.
+- Đặt căn lề theo vùng, không gán từng ô.
+- Dùng một số kiểu định dạng dùng chung.
+- Hạn chế tạo hàng nghìn biến thể `XLStyle`.
+
+### **4.2. Không dùng&#x20;**`AdjustToContents()`**&#x20;tràn lan**
+
+Dự án đã có `DatDoRongCot()` và `TuCoDongNhanh()` để giảm chi phí đo kích thước nội dung.
+
+Đây là hướng đáng giữ.
+
+Với báo cáo có cấu trúc ổn định, nên ưu tiên độ rộng cột định trước. Ví dụ, cột Số hiệu có thể đặt cố định; cột Họ và tên có giới hạn; cột Ghi chú có độ rộng tối đa.
+
+Không cần đo lại từng ô của hàng chục nghìn dòng sau khi đã biết cấu trúc biểu mẫu.
+
+### **4.3. Kiểm tra lại tối ưu định dạng bằng Reflection**
+
+Trong `Module_ExcelAnToan.ApKieuKhoi()`, dự án lấy thuộc tính nội bộ `StyleValue` của `ClosedXML.Excel.XLCell` thông qua Reflection.
+
+Đây là kỹ thuật tối ưu chuyên sâu, nhưng có nhược điểm:
+
+- Phụ thuộc cấu trúc nội bộ của ClosedXML.
+- Có thể thay đổi khi nâng cấp thư viện.
+- Nếu thuộc tính vẫn tồn tại nhưng thay đổi ý nghĩa, fallback hiện tại chưa chắc phát hiện được.
+
+Tôi đề xuất giữ kỹ thuật này trong ngắn hạn, nhưng bổ sung kiểm thử đối chiếu kết quả định dạng với cách dùng `Range.Style` thông thường. Mỗi lần nâng ClosedXML phải chạy lại bộ kiểm thử đó.
+
+Không nên loại bỏ chỉ vì nó dùng Reflection; cũng không nên coi nó là API ổn định.
+
+## **5. Có nên thay ClosedXML bằng công nghệ xuất Excel mới hơn?**
+
+Đây là hướng đáng nghiên cứu nhất về lâu dài.
+
+Hiện tại dự án dùng `ClosedXML 0.105.1`. ClosedXML rất tiện khi phải tạo workbook có nhiều định dạng, biểu mẫu, vùng gộp, công thức, trang in và mẫu Excel có sẵn.
+
+Nhưng nếu chỉ xuất hàng chục nghìn dòng dữ liệu dạng bảng, mô hình workbook đầy đủ có thể tốn RAM không cần thiết.
+
+Có ba hướng đáng thử:
+
+[Bot Verification](https://images.openai.com/static-rsc-4/sqy93wtHF8u1Bs8DC5knQ6u39lWXIl-Va3RugO6xOst4Q8Y1uRYMDaaji_x9xkq3nfdtyvJD5fe70GSGeIe43Ff-dYVhLd7IaeYKp71L6zIz3hH1R2uLyA7DcI1FtFR6p_OhjQHmuqPbijGOdXCNM7vxb9i4TETOTda3yY0FaqA?purpose=inline)
+
+**A. MiniExcel – xuất dữ liệu dạng bảng**
+
+Nên thử nghiệm trước
+
+- Thiết kế theo hướng xử lý dữ liệu từng dòng.
+- Hỗ trợ `IEnumerable` lazy.
+- Phù hợp xuất danh sách lớn, ít định dạng phức tạp.
+- Có thể giữ riêng ClosedXML cho các biểu mẫu phức tạp.
+
+Tài liệu: [MiniExcel](https://github.com/mini-software/MiniExcel/blob/master/src/README.md?utm_source=chatgpt.com).
+
+[TSM - Getting started with OpenXML](https://images.openai.com/static-rsc-4/vmHpxYFEEDxtfx9Pm-NeAsTMmCeM12gde2zZukzIFa5qHTsQ64o8ORfFwP4KcQFXwkqBqXagGYUizQagbV0PzY3L3F4lgr7qcO3-GLL2EWBddPitmrp7yZT92F9P483TNRHprnrtkWbsBIguvBu3y0ufjaUP-dLS265sYeovink?purpose=inline)
+
+**B. Open XML SDK – ghi Excel theo kiểu streaming**
+
+Tiềm năng RAM tốt nhất cho bảng lớn
+
+- Dùng `OpenXmlWriter` để ghi tuần tự từng phần của worksheet.
+- Không phải giữ toàn bộ cây XML của sheet trong RAM.
+- Kiểm soát sâu cấu trúc XLSX.
+- Đổi lại, code phức tạp hơn và phải tự quản lý nhiều chi tiết định dạng.
+
+Microsoft: [SAX và xử lý worksheet lớn](https://learn.microsoft.com/en-us/office/open-xml/spreadsheet/how-to-copy-a-worksheet-with-sax?utm_source=chatgpt.com).
+
+[Working with Excel files in .NET: OpenXML vs EPPlus vs ClosedXML](https://images.openai.com/static-rsc-4/0go0bDPAtcGmw-r52zLzjXwtYM8r5Vf6iNESXeC2Kd3HwicSKWwLKoWT9y3Z6a_BFLZBiXsSt2Fodudvsx6_zdbhZ2UzmRkz4PEuZJp7MWIBfLGBBQ0CI8DqXNEhlVzFbCHqSJ-Ctx5Lt5z63knjGS8cmGMeum3t-GUhRGjJEyU?purpose=inline)
+
+**C. Tiếp tục ClosedXML – tối ưu có chọn lọc**
+
+Ít rủi ro nhất
+
+- Giữ nguyên các biểu mẫu hiện tại.
+- Không phải viết lại logic định dạng, công thức, in ấn.
+- Tập trung tối ưu luồng dữ liệu, RAM, lưu tệp và định dạng.
+
+### **Số liệu tham khảo để thấy sự khác biệt**
+
+Một bộ benchmark độc lập chạy trên .NET 10, với ClosedXML 0.105.1, MiniExcel 2.0.0 và Open XML SDK 3.5.1, có kết quả ở phép thử tạo workbook và lưu:
+
+| Thư viện     | Thời gian trong phép thử |
+| ------------ | ------------------------ |
+| MiniExcel    | 58 ms                    |
+| Open XML SDK | 157 ms                   |
+| ClosedXML    | 376 ms                   |
+
+Nguồn: [XLBench – kết quả benchmark](https://jafin.github.io/XLBench/charts.html?utm_source=chatgpt.com).
+
+Đây là phép thử tổng quát, không phải phép đo trên dữ liệu thi đua hoặc các biểu mẫu thực tế của dự án. Không thể lấy tỷ lệ này để khẳng định phần mềm sẽ nhanh hơn 6 lần nếu chuyển thư viện.
+
+Microsoft cũng giải thích rằng mô hình DOM có thể phải nạp cả phần XML vào RAM, trong khi SAX cho phép đọc/ghi tuần tự từng phần.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://learn.microsoft.com\&sz=32)
+
+Microsoft Learn+1
+
+
+
+**Kiến trúc tôi khuyến nghị:**
+
+| Nhóm chức năng                                          | Công nghệ                                            |
+| ------------------------------------------------------- | ---------------------------------------------------- |
+| Xuất danh sách CBCS lớn, dữ liệu bảng đơn giản          | Thử nghiệm MiniExcel hoặc Open XML streaming         |
+| Báo cáo tổng hợp, khen thưởng, biểu mẫu nhiều định dạng | Giữ ClosedXML                                        |
+| Phiếu, biểu mẫu có công thức, trang in và mẫu có sẵn    | Giữ ClosedXML                                        |
+| Các chức năng đang hoạt động ổn định                    | Không thay thư viện nếu chưa chứng minh được lợi ích |
+
+Như vậy, có thể sử dụng hai cơ chế xuất Excel trong cùng phần mềm mà không cần chuyển đổi toàn bộ.
+
+## **6. Tận dụng RAM và CPU của .NET 10 đúng cách**
+
+Đây là các kỹ thuật nên áp dụng có chọn lọc.
+
+| Kỹ thuật                | Tác dụng                                                | Đề xuất                                                     |
+| ----------------------- | ------------------------------------------------------- | ----------------------------------------------------------- |
+| `ArrayPool<T>`          | Tái sử dụng mảng tạm, giảm cấp phát                     | Dùng trong xử lý buffer I/O hoặc chuyển đổi dữ liệu phù hợp |
+| `IAsyncEnumerable<T>`   | Đọc dữ liệu bất đồng bộ theo từng phần                  | Hữu ích khi nguồn dữ liệu thực sự hỗ trợ async              |
+| `CancellationToken`     | Hủy tác vụ xuất khi người dùng yêu cầu                  | Nên bổ sung                                                 |
+| `ValueTask`             | Giảm cấp phát trong một số API bất đồng bộ thường xuyên | Không đáng ưu tiên cho một lần xuất Excel                   |
+| `Span<T>` / `Memory<T>` | Xử lý buffer hiệu quả, giảm sao chép                    | Dùng ở tầng xử lý dữ liệu phù hợp                           |
+| `Channel<T>`            | Pipeline có giới hạn số phần tử chờ                     | Chỉ cần khi có luồng xử lý song song thực sự                |
+| `GC.GetGCMemoryInfo()`  | Theo dõi trạng thái GC và bộ nhớ                        | Nên dùng trong benchmark                                    |
+
+### **Không nên lạm dụng Parallel.For**
+
+Workbook ClosedXML không nên được nhiều luồng cùng ghi đồng thời.
+
+Không nên làm kiểu:
+
+```
+Parallel.For(0, soDong, i =>
+{
+    ws.Cell(i + 1, 1).Value = ...;
+});
+```
+
+Cách này không đảm bảo an toàn luồng và có thể khiến workbook lỗi hoặc kết quả không nhất quán.
+
+Nếu phần giải mã dữ liệu thực sự tốn thời gian, có thể thử pipeline:
+
+```
+SQLite Reader
+     │
+     ▼
+Giải mã / chuyển đổi dữ liệu
+     │
+     ▼
+Hàng đợi có giới hạn
+     │
+     ▼
+Một luồng duy nhất ghi ClosedXML
+     │
+     ▼
+Lưu Excel
+```
+
+Nhưng với dữ liệu khoảng 10.000 người, cần benchmark trước. Pipeline có hàng đợi cũng tạo thêm bộ đệm, có thể làm tăng RAM nếu thiết kế không tốt.
+
+### **Không ép GC thu gom sau mỗi lần xuất**
+
+Tôi không đề xuất thêm:
+
+```
+GC.Collect();
+GC.WaitForPendingFinalizers();
+```
+
+sau mỗi lần xuất Excel.
+
+Việc ép thu gom có thể gây dừng chương trình và làm thao tác tiếp theo chậm hơn. Nên để GC hoạt động tự nhiên, sau đó đo bộ nhớ trước và sau khi workbook được `Dispose`.
+
+## **7. Một vấn đề kiến trúc khác: nhiều tác vụ xuất cùng lúc**
+
+Trong `Module_ExcelAnToan`, có:
+
+```
+private static readonly Lock _khoaLuu = new();
+```
+
+và `LuuAnToan()` khóa toàn bộ phần lưu.
+
+Khóa này giúp tránh một số xung đột, nhưng cần kiểm tra trường hợp người dùng xuất từ hai biểu mẫu khác nhau:
+
+- Workbook thứ nhất đã được dựng và đang chờ lưu.
+- Workbook thứ hai cũng đã được dựng và đang chờ khóa.
+- Cả hai workbook đều giữ dữ liệu trong RAM.
+
+Như vậy, dù thao tác lưu bị tuần tự hóa, đỉnh RAM vẫn có thể tăng vì các workbook đã được tạo trước khi vào khóa.
+
+**Đề xuất:** xây dựng một `Module_DieuPhoiXuatExcel` dùng `SemaphoreSlim` để kiểm soát số tác vụ xuất đồng thời. Với máy cấu hình thấp, giới hạn một tác vụ xuất nặng tại một thời điểm là lựa chọn an toàn. Không cần mặc định khóa mọi loại xuất nhỏ.
+
+Cần phân biệt:
+
+- Giới hạn số tác vụ dựng workbook.
+- Giới hạn số tác vụ ghi tệp.
+- Khóa theo đường dẫn tệp đích để tránh hai tác vụ ghi cùng một tệp.
+
+Ba vấn đề này không nên gộp thành một khóa toàn cục duy nhất.
+
+## **8. Kế hoạch triển khai tôi đề xuất**
+
+Không thay đổi toàn bộ cùng lúc. Nên triển khai theo thứ tự sau:
+
+## **Giai đoạn 1 – Tối ưu ngay trên ClosedXML**
+
+Ưu tiên cao
+
+- Đo thời gian riêng từng giai đoạn xuất.
+- Thử ghi trực tiếp vào tệp tạm bằng FileStream.
+- Loại bỏ danh sách `object[]` trung gian ở các luồng phù hợp.
+- Rà soát các vòng lặp định dạng từng ô.
+- Kiểm tra các lần gọi `AdjustToContents()`.
+- Giới hạn số tác vụ xuất đồng thời.\
+  ## **Giai đoạn 2 – Tối ưu trải nghiệm**
+- Thêm tiến trình xuất theo các giai đoạn: chuẩn bị, lấy dữ liệu, dựng Excel, lưu, xác minh.
+- Thêm `CancellationToken` cho các giai đoạn có thể hủy.
+- Không để giao diện WinForms bị khóa khi xuất.
+- Chỉ mở Explorer sau khi tệp đã lưu thành công.\
+  ## **Giai đoạn 3 – Thử nghiệm công nghệ mới**
+- Tạo benchmark MiniExcel.
+- Tạo benchmark Open XML SDK với `OpenXmlWriter`.
+- So sánh RAM cực đại và thời gian với ClosedXML.
+- Chỉ chuyển những loại báo cáo có lợi ích rõ ràng.\
+  ## **Giai đoạn 4 – Kiểm thử phát hành**
+- Kiểm tra mẫu Excel cũ, công thức, định dạng và trang in.
+- Kiểm tra tên tiếng Việt, ký tự đặc biệt và số hiệu có số 0 đầu.
+- Kiểm tra lỗi ghi tệp, tệp đang mở và ổ USB.
+- Kiểm tra xuất liên tiếp nhiều lần, RAM có tăng không hồi phục không.
+- Kiểm tra trên máy cấu hình thấp.
+
+## **9. Bộ benchmark cần có trước khi sửa hàng loạt**
+
+Tôi muốn dự án có một bộ kiểm thử hiệu suất độc lập, không dùng số liệu cảm tính.
+
+Các mốc dữ liệu:
+
+| Quy mô            | Số dòng | Số cột |
+| ----------------- | ------- | ------ |
+| Nhỏ               | 1.000   | 11     |
+| Vừa               | 5.000   | 11     |
+| Mục tiêu hiện tại | 10.000  | 11     |
+| Lớn               | 25.000  | 15     |
+| Stress test       | 100.000 | 15     |
+
+Đo riêng các chỉ số:
+
+- Thời gian lấy dữ liệu.
+- Thời gian giải mã.
+- Thời gian đưa dữ liệu vào workbook.
+- Thời gian định dạng.
+- Thời gian `SaveAs`.
+- Thời gian xác minh và thay thế tệp.
+- RAM cực đại trong toàn bộ tác vụ.
+- Tổng lượng cấp phát bộ nhớ.
+- Số lần GC Gen 0, Gen 1, Gen 2.
+- Dung lượng XLSX sau khi lưu.
+
+Nên chạy cả lượt đầu tiên và các lượt tiếp theo để tách chi phí JIT/warm-up khỏi hiệu suất thực tế. Benchmark phải dùng cùng dữ liệu, cùng số cột, cùng định dạng, cùng máy tính và cùng điều kiện lưu.
+
+## **Kết luận kỹ thuật**
+
+Tôi không khuyến nghị chuyển toàn bộ dự án khỏi ClosedXML ngay. Mã nguồn đã có những tối ưu tốt như `InsertData`, iterator, tính độ rộng cột riêng, tối ưu chiều cao dòng và lưu tệp an toàn.
+
+Ba việc đáng làm trước nhất là:
+
+1. **Giảm đỉnh RAM khi lưu:** thử nghiệm đường ghi trực tiếp vào tệp tạm, tránh giữ thêm bản XLSX lớn trong `MemoryStream`.
+2. **Giảm dữ liệu trung gian:** sửa những luồng còn tạo `List<object[]>` lớn trước khi nạp vào workbook.
+3. **Tách loại xuất:** giữ ClosedXML cho biểu mẫu phức tạp, thử MiniExcel hoặc Open XML streaming cho danh sách lớn, ít định dạng.
+
+Điều tôi đặc biệt muốn tránh là đổi thư viện chỉ để đạt một con số benchmark đẹp, nhưng lại làm sai biểu mẫu thi đua, mất định dạng, sai công thức hoặc ảnh hưởng dữ liệu đang sử dụng.
+
+**Bước tiếp theo hợp lý nhất là lập một bản thiết kế kỹ thuật và danh sách sửa đổi cụ thể theo từng file, từng phương thức, có mức độ ưu tiên và tiêu chí kiểm thử trước/sau.** Như vậy có thể giao cho Claude Code triển khai từng phần mà không phá vỡ cấu trúc hiện tại của PhanMemThiDua2026.&#x20;
+

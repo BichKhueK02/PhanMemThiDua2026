@@ -320,6 +320,20 @@ namespace PhanMemThiDua2026
                         nutGoc[i].ToolTipText = tip[i];
                         nutGoc[i].Margin = new Padding(2, 1, 2, 1);
                     }
+                    // Nút [Lưu] gốc mở hộp thoại tiếng Anh, tên tệp trống => ẩn đi, thay bằng nút cùng hình: tên đặt sẵn + nhớ thư mục
+                    if (nutGoc.Count > 0)
+                    {
+                        var luuGoc = nutGoc[0];
+                        var nutLuu = new ToolStripButton(luuGoc.Image)
+                        {
+                            DisplayStyle = ToolStripItemDisplayStyle.Image,
+                            ToolTipText = tip[0],
+                            Margin = new Padding(2, 1, 2, 1)
+                        };
+                        nutLuu.Click += (s, e) => LuuBanSaoTaiLieu();
+                        luuGoc.Visible = false;
+                        ts.Items.Insert(ts.Items.IndexOf(luuGoc), nutLuu);
+                    }
                     ts.Items.Add(new ToolStripSeparator());
                     ts.Items.Add(_nutVuaRong = TaoNut("↔  Vừa chiều rộng", "Hiển thị trang vừa khít chiều rộng khung",
                         () => DatCheDoVua(PdfViewerZoomMode.FitWidth)));
@@ -395,6 +409,45 @@ namespace PhanMemThiDua2026
             catch (Exception ex)
             {
                 Debug.WriteLine("[TrangTriGiaoDien] " + ex.Message);   // lỗi trang trí không được chặn việc xem PDF
+            }
+        }
+        /// <summary>Tên tài liệu dùng khi "Lưu bản sao" (không kèm ngày giờ, không đuôi). Để trống => tự chọn theo tài liệu đang mở.</summary>
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+        public string? TenTaiLieuKhiLuu { get; set; }
+        private const string TenHuongDanMacDinh = "Hướng dẫn sử dụng Phần mềm Thi đua 2026";
+        /// <summary>Tên đặt sẵn: "&lt;tên tài liệu&gt; - Xuất bản dd-MM-yyyy-HH-mm-ss.pdf" (giờ lúc bấm, bỏ ký tự cấm trong tên tệp).</summary>
+        private string TaoTenBanSao()
+        {
+            string ten = TenTaiLieuKhiLuu ?? "";
+            if (string.IsNullOrWhiteSpace(ten))
+                ten = NhungTrongTrang && !string.IsNullOrEmpty(_pathDangMo)
+                    ? Path.GetFileNameWithoutExtension(_pathDangMo)   // quyết định: tên tệp lưu (bỏ đuôi .bak)
+                    : TenHuongDanMacDinh;
+            ten = string.Concat(ten.Trim().Select(c => Array.IndexOf(Path.GetInvalidFileNameChars(), c) >= 0 ? '_' : c));
+            return $"{ten} - Xuất bản {DateTime.Now:dd-MM-yyyy-HH-mm-ss}.pdf";
+        }
+        private void LuuBanSaoTaiLieu()
+        {
+            var doc = pdfViewer.Document;
+            if (doc == null) return;
+            using var dlg = new SaveFileDialog
+            {
+                Title = "Lưu bản sao tài liệu",
+                Filter = "Tệp PDF (*.pdf)|*.pdf",
+                DefaultExt = "pdf",
+                AddExtension = true,
+                OverwritePrompt = true,
+                FileName = TaoTenBanSao(),
+                ClientGuid = Module_HeThong.NhoThuMuc_LuuBanSaoPdf
+            };
+            if (dlg.ShowDialog(FindForm()) != DialogResult.OK) return;
+            try
+            {
+                doc.Save(dlg.FileName);
+            }
+            catch (Exception ex)
+            {
+                Module_HopThoaiXanhLa.HienLoi(FindForm(), "Không lưu được bản sao tài liệu", ex.Message);
             }
         }
         /// <summary>Trang chứa (Form3_14_ThiDua_QuanLyQuyetDinh) thêm nút riêng vào thanh công cụ, sát mép phải (vd. "Mở rộng khung xem").</summary>
