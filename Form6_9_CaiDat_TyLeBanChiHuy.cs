@@ -9,7 +9,6 @@ namespace PhanMemThiDua2026
         private readonly string _csdl2Path = Module_DanduongGPS.DuongDanCSDL2;
         public static event Action? OnQuyDinhBCHChanged;
         private CancellationTokenSource? _ctsLuuDuLieu;
-        private static readonly object _logLock = new object();
         private System.Windows.Forms.Timer _timerThongBao;
         public Dictionary<string, string[]> DeNghiBCHMapping { get; private set; }
             = new Dictionary<string, string[]>();
@@ -295,16 +294,8 @@ namespace PhanMemThiDua2026
             catch (Exception ex)
             {
                 tran.Rollback();
-                string logPath = Path.Combine(Application.StartupPath, "LoiHeThong.txt");
-                string noiDungLoi = $"[{DateTime.Now:dd/MM/yyyy HH:mm:ss}] Lỗi lưu cấu hình BCH Form6_9_CaiDat_TyLeBanChiHuy: {ex.Message}{Environment.NewLine}";
-                try
-                {
-                    lock (_logLock)
-                    {
-                        File.AppendAllText(logPath, noiDungLoi);
-                    }
-                }
-                catch { }
+                // Nhật ký nhà phát triển (Database\NhatKyNhaPhatTrien): không ghi tệp cạnh .exe (Program Files không có quyền ghi)
+                Module_NhatKyNhaPhatTrien.GhiDongNen("error", $"Lỗi lưu cấu hình BCH Form6_9_CaiDat_TyLeBanChiHuy: {ex}");
                 throw;
             }
         }

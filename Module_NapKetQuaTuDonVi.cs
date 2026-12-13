@@ -141,6 +141,25 @@ namespace PhanMemThiDua2026
             sh = BoNhay(sh);
             return Module_CheDoDoiTuong.LaNhomTuan(cheDo) && Module_CheDoDoiTuong.LaMaTam(cheDo, sh) ? Module_CheDoDoiTuong.ChuanHoaMaTam(cheDo, sh) : sh;
         }
+        /// <summary>
+        /// Phân loại trong tệp -> giá trị gốc lưu CSDL ("Loại 1".."Loại 4", "Không PL"); null = trống hoặc không đúng quy định.
+        /// Đơn vị có thể ghi tên danh hiệu (CSTĐ...), viết thường hoặc không dấu ("loai 1"). Trước đây ghi nguyên văn:
+        /// ô trống XÓA phân loại đang có, chữ lạ thì thống kê (so "Loại 1") bỏ sót người đó.
+        /// </summary>
+        internal static string? ChuanPhanLoai(string? s)
+        {
+            string t = string.Join(" ", BoNhay(s).Normalize(System.Text.NormalizationForm.FormC)
+                .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).ToUpperInvariant();
+            return t switch
+            {
+                "LOẠI 1" or "LOAI 1" or "LOẠI1" or "LOAI1" or "CSTĐ" or "CSTD" => Module_HeThong.Loai_1,
+                "LOẠI 2" or "LOAI 2" or "LOẠI2" or "LOAI2" or "CSTT" => Module_HeThong.Loai_2,
+                "LOẠI 3" or "LOAI 3" or "LOẠI3" or "LOAI3" or "HTNV" => Module_HeThong.Loai_3,
+                "LOẠI 4" or "LOAI 4" or "LOẠI4" or "LOAI4" or "KHTNV" => Module_HeThong.Loai_4,
+                "KHÔNG PL" or "KHONG PL" or "KPL" or "KHÔNG PHÂN LOẠI" or "KHONG PHAN LOAI" or "KHÔNG XÉT" or "KHONG XET" => Module_HeThong.PL_KHONG_PL,
+                _ => null
+            };
+        }
 
         // ---------------------------------------------------------------- Nhận dạng + ghi
         internal sealed class KetQuaNap
@@ -173,8 +192,11 @@ namespace PhanMemThiDua2026
             using var tran = cn.BeginTransaction();
             try
             {
-                // Số hiệu -> (ID, đơn vị, thông tin). Cột mã hóa nonce ngẫu nhiên => giải mã 1 lần vào Dictionary. ID = -1: trùng nhiều người.
+                // Số hiệu -> (ID, đơn vị, thông tin). Cột mã hóa nonce ngẫu nhiên => giải mã Số hiệu 1 lần vào Dictionary. ID = -1: trùng nhiều người.
+                // Đơn vị + thông tin giữ BẢN MÃ, chỉ giải mã người có trong tệp: tệp 1 đơn vị (~100 người) trên danh sách 10.000 người
+                // trước đây giải mã 8 cột x 10.000 dòng, lại chạy 2 lần mỗi lượt (kiểm tra tệp + nạp thật).
                 var theoSoHieu = new Dictionary<string, (int Id, string DonVi, string[] ThongTin)>(StringComparer.OrdinalIgnoreCase);
+                static string Tho(SqliteDataReader rd, int i) => rd.IsDBNull(i) ? "" : rd.GetString(i);
                 using (var doc = new SqliteCommand(
                     $"SELECT ID, DonVi, SoHieu, {string.Join(", ", CotThongTin.Select(c => c.Cot))} FROM {Module_TaiKhoan.BangDanhSach}", cn, tran))
                 using (var rd = doc.ExecuteReader())
@@ -187,8 +209,8 @@ namespace PhanMemThiDua2026
                             if (sh.Length == 0) continue;
                             if (theoSoHieu.TryGetValue(sh, out var cu)) { theoSoHieu[sh] = (-1, cu.DonVi, cu.ThongTin); continue; }
                             var tt = new string[CotThongTin.Length];
-                            for (int i = 0; i < tt.Length; i++) tt[i] = G(rd, 3 + i);
-                            theoSoHieu[sh] = (rd.GetInt32(0), G(rd, 1), tt);
+                            for (int i = 0; i < tt.Length; i++) tt[i] = Tho(rd, 3 + i);
+                            theoSoHieu[sh] = (rd.GetInt32(0), Tho(rd, 1), tt);
                         }
                         catch { /* bản ghi lỗi giải mã: bỏ qua */ }
                     }
@@ -217,9 +239,24 @@ namespace PhanMemThiDua2026
                     if (soLan[sh] > 1) { kq.KhongTimThay.Add(nhan + " - Số hiệu lặp lại trong tệp"); continue; }
                     if (!theoSoHieu.TryGetValue(sh, out var ng)) { kq.KhongTimThay.Add(nhan + " - không có trong danh sách của phần mềm"); continue; }
                     if (ng.Id < 0) { kq.KhongTimThay.Add(nhan + " - Số hiệu trùng nhiều người trong phần mềm"); continue; }
+                    string? phanLoai = ChuanPhanLoai(d.PhanLoai);
+                    if (phanLoai == null)
+                    {
+                        kq.KhongTimThay.Add(nhan + (d.PhanLoai.Length == 0 ? " - Phân loại để trống (giữ phân loại đang có)"
+                                                                            : $" - Phân loại \"{d.PhanLoai}\" không đúng quy định"));
+                        continue;
+                    }
+                    // Giải mã đơn vị + thông tin của người khớp (đã đọc dạng mã ở trên)
+                    try
+                    {
+                        var tt = new string[ng.ThongTin.Length];
+                        for (int i = 0; i < tt.Length; i++) tt[i] = ng.ThongTin[i].Length == 0 ? "" : Module_BaoMatAES.GiaiMa(ng.ThongTin[i]).Trim();
+                        ng = (ng.Id, ng.DonVi.Length == 0 ? "" : Module_BaoMatAES.GiaiMa(ng.DonVi).Trim(), tt);
+                    }
+                    catch { kq.KhongTimThay.Add(nhan + " - dữ liệu người này trong phần mềm bị lỗi giải mã"); continue; }
                     if (!chiXem)
                     {
-                        pPhanLoai.Value = Module_BaoMatAES.MaHoa(d.PhanLoai);
+                        pPhanLoai.Value = Module_BaoMatAES.MaHoa(phanLoai);
                         pId.Value = ng.Id;
                         ghi.ExecuteNonQuery();
                     }

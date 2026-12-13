@@ -331,6 +331,32 @@ public sealed class OnDinhCheDoTests : IDisposable
     }
 
     [Fact]
+    public void NapTuDonVi_PhanLoaiChuanHoa_TrongHoacLaThiKhongGhiDe()
+    {
+        DatCheDo(Module_CheDoDoiTuong.TEN_CBCS);
+        ThemDayDu("Nguyễn Văn A", "111111", "C1");
+        ThemDayDu("Trần Văn B", "222222", "C1");
+        ThemDayDu("Lê Văn C", "333333", "C1");
+        ThemDayDu("Phạm Văn D", "444444", "C1");
+        var tep = new List<Module_NapKetQuaTuDonVi.DongTep>
+        {
+            Dong(2, "111111", "C1", "CSTĐ", "Nguyễn Văn A"),       // tên danh hiệu -> Loại 1
+            Dong(3, "222222", "C1", " loai  2 ", "Trần Văn B"),   // viết thường, không dấu, thừa khoảng trắng
+            Dong(4, "333333", "C1", "", "Lê Văn C"),              // trống: KHÔNG xóa phân loại đang có
+            Dong(5, "444444", "C1", "Xuất sắc", "Phạm Văn D"),    // chữ lạ: không ghi
+        };
+        var kq = Module_NapKetQuaTuDonVi.CapNhatPhanLoai(_c2, tep);
+        Assert.Equal(2, kq.SoCapNhat);
+        Assert.Equal(2, kq.KhongTimThay.Count);
+        Assert.Equal("Loại 1", PhanLoaiCua("111111", out _));
+        Assert.Equal("Loại 2", PhanLoaiCua("222222", out _));
+        Assert.Equal("Cũ", PhanLoaiCua("333333", out _));
+        Assert.Equal("Cũ", PhanLoaiCua("444444", out _));
+        Assert.Equal(Module_HeThong.PL_KHONG_PL, Module_NapKetQuaTuDonVi.ChuanPhanLoai("Không xét"));
+        Assert.Equal(Module_HeThong.Loai_4, Module_NapKetQuaTuDonVi.ChuanPhanLoai("khtnv"));
+    }
+
+    [Fact]
     public void NapTuDonVi_SuaTen_OTrongKhongXoa_DoiDonViThiKhongGhi()
     {
         DatCheDo(Module_CheDoDoiTuong.TEN_CBCS);

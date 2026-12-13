@@ -14,7 +14,6 @@ namespace PhanMemThiDua2026
         public static event Action? OnQuyDinhChanged;
         // 1. Thêm biến Timer để quản lý thông báo
         private CancellationTokenSource? _ctsLuuDuLieu;
-        private static readonly object _logLock = new object(); // Dùng cho việc khóa file log
         private System.Windows.Forms.Timer _timerThongBao;
         public Dictionary<string, int[]> DeNghiMapping { get; private set; }
             = new Dictionary<string, int[]>();
@@ -423,16 +422,8 @@ WHERE ID BETWEEN 1 AND @soHang";
             catch (Exception ex)
             {
                 tran.Rollback();
-                string logPath = Path.Combine(Application.StartupPath, "LoiHeThong.txt");
-                string noiDungLoi = $"[{DateTime.Now:dd/MM/yyyy HH:mm:ss}] Lỗi lưu E29: {ex.Message}{Environment.NewLine}{ex.StackTrace}{Environment.NewLine}";
-                try
-                {
-                    lock (_logLock)
-                    {
-                        File.AppendAllText(logPath, noiDungLoi);
-                    }
-                }
-                catch { /* Bỏ qua nếu mất quyền truy cập file */ }
+                // Nhật ký nhà phát triển (Database\NhatKyNhaPhatTrien): không ghi tệp cạnh .exe (Program Files không có quyền ghi)
+                Module_NhatKyNhaPhatTrien.GhiDongNen("error", $"Lỗi lưu E29: {ex}");
                 throw;
             }
         }
