@@ -14,6 +14,22 @@ namespace PhanMemThiDua2026
         private static readonly PropertyInfo? _pDoubleBuffered =
             typeof(Control).GetProperty("DoubleBuffered", BindingFlags.Instance | BindingFlags.NonPublic);
 
+        /// <summary>
+        /// Gán Font mới cho ô rồi giải phóng Font cũ (đổi cỡ chữ nhiều lần không rò handle GDI).
+        /// Chỉ giải phóng khi Font cũ là Font RIÊNG của ô (Designer/nơi gọi tạo): không đụng Font kế thừa từ ô cha/form
+        /// (ô chưa gán Font riêng thì c.Font chính là Font của cha) và Font mặc định của hệ thống.
+        /// </summary>
+        public static void DoiFont(Control c, Font moi)
+        {
+            Font cu = c.Font;
+            bool laFontRieng = !ReferenceEquals(cu, moi)
+                && !ReferenceEquals(cu, c.Parent?.Font)
+                && !ReferenceEquals(cu, c.FindForm()?.Font)
+                && !ReferenceEquals(cu, Control.DefaultFont);
+            c.Font = moi;
+            if (laFontRieng) cu.Dispose();
+        }
+
         // Giảm chớp khi layout/resize: DoubleBuffered cho container (không đụng RichTextBox/Krypton/ComboBox)
         public static void BatDoubleBufferDeQuy(Control goc)
         {

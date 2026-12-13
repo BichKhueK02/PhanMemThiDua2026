@@ -395,7 +395,7 @@ VALUES
             richTextBox1_TomTatThanhTichBaNhat.SuspendLayout();
             try
             {
-                DoiFontRieng(richTextBox1_TomTatThanhTichBaNhat, new Font(
+                Module_HamDungChung.DoiFont(richTextBox1_TomTatThanhTichBaNhat, new Font(
                     fontHienTai.FontFamily,
                     kichThuocMoi,
                     fontHienTai.Style,
@@ -414,14 +414,7 @@ VALUES
             float? coChu = Module_CoChuVanBan.Doc(KhoaCoChu, RichText_MinFontSize, RichText_MaxFontSize);
             Font fontHienTai = richTextBox1_TomTatThanhTichBaNhat.Font;
             if (coChu == null || fontHienTai == null || Math.Abs(coChu.Value - fontHienTai.Size) < 0.01f) return;
-            DoiFontRieng(richTextBox1_TomTatThanhTichBaNhat, new Font(fontHienTai.FontFamily, coChu.Value, fontHienTai.Style, GraphicsUnit.Point));
-        }
-        /// <summary>Gán font mới rồi giải phóng font cũ (font riêng do Designer/hàm này tạo; không giải phóng font của form/hệ thống) - tránh rò handle GDI.</summary>
-        private void DoiFontRieng(Control c, Font moi)
-        {
-            Font cu = c.Font;
-            c.Font = moi;
-            if (!ReferenceEquals(cu, moi) && !ReferenceEquals(cu, Font) && !ReferenceEquals(cu, Control.DefaultFont)) cu.Dispose();
+            Module_HamDungChung.DoiFont(richTextBox1_TomTatThanhTichBaNhat, new Font(fontHienTai.FontFamily, coChu.Value, fontHienTai.Style, GraphicsUnit.Point));
         }
         private void kryptonButton2_TangCoChuRichText_Click(object? sender, EventArgs e)
         {

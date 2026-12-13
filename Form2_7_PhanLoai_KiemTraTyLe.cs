@@ -100,11 +100,7 @@ namespace PhanMemThiDua2026
         {
             // Chỉ tạo Font mới khi khác cỡ/kiểu (Load có thể chạy lại khi form được dựng lại); giải phóng Font cũ riêng của ô
             if (ListBox2.Font.Size != 10f || ListBox2.Font.Style != FontStyle.Regular)
-            {
-                Font cu = ListBox2.Font;
-                ListBox2.Font = new Font(cu.FontFamily, 10f, FontStyle.Regular);
-                if (!ReferenceEquals(cu, Font) && !ReferenceEquals(cu, Control.DefaultFont)) cu.Dispose();
-            }
+                Module_HamDungChung.DoiFont(ListBox2, new Font(ListBox2.Font.FontFamily, 10f, FontStyle.Regular));
             // 🟢 CÀI ĐẶT MÀU SẮC CUSTOM CHO LISTBOX2
             ListBox2.DrawMode = DrawMode.OwnerDrawFixed;
             ListBox2.DrawItem -= ListBox2_DrawItem; // Tránh trùng lặp sự kiện

@@ -1872,15 +1872,8 @@ WHERE ID = 1", conn);
             if (label11.Font.Size != coChuMoi)
             {
                 // Giữ nguyên kiểu chữ (FontFamily) và định dạng (Style: Bold, Italic...) hiện có
-                DoiFontRieng(label11, new Font(label11.Font.FontFamily, coChuMoi, label11.Font.Style));
+                Module_HamDungChung.DoiFont(label11, new Font(label11.Font.FontFamily, coChuMoi, label11.Font.Style));
             }
-        }
-        /// <summary>Gán font mới rồi giải phóng font cũ (font riêng do Designer/hàm này tạo; không giải phóng font của form/hệ thống) - tránh rò handle GDI.</summary>
-        private void DoiFontRieng(Control c, Font moi)
-        {
-            Font cu = c.Font;
-            c.Font = moi;
-            if (!ReferenceEquals(cu, moi) && !ReferenceEquals(cu, Font) && !ReferenceEquals(cu, Control.DefaultFont)) cu.Dispose();
         }
         private void GanNgayThangNamVaoCombobox(bool khoaCombobox)
         {
