@@ -888,7 +888,7 @@ namespace PhanMemThiDua2026
         internal const int BuocPhut = 2;
         private const int ID_TRANG_THAI = 2;   // Check_KhoiDong: ID=1 là "Hiện mật khẩu"
         private const int ID_BAT_TAT = 3;
-        private static readonly object _khoa = new();
+        private static readonly Lock _khoa = new();
         private static int _soLanSai;
         private static long _hetKhoaUtc;   // DateTime.Ticks (UTC); 0 = không khóa
         private static int _ngaySaiCuoi;   // yyyyMMdd theo giờ máy của lần sai gần nhất; 0 = chưa biết (dữ liệu dạng cũ)

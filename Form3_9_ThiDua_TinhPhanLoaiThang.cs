@@ -23,7 +23,7 @@ namespace PhanMemThiDua2026
         // 4. Tài nguyên UI
         // 🔥 GIA CỐ: Token hủy tiến trình ngầm (Chống Crash)
         private CancellationTokenSource _ctsLoadNgam = null!;
-        private readonly object _dataLock = new object();
+        private readonly Lock _dataLock = new();
         private CancellationTokenSource _ctsFilter = null!;
         // HÀM KHỞI TẠO DUY NHẤT (ĐÃ CHUẨN HÓA)
         public Form3_9_ThiDua_TinhPhanLoaiThang(DataTable dtTruyenTuThiDuaCaNhan, bool laTanBinh)

@@ -19,7 +19,7 @@ namespace PhanMemThiDua2026
         private const string TIEN_TO_TEN = "Thi đua ";
         /// <summary>Tên do bộ cài đặt đặt; trình gỡ cài đặt nhận ra lối tắt của phần mềm theo tên này.</summary>
         private const string TEN_GOC = "PhanMemThiDua2026";
-        private static readonly object _khoa = new();
+        private static readonly Lock _khoa = new();
 
         public static string TenLoiTat(CheDoDoiTuong c, int nam) => $"{TIEN_TO_TEN}{Module_CheDoDoiTuong.TenDoiTuong(c)} {nam}";
 

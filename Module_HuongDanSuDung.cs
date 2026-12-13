@@ -23,7 +23,7 @@ namespace PhanMemThiDua2026
         public static string SrcMainDir { get; } = Path.Combine(AppContext.BaseDirectory, "Database", TenThuMuc);
         // Đã bỏ hẳn AppDataDir/AppDataHtmlFile/AppDataVersionFile: hướng dẫn chỉ đọc từ Database\HuongDanSuDung (không chạm %LOCALAPPDATA%)
         private static readonly string[] CacThuMucDongBo = { SrcBackupDir, SrcMainDir };
-        private static readonly object _lock = new();
+        private static readonly Lock _lock = new();
         // Cache hash của file html chính theo (đường dẫn, kích thước, ngày sửa) -> không băm lại khi file không đổi
         private static (string Path, long Len, long Ticks, string Hash)? _hashDem;
         // BẮT ĐẦU ĐOẠN CODE GIỮ NGUYÊN 100%
@@ -273,7 +273,7 @@ Status: Ready
             catch { return string.Empty; }
         }
         // ================= MỞ / ĐÓNG HƯỚNG DẪN DẠNG WEB =================
-        private static readonly object _processLock = new();
+        private static readonly Lock _processLock = new();
         private static Process? _huongDanWebProcess;
         public static bool MoHuongDanBangWeb()
         {

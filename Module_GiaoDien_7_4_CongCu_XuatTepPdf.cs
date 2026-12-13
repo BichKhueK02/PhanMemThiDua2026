@@ -863,7 +863,7 @@ namespace PhanMemThiDua2026
             public string? TenDongCoDung;
             public int SoTepBoVe;
             public readonly List<string> SheetCoHinh = new();
-            private readonly object _khoa = new();
+            private readonly Lock _khoa = new();
             public IEnumerable<(MucXuatPdf Muc, string Dich)> ConLai
             {
                 get { lock (_khoa) return Muc.Where(m => !Xong.Contains(m.Muc.TenSheet)).ToList(); }

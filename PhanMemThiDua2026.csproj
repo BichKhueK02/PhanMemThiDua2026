@@ -58,10 +58,6 @@
     <InternalsVisibleTo Include="PhanMemThiDua2026.Tests" />
   </ItemGroup>
   <ItemGroup>
-    <Content Remove="$(NuGetPackageRoot)pdfiumviewer.native.x86.v8-xfa\**\pdfium.dll" />
-    <Content Remove="$(NuGetPackageRoot)pdfiumviewer.native.x86_64.v8-xfa\**\pdfium.dll" />
-  </ItemGroup>
-  <ItemGroup>
     <Content Include="Resources\ic_PhanMem.ico" />
   </ItemGroup>
   <!-- Biểu tượng nút/menu ở CẢ 2 kiểu giao diện đều tự vẽ bằng GDI+ (Module_BieuTuongNut/Menu/Form6_1_CaiDat_TrangChinh) => không nhúng ảnh gốc nữa.

@@ -38,7 +38,7 @@ namespace PhanMemThiDua2026
             public Dictionary<string, string>? LichSu { get; set; }
         }
 
-        private static readonly object _khoa = new();
+        private static readonly Lock _khoa = new();
         private static DuLieuManifest? _phien;   // null = chưa đối chiếu (không được phép ghi đè manifest lúc thoát)
         private static string _lyDoThoat = "";
         private static int _daChot;

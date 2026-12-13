@@ -669,7 +669,7 @@ namespace PhanMemThiDua2026
         internal SolidBrush CoChu(Color c) => Co(c);
         internal static StringFormat KieuDoChu => KieuDo;
         // Khóa vẽ: bộ đệm phông/cọ/bút/bố trí chữ dùng chung giữa khung xem (luồng giao diện) và luồng ghi PDF
-        private readonly object _khoaVe = new();
+        private readonly Lock _khoaVe = new();
         private bool _daHuy;
         internal bool DaHuy { get { lock (_khoaVe) return _daHuy; } }
         /// <summary>Vẽ trang lên bề mặt bất kỳ (màn hình / máy in: BeMatGdi; tệp PDF: BeMatPdf). Cùng một hàm => PDF giống hệt bản xem.</summary>
@@ -1226,7 +1226,7 @@ namespace PhanMemThiDua2026
             public Task<KetQua> Task = null!;
             public volatile Thread? Luong;
         }
-        private static readonly object _khoa = new();
+        private static readonly Lock _khoa = new();
         private static readonly SemaphoreSlim _lanLuotTrinhKy = new(1, 1), _lanLuotTatCa = new(1, 1);
         private static Viec? _trinhKy, _tatCa;
 
@@ -1614,7 +1614,7 @@ namespace PhanMemThiDua2026
     /// <summary>Tìm tệp .ttf trong thư mục Fonts của Windows (và phông cài riêng cho người dùng) theo tên họ phông + đậm/nghiêng.</summary>
     internal static class ChiMucPhong
     {
-        private static readonly object _khoa = new();
+        private static readonly Lock _khoa = new();
         private static Dictionary<(string, bool, bool), string>? _bang;
         public static string? Tim(string ho, bool dam, bool nghieng)
             => Bang().TryGetValue((ho.ToLowerInvariant(), dam, nghieng), out var tep) ? tep : null;

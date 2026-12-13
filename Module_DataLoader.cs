@@ -9,7 +9,7 @@ public static class Module_DataLoader
     // Hai nơi gọi (Form1_5_HeThong_KhungChinh + làm nóng Form1_5_HeThong_KhungChinh) có thể chạy song song ở luồng nền lúc đăng nhập:
     // khóa để lượt thứ hai chờ rồi dùng lại bộ đệm, không đọc + giải mã cả bảng thêm lần nữa.
     // Chỉ gọi từ luồng nền (luồng UI không bao giờ chờ khóa này => không thể khóa chéo với Invoke của Module_ThongBao).
-    private static readonly object _khoaNap = new();
+    private static readonly Lock _khoaNap = new();
     public static void PreloadDanhSach(string csdlPath)
     {
         if (Module_DataCache.IsLoaded) return;
@@ -84,7 +84,7 @@ public static class Module_DataLoader
 public static class Module_DataCache
 {
     private static DataTable? _cacheDanhSach;
-    private static readonly object _lock = new object();
+    private static readonly Lock _lock = new();
     private static int _phien;
     /// <summary>Tăng mỗi lần <see cref="Clear"/> (dữ liệu hoặc chế độ vừa đổi).</summary>
     public static int Phien => Volatile.Read(ref _phien);

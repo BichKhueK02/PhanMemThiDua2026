@@ -12,7 +12,7 @@ namespace PhanMemThiDua2026
 {
     internal static class Module_ExcelAnToan
     {
-        private static readonly object _khoaLuu = new();
+        private static readonly Lock _khoaLuu = new();
         private const int HR_SHARING_VIOLATION = unchecked((int)0x80070020);
         private const int HR_LOCK_VIOLATION = unchecked((int)0x80070021);
         // ===================== LƯU TỆP AN TOÀN =====================

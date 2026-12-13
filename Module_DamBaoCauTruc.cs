@@ -69,7 +69,7 @@ namespace PhanMemThiDua2026
         private static readonly string[] ChiMucThuaCSDL4 = { "idx_SoHieu_ThiDua", "idx_kt_tentapthe", "idx_kt_tentapthe_tanbinh", "idx_kt_tentapthe_hocvien",
             "idx_SoHieu_DanhSach", "IX_HoSoTepMaHoa_MaHoSo", "IX_HoSoTepMaHoa_Nam_Loai" };   // 3 cái cuối: trên bảng chết csdl4.DanhSach/HoSoTepMaHoa của bản rất cũ
 
-        private static readonly object _khoa = new();
+        private static readonly Lock _khoa = new();
 
         /// <summary>
         /// Tạo mọi bảng còn thiếu của csdl2/csdl3/csdl4 theo đường dẫn hiện tại. Gọi sau Module_TenCotKhongDau.ChuanHoaTatCa.

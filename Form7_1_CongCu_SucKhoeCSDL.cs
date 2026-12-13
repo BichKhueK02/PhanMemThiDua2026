@@ -1107,8 +1107,8 @@ namespace PhanMemThiDua2026
                 {
                     var kq = new List<(string Ten, string? GiaTri)> { ("I. Tài nguyên hệ thống (System)", "") };
                     string thuMucCore = Path.Combine(Module_DanduongGPS.ThuMucCoSoDuLieu, "CongCuQuanLyCSDL", "CoreDatabaseRepository");
-                    for (int i = 1; i <= 12; i++)
-                        kq.Add(($"data{i}", TrangThaiTep(Path.Combine(thuMucCore, $"data{i}"))));
+                    foreach (string tep in Module_KhoiTaoCSDL.DanhSachDataTheoThuTu)
+                        kq.Add((tep, TrangThaiTep(Path.Combine(thuMucCore, tep))));
                     kq.Add(("II. Phần mềm dịch vụ (Services)", ""));
                     foreach (string tenExe in new[] { "ServiceData.exe", "Uninstall_PhanMemThiDua2026.exe" })
                         kq.Add((tenExe, TrangThaiTep(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, tenExe))));

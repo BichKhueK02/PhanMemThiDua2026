@@ -25,7 +25,7 @@ namespace PhanMemThiDua2026
     {
         private const string TienTo = "CoDien.";
         private static Dictionary<string, List<(string Control, string TaiNguyen)>>? _theoLop;
-        private static readonly object _khoa = new();
+        private static readonly Lock _khoa = new();
         private const BindingFlags BF = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
         // Form có module giao diện web đặt kích thước bằng px cố định, KHÔNG tự nhân DPI => Module_TyLeDpi hiệu chỉnh lúc Load
         private static readonly HashSet<string> FormCanHieuChinhDpi = new(StringComparer.Ordinal)

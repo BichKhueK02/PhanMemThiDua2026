@@ -481,7 +481,7 @@ namespace PhanMemThiDua2026
     /// </summary>
     internal static class Module_BangNhapTam
     {
-        private static readonly object _khoa = new();
+        private static readonly Lock _khoa = new();
         private static object? _chu;
 
         public static void Chiem(object the, Action ghi)

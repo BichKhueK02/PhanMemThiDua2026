@@ -44,7 +44,7 @@ namespace PhanMemThiDua2026
         public static string ToiYeuMeoCam1 = string.Empty;
         public static string ToiYeuMeoCam2 = string.Empty;
         public static Action? OnDatabaseChanged;
-        private static readonly object _lock = new();
+        private static readonly Lock _lock = new();
         // KHÓA KHÔNG CÒN NẰM TRONG .EXE: 4 thành phần khóa được đọc từ key cấp riêng cho máy này
         // (Module_TepKhoa: Database\KhoaBaoMat\PhanMemThiDua2026.pmtdkey + bản dự phòng trong "Database Backup").
         // Giá trị trong tệp giữ nguyên khóa cũ => dữ liệu cũ, bản sao lưu, ServiceBackup/ServiceRestore không bị ảnh hưởng.
@@ -196,7 +196,7 @@ namespace PhanMemThiDua2026
         }
         // ===================== CACHE AVATAR TOÀN CỤC =====================
         public static Image? CachedAvatarAdmin = null;
-        public static readonly object AvatarLock = new();
+        public static readonly Lock AvatarLock = new();
         public static void XoaCacheAvatarToanCuc()
         {
             lock (AvatarLock)
@@ -275,7 +275,7 @@ namespace PhanMemThiDua2026
             ("Hoàn thành quy trình khởi động!", "Kết luận: Phần mềm sẵn sàng tiếp nhận thao tác người dùng.")
         };
         // "Túi xáo trộn": chọn ngẫu nhiên không lặp cho đến khi dùng hết cả 7 câu (thay cho LINQ + nối chuỗi + HashSet mỗi lần gọi).
-        private static readonly object _khoaNhatKy = new();
+        private static readonly Lock _khoaNhatKy = new();
         private static int[]? _thuTuNhatKy;
         private static int _viTriNhatKy;
         private static int _cuoiCungNhatKy = -1;

@@ -39,7 +39,7 @@ namespace PhanMemThiDua2026
         public static int PhienBanBaNhat => Volatile.Read(ref _phienBanBaNhat);
         public static void BaoBaNhatDaDoi() => Interlocked.Increment(ref _phienBanBaNhat);
         // Mỗi lúc chỉ 1 lượt: lượt sau luôn đọc Form2_2_PhanLoai_DanhSach SAU khi lượt trước ghi xong
-        private static readonly object _khoa = new();
+        private static readonly Lock _khoa = new();
 
         /// <summary>Chạy ở luồng nền cho chế độ đang dùng. <paramref name="soHieu"/> = null: đối chiếu mọi người.</summary>
         public static Task<KetQua> DongBoNenAsync(IReadOnlyCollection<string>? soHieu = null)

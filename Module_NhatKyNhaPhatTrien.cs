@@ -24,7 +24,7 @@ namespace PhanMemThiDua2026
         // Tự tính từ AppContext.BaseDirectory (giống Module_DanduongGPS.ThuMucCoSoDuLieu) để không kích hoạt khởi tạo tĩnh của module khác
         public static string ThuMuc { get; } = Path.Combine(AppContext.BaseDirectory, "Database", TEN_THU_MUC);
         public static string ThuMucTam { get; } = Path.Combine(ThuMuc, TEN_THU_MUC_TAM);
-        private static readonly object _khoaGhi = new();
+        private static readonly Lock _khoaGhi = new();
         private static readonly UTF8Encoding Utf8KhongBom = new(false);
         /// <summary>Ghi nguyên văn (đồng bộ) vào &lt;tiền tố&gt;-yyyyMMdd.log. Không bao giờ ném lỗi.</summary>
         public static void GhiTep(string tienTo, string noiDung)

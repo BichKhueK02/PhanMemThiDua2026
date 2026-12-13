@@ -32,7 +32,7 @@ namespace PhanMemThiDua2026
         private const string TienToNam = "Nam_";
         private const string TenChiMuc = "ChiMuc.json";
         private const string DuoiLuu = ".bak";
-        private static readonly object _khoa = new();
+        private static readonly Lock _khoa = new();
         private static readonly Regex _mauThuMucNam = new(@"^Nam_\d{4}$", RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
         private static readonly Regex _mauTen = new(
             @"^(?<stt>\d+)\. QuyetDinh_ThiDua_(?<nam>\d{4})_(?<ma>[A-Z0-9]{6})_(?<ngay>\d{8})\.bak$",

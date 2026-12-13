@@ -1110,7 +1110,7 @@ namespace PhanMemThiDua2026
         [Obsolete("Cột PhienBanSo không tồn tại. Dùng LayPhienBanDaNapTuCSDL3().")]
         public static int LayPhienBanSoDaNapTuCSDL3() => 0;
         // ==================== MÃ PHIÊN BẢN XUẤT CHUNG & METADATA ====================
-        private static readonly object _khoaPhienBan = new();
+        private static readonly Lock _khoaPhienBan = new();
         private static string _phienBanXuatChungHienTai = string.Empty;
         public static string LayHoacTaoPhienBanXuatChung()
         {

@@ -14,7 +14,7 @@ namespace PhanMemThiDua2026
         public static string LastFilePath = "";
         public static string LinkDanTep = "";
         public static string LinkLuuDuongDanTepXuat = string.Empty;
-        private static readonly object _khoaThongTin = new();
+        private static readonly Lock _khoaThongTin = new();
         private static volatile bool _daNapThongTin;
         // cờ hiệu đảm bảo nhận được link mới khi người dùng thay đổi / khi lần đọc trước thất bại
         private static volatile bool _canReloadLink = true;

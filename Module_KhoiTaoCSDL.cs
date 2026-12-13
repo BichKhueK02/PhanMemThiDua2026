@@ -36,7 +36,7 @@ namespace PhanMemThiDua2026
         private static readonly TimeSpan DungSaiThoiGian = TimeSpan.FromSeconds(2);
         // Tuần tự hóa MỌI thao tác bảo trì ghi/xóa tệp (khởi tạo, tuần tra, dọn rác) để không giẫm chân nhau:
         // trước đây dọn rác có thể xóa tệp .tmp đang ghi dở của khởi tạo, hoặc 2 luồng ghi cùng 1 tệp.
-        private static readonly object _khoaBaoTri = new();
+        private static readonly Lock _khoaBaoTri = new();
         private static readonly string[] ThuMucDongBo = { THU_MUC_CONG_CU, THU_MUC_HUONG_DAN };
         private readonly record struct TaiNguyenCSDL(string Backup, string Db);
         private static readonly TaiNguyenCSDL[] DanhSachTaiNguyen =
@@ -47,20 +47,20 @@ namespace PhanMemThiDua2026
             new("cs4.bak", "csdl4.db"),
             new("csex.bak", "csdlex.xlsx")
         };
-        // Ánh xạ tệp ẩn -> tệp DLL/Config thực thi
-        // Từ .NET 10 (13/12/2026): bản publish của phần mềm và cả 3 exe đi kèm (ServiceData/ServiceKey/Uninstall) KHÔNG còn
-        // 5 tệp *_cor3.dll (thư viện WPF) => không chép lại chúng nữa (data6/7/8/10/12 trong kho là bản .NET 8, đặt cạnh
-        // exe .NET 10 chỉ gây lẫn phiên bản). Tên tệp vẫn nằm trong danh sách trắng để máy cập nhật từ bản cũ không bị báo tệp lạ.
+        // Ánh xạ tệp ẩn -> tệp DLL thực thi cần chép lại cạnh exe khi bị mất.
+        // Từ .NET 10 (13/12/2026) chỉ còn e_sqlite3.dll. Đã bỏ: data6/7/8/10/12 = 5 thư viện WPF *_cor3.dll của .NET 8 (bản publish
+        // .NET 10 của phần mềm và 3 exe đi kèm không còn dùng) và data11 = PhanMemThiDua2026.dll.config (cấu hình Properties.Settings
+        // cũ, mã nguồn không còn đọc). Tên các tệp đó vẫn nằm trong danh sách trắng thư mục gốc để máy cập nhật từ bản cũ không bị báo tệp lạ.
         private static readonly Dictionary<string, string> DanhSachThuVienCore = new()
         {
-            { "data9",  "e_sqlite3.dll" },
-            { "data11", "PhanMemThiDua2026.dll.config" }
+            { "data9",  "e_sqlite3.dll" }
         };
-        // Các tệp ĐƯỢC PHÉP tồn tại trong CoreDatabaseRepository (data1 -> data12)
-        private static readonly string[] DanhSachDataTheoThuTu =
+        // Các tệp ĐƯỢC PHÉP tồn tại trong CoreDatabaseRepository: data1-4 = csdl1-4.db và data5 = csdlex.xlsx bản xuất xưởng
+        // (ServiceData > Khôi phục dữ liệu gốc chép ra), data9 = e_sqlite3.dll. Tệp khác (gồm data6/7/8/10/11/12 của bản .NET 8)
+        // bị TieuDietTepLa xóa ở lần tuần tra kế tiếp (trừ môi trường phát triển).
+        internal static readonly string[] DanhSachDataTheoThuTu =
         {
-            "data1", "data2", "data3", "data4", "data5", "data6",
-            "data7", "data8", "data9", "data10", "data11", "data12"
+            "data1", "data2", "data3", "data4", "data5", "data9"
         };
         private static readonly HashSet<string> DanhSachDataHopLe =
             new(DanhSachDataTheoThuTu, StringComparer.OrdinalIgnoreCase);

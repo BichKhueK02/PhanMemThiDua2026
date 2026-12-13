@@ -22,7 +22,7 @@ namespace PhanMemThiDua2026
         private static bool CoDongChoGhi => _loChuaGhi != null || !_logQueue.IsEmpty;
         private static long _flushCounter = 0;
         // 3) MACHINE ID (LƯU VÀO SQLITE, KHÔNG DÙNG FILE)
-        private static readonly object _lockMachineId = new object();
+        private static readonly Lock _lockMachineId = new();
         private static string? _cachedMachineId;
         // 1) CẤU HÌNH CSDL
         private static string DuongDanCSDL
@@ -44,7 +44,7 @@ namespace PhanMemThiDua2026
         }.ToString();
         // 2) HÀNG ĐỢI GHI LOG (CHỐNG LAG UI)
         //Tối ưu hiệu năng
-        private static readonly object _lockTaiKhoan = new();
+        private static readonly Lock _lockTaiKhoan = new();
         private static string? _cachedTaiKhoanAdmin;
         private static DateTime _lastTaiKhoanRefresh = DateTime.MinValue;
         private static readonly TimeSpan _taiKhoanCacheTime = TimeSpan.FromMinutes(10);

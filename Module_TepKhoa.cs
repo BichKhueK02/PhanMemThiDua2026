@@ -30,7 +30,7 @@ namespace PhanMemThiDua2026
         private static string DuongDanCu { get; } = Path.Combine(AppContext.BaseDirectory, TEN_THU_MUC, TEN_TEP);
         /// <summary>Mô tả lỗi của lần nạp gần nhất (null nếu nạp thành công).</summary>
         public static string? LoiGanNhat { get; private set; }
-        private static readonly object _khoa = new();
+        private static readonly Lock _khoa = new();
         private static BoKhoaGoc? _khoaDaDoiChieu;
 
         // ===================== NẠP =====================

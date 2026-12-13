@@ -53,7 +53,7 @@ namespace PhanMemThiDua2026
         private static Font LayFontDangTai()
             => _fontDangTai ??= new Font(Module_HeThong.TenFontHeThong, 12F, FontStyle.Italic);
         // ====== Nạp thư viện PDFium (dùng chung toàn app, thread-safe) ======
-        private static readonly object _khoaPdfium = new();
+        private static readonly Lock _khoaPdfium = new();
         private static bool _daDangKyPdfium = false;
         //private static IntPtr _pdfiumHandle = IntPtr.Zero;
         private static string? _loiPdfium;

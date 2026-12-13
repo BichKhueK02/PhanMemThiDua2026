@@ -11,7 +11,7 @@ namespace PhanMemThiDua2026
         //private const int MAX_PIXEL_LIMIT = 4096;
         private const int DISPLAY_SIZE = 256;
         private static Form1_7_HeThong_ThongTinNguoiDung? _instance;
-        private static readonly object _formLock = new object();
+        private static readonly Lock _formLock = new();
         public static class UIHelper
         {
             public static void SafeInvoke(Control ctrl, Action action)

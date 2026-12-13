@@ -84,7 +84,7 @@ namespace PhanMemThiDua2026
     {
         public const string TenDongTong = "Tổng cộng";
         private sealed record MucDem(byte[] VanTay, AnhQuanSo Anh);
-        private static readonly object _khoa = new();
+        private static readonly Lock _khoa = new();
         private static readonly Dictionary<(string, CheDoDoiTuong), MucDem> _dem = new();
 
         /// <summary>Ảnh chụp quân số đúng với CSDL lúc gọi. Mở kết nối chỉ đọc riêng. Chạy được ở luồng nền.</summary>
