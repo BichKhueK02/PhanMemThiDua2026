@@ -546,6 +546,7 @@ namespace PhanMemThiDua2026
         private bool _duocChon;
 
         /// <summary>Chế độ chọn một (radio): thẻ được chọn có viền đậm + dấu tích tròn; chưa bấm "Bắt đầu" thì chưa làm gì.</summary>
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
         public bool DuocChon
         {
             get => _duocChon;

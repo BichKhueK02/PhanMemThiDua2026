@@ -55,7 +55,10 @@ namespace PhanMemThiDua2026
                     "Không thể kiểm tra chữ ký số của phần mềm.");
             try
             {
+                // SYSLIB0057 (.NET 9+): chưa có API thay thế để lấy chứng thư người ký Authenticode từ tệp exe => giữ nguyên.
+#pragma warning disable SYSLIB0057
                 using var chungThuGoc = X509Certificate.CreateFromSignedFile(exePath);
+#pragma warning restore SYSLIB0057
                 using var chungThu = new X509Certificate2(chungThuGoc);
                 var trangThai = Module_KiemTraChuKy.KiemTra(exePath);
                 string nguoiKy = VanBan(chungThu.GetNameInfo(X509NameType.SimpleName, false));

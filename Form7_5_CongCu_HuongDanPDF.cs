@@ -73,6 +73,7 @@ namespace PhanMemThiDua2026
         /// </summary>
         private bool _nhungTrongTrang;
         private ToolStripItem? _nutVuaRong, _nutVuaTrang;
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public bool NhungTrongTrang
         {
             get => _nhungTrongTrang;

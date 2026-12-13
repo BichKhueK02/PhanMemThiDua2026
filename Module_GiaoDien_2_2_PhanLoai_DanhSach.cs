@@ -974,6 +974,7 @@ namespace PhanMemThiDua2026
         {
             private string _tieuDe = "";
             /// <summary>Tiêu đề vẽ ở góc trên trái thẻ (có thanh nhấn xanh). Rỗng = không vẽ.</summary>
+            [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
             public string TieuDe
             {
                 get => _tieuDe;

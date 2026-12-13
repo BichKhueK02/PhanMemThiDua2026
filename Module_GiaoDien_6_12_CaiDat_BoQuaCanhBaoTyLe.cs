@@ -396,10 +396,15 @@ namespace PhanMemThiDua2026
     internal class TheBoGocF40 : Panel
     {
         private Color _mauNen = Color.White;
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
         public int BanKinh { get; set; } = 14;
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
         public Color MauVien { get; set; } = Mf40.MauVienThe;
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
         public bool CoVien { get; set; } = true;
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
         public bool CoBong { get; set; } = true;
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
         public Color MauNen
         {
             get => _mauNen;
@@ -662,6 +667,7 @@ namespace PhanMemThiDua2026
             BackColor = Color.White;
         }
         // ---------- API công khai ----------
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
         public bool DangTai
         {
             get => _dangTai;

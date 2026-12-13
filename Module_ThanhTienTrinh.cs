@@ -45,6 +45,7 @@ namespace PhanMemThiDua2026
         }
 
         /// <summary>-1 = rảnh; 0..100 = mục tiêu cần đạt (thanh tự chạy mượt tới đó).</summary>
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
         public int GiaTri
         {
             get => (int)Math.Round(_dich);
@@ -63,6 +64,7 @@ namespace PhanMemThiDua2026
         }
 
         /// <summary>true = chưa biết tổng khối lượng: tự bò dần tới ~92% (kiểu Marquee), GiaTri được bỏ qua.</summary>
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
         public bool ChayLienTuc
         {
             get => _chayLienTuc;
@@ -246,10 +248,13 @@ namespace PhanMemThiDua2026
             Size = new Size(100, 16);
         }
 
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
         public int Minimum { get => _min; set { _min = value; DatLai(); } }
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
         public int Maximum { get => _max; set { _max = Math.Max(value, _min + 1); DatLai(); } }
 
         /// <summary>Trả về giá trị ĐÍCH (không phải giá trị đang vẽ) nên vòng "Value += n" của mã gọi vẫn đúng.</summary>
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
         public int Value
         {
             get => _giaTri;
@@ -257,6 +262,7 @@ namespace PhanMemThiDua2026
         }
 
         /// <summary>Marquee = chưa biết tổng khối lượng (tự bò dần); kiểu khác = theo Value.</summary>
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
         public ProgressBarStyle Style
         {
             get => _kieu;
@@ -269,6 +275,7 @@ namespace PhanMemThiDua2026
         }
 
         /// <summary>Giữ cho tương thích mã cũ; thanh tự chạy nên không cần chỉnh tốc độ.</summary>
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
         public int MarqueeAnimationSpeed { get; set; }
 
         /// <summary>Chạy nốt tới 100% rồi về rảnh (dùng khi hoàn tất, trước khi ẩn).</summary>

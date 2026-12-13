@@ -395,11 +395,13 @@ namespace PhanMemThiDua2026
         internal sealed class TheF31 : Panel
         {
             private string _tieuDe = "";
+            [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
             public string TieuDe
             {
                 get => _tieuDe;
                 set { _tieuDe = value ?? ""; Invalidate(); }
             }
+            [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
             public bool LaHeader { get; set; }
             public TheF31()
             {

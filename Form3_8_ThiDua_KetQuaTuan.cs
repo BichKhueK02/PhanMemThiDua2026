@@ -13,7 +13,9 @@ namespace PhanMemThiDua2026
     /// </summary>
     public partial class Form3_8_ThiDua_KetQuaTuan : Form, IHoSoDungLai
     {
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public bool DungLai { get; set; }
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public bool DangDungSan { get; set; }
         protected override bool ShowWithoutActivation => DangDungSan || base.ShowWithoutActivation;
 

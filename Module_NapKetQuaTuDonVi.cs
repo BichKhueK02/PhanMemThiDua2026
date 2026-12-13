@@ -741,7 +741,9 @@ namespace PhanMemThiDua2026
     {
         private static readonly Font FontBieuTuong = new("Segoe MDL2 Assets", 10.5F, FontStyle.Regular, GraphicsUnit.Point);
         private bool _tren, _nhan;
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
         public string Glyph { get; set; } = "";
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
         public KieuNutHienDai KieuNut { get; set; }
         public NutHienDai()
         {

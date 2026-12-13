@@ -20,6 +20,7 @@ namespace PhanMemThiDua2026
         internal string DuongDanNamCu => _duongDanNamCu;
         internal string TenNam => _tenNam;
         /// <summary>true nếu đã thêm / sửa / xóa giấy khen trong phiên này (DonSauKhiSua báo các trang khác đọc lại tệp).</summary>
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         internal bool DaThayDoi { get; set; }
         // Biến phục vụ chức năng lọc mượt mà (Debounce)
         private System.Windows.Forms.Timer timKiemTimer = null!;

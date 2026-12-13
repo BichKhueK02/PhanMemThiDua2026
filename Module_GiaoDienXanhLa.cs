@@ -158,6 +158,7 @@ namespace PhanMemThiDua2026
         private readonly List<(Control Control, Func<TheXanh, Rectangle> Vung)> _tuDo = new();
 
         /// <summary>Khoảng cách thêm giữa hai hàng ô (96 DPI); 0 = xếp sát như mẫu chung.</summary>
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
         public int GianHang { get; init; }
 
         public TheXanh(string tieuDe)

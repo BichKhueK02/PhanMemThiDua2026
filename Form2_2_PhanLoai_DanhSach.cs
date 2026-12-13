@@ -17,6 +17,7 @@ namespace PhanMemThiDua2026
     {
         //Hệ thống production:
         private readonly string _csdl2Path = Module_DanduongGPS.DuongDanCSDL2;
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public bool DaLoadDuLieu { get; set; } = false;
         private DataTable? dtDanhSachGoc; // có thể null
         private Dictionary<string, ToolStripStatusLabel> labelsPhanLoai = new();

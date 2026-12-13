@@ -135,6 +135,7 @@ namespace PhanMemThiDua2026
         }
         // ===================== GIỮ FORM TRONG RAM (Form3_2_ThiDua_CaNhan mở lại tức thì) =====================
         /// <summary>true: nút "Đóng" chỉ ẩn form, lần mở sau dùng lại nguyên trạng (Form3_2_ThiDua_CaNhan quyết định khi nào hủy).</summary>
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public bool GiuTrongRAM { get; set; }
         public bool LaTanBinh => _isTanBinh;
         private bool _daDungLuoi;   // Load đã dựng xong lưới + danh sách lọc

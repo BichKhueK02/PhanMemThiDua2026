@@ -900,7 +900,9 @@ namespace PhanMemThiDua2026
             private class RoundedButton : Control
             {
                 private bool _hover;
+                [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
                 public bool Primary { get; set; }
+                [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
                 public int Radius { get; set; } = 10;
                 public RoundedButton()
                 {

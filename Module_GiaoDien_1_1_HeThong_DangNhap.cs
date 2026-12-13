@@ -303,6 +303,7 @@ namespace PhanMemThiDua2026
             private readonly KryptonTextBox _o;
             private bool _hover;
             private Image? _anh;
+            [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
             public Image? Anh { get => _anh; set { _anh = value; Invalidate(); } }
             public NutMatF1(KryptonTextBox o)
             {

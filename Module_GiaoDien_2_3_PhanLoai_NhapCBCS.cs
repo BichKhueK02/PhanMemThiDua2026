@@ -381,6 +381,7 @@ namespace PhanMemThiDua2026
         internal sealed class TheBoGocF60 : Panel
         {
             private string _tieuDe = "";
+            [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
             public string TieuDe { get => _tieuDe; set { _tieuDe = value ?? ""; Invalidate(); } }
             public TheBoGocF60()
             {

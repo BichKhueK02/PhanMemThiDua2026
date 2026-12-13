@@ -694,17 +694,21 @@ namespace PhanMemThiDua2026
         private static readonly Color MauVienKhung = Color.FromArgb(221, 214, 254);
         private static readonly Color MauTieuDeMacDinh = Color.FromArgb(238, 232, 255);
         private string _tieuDe = "";
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
         public string TieuDe
         {
             get => _tieuDe;
             set { _tieuDe = value ?? ""; Invalidate(); }
         }
         /// <summary>Bảng dữ liệu nằm trong thẻ (nếu có) -> thẻ vẽ khung bo tròn quanh bảng.</summary>
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
         public DataGridView? LuoiBang { get; set; }
         /// <summary>Khoảng đệm (px thiết kế) giữa khung bo tròn và nội dung; đã được cộng vào Padding của thẻ.</summary>
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
         public int DemKhung { get; set; }
         /// <summary>true: khung bo tròn ôm đúng bảng (bảng có thể không lấp hết vùng Padding, vd. còn thanh phân trang ở chân thẻ).
         /// false (mặc định): khung theo vùng Padding của thẻ như trước.</summary>
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
         public bool KhungTheoLuoi { get; set; }
         public TheBoGocF4()
         {

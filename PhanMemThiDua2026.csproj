@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <Nullable>enable</Nullable>
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -37,7 +37,7 @@
          trên luồng giao diện (gõ phím ở màn hình đăng nhập không khựng, nạp trước xong sớm hơn). Mã vẫn được tiered JIT
          tối ưu lại khi chạy nóng nên tốc độ lúc chạy lâu không giảm. Đánh đổi: tệp phát hành lớn hơn.
          Chỉ áp dụng khi có RuntimeIdentifier (publish win-x64); bản build F5 (Debug/Release thường) không đổi.
-       - TieredPGO: tối ưu theo dữ liệu chạy thật cho mã nóng (mặc định .NET 8 đã bật, ghi rõ để không bị tắt nhầm). -->
+       - TieredPGO: tối ưu theo dữ liệu chạy thật cho mã nóng (mặc định .NET 8+ đã bật, ghi rõ để không bị tắt nhầm). -->
   <PropertyGroup>
     <PublishReadyToRun Condition="'$(RuntimeIdentifier)' != ''">true</PublishReadyToRun>
     <TieredCompilation>true</TieredCompilation>
@@ -103,9 +103,6 @@
     <None Include=".github\copilot-instructions.md" />
     <None Include=".editorconfig" />
     <None Include="Module_BaoMatAES.cs" />
-  </ItemGroup>
-  <ItemGroup>
-    <Folder Include="bin\Release\net8.0-windows\" />
   </ItemGroup>
   <!-- KHÓA BẢO MẬT: khóa KHÔNG nằm trong .exe và KHÔNG được chép vào bản build (KhoaBaoMat\*.pmtdkey là khóa gốc,
        chỉ dùng để lập kho trong công cụ ServiceKey). Mỗi máy nhận key riêng qua Form_CapKhoa.

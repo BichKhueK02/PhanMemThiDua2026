@@ -12,6 +12,7 @@ namespace PhanMemThiDua2026
     public partial class Form1_9_HeThong_NhatKy : Form
     {
         // Thêm biến này vào Form2_2_PhanLoai_DanhSach, Form1_9_HeThong_NhatKy, Form3_2_ThiDua_CaNhan
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public bool DaLoadDuLieu { get; set; } = false;
         // Lê Trung Kiên -  Yêu mèo cam
         private readonly string _csdl3Path = Module_DanduongGPS.DuongDanCSDL3;

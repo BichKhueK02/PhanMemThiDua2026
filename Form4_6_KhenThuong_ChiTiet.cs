@@ -12,6 +12,7 @@ namespace PhanMemThiDua2026
         private bool _namCu;
         private string _tenNam = "";
         /// <summary>Form4_4_KhenThuong_CaNhanNamCu đã gọi Form1_4_HeThong_XacMinhAdmin trước khi mở trang này: không hỏi lại ở từng lần Thêm / Sửa / Xóa.</summary>
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         internal bool DaXacMinh { get; set; }
         // Biến cục bộ để lưu trữ con trỏ Form 34 và vị trí dòng, phục vụ truy xuất O(1)
         private INguonChiTietKhenThuong _form34Nguon = null!;
@@ -21,6 +22,7 @@ namespace PhanMemThiDua2026
         private string _currentTinhTrang = "";
         private int _currentEditingID = -1;
         /// <summary>true = Form4_2_KhenThuong_CaNhan giữ form này để DÙNG LẠI: bấm Đóng thì Form4_1_KhenThuong_Vo chỉ cất vào kho, không hủy (xem Form4_1_KhenThuong_Vo.FormChiTiet_FormClosing).</summary>
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         internal bool DungLai { get; set; }
         // Quản lý Font tập trung dùng biến hệ thống, chống rò rỉ GDI handle
         private static readonly Font _fontGridCell10 = new Font(Module_HeThong.TenFontHeThong, 10F, FontStyle.Regular);
@@ -33,6 +35,7 @@ namespace PhanMemThiDua2026
         /// </summary>
         internal static Form4_6_KhenThuong_ChiTiet? DungChung { get; set; }
         /// <summary>true từ lúc được mượn đến khi người dùng bấm Đóng (hoặc nơi mượn bỏ không mở nữa - xem <see cref="Tra"/>).</summary>
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         internal bool DangMo { get; set; }
         /// <summary>Nơi mượn không đưa form lên trang được (đã sang trang khác...): trả lại để lần sau mượn tiếp; bản riêng thì hủy.</summary>
         internal void Tra()

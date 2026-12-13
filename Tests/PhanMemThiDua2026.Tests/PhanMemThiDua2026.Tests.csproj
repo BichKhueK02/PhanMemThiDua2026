@@ -2,7 +2,7 @@
   <!-- Kiểm thử tự động cho phần logic thuần (không giao diện, không khóa mã hóa, không đụng CSDL thật).
        Chạy: dotnet test Tests/PhanMemThiDua2026.Tests -->
   <PropertyGroup>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <IsPackable>false</IsPackable>

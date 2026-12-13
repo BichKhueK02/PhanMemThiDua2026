@@ -115,6 +115,7 @@ namespace PhanMemThiDua2026
         /// true khi Form5_1_BaNhat_Vo (form cha) điều phối dữ liệu: nạp lưới + đồng bộ nền đúng 1 lần ở Form5_1_BaNhat_Vo, Form5_2_BaNhat_QuanLy.Load chỉ dựng giao diện.
         /// false (mặc định) = chạy độc lập như bản cũ: Load tự nạp lưới rồi đồng bộ nền.
         /// </summary>
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public bool FormChaQuanLyNapDuLieu { get; set; }
         private bool _daChuanBiGiaoDien;
         /// <summary>

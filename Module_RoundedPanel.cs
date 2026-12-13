@@ -3,9 +3,13 @@ namespace PhanMemThiDua2026
 {
     public class RoundedPanel : Panel
     {
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
         public int Radius { get; set; } = 12;
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
         public int BorderWidth { get; set; } = 1;
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
         public Color BorderColor { get; set; } = Color.FromArgb(180, 180, 230);
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
         public Color FillColor { get; set; } = Color.White;
         /// <summary>
         /// true: cắt bo góc cả control con nằm trong (vd lưới Dock = Fill) theo bán kính của khung => góc lưới tròn thật,

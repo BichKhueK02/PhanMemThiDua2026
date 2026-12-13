@@ -335,6 +335,7 @@ namespace PhanMemThiDua2026
     {
         private static readonly Font FontTieuDe = new Font(Module_HeThong.TenFontHeThongDam, 11.5F, FontStyle.Regular, GraphicsUnit.Point);
         private string _tieuDe = "";
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
         public string TieuDe { get => _tieuDe; set { _tieuDe = value; Invalidate(); } }
         public TheF16()
         {

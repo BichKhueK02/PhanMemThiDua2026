@@ -1079,8 +1079,11 @@ namespace PhanMemThiDua2026
         private sealed class RoundedPanel : Panel
         {
             private Color _fill = Color.White;
+            [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
             public int Radius { get; set; } = 12;
+            [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
             public Color BorderColor { get; set; } = UiColors.Border;
+            [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
             public Color FillColor
             {
                 get => _fill;
@@ -1108,9 +1111,13 @@ namespace PhanMemThiDua2026
         {
             private static readonly Font IconFont = new("Segoe MDL2 Assets", 10.5F, FontStyle.Regular, GraphicsUnit.Point);
             private bool _hover, _down;
+            [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
             public string Glyph { get; set; } = "";
+            [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
             public bool Primary { get; set; }
+            [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
             public bool IsPurple { get; set; } // Thêm thuộc tính nhận diện nút màu tím
+            [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
             public int Radius { get; set; } = 8;
             public ModernButton()
             {
@@ -1174,6 +1181,7 @@ namespace PhanMemThiDua2026
         private sealed class ChipButton : Control
         {
             private bool _hover, _checked;
+            [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
             public bool Checked
             {
                 get => _checked;

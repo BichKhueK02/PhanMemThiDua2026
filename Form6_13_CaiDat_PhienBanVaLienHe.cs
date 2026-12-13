@@ -99,7 +99,10 @@ namespace PhanMemThiDua2026
             if (trangThai == Module_KiemTraChuKy.TrangThai.ChuaKy)
                 return new KetQuaChuKySo("Not digitally signed", PLACEHOLDER, PLACEHOLDER, PLACEHOLDER,
                     "⚠ The software origin cannot be verified", Color.Red);
+            // SYSLIB0057 (.NET 9+): chưa có API thay thế để lấy chứng thư người ký Authenticode từ tệp exe => giữ nguyên.
+#pragma warning disable SYSLIB0057
             using var cert = new X509Certificate2(X509Certificate.CreateFromSignedFile(exePath));
+#pragma warning restore SYSLIB0057
             var (tieuDe, ketLuan, mau) = trangThai switch
             {
                 Module_KiemTraChuKy.TrangThai.HopLe => ("Digitally signed – Verified",

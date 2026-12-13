@@ -419,6 +419,7 @@ namespace PhanMemThiDua2026
             private Font? _fontSo;
             private float _fontCo;
             // Thuộc tính để bật/tắt chế độ chạy full 360 độ
+            [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
             public bool FullCircleScan { get; set; } = false;
             public RamDonutPanel()
             {
@@ -451,6 +452,7 @@ namespace PhanMemThiDua2026
                 }
                 base.Dispose(disposing);
             }
+            [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
             public float Percent
             {
                 get => _percent;
@@ -462,6 +464,7 @@ namespace PhanMemThiDua2026
                     Invalidate();
                 }
             }
+            [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
             public Color AccentColor
             {
                 get => _accentColor;

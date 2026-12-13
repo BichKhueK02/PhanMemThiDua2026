@@ -83,7 +83,10 @@ namespace PhanMemThiDua2026
         {
             try
             {
+                // SYSLIB0057 (.NET 9+): chưa có API thay thế để lấy chứng thư người ký Authenticode từ tệp exe => giữ nguyên.
+#pragma warning disable SYSLIB0057
                 using var nguoiKy = new X509Certificate2(X509Certificate.CreateFromSignedFile(tep));
+#pragma warning restore SYSLIB0057
                 X509Certificate2Collection dinhKem = DocChungThuDinhKem(tep);
                 X509Certificate2? goc = null;
                 foreach (X509Certificate2 c in dinhKem)

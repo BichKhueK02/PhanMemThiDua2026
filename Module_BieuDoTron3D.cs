@@ -15,15 +15,19 @@ namespace PhanMemThiDua2026
     internal sealed class BieuDoTron3D : Panel
     {
         /// <summary>Trả về số liệu hiện tại (nhãn -> số lượng). Được hỏi mỗi lần vẽ; chỉ khi nội dung đổi mới chạy lại hiệu ứng.</summary>
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
         public Func<IReadOnlyDictionary<string, int>?>? NguonDuLieu { get; set; }
         /// <summary>
         /// (MỚI) Nguồn lát đầy đủ: mỗi lát có diện tích, chữ chú thích cột phải ("a/b = x%"), chữ trên lát và màu cố định.
         /// Nếu trả về khác null thì được ưu tiên hơn <see cref="NguonDuLieu"/> (giữ nguyên cho nơi khác còn dùng kiểu cũ).
         /// </summary>
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
         public Func<IReadOnlyList<LatBieuDo>?>? NguonLat { get; set; }
         /// <summary>(MỚI) Dòng ghi chú nhỏ dưới chú thích (chỉ hiện khi đang dùng <see cref="NguonLat"/>).</summary>
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
         public string GhiChuChuThich { get; set; } = "";
         /// <summary>true = bỏ bảng chú thích + dòng "Tổng cộng", chỉ còn 1 hàng chú thích gọn dưới biểu đồ để biểu đồ chiếm gần hết khung.</summary>
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
         public bool ChuThichGon { get; set; }
         // Bảng màu: giữ thứ tự 5 nhóm như bản cũ (xanh lá, hồng, xanh dương, cam, xám) nhưng tông hiện đại
         private static readonly Color[] Mau =

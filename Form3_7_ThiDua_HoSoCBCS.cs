@@ -8,7 +8,9 @@ namespace PhanMemThiDua2026
     public partial class Form3_7_ThiDua_HoSoCBCS : Form, IHoSoDungLai
     {
         // ===== DÙNG LẠI (Module_HoSoThiDua): bấm đóng chỉ ẩn; mỗi lần mở gọi NapHoSo =====
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public bool DungLai { get; set; }
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public bool DangDungSan { get; set; }
         protected override bool ShowWithoutActivation => DangDungSan || base.ShowWithoutActivation;
         protected override void OnFormClosing(FormClosingEventArgs e)
@@ -131,12 +133,18 @@ namespace PhanMemThiDua2026
         // Form chỉnh sửa dữ liệu CBCS: luôn bảng thi đua của CBCS (ThiDuaThang_CBCS)
         private static string BANG_THIDUA => Module_CheDoDoiTuong.ThiDuaThang(CheDoDoiTuong.CBCS);
         // CÁC PROPERTIES GỐC CỦA BẠN
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public int ID_CBCS { get; set; } = -1; // Cố tình gán -1 để hàm LoadData biết đường rẽ nhánh tìm theo Số Hiệu
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public string HoVaTen { get; set; } = "";
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public string SoHieu { get; set; } = "";
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public string TinhTrang { get; set; } = "";
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public string DonVi { get; set; } = "";
         // 👇 BỔ SUNG CỜ ẨN NÚT CHO TÍNH NĂNG CHỈ XEM TỪ FORM 6
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public bool IsViewOnly { get; set; } = false;
         // KỸ THUẬT NGƯNG VẼ ĐỒ HỌA (CHỐNG GIẬT)
         [DllImport("user32.dll")]

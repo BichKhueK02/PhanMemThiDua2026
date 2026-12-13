@@ -1028,6 +1028,7 @@ namespace PhanMemThiDua2026
             BackColor = MauNen;
             TabStop = true;
         }
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
         public BoTrangIn? MoHinh
         {
             get => _m;
