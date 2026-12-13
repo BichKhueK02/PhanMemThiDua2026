@@ -2323,8 +2323,7 @@ namespace PhanMemThiDua2026
         /// <summary>
         /// Kiểm tra mọi STT đang chọn vẫn đúng người trong CSDL và trả về rowid của từng người (cùng thứ tự với
         /// <paramref name="ds"/>). Trả về lý do nếu lệch (không ghi gì), null nếu khớp hết.
-        /// STT không có chỉ mục nên tra từng STT là quét cả bảng mỗi lần (10.000 người gán cùng lúc mất hơn 1 phút):
-        /// ở đây chỉ quét ĐÚNG 1 LƯỢT, nơi gọi ghi theo rowid.
+        /// Đọc mọi người trong MỘT câu lệnh rồi nơi gọi ghi theo rowid, không tra từng người một.
         /// </summary>
         private static string? DoiChieuNguoiTheoStt(SqliteConnection conn, SqliteTransaction tran,
             List<(int Stt, string HoTen)> ds, out long[] rowIds)
@@ -2996,7 +2995,7 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
             return trang;
         }
         /// <summary>
-        /// Nơi khác (Form2_4_PhanLoai_NapKetQuaTuDonVi) vừa ghi danh sách gốc: nạp lại ngay. Đang hiện thì chạy đúng như nút Làm mới; đang bị che
+        /// Nơi khác (Module_NapKetQuaTuDonVi) vừa ghi danh sách gốc: nạp lại ngay. Đang hiện thì chạy đúng như nút Làm mới; đang bị che
         /// hoặc nút đang khóa vì một lượt nạp khác thì PerformClick không làm gì (trước đây lưới giữ giá trị cũ) => nạp thẳng.
         /// </summary>
         public void RefreshCSDL()
@@ -3090,25 +3089,7 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
                     "Cảnh báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
-            var f19 = Application.OpenForms
-                .OfType<Form2_4_PhanLoai_NapKetQuaTuDonVi>()
-                .FirstOrDefault();
-            // Form đang mở từ chế độ/CSDL khác (vd mở ở CBCS rồi chuyển sang Học viên): danh sách đơn vị cũ => đóng, mở lại
-            if (f19 != null && (f19.CheDoKhiTao != Module_CheDoDoiTuong.Hien || f19.Csdl2KhiTao != Module_DanduongGPS.DuongDanCSDL2))
-            {
-                f19.Close();
-                f19 = f19.IsDisposed ? null : f19;
-            }
-            if (f19 == null)
-            {
-                f19 = new Form2_4_PhanLoai_NapKetQuaTuDonVi(this); // Truyền Form2_2_PhanLoai_DanhSach
-                f19.Show();
-            }
-            else
-            {
-                f19.BringToFront();
-                f19.WindowState = FormWindowState.Normal;
-            }
+            Module_NapKetQuaTuDonVi.Mo(this);
         }
         //public async void RefershCSDL_TuFormKhac()
         //{

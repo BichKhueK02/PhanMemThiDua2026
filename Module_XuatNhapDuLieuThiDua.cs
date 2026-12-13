@@ -351,7 +351,7 @@ namespace PhanMemThiDua2026
             return (Doc(0), Ro(Doc(1)), Ro(Doc(2)), Ro(Doc(3)));
         }
         /// <summary>B1 = tóm tắt (Form2_2_PhanLoai_DanhSach đọc lại khi nạp), B2 = tên đơn vị, B3 = phân loại đề nghị, B4 = tháng đề nghị
-        /// (Form2_2_PhanLoai_DanhSach/Form2_4_PhanLoai_NapKetQuaTuDonVi đọc lại B2..B4 để ghi thi đua tập thể); B1 là chuỗi mã hóa, B2..B4 là chữ rõ.</summary>
+        /// (Form2_2_PhanLoai_DanhSach/Module_NapKetQuaTuDonVi đọc lại B2..B4 để ghi thi đua tập thể); B1 là chuỗi mã hóa, B2..B4 là chữ rõ.</summary>
         private static void ThemSheetBaoCaoTongHop(XLWorkbook wb, (string TomTat, string TenDonVi, string PhanLoaiDeNghi, string Thang)? thongTin)
         {
             var ws = wb.Worksheets.Add("BAO_CAO_TONG_HOP");

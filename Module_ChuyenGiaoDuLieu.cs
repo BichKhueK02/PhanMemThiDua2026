@@ -121,7 +121,7 @@ namespace PhanMemThiDua2026
         // ==================== TỐI ƯU CSDL ====================
         /// <summary>
         /// VACUUM chỉ khi thật sự có rác (≥ 5% trang trống) — trước đây luôn VACUUM + ANALYZE toàn bộ sau MỖI lần nạp,
-        /// rất nặng với CSDL lớn. Thay ANALYZE bằng PRAGMA optimize (nhẹ), rồi gộp tệp WAL về tệp chính.
+        /// rất nặng với CSDL lớn. Sau đó gộp tệp WAL về tệp chính.
         /// Không ném lỗi: đây chỉ là bước dọn gọn, dữ liệu đã an toàn từ trước.
         /// </summary>
         public static void VacuumDatabase(string duongDanDb)
@@ -143,8 +143,6 @@ namespace PhanMemThiDua2026
                     lenh.CommandText = "VACUUM;";
                     lenh.ExecuteNonQuery();
                 }
-                lenh.CommandText = "PRAGMA optimize;";
-                lenh.ExecuteNonQuery();
                 lenh.CommandText = "PRAGMA wal_checkpoint(TRUNCATE);";
                 lenh.ExecuteNonQuery();
             }

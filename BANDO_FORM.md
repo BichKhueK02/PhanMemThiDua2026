@@ -24,7 +24,7 @@ Form mới: lấy số tiếp theo trong nhóm của nó.
 | `Form2_1_PhanLoai_Vo` | `Form56_QuanLyDuLieuThiDua` | Vỏ trang Phân loại (tab Danh sách, Ba nhất) | Menu chính |
 | `Form2_2_PhanLoai_DanhSach` | `Form6_XuLyData` | Trang phân loại thi đua | Vỏ Phân loại |
 | `Form2_3_PhanLoai_NhapCBCS` | `Form60_NhapLieuCBCS` | Thêm CBCS vào phần mềm | Danh sách phân loại |
-| `Form2_4_PhanLoai_NapKetQuaTuDonVi` | `Form19_NapKQPLTuDonVi` | Nạp kết quả phân loại từ đơn vị | Danh sách phân loại |
+| ~~`Form2_4_PhanLoai_NapKetQuaTuDonVi`~~ (đã bỏ 13/12, nay là cửa sổ dựng bằng mã trong `Module_NapKetQuaTuDonVi`) | `Form19_NapKQPLTuDonVi` | Nạp kết quả phân loại từ đơn vị | Danh sách phân loại |
 | `Form2_5_PhanLoai_LamMoiKetQua` | `Form16_LamMoi` | Làm mới phân loại | Danh sách phân loại |
 | `Form2_6_PhanLoai_XuatSangThongKe` | `Form17_XuatDataSangTK` | Xuất dữ liệu sang thống kê | Danh sách phân loại |
 | `Form2_7_PhanLoai_KiemTraTyLe` | `Form11_KiemTraTyLe` | Kiểm tra tỷ lệ % các đơn vị | Trang chủ |

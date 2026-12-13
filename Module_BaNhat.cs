@@ -662,14 +662,20 @@ public static class Module_BaNhat
     //  SỬA LỖI: bản cũ tra "SoHieu = MaHoa(soHieu)" nhưng MaHoa dùng IV ngẫu nhiên nên KHÔNG BAO GIỜ khớp
     //  => mọi dòng đều bị INSERT trùng. Nay giải mã SoHieu trong CSDL 1 lần, tra bằng Dictionary, cập nhật theo ID.
     // =====================================================================================================
-    public static void NhapDuLieuVaoBangQuanLyBaNhat(string excelPath, string dbPath, Form? parentForm = null)
+    /// <param name="baoLoi">Khác null: lỗi/cảnh báo chuyển cho nơi gọi (hiện trên cửa sổ đang nạp) thay vì bật MessageBox.</param>
+    public static void NhapDuLieuVaoBangQuanLyBaNhat(string excelPath, string dbPath, Form? parentForm = null, Action<string>? baoLoi = null)
     {
         Form? chu = parentForm ?? (Application.OpenForms.Count > 0 ? Application.OpenForms[0] : null);
+        void Bao(string noiDung, string tieuDe, MessageBoxIcon icon)
+        {
+            if (baoLoi != null) baoLoi($"{tieuDe}: {noiDung}");
+            else HienThongBao(chu, noiDung, tieuDe, icon);
+        }
         try
         {
             if (!File.Exists(excelPath) || !File.Exists(dbPath)) return;
             string? loiTep = KiemTraKichThuocTep(excelPath);
-            if (loiTep != null) { HienThongBao(chu, loiTep, "Lỗi tệp nhập", MessageBoxIcon.Error); return; }
+            if (loiTep != null) { Bao(loiTep, "Lỗi tệp nhập", MessageBoxIcon.Error); return; }
             string bang = ChonBang().DanhSach;
             var cheDo = Module_CheDoDoiTuong.Hien;
             var boQua = new List<string>();
@@ -677,12 +683,12 @@ public static class Module_BaNhat
             {
                 if (!wb.Worksheets.TryGetWorksheet("DS_BaNhat", out var ws)) return;
                 string? loiTieuDe = KiemTraTieuDe(ws, 3, TieuDeBaNhat);
-                if (loiTieuDe != null) { HienThongBao(chu, loiTieuDe, "Lỗi cấu trúc tệp nhập", MessageBoxIcon.Error); return; }
+                if (loiTieuDe != null) { Bao(loiTieuDe, "Lỗi cấu trúc tệp nhập", MessageBoxIcon.Error); return; }
                 int lastRow = ws.LastRowUsed()?.RowNumber() ?? 0;
                 if (lastRow < 4) return;
                 if (lastRow > DongExcelToiDa)
                 {
-                    HienThongBao(chu, $"Tệp có quá nhiều dòng (>{DongExcelToiDa}).", "Lỗi tệp nhập", MessageBoxIcon.Error);
+                    Bao($"Tệp có quá nhiều dòng (>{DongExcelToiDa}).", "Lỗi tệp nhập", MessageBoxIcon.Error);
                     return;
                 }
                 using var cn = MoKetNoi(dbPath, false);
@@ -778,7 +784,7 @@ public static class Module_BaNhat
             {
                 string msg = string.Join("\n", boQua.Take(15));
                 if (boQua.Count > 15) msg += $"\n... và {boQua.Count - 15} trường hợp khác.";
-                HienThongBao(chu, msg, "Thông báo nạp Sổ Vàng", MessageBoxIcon.Warning);
+                Bao(msg, "Thông báo nạp Sổ Vàng", MessageBoxIcon.Warning);
             }
         }
         catch (Exception ex)

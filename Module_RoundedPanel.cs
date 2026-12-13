@@ -13,6 +13,9 @@ namespace PhanMemThiDua2026
         /// </summary>
         [System.ComponentModel.DefaultValue(false)]
         public bool BoGocControlCon { get; set; }
+        /// <summary>Viền nét đứt (vd khung kéo thả tệp). Mặc định false.</summary>
+        [System.ComponentModel.DefaultValue(false)]
+        public bool VienNetDut { get; set; }
         protected override void OnLayout(LayoutEventArgs levent)
         {
             base.OnLayout(levent);
@@ -68,7 +71,7 @@ namespace PhanMemThiDua2026
             path.AddArc(rect.X, rect.Bottom - d, d, d, 90, 90);
             path.CloseFigure();
             using var fill = new SolidBrush(FillColor);
-            using var pen = new Pen(BorderColor, BorderWidth);
+            using var pen = new Pen(BorderColor, BorderWidth) { DashStyle = VienNetDut ? DashStyle.Dash : DashStyle.Solid };
             e.Graphics.FillPath(fill, path);
             e.Graphics.DrawPath(pen, path);
         }

@@ -68,7 +68,7 @@ namespace PhanMemThiDua2026
         public static readonly Guid NhoThuMuc_QuyetDinhThiDua = new("8f0c2a6e-5b1d-4c7a-9e3b-6a4d1f2c7b90");
         public static readonly Guid NhoThuMuc_TinhThanhPho = new("3569dbd3-83c9-415c-b1dd-de1b0098d037");
         /// <summary>Tiêu đề cột hiển thị trên lưới / xuất Excel.
-        /// ⚠ Tệp Excel xuất ra được nạp lại bằng cách dò đúng chữ tiêu đề (Form2_4_PhanLoai_NapKetQuaTuDonVi, Module_BaNhat) => KHÔNG ĐỔI GIÁ TRỊ.</summary>
+        /// ⚠ Tệp Excel xuất ra được nạp lại bằng cách dò đúng chữ tiêu đề (Module_NapKetQuaTuDonVi, Module_BaNhat) => KHÔNG ĐỔI GIÁ TRỊ.</summary>
         public static class TieuDeCot
         {
             public const string HoVaTen = "Họ và tên";

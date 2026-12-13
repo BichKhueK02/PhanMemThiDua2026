@@ -169,11 +169,6 @@ namespace PhanMemThiDua2026
                         ChayLenh(cn, $"DROP TABLE IF EXISTS {BANG_TAM_GIU};", tx);
                         tx.Commit();
                     }
-                    if (soDongDaXoa > 0)
-                    {
-                        // Thống kê truy vấn cũ (sqlite_stat1) vẫn ghi hàng triệu dòng -> cập nhật cho bộ lập kế hoạch truy vấn
-                        try { ChayLenh(cn, "PRAGMA optimize;"); } catch { }
-                    }
                     // ---- BƯỚC 2: GỘP WAL + QUYẾT ĐỊNH CÓ ĐÁNG GHI LẠI TỆP KHÔNG ----
                     try { ChayLenh(cn, "PRAGMA wal_checkpoint(TRUNCATE);"); } catch (SqliteException) { /* có kết nối khác đang đọc: không sao */ }
                     long pageSize = DocSo(cn, "PRAGMA page_size;");
@@ -183,7 +178,6 @@ namespace PhanMemThiDua2026
                     long hienTai = DoDaiTep(full) + DoDaiTep(full + "-wal");
                     if (!batBuoc && soDongDaXoa == 0 && !DangKeThuGon(hienTai - byteSongSong, hienTai))
                     {
-                        try { ChayLenh(cn, "PRAGMA optimize;"); } catch { }
                         return new KetQuaThuGon(true, false, truoc, hienTai, 0,
                             $"CSDL đã gọn (dư thừa {DinhDang(Math.Max(0, hienTai - byteSongSong))}). Bỏ qua để bảo vệ tuổi thọ ổ cứng.", chiTiet);
                     }
@@ -214,7 +208,6 @@ namespace PhanMemThiDua2026
                     {
                         XoaKemTepPhu(tam);
                         tam = null;
-                        try { ChayLenh(cn, "PRAGMA optimize;"); } catch { }
                         return new KetQuaThuGon(true, false, truoc, kichThuocGoc + DoDaiTep(full + "-wal"), 0,
                             $"Đã chạy Vacuum: CSDL đã ở kích thước tối thiểu ({DinhDang(kichThuocGoc)}), không cần thay tệp.", chiTiet,
                             AutoVacuumSau: autoVacuumGoc);

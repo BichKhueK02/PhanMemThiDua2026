@@ -1273,7 +1273,7 @@ public static class Module_BaoMatAES
     //  So với v4 (AES-GCM nonce 12 + tag 16 = +28 byte/ô): chỉ +12 byte/ô, không cần sinh số ngẫu nhiên mỗi ô,
     //  không có rủi ro dùng lại nonce (IV xác định theo nội dung).
     //  Cùng bản rõ => cùng chuỗi mã: Tên máy, ID CPU, Tài khoản, vài Hành động lặp ở mọi dòng => bộ đệm giải mã trúng ~100%
-    //  (10.000 dòng chỉ còn vài chục lần giải mã thật) và có thể lọc bằng WHERE TaiKhoan = @mã (hiện chưa nơi nào cần nên không tạo chỉ mục).
+    //  (10.000 dòng chỉ còn vài chục lần giải mã thật) và có thể lọc bằng WHERE TaiKhoan = @mã.
     //  ĐÁNH ĐỔI: ai có tệp CSDL thấy được các ô CÙNG giá trị (không đọc được nội dung) — chấp nhận được với nhật ký.
     //  Chỉ dùng AES khối + HMAC-SHA256 có sẵn của hệ điều hành (chạy tốt cả máy không có AES-NI); không mã tự chế.
     //  RAM: mỗi luồng 1 đối tượng Aes + 2 khóa 32 byte (xóa khi thoát); bộ đệm tối đa 8.192 mục, đầy thì xóa hết.

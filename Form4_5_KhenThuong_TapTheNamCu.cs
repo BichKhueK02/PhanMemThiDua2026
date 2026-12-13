@@ -955,7 +955,7 @@ namespace PhanMemThiDua2026
                 }
                 catch (Exception ex)
                 {
-                    // 5. Ghi log ngoại lệ chi tiết bao gồm StackTrace để dễ dàng truy vết
+                    // 4. Ghi log ngoại lệ chi tiết bao gồm StackTrace để dễ dàng truy vết
                     System.Diagnostics.Debug.WriteLine($"[Nghiêm trọng][Khởi tạo DB Form4_5_KhenThuong_TapTheNamCu] Lỗi thao tác CSDL: {ex.Message}\n{ex.StackTrace}");
                 }
             }

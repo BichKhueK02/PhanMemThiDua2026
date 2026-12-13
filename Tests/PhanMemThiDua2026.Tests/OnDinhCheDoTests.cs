@@ -1,6 +1,8 @@
-using System.Data;
+﻿using System.Data;
 using System.Reflection;
 using Microsoft.Data.Sqlite;
+using System.Drawing;
+using System.Windows.Forms;
 using Xunit;
 namespace PhanMemThiDua2026.Tests;
 /// <summary>Đổi đường dẫn CSDL dùng chung của cả phần mềm nên không được chạy song song với bài khác.</summary>
@@ -147,6 +149,202 @@ public sealed class OnDinhCheDoTests : IDisposable
             Assert.True(rd.Read());
             Assert.Contains("idx_STT_" + bang, rd.GetString(3));
         }
+    }
+
+    [Fact]
+    public void ThongKeTruyVanCu_DuocBo()
+    {
+        Chay(_c2, "ANALYZE;");
+        Assert.Equal(1L, Chay(_c2, "SELECT COUNT(*) FROM sqlite_master WHERE name = 'sqlite_stat1'"));
+        Module_DamBaoCauTruc.DamBaoTatCa(_c2, null, _c4);
+        Assert.Equal(0L, Chay(_c2, "SELECT COUNT(*) FROM sqlite_master WHERE name = 'sqlite_stat1'"));
+    }
+
+    private static Module_NapKetQuaTuDonVi.DongTep Dong(int dong, string soHieu, string donVi, string phanLoai, string hoTen, string namSinh = "1990", string? ngay = null)
+    {
+        var d = new Module_NapKetQuaTuDonVi.DongTep { Dong = dong, SoHieu = soHieu, DonVi = donVi, PhanLoai = phanLoai };
+        d.ThongTin[0] = hoTen; d.ThongTin[1] = namSinh; d.ThongTin[3] = ngay;
+        return d;
+    }
+    private void ThemDayDu(string ten, string soHieu, string donVi, string ngay = "01/02/2010") =>
+        Chay(_c2, "INSERT INTO DanhSach_CBCS (STT, HoVaTen, SoHieu, NamSinh, DonVi, NgayVaoCAND, PhanLoai) VALUES (1, @p0, @p1, @p2, @p3, @p4, @p5)",
+            M(ten), M(soHieu), M("1990"), M(donVi), M(ngay), M("Cũ"));
+    private string PhanLoaiCua(string soHieu, out string hoTen)
+    {
+        using var cn = Module_KetNoiCSDL.MoKetNoi(_c2, pooling: false);
+        using var cmd = cn.CreateCommand();
+        cmd.CommandText = "SELECT SoHieu, PhanLoai, HoVaTen FROM DanhSach_CBCS";
+        using var rd = cmd.ExecuteReader();
+        while (rd.Read())
+            if (Module_BaoMatAES.GiaiMa(rd.GetString(0)) == soHieu) { hoTen = Module_BaoMatAES.GiaiMa(rd.GetString(2)); return Module_BaoMatAES.GiaiMa(rd.GetString(1)); }
+        throw new InvalidOperationException(soHieu);
+    }
+
+    [Fact]
+    public void NapTuDonVi_NhanDienTheoSoHieu_KhongCanKhopTenDonVi_VaChuaGhiThongTin()
+    {
+        DatCheDo(Module_CheDoDoiTuong.TEN_CBCS);
+        // Máy cấp trên đặt tên đơn vị kiểu "C1-D2-E09"; tệp từ Tiểu đoàn ghi "C1,D2"
+        ThemDayDu("Nguyễn Văn A", "111111", "C1-D2-E09");
+        ThemDayDu("Trần Văn B", "222222", "C2-D2-E09");
+        ThemDayDu("Lê Văn C", "333333", "C1-D2-E09");
+        ThemDayDu("Phạm Văn D", "444444", "C1-D2-E09");
+        var tep = new List<Module_NapKetQuaTuDonVi.DongTep>
+        {
+            Dong(2, "111111", "C1,D2", "Loại 1", "Nguyễn Văn Anh", ngay: "1/2/2010"),   // đổi tên: liệt kê; ngày cùng ngày khác cách ghi: không tính
+            Dong(3, "222222", "", "Loại 2", "Trần Văn B"),                              // tên đơn vị trong tệp không dùng
+            Dong(4, "333333", "C1,D2", "Loại 2", "Lê Văn C"),
+            Dong(5, "333333", "C1,D2", "Loại 3", "Lê Văn C"),                           // lặp số hiệu trong tệp: bỏ cả hai
+            Dong(6, "", "C1,D2", "Loại 1", "Phạm Văn D"),                               // thiếu số hiệu: không dò theo tên
+            Dong(7, "555555", "C1,D2", "Loại 1", "Người lạ"),                           // không có trong phần mềm
+        };
+        // Nhận dạng (chỉ xem): không ghi gì
+        var xem = Module_NapKetQuaTuDonVi.CapNhatPhanLoai(_c2, tep, chiXem: true);
+        Assert.Equal(2, xem.SoCapNhat);
+        Assert.Equal(4, xem.KhongTimThay.Count);
+        Assert.Equal(new[] { ("C1-D2-E09", 1), ("C2-D2-E09", 1) }, xem.DonVi);
+        Assert.Equal("Cũ", PhanLoaiCua("111111", out _));
+        // Nạp
+        var kq = Module_NapKetQuaTuDonVi.CapNhatPhanLoai(_c2, tep);
+        Assert.Equal(2, kq.SoCapNhat);
+        Assert.Equal("Loại 1", PhanLoaiCua("111111", out string ten));
+        Assert.Equal("Nguyễn Văn A", ten);                       // chưa đồng ý thì họ tên KHÔNG bị ghi
+        Assert.Equal("Loại 2", PhanLoaiCua("222222", out _));
+        Assert.Equal("Cũ", PhanLoaiCua("333333", out _));
+        Assert.Equal("Cũ", PhanLoaiCua("444444", out _));
+        var khac = Assert.Single(kq.KhacThongTin);
+        var sua = Assert.Single(khac.Sua);
+        Assert.Equal(("Nguyễn Văn A", "Nguyễn Văn Anh"), (sua.Cu, sua.Moi));
+        // Người dùng đánh dấu cập nhật thông tin: ghi tên mới theo tệp
+        Assert.Single(Module_NapKetQuaTuDonVi.GhiThongTin(_c2, kq.KhacThongTin));
+        Assert.Equal("Loại 1", PhanLoaiCua("111111", out ten));
+        Assert.Equal("Nguyễn Văn Anh", ten);
+    }
+
+    private string TaoTep(string ten, params (string SoHieu, string HoTen, string PhanLoai)[] dong)
+    {
+        string tep = Path.Combine(_thuMuc, ten);
+        using var wb = new ClosedXML.Excel.XLWorkbook();
+        var ws = wb.AddWorksheet("DS");
+        string[] tieuDe = { "STT", "Họ và tên", "Số hiệu", "Đơn vị", "Phân loại" };
+        for (int c = 0; c < tieuDe.Length; c++) ws.Cell(1, c + 1).Value = tieuDe[c];
+        for (int r = 0; r < dong.Length; r++)
+        {
+            ws.Cell(r + 2, 1).Value = r + 1;
+            ws.Cell(r + 2, 2).Value = dong[r].HoTen;
+            ws.Cell(r + 2, 3).Value = dong[r].SoHieu;
+            ws.Cell(r + 2, 4).Value = "C1,D2";
+            ws.Cell(r + 2, 5).Value = dong[r].PhanLoai;
+        }
+        wb.SaveAs(tep);
+        return tep;
+    }
+    /// <summary>Chạy việc bất đồng bộ của cửa sổ trên luồng STA, bơm thông điệp tới khi xong.</summary>
+    [ThreadStatic] private static Exception? _loiGiaoDien;
+    private static void Cho(Func<Task> viec, int toiDaMs = 15000)
+    {
+        // Không có Application.Run: DoEvents gỡ ngữ cảnh WinForms khi thoát => cài lại để await quay về luồng giao diện như khi chạy thật
+        if (SynchronizationContext.Current is not WindowsFormsSynchronizationContext)
+            SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
+        var t = viec();
+        var dh = System.Diagnostics.Stopwatch.StartNew();
+        while (!t.IsCompleted && _loiGiaoDien == null && dh.ElapsedMilliseconds < toiDaMs) { System.Windows.Forms.Application.DoEvents(); Thread.Sleep(5); }
+        if (_loiGiaoDien != null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(_loiGiaoDien).Throw();
+        Assert.True(t.IsCompleted, "quá thời gian");
+        t.GetAwaiter().GetResult();
+    }
+    private static void BomThongDiep(int ms)
+    {
+        var dh = System.Diagnostics.Stopwatch.StartNew();
+        while (dh.ElapsedMilliseconds < ms) { System.Windows.Forms.Application.DoEvents(); Thread.Sleep(5); }
+    }
+
+    [Fact]
+    public void NapTuDonVi_CuaSo_KiemTraTep_NapMotLan_TronVenThiTuDong()
+    {
+        DatCheDo(Module_CheDoDoiTuong.TEN_CBCS);
+        ThemDayDu("Nguyễn Văn A", "111111", "C1-D2-E09");
+        ThemDayDu("Trần Văn B", "222222", "C1-D2-E09");
+        string tepThieuCot = Path.Combine(_thuMuc, "thieu.xlsx");
+        using (var wb = new ClosedXML.Excel.XLWorkbook()) { wb.AddWorksheet("DS").Cell(1, 1).Value = "Họ và tên"; wb.SaveAs(tepThieuCot); }
+        string tepThieuNguoi = TaoTep("thieu_nguoi.xlsx", ("111111", "Nguyễn Văn A", "Loại 1"), ("999999", "Người lạ", "Loại 1"));
+        string tepDu = TaoTep("du.xlsx", ("111111", "Nguyễn Văn A", "Loại 2"), ("222222", "Trần Văn B", "Loại 3"));
+        ChaySTA(() =>
+        {
+            var bf = BindingFlags.NonPublic | BindingFlags.Instance;
+            var ty = typeof(CuaSoNapKetQuaTuDonVi);
+            Label Nhan(CuaSoNapKetQuaTuDonVi f, string ten) => (Label)ty.GetField(ten, bf)!.GetValue(f)!;
+            Task NhanTep(CuaSoNapKetQuaTuDonVi f, string tep) => (Task)ty.GetMethod("NhanTepAsync", bf)!.Invoke(f, new object[] { tep })!;
+            Task Nap(CuaSoNapKetQuaTuDonVi f) => (Task)ty.GetMethod("NapAsync", bf)!.Invoke(f, null)!;
+            Control NutNap(CuaSoNapKetQuaTuDonVi f) => (Control)ty.GetField("_nutNap", bf)!.GetValue(f)!;
+
+            Application.OleRequired();   // kéo thả cần OLE như luồng chính
+            Application.ThreadException += (_, e) => _loiGiaoDien ??= e.Exception;   // lỗi trên luồng giao diện => làm bài thử thất bại, không hiện hộp lỗi
+            var f = new CuaSoNapKetQuaTuDonVi(null) { StartPosition = FormStartPosition.Manual, Location = new Point(-3000, 0) };
+            f.Show();
+            // Tệp thiếu cột: báo ngay trên cửa sổ, nút Nạp tắt
+            Cho(() => NhanTep(f, tepThieuCot));
+            Assert.Contains("không hợp lệ", Nhan(f, "_hopLe").Text);
+            Assert.False(NutNap(f).Enabled);
+            // Còn dòng chưa nạp: nạp phần tìm thấy, giữ cửa sổ + link chi tiết; bấm lại không nạp lần 2
+            Cho(() => NhanTep(f, tepThieuNguoi));
+            Assert.Contains("hợp lệ", Nhan(f, "_hopLe").Text);
+            Assert.True(NutNap(f).Enabled);
+            Cho(() => Nap(f));
+            Assert.Contains("Đã nạp 1", Nhan(f, "_ketQua").Text);
+            Assert.Contains("chưa nạp 1", Nhan(f, "_ketQua").Text);
+            Assert.True(((LinkLabel)ty.GetField("_xemChiTiet", bf)!.GetValue(f)!).Visible);
+            Assert.Equal("Loại 1", PhanLoaiCua("111111", out _));
+            Assert.False(NutNap(f).Enabled);
+            Chay(_c2, "UPDATE DanhSach_CBCS SET PhanLoai=@p0", M("Cũ"));
+            Cho(() => Nap(f));                                    // gọi thẳng lần 2 cũng không ghi
+            Assert.Equal("Cũ", PhanLoaiCua("111111", out _));
+            BomThongDiep(1300);
+            Assert.False(f.IsDisposed);                           // còn dòng chưa nạp: không tự đóng
+            // Nạp trọn vẹn: hiện "Đã nạp 2 đồng chí" rồi tự đóng sau 1 giây
+            Cho(() => NhanTep(f, tepDu));
+            Cho(() => Nap(f));
+            Assert.Equal("Loại 2", PhanLoaiCua("111111", out _));
+            Assert.Equal("Loại 3", PhanLoaiCua("222222", out _));
+            BomThongDiep(1600);
+            Assert.True(f.IsDisposed);
+        });
+    }
+
+    [Fact]
+    public void NapTuDonVi_SuaTen_OTrongKhongXoa_DoiDonViThiKhongGhi()
+    {
+        DatCheDo(Module_CheDoDoiTuong.TEN_CBCS);
+        ThemDayDu("Võ Quốc Vương", "027575", "Đại đội 1");
+        ThemDayDu("Lê Văn C", "333333", "Đại đội 1");
+        var tep = new List<Module_NapKetQuaTuDonVi.DongTep>
+        {
+            Dong(2, "027575", "Đại đội 1", "Loại 1", "Vỏ  Quốc Vương ", namSinh: ""),   // năm sinh trống: không xóa, không báo
+            Dong(3, "333333", "Đại đội 1", "Loại 2", "Lê Văn Cường"),
+        };
+        var kq = Module_NapKetQuaTuDonVi.CapNhatPhanLoai(_c2, tep);
+        Assert.Equal(2, kq.KhacThongTin.Count);
+        Assert.All(kq.KhacThongTin, k => Assert.Single(k.Sua));
+        Assert.Equal("Vỏ Quốc Vương", kq.KhacThongTin[0].Sua[0].Moi);   // khoảng trắng thừa đã bỏ
+        // Trước khi ghi, người thứ hai bị chuyển sang đơn vị khác => không ghi người đó
+        using (var cn = Module_KetNoiCSDL.MoKetNoi(_c2, pooling: false))
+        using (var cmd = cn.CreateCommand())
+        {
+            cmd.CommandText = "UPDATE DanhSach_CBCS SET DonVi=@p WHERE ID=@id";
+            cmd.Parameters.AddWithValue("@p", M("Đại đội 2"));
+            cmd.Parameters.AddWithValue("@id", kq.KhacThongTin[1].Id);
+            cmd.ExecuteNonQuery();
+        }
+        var daGhi = Module_NapKetQuaTuDonVi.GhiThongTin(_c2, kq.KhacThongTin);
+        Assert.Equal("027575", Assert.Single(daGhi).SoHieu);
+        Assert.Equal("Loại 1", PhanLoaiCua("027575", out string ten));
+        Assert.Equal("Vỏ Quốc Vương", ten);
+        PhanLoaiCua("333333", out ten);
+        Assert.Equal("Lê Văn C", ten);
+        using var cn2 = Module_KetNoiCSDL.MoKetNoi(_c2, pooling: false);
+        using var c2 = cn2.CreateCommand();
+        c2.CommandText = "SELECT NamSinh FROM DanhSach_CBCS WHERE ID=" + kq.KhacThongTin[0].Id;
+        Assert.Equal("1990", Module_BaoMatAES.GiaiMa((string)c2.ExecuteScalar()!));
     }
 
     private static void ChaySTA(Action viec)

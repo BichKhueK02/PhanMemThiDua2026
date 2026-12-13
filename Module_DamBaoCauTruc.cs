@@ -66,7 +66,8 @@ namespace PhanMemThiDua2026
         // khi chưa có câu lệnh dùng được nó (kiểm bằng EXPLAIN QUERY PLAN).
         private static readonly string[] ChiMucThuaCSDL2 = { "idx_DonVi_Ten" };   // UNIQUE trên bản mã => không bao giờ chặn được trùng tên
         private static readonly string[] ChiMucThuaCSDL3 = { "IDX_NhatKy_ThoiGian", "IDX_NhatKy_TaiKhoan" };
-        private static readonly string[] ChiMucThuaCSDL4 = { "idx_SoHieu_ThiDua", "idx_kt_tentapthe", "idx_kt_tentapthe_tanbinh", "idx_kt_tentapthe_hocvien" };
+        private static readonly string[] ChiMucThuaCSDL4 = { "idx_SoHieu_ThiDua", "idx_kt_tentapthe", "idx_kt_tentapthe_tanbinh", "idx_kt_tentapthe_hocvien",
+            "idx_SoHieu_DanhSach", "IX_HoSoTepMaHoa_MaHoSo", "IX_HoSoTepMaHoa_Nam_Loai" };   // 3 cái cuối: trên bảng chết csdl4.DanhSach/HoSoTepMaHoa của bản rất cũ
 
         private static readonly object _khoa = new();
 
@@ -74,8 +75,11 @@ namespace PhanMemThiDua2026
         /// Tạo mọi bảng còn thiếu của csdl2/csdl3/csdl4 theo đường dẫn hiện tại. Gọi sau Module_TenCotKhongDau.ChuanHoaTatCa.
         /// Trả về danh sách "csdlN: tên bảng" đã tạo mới và "csdlN: xóa tên bảng" đã xóa (rỗng nếu CSDL đã đúng).
         /// </summary>
-        public static List<string> DamBaoTatCa() =>
-            DamBaoTatCa(Module_DanduongGPS.DuongDanCSDL2, Module_DanduongGPS.DuongDanCSDL3, Module_DanduongGPS.DuongDanCSDL4);
+        public static List<string> DamBaoTatCa()
+        {
+            DonChiMucCu("csdl1", Module_DanduongGPS.DuongDanCSDL1, Array.Empty<string>());
+            return DamBaoTatCa(Module_DanduongGPS.DuongDanCSDL2, Module_DanduongGPS.DuongDanCSDL3, Module_DanduongGPS.DuongDanCSDL4);
+        }
 
         /// <summary>Như <see cref="DamBaoTatCa()"/> nhưng chỉ định đường dẫn từng CSDL (dùng cho kiểm thử trên tệp tạm).</summary>
         internal static List<string> DamBaoTatCa(string? db2, string? db3, string? db4)
@@ -97,10 +101,9 @@ namespace PhanMemThiDua2026
                 // CSDL4: thi đua tháng CBCS (bảng Tân binh/Học viên do DamBaoBang ở trên) + phân loại tập thể
                 DamBaoCSDL4(db4, daTao);
 
-                BoChiMucThua("csdl2", db2, ChiMucThuaCSDL2);
-                BoChiMucThua("csdl3", db3, ChiMucThuaCSDL3);
-                BoChiMucThua("csdl4", db4, ChiMucThuaCSDL4);
-                Chay("csdl2/chỉ mục STT", () => DamBaoChiMucSTT(db2));
+                DonChiMucCu("csdl2", db2, ChiMucThuaCSDL2);
+                DonChiMucCu("csdl3", db3, ChiMucThuaCSDL3);
+                DonChiMucCu("csdl4", db4, ChiMucThuaCSDL4);
             }
             if (daTao.Count > 0)
                 Debug.WriteLine("[DamBaoCauTruc] Đã tạo bảng còn thiếu: " + string.Join(", ", daTao));
@@ -245,23 +248,10 @@ namespace PhanMemThiDua2026
         }
 
         /// <summary>
-        /// Chỉ mục STT của 3 bảng danh sách: cột số nguyên không mã hóa, được dò khi sửa/xóa một người và xếp khi nạp lưới.
-        /// Đo 10.000 người: tìm theo STT 6 → 0,2 ms, xóa 8 → 2 ms, đọc cả bảng theo STT 60 → 33 ms; nạp 10.000 dòng thêm ~20 ms.
+        /// Xóa chỉ mục thừa và bảng thống kê cũ (sqlite_stat1, do ANALYZE của bản trước: còn ghi tên bảng đã đổi, số dòng
+        /// từ lâu) nếu còn trong tệp; dữ liệu giữ nguyên. Không còn gì thì không ghi vào tệp.
         /// </summary>
-        private static void DamBaoChiMucSTT(string? db2)
-        {
-            using var cn = Mo(db2);
-            if (cn == null) return;
-            var co = TenBangCo(cn);
-            foreach (CheDoDoiTuong c in Enum.GetValues<CheDoDoiTuong>())
-            {
-                string bang = Module_CheDoDoiTuong.DanhSach(c);
-                if (co.Contains(bang)) Thuc(cn, null, $"CREATE INDEX IF NOT EXISTS \"idx_STT_{bang}\" ON \"{bang}\" (STT)");
-            }
-        }
-
-        /// <summary>Xóa chỉ mục thừa nếu còn trong tệp (dữ liệu giữ nguyên). Không còn cái nào thì không ghi gì vào tệp.</summary>
-        private static void BoChiMucThua(string nhan, string? db, string[] tenChiMuc)
+        private static void DonChiMucCu(string nhan, string? db, string[] tenChiMuc)
         {
             try
             {
@@ -274,6 +264,7 @@ namespace PhanMemThiDua2026
                     cmd.Parameters.AddWithValue("@t", ten);
                     if (cmd.ExecuteScalar() != null) Thuc(cn, null, $"DROP INDEX IF EXISTS \"{ten}\"");
                 }
+                if (TenBangCo(cn).Contains("sqlite_stat1")) Thuc(cn, null, "DROP TABLE sqlite_stat1");
             }
             catch (Exception ex) { Debug.WriteLine($"[DamBaoCauTruc] {nhan} (chỉ mục thừa): {ex.Message}"); }
         }

@@ -194,7 +194,7 @@ namespace PhanMemThiDua2026
             return (tenChinh, Module_DonVi.GetDanhSachDonVi(forceReload: true).ToList(), DocBangTenDonVi(cn2, tenChinh));
         }
 
-        // ===================== NẠP TỪ TỆP CỦA ĐƠN VỊ (dùng chung Form2_2_PhanLoai_DanhSach + Form2_4_PhanLoai_NapKetQuaTuDonVi) =====================
+        // ===================== NẠP TỪ TỆP CỦA ĐƠN VỊ (dùng chung Form2_2_PhanLoai_DanhSach + Module_NapKetQuaTuDonVi) =====================
         /// <summary>Kết quả đối chiếu B2..B4 của tệp: Loi != null = không nạp được; DonVi == null = tên không khớp đơn vị nào.</summary>
         public sealed record PhanTichTep(string? Loi, string Cot, string Ky, string TenChinh, string? DonVi, BangTenDonVi? BangTen);
 
