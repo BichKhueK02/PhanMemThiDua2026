@@ -350,7 +350,9 @@ namespace PhanMemThiDua2026
             tt.Nen = null;
             n?.Dispose();
         }
-        // Chụp vùng màn hình ngay phía sau menu -> thu nhỏ rồi phóng lại (làm mờ) -> phủ màu của chủ đề.
+        // Chép phần form chủ ngay phía sau menu từ bề mặt của CHÍNH form (LopTruotMenu.ChupTuCuaSo) -> thu nhỏ rồi phóng lại (làm mờ)
+        // -> phủ màu của chủ đề. Cố ý KHÔNG chụp màn hình (CopyFromScreen là hành vi trình diệt virus hay soi).
+        // Menu tràn ra ngoài vùng client của form chủ / không tìm được form chủ => giữ nền đặc như khi chụp lỗi.
         // Chi phí: vài ms, 2 bitmap tạm cỡ menu (~0,5 MB), bitmap nhỏ được hủy ngay, bitmap nền hủy khi menu đóng.
         private static void TaoNenMo(ToolStripDropDown dd, MenuTheme theme)
         {
@@ -358,12 +360,21 @@ namespace PhanMemThiDua2026
             GiaiPhongNen(tt);
             int w = dd.Width, h = dd.Height;
             if (w < 8 || h < 8) return;
+            Form? chu = LayFormChu(dd);
+            if (chu == null || chu.IsDisposed || !chu.IsHandleCreated) return;
             Bitmap? nen = null, nho = null;
             try
             {
-                nen = new Bitmap(w, h, PixelFormat.Format32bppPArgb);
+                // 32bppRgb: BitBlt ghi đủ điểm ảnh đục, không lo kênh alpha = 0
+                nen = new Bitmap(w, h, PixelFormat.Format32bppRgb);
+                bool daChup;
                 using (var g = Graphics.FromImage(nen))
-                    g.CopyFromScreen(dd.Left, dd.Top, 0, 0, new Size(w, h), CopyPixelOperation.SourceCopy);
+                {
+                    IntPtr hdc = g.GetHdc();
+                    try { daChup = LopTruotMenu.ChupTuCuaSo(hdc, chu, new Rectangle(dd.Left, dd.Top, w, h)); }
+                    finally { g.ReleaseHdc(hdc); }
+                }
+                if (!daChup) return;                               // finally sẽ hủy nen => renderer dùng nền đặc
                 int nw = Math.Max(1, w / HeSoLamMo), nh = Math.Max(1, h / HeSoLamMo);
                 nho = new Bitmap(nw, nh, PixelFormat.Format32bppPArgb);
                 using (var g = Graphics.FromImage(nho))
@@ -388,13 +399,23 @@ namespace PhanMemThiDua2026
             }
             catch
             {
-                // Không chụp được (vd: màn hình bảo mật/UAC) -> renderer tự dùng nền đặc, menu vẫn dùng bình thường
+                // Không chép được -> renderer tự dùng nền đặc, menu vẫn dùng bình thường
             }
             finally
             {
                 nho?.Dispose();
                 nen?.Dispose();
             }
+        }
+        // Form cửa sổ chính chứa menu: ContextMenuStrip -> form của SourceControl; menu con -> lần lên menu gốc.
+        // Lấy form CẤP CAO NHẤT (trang nhúng TopLevel=false nằm trong khung chính) để vùng chép rộng nhất.
+        private static Form? LayFormChu(ToolStripDropDown dd)
+        {
+            ToolStrip? goc = dd;
+            while (goc is ToolStripDropDown con && con.OwnerItem?.Owner is ToolStrip cha) goc = cha;
+            Form? f = goc is ContextMenuStrip cms && cms.SourceControl?.FindForm() is Form f1 ? f1 : goc?.FindForm();
+            f ??= Form.ActiveForm;
+            return (f?.TopLevelControl as Form) ?? f;
         }
         //  GIÁM SÁT MENU ĐANG MỞ (chống nền đen khi để menu mở quá lâu)
         private static readonly List<ToolStripDropDown> _dangMo = new(4);

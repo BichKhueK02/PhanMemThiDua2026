@@ -172,15 +172,8 @@ namespace PhanMemThiDua2026
                     Environment.UserDomainName +
                     Environment.UserName +
                     Environment.ProcessorCount;
-                using (SHA256 sha = SHA256.Create())
-                {
-                    byte[] hashBytes =
-                        sha.ComputeHash(Encoding.UTF8.GetBytes(rawSysInfo));
-                    return "SYS-" +
-                        BitConverter.ToString(hashBytes)
-                            .Replace("-", "")
-                            .Substring(0, 16);
-                }
+                // 16 ký tự HOA đầu của mã băm = 8 byte đầu (giống hệt BitConverter.ToString().Replace("-","").Substring(0,16) trước đây)
+                return "SYS-" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(rawSysInfo)), 0, 8);
             }
             catch
             {

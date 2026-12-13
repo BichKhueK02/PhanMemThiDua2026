@@ -1476,16 +1476,7 @@ namespace PhanMemThiDua2026
                 // Gộp tất cả thành một chuỗi đặc trưng môi trường
                 string rawData = $"{taiKhoan}|{tenMay}|{userWindows}|{dirTicks}";
                 // Băm SHA-256 để tạo chuỗi bảo mật 64 ký tự (Antivirus hoàn toàn không soi hành vi này)
-                using (SHA256 sha256 = SHA256.Create())
-                {
-                    byte[] bytes = sha256.ComputeHash(Encoding.UTF8.GetBytes(rawData));
-                    StringBuilder sb = new StringBuilder(64);
-                    foreach (byte b in bytes)
-                    {
-                        sb.Append(b.ToString("x2"));
-                    }
-                    return sb.ToString();
-                }
+                return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(rawData)));
             }
             catch
             {

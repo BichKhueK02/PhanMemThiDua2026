@@ -235,10 +235,9 @@ Status: Ready
             try
             {
                 if (!File.Exists(path)) return "0";
-                using var sha = SHA256.Create();
                 using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite,
                     bufferSize: 81920, FileOptions.SequentialScan);
-                return Convert.ToHexString(sha.ComputeHash(fs));
+                return Convert.ToHexString(SHA256.HashData(fs));
             }
             catch { return "0"; }
         }
