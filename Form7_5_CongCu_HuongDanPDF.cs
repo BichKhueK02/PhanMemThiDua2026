@@ -431,6 +431,9 @@ namespace PhanMemThiDua2026
         {
             var doc = pdfViewer.Document;
             if (doc == null) return;
+            // Form này thường nằm LỒNG trong khung chính (TopLevel=false): chủ hộp thoại phải là cửa sổ cấp cao nhất,
+            // nếu không hộp thoại có thể bị khuất sau khung chính trong khi khung chính đã bị khóa => trông như treo.
+            IWin32Window chu = TopLevelControl ?? this;
             using var dlg = new SaveFileDialog
             {
                 Title = "Lưu bản sao tài liệu",
@@ -441,14 +444,16 @@ namespace PhanMemThiDua2026
                 FileName = TaoTenBanSao(),
                 ClientGuid = Module_HeThong.NhoThuMuc_LuuBanSaoPdf
             };
-            if (dlg.ShowDialog(FindForm()) != DialogResult.OK) return;
+            if (dlg.ShowDialog(chu) != DialogResult.OK) return;
             try
             {
                 doc.Save(dlg.FileName);
+                // Lưu xong: mở thư mục chứa tệp và chọn sẵn tệp vừa lưu (KHÔNG mở tệp)
+                Module_XuatNhapDuLieuThiDua.MoVaChonTepTrongExplorer(dlg.FileName);
             }
             catch (Exception ex)
             {
-                Module_HopThoaiXanhLa.HienLoi(FindForm(), "Không lưu được bản sao tài liệu", ex.Message);
+                Module_HopThoaiXanhLa.HienLoi(chu, "Không lưu được bản sao tài liệu", ex.Message);
             }
         }
         /// <summary>Trang chứa (Form3_14_ThiDua_QuanLyQuyetDinh) thêm nút riêng vào thanh công cụ, sát mép phải (vd. "Mở rộng khung xem").</summary>

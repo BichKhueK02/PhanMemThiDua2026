@@ -923,7 +923,8 @@ namespace PhanMemThiDua2026
                 e.CellStyle!.ForeColor = dangChon
                     ? e.CellStyle.SelectionForeColor
                     : (datChuan ? Color.FromArgb(0, 128, 0) : Color.FromArgb(255, 0, 0));
-                e.CellStyle.Font = (!datChuan && !LaTanBinh() && _cachedGridFontBold != null) ? _cachedGridFontBold : dgv.Font; // Tân binh: chỉ đổi màu, không in đậm
+                e.CellStyle.Font = (!datChuan && !LaTanBinh() && _cachedGridFontBold != null) ? _cachedGridFontBold : dgv.Font;
+ // Tân binh: chỉ đổi màu, không in đậm
             }
             catch (Exception ex)
             {
