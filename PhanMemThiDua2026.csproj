@@ -37,7 +37,7 @@
          trên luồng giao diện (gõ phím ở màn hình đăng nhập không khựng, nạp trước xong sớm hơn). Mã vẫn được tiered JIT
          tối ưu lại khi chạy nóng nên tốc độ lúc chạy lâu không giảm. Đánh đổi: tệp phát hành lớn hơn.
          Chỉ áp dụng khi có RuntimeIdentifier (publish win-x64); bản build F5 (Debug/Release thường) không đổi.
-       - TieredPGO: tối ưu theo dữ liệu chạy thật cho mã nóng (mặc định .NET 8+ đã bật, ghi rõ để không bị tắt nhầm). -->
+       - TieredPGO: tối ưu theo dữ liệu chạy thật cho mã nóng (mặc định .NET 10 đã bật, ghi rõ để không bị tắt nhầm). -->
   <PropertyGroup>
     <PublishReadyToRun Condition="'$(RuntimeIdentifier)' != ''">true</PublishReadyToRun>
     <TieredCompilation>true</TieredCompilation>

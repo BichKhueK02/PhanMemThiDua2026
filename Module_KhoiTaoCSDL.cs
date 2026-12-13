@@ -48,7 +48,7 @@ namespace PhanMemThiDua2026
             new("csex.bak", "csdlex.xlsx")
         };
         // Ánh xạ tệp ẩn -> tệp DLL thực thi cần chép lại cạnh exe khi bị mất.
-        // Từ .NET 10 (13/12/2026) chỉ còn e_sqlite3.dll. Đã bỏ: data6/7/8/10/12 = 5 thư viện WPF *_cor3.dll của .NET 8 (bản publish
+        // Từ .NET 10 (13/12/2026) chỉ còn e_sqlite3.dll. Đã bỏ: data6/7/8/10/12 = 5 thư viện WPF *_cor3.dll của bản dựng cũ (bản publish
         // .NET 10 của phần mềm và 3 exe đi kèm không còn dùng) và data11 = PhanMemThiDua2026.dll.config (cấu hình Properties.Settings
         // cũ, mã nguồn không còn đọc). Tên các tệp đó vẫn nằm trong danh sách trắng thư mục gốc để máy cập nhật từ bản cũ không bị báo tệp lạ.
         private static readonly Dictionary<string, string> DanhSachThuVienCore = new()
@@ -56,7 +56,7 @@ namespace PhanMemThiDua2026
             { "data9",  "e_sqlite3.dll" }
         };
         // Các tệp ĐƯỢC PHÉP tồn tại trong CoreDatabaseRepository: data1-4 = csdl1-4.db và data5 = csdlex.xlsx bản xuất xưởng
-        // (ServiceData > Khôi phục dữ liệu gốc chép ra), data9 = e_sqlite3.dll. Tệp khác (gồm data6/7/8/10/11/12 của bản .NET 8)
+        // (ServiceData > Khôi phục dữ liệu gốc chép ra), data9 = e_sqlite3.dll. Tệp khác (gồm data6/7/8/10/11/12 của bản trước .NET 10)
         // bị TieuDietTepLa xóa ở lần tuần tra kế tiếp (trừ môi trường phát triển).
         internal static readonly string[] DanhSachDataTheoThuTu =
         {
