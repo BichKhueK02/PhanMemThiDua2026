@@ -192,12 +192,18 @@ namespace PhanMemThiDua2026
 
         // ===================== 2. SAU ĐĂNG NHẬP =====================
         /// <summary>
-        /// Đang chạy trong môi trường phát triển (gắn trình gỡ lỗi F5, hoặc chạy Ctrl+F5 / mở exe nằm dưới thư mục có tệp dự án):
+        /// Đang chạy trong môi trường phát triển (gắn trình gỡ lỗi F5, exe nằm trong thư mục bin\Release / bin\Debug,
+        /// hoặc chạy Ctrl+F5 / mở exe nằm dưới thư mục có tệp dự án):
         /// CSDL test bị chép, xóa, đổi liên tục nên không hiện cảnh báo. Bản đóng gói (cài ở thư mục khác) vẫn báo như thường.
         /// </summary>
         internal static bool DangChayMoiTruongPhatTrien()
         {
-            try { return Debugger.IsAttached || (Environment.ProcessPath is { } exe && Module_LoiTatDesktop.NamTrongDuAn(exe)); }
+            try
+            {
+                return Debugger.IsAttached
+                    || Module_KhoiTaoCSDL.LaMoiTruongPhatTrien()   // exe nằm trong ...\bin\Release\ hoặc ...\bin\Debug\ (kể cả bản chép ra để chạy thử)
+                    || (Environment.ProcessPath is { } exe && Module_LoiTatDesktop.NamTrongDuAn(exe));
+            }
             catch { return false; }
         }
         /// <summary>Chờ trang chính hiện xong rồi báo. Gọi trên luồng giao diện; không có gì để báo thì thoát ngay.</summary>
