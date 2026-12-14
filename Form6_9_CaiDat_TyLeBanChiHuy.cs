@@ -178,12 +178,9 @@ namespace PhanMemThiDua2026
             => Module_HamDungChung.CauHinhThanhPhienBan(statusStrip1, toolStripStatusLabel1, toolStripStatusLabel2);
         private void InitToolTips()
         {
-            toolTip1.IsBalloon = true;
-            toolTip1.ToolTipTitle = Module_HeThong.Thao_Tac;
-            toolTip1.ToolTipIcon = ToolTipIcon.Info;
             if (kryptonButton_LuuTyLeBCHE09 != null)
             {
-                toolTip1.SetToolTip(kryptonButton_LuuTyLeBCHE09, "Lưu cách tính chỉ tiêu Ban chỉ huy");
+                Module_GoiY.Gan(kryptonButton_LuuTyLeBCHE09, "Lưu cách tính chỉ tiêu Ban chỉ huy");
             }
         }  
         // LOAD DỮ LIỆU: Bỏ hoàn toàn ký tự % khi nạp lên giao diện TextBox

@@ -37,11 +37,8 @@ namespace PhanMemThiDua2026
         }
         private void InitToolTips()
         {
-            toolTip1.IsBalloon = true;
-            toolTip1.ToolTipTitle = Module_HeThong.Goi_Y_Thao_Tac;
-            toolTip1.ToolTipIcon = ToolTipIcon.Info;
-            toolTip1.SetToolTip(kryptonButton_DongBoDuLieuNamCuVaoCSDLHienTai, "Đồng bộ dữ liệu từ CSDL năm trước vào CSDL hiện tại");
-            toolTip1.SetToolTip(kryptonButton_HuongDanSuDung, "Đọc hướng dẫn sử dụng");
+            Module_GoiY.Gan(kryptonButton_DongBoDuLieuNamCuVaoCSDLHienTai, "Đồng bộ dữ liệu từ CSDL năm trước vào CSDL hiện tại");
+            Module_GoiY.Gan(kryptonButton_HuongDanSuDung, "Đọc hướng dẫn sử dụng");
         }
         // ===================== DANH SÁCH CSDL LỊCH SỬ =====================
         private void LoadDanhSachCSDLLichSu()

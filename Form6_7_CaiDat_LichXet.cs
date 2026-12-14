@@ -22,6 +22,9 @@ namespace PhanMemThiDua2026
         public Form6_7_CaiDat_LichXet(CheDoDoiTuong cheDo)
         {
             InitializeComponent();
+            Module_GoiY.Gan(kryptonButton_Luu, "Lưu lịch xét thi đua");
+            Module_GoiY.Gan(kryptonButton_Huy, "Đóng, không lưu");
+            Module_GoiY.Gan(kryptonButton_DatLaiMacDinh, "Trả lịch xét về mặc định");
             Module_GiaoDien_6_7_CaiDat_LichXet.ApDung(this);   // giao diện kiểu web (chỉ trình bày)
             Module_BieuTuongNut.ApDung(this);   // biểu tượng nút tự vẽ
             Icon = Module_BieuTuongNut.IconForm("Lich");

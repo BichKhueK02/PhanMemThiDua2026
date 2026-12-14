@@ -450,8 +450,8 @@ namespace PhanMemThiDua2026
             Controls.Add(the);
             ResumeLayout(false);
 
-            _goiY.SetToolTip(_nutChonTep, "Chọn tệp Excel kết quả phân loại của đơn vị");
-            _goiY.SetToolTip(_nutNap, "Nạp Phân loại (và thông tin cán bộ, chiến sĩ) theo Số hiệu trong tệp");
+            Module_GoiY.Gan(_nutChonTep, "Chọn tệp Excel kết quả phân loại của đơn vị");
+            Module_GoiY.Gan(_nutNap, "Nạp Phân loại (và thông tin cán bộ, chiến sĩ) theo Số hiệu trong tệp");
             DatTep("", null, "Chưa chọn tệp. Tệp cần dòng tiêu đề với cột Số hiệu, Phân loại.", MauMo);
             Module_BoCucThichUng.TuDongThichUng(this);
             Module_KeoThaExcel.Gan(this, "để nạp kết quả phân loại (.xlsx, .xlsm)", () => !_dangXuLy, async tep => await NhanTepAsync(tep));

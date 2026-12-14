@@ -24,6 +24,8 @@ namespace PhanMemThiDua2026
         public Form1_3_HeThong_QuenMatKhau()
         {
             InitializeComponent();
+            Module_GoiY.Gan(Btn_KiemTra, "Xác minh thông tin để lấy lại mật khẩu");
+            Module_GoiY.Gan(Btn_Thoat, "Đóng cửa sổ, quay lại đăng nhập");
             Module_BieuTuongNut.ApDung(this);   // biểu tượng nút: Hiện đại = tự vẽ, Cổ điển = ảnh gốc nhúng trong exe
             // Giao diện tông xanh lá giống Form6_13_CaiDat_PhienBanVaLienHe (Module_GiaoDien_1_3_HeThong_QuenMatKhau.cs)
             Module_GiaoDien_1_3_HeThong_QuenMatKhau.ApDung(this, HienThiThongBaoQuenThongTinKhoiPhuc);

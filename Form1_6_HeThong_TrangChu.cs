@@ -1656,19 +1656,8 @@ WHERE ID = 1", conn);
         {
             // Chống gọi lại nhiều lần không cần thiết
             if (_daKhoiTaoToolTip) return;
-            // An toàn từ gốc: Kiểm tra ToolTip có tồn tại không
-            if (toolTip1 == null) return;
             try
             {
-                //CẤU HÌNH CHUNG ==
-                toolTip1.IsBalloon = true;
-                toolTip1.ToolTipTitle = Module_HeThong.Goi_Y_Thao_Tac;
-                toolTip1.ToolTipIcon = ToolTipIcon.Info;
-                // UX: phản hồi nhanh – không gây khó chịu
-                toolTip1.InitialDelay = 300;
-                toolTip1.AutoPopDelay = 2500;
-                toolTip1.ReshowDelay = 100;
-                toolTip1.ShowAlways = true;
                 // 🌟 TỐI ƯU CẤU TRÚC RAM: Dùng mảng ValueTuple thay cho Dictionary
                 // Triệt tiêu chi phí băm (Hashing Overhead) và dọn sạch Heap Allocation.
                 (Control? control, string noiDung)[] danhSachToolTip = new (Control?, string)[]
@@ -1685,7 +1674,7 @@ WHERE ID = 1", conn);
                     (kryptonButton_XuatTrinhKy,        "Xuất tệp trình ký theo mẫu quy định"),
                     (kryptonButton_XuatTatCa,          "Xuất toàn bộ dữ liệu ra các tệp Excel"),
                     (kryptonButton_MoThuMuc,           "Mở thư mục chứa các tệp đã xuất"),
-                    (kryptonButton1_TomTatThanhTich,           "Mở form Tóm tắt tổng hợp thành tích tập thể"),
+                    (kryptonButton1_TomTatThanhTich,           "Mở bảng tóm tắt thành tích tập thể"),
                     (kryptonButton1_XuatTepPdf,        "Xuất tệp *.pdf để gửi lên phần mềm QLVB ĐHTN")
                 };
                 // 🌟 XỬ LÝ LỖI PHÂN MẢNH (ISOLATED EXCEPTION)
@@ -1702,7 +1691,7 @@ WHERE ID = 1", conn);
                     {
                         // Kiểm tra vòng đời của Control trước khi gán API
                         if (control.IsDisposed) continue;
-                        toolTip1.SetToolTip(control, noiDung);
+                        Module_GoiY.Gan(control, noiDung);
                     }
                     catch
                     {
@@ -1738,7 +1727,7 @@ WHERE ID = 1", conn);
         // Form đang ẩn (Form2_2_PhanLoai_DanhSach/Form khác đang hiện trong PanelContainer) thì KHÔNG reload ngay:
         // trước đây mỗi lần Form2_2_PhanLoai_DanhSach thêm/xóa/lưu dữ liệu, Form1_6_HeThong_TrangChu vẫn chạy full 8 truy vấn + vẽ lại 2 lưới trên UI thread
         // -> chính là chỗ gây giật Form2_2_PhanLoai_DanhSach. Giờ chỉ đánh dấu, reload khi Form1_6_HeThong_TrangChu hiện lại (Form1_6_HeThong_TrangChu_VisibleChanged).
-        // Form6_1_CaiDat_TrangChinh đổi "4. Chế độ sử dụng" (CBCS / Tân binh / Học viên): bảng nguồn, tỷ lệ quy định, BCH... đều đổi theo chế độ.
+        // Form6_1_CaiDat_TrangChinh đổi "4. Chế độ sử dụng" - 4. Đối tượng sử dụng phần mềm- (CBCS / Tân binh / Học viên): bảng nguồn, tỷ lệ quy định, BCH... đều đổi theo chế độ.
         // Trước đây Form1_6_HeThong_TrangChu không nghe sự kiện này, chỉ dựa vào chữ ký tệp CSDL khi quay về Trang chủ (tệp đang mở có thể chưa
         // cập nhật thời gian/kích thước) => Bảng 1 / Bảng 2 giữ tỷ lệ % của chế độ cũ. Nay: bỏ mọi bộ đệm theo chế độ và nạp lại.
         private void SuKien_PhienBanThayDoi(object? sender, EventArgs e)
@@ -2529,6 +2518,7 @@ WHERE ID = 1", conn);
             kryptonButton_XemTep.StateCommon.Border.Rounding = 4F;
             kryptonButton_XemTep.Values.Text = "Xem";
             kryptonButton_XemTep.Click += kryptonButton_XemTep_Click;
+            Module_GoiY.Gan(kryptonButton_XemTep, "Xem tệp đã chọn trước khi in");
             // Nút tạo bằng mã bị co giãn DPI thêm một lần => luôn giữ cao bằng nút "Xuất tệp (*.pdf)" ngay bên dưới
             void CaoBangNutDuoi(object? s, EventArgs e)
             {

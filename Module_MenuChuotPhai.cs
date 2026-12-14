@@ -620,7 +620,7 @@ namespace PhanMemThiDua2026
             return p;
         }
         // Cửa sổ bóng: layered + transparent (xuyên chuột) + noactivate + toolwindow (không hiện trên taskbar/Alt+Tab).
-        private sealed class CuaSoBong : NativeWindow, IDisposable
+        internal sealed class CuaSoBong : NativeWindow, IDisposable
         {
             private const int WS_POPUP = unchecked((int)0x80000000);
             private const int WS_EX_TOPMOST = 0x00000008, WS_EX_TRANSPARENT = 0x00000020, WS_EX_TOOLWINDOW = 0x00000080,

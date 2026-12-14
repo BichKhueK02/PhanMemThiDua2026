@@ -163,11 +163,8 @@ namespace PhanMemThiDua2026
         {
             if (_toolTipInited) return;
             _toolTipInited = true;
-            toolTip1.IsBalloon = true;
-            toolTip1.ToolTipTitle = Module_HeThong.Goi_Y_Thao_Tac;
-            toolTip1.ToolTipIcon = ToolTipIcon.Info;
-            if (btn_TextTinh != null) toolTip1.SetToolTip(btn_TextTinh, "Nhấn Enter hoặc Click để tính toán");
-            if (com_Textphanloai != null) toolTip1.SetToolTip(com_Textphanloai, "Chọn phân loại tập thể");
+            if (btn_TextTinh != null) Module_GoiY.Gan(btn_TextTinh, "Nhấn Enter hoặc Click để tính toán");
+            if (com_Textphanloai != null) Module_GoiY.Gan(com_Textphanloai, "Chọn phân loại tập thể");
         }
         // KHỐI 1: XỬ LÝ DATABASE & CACHE (HIỆU SUẤT) - HỖ TRỢ ĐA BẢNG (TÂN BINH / XÉT NĂM / THÁNG)
         private void TaiDuLieuTuSQLiteVaoCache()

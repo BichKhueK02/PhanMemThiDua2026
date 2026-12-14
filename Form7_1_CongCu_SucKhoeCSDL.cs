@@ -132,52 +132,15 @@ namespace PhanMemThiDua2026
             for (int i = 0; i < _dtFilePhu.Rows.Count; i++) _dtFilePhu.Rows[i].ItemArray = DongCho(i, false);
             ToMauDataBound();
         }
-        //Mèo cam ----- Ngoài luồng
-        private void GanToolTipAnToan(Control? control, string? noiDung)
-        {
-            if (control is null || toolTip1 is null)
-                return;
-            if (control.IsDisposed || control.Disposing)
-                return;
-            if (string.IsNullOrWhiteSpace(noiDung))
-                return;
-            try
-            {
-                toolTip1.SetToolTip(control, noiDung);
-            }
-            catch (ObjectDisposedException)
-            {
-                // Control hoặc ToolTip vừa bị giải phóng trong lúc thao tác.
-            }
-            catch (InvalidOperationException)
-            {
-                // Control không còn ở trạng thái hợp lệ để gán ToolTip.
-            }
-        }
         private void InitToolTips()
         {
             // KHỞI TẠO TOOLTIP - ỔN ĐỊNH CHO HỆ THỐNG NỘI BỘ
-            // 1. Kiểm tra ToolTip
-            if (toolTip1 == null)
-                return;
             try
             {
-                // 2. Cấu hình chung
-                toolTip1.IsBalloon = true;
-                toolTip1.ToolTipTitle = Module_HeThong.Goi_Y_Thao_Tac;
-                toolTip1.ToolTipIcon = ToolTipIcon.Info;
-                // Thời gian chờ trước khi hiển thị
-                toolTip1.InitialDelay = 300;
-                // Thời gian Tooltip hiển thị
-                toolTip1.AutoPopDelay = 2500;
-                // Thời gian chờ khi chuyển sang Control khác
-                toolTip1.ReshowDelay = 100;
-                // Cho phép hiển thị ngay cả khi Form chưa active
-                toolTip1.ShowAlways = true;
                 // 3. Gán Tooltip cho từng Control
-                GanToolTipAnToan(kryptonButton1_KiemTraTaiNguyenLoi, "Kiểm tra tài nguyên lõi của hệ thống");
-                GanToolTipAnToan(kryptonButton1_CapNhat, "Làm mới các hàm kiểm tra tài nguyên");
-                GanToolTipAnToan(kryptonButton1_CauhinhCSDL, "Phần mềm xem và chỉnh sửa cơ sở dữ liệu");
+                Module_GoiY.Gan(kryptonButton1_KiemTraTaiNguyenLoi, "Kiểm tra tài nguyên lõi của hệ thống");
+                Module_GoiY.Gan(kryptonButton1_CapNhat, "Làm mới các hàm kiểm tra tài nguyên");
+                Module_GoiY.Gan(kryptonButton1_CauhinhCSDL, "Phần mềm xem và chỉnh sửa cơ sở dữ liệu");
             }
             catch (ObjectDisposedException)
             {

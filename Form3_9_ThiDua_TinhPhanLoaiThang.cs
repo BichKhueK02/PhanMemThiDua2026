@@ -29,6 +29,7 @@ namespace PhanMemThiDua2026
         public Form3_9_ThiDua_TinhPhanLoaiThang(DataTable dtTruyenTuThiDuaCaNhan, bool laTanBinh)
         {
             InitializeComponent();
+            Module_GoiY.Gan(kryptonButton_LamMoiDuLieu, "Tải lại dữ liệu từ CSDL");
             Module_BieuTuongNut.ApDung(this);   // biểu tượng nút: Hiện đại = tự vẽ, Cổ điển = ảnh gốc nhúng trong exe
             TaoBoLocGhiChu();   // tạo trước module giao diện để được định dạng cùng các ô lọc khác
             Module_GiaoDien_3_9_ThiDua_TinhPhanLoaiThang.ApDung(this);   // giao diện kiểu web, chỉ ở kiểu "Hiện đại" (Cổ điển giữ nguyên)
@@ -977,14 +978,9 @@ namespace PhanMemThiDua2026
         {
             if (toolTip1 != null)
             {
-                toolTip1.ToolTipIcon = ToolTipIcon.Info;
-                toolTip1.ToolTipTitle = Module_HeThong.Goi_Y_Thao_Tac;
-                toolTip1.AutoPopDelay = 6000;
-                toolTip1.InitialDelay = 400;
-                toolTip1.ReshowDelay = 100;
-                toolTip1.SetToolTip(kryptonButton1_TinhToan, "Bắt đầu tính toán phân loại thi đua (Loại 1, 2, 3, 4)\ndựa trên 4 mốc thời gian Tuần/Tháng mà " + Module_HeThong.Tu_dong_chi + " đã chọn.");
-                toolTip1.SetToolTip(kryptonButton_LamMoiCacOTimKiem, "Xóa bỏ các điều kiện tìm kiếm hiện tại để hiển thị lại toàn bộ quân số.");
-                toolTip1.SetToolTip(kryptonButton1_Dong, "Đóng cửa sổ làm việc này và quay trở về màn hình trước đó.");
+                Module_GoiY.Gan(kryptonButton1_TinhToan, "Bắt đầu tính toán phân loại thi đua (Loại 1, 2, 3, 4)\ndựa trên 4 mốc thời gian Tuần/Tháng mà " + Module_HeThong.Tu_dong_chi + " đã chọn.");
+                Module_GoiY.Gan(kryptonButton_LamMoiCacOTimKiem, "Xóa bỏ các điều kiện tìm kiếm hiện tại để hiển thị lại toàn bộ quân số.");
+                Module_GoiY.Gan(kryptonButton1_Dong, "Đóng cửa sổ làm việc này và quay trở về màn hình trước đó.");
             }
         }
         private void KryptonDataGridView1_CellDoubleClick(object? sender, DataGridViewCellEventArgs e)

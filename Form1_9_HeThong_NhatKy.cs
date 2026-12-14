@@ -118,8 +118,6 @@ namespace PhanMemThiDua2026
             this.Disposed += (s, ev) =>
             {
                 Module_NhatKy.OnNhatKyDaThayDoi -= Form1_9_HeThong_NhatKy_OnNhatKyDaThayDoi;
-                _toolTipPhanTrang?.Dispose();
-                _toolTipPhanTrang = null;
             };
         }
         private void Form1_9_HeThong_NhatKy_Load(object? sender, EventArgs e)
@@ -766,20 +764,8 @@ namespace PhanMemThiDua2026
                 case 7: e.Value = item.IconType; break;
             }
         }
-        private System.Windows.Forms.ToolTip? _toolTipPhanTrang;
         private void InitToolTips()
         {
-            _toolTipPhanTrang?.Dispose();
-            var toolTip_PhanTrang = _toolTipPhanTrang = new System.Windows.Forms.ToolTip
-            {
-                IsBalloon = true,
-                ToolTipTitle = "Nhật ký phần mềm",
-                ToolTipIcon = ToolTipIcon.Info,
-                InitialDelay = 200,
-                AutoPopDelay = 1200,
-                ReshowDelay = 100,
-                ShowAlways = true
-            };
             var tips = new Dictionary<System.Windows.Forms.Control, string>
             {
                 { kryptonButton_ApDungSoTrang, "Áp dụng số trang hiển thị" },
@@ -792,7 +778,7 @@ namespace PhanMemThiDua2026
             foreach (var tip in tips)
             {
                 if (tip.Key != null)
-                    toolTip_PhanTrang.SetToolTip(tip.Key, tip.Value);
+                    Module_GoiY.Gan(tip.Key, tip.Value);
             }
         }
         //private int _totalRecords = 0;     // Tổng số dòng dữ liệu trong Database

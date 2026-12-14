@@ -33,13 +33,6 @@ namespace PhanMemThiDua2026
         private void kryptonButton1_DongFrom_Click(object? sender, EventArgs e) => this.Close();
         private void InitToolTips()
         {
-            toolTip1.IsBalloon = true;
-            toolTip1.ToolTipTitle = Module_HeThong.Goi_Y_Thao_Tac;
-            toolTip1.ToolTipIcon = ToolTipIcon.Info;
-            toolTip1.InitialDelay = 300;
-            toolTip1.AutoPopDelay = 2000;
-            toolTip1.ReshowDelay = 100;
-            toolTip1.ShowAlways = true;
             var tips = new Dictionary<Control, string>
                     {
                         { kryptonButton1_DongFrom, "Đóng cửa sổ hiện tại" },
@@ -47,7 +40,7 @@ namespace PhanMemThiDua2026
                     };
             foreach (var tip in tips)
             {
-                if (tip.Key != null) toolTip1.SetToolTip(tip.Key, tip.Value);
+                if (tip.Key != null) Module_GoiY.Gan(tip.Key, tip.Value);
             }
         }
         #region Thông tin chữ ký số (Textbox + màu)

@@ -21,6 +21,11 @@ namespace PhanMemThiDua2026
         public Form7_6_CongCu_MayTinh()
         {
             InitializeComponent();
+            Module_GoiY.Gan(Btn_phimdauxoaall, "Xóa toàn bộ phép tính (Delete / Esc)");
+            Module_GoiY.Gan(Btn_phimdauxoa, "Xóa ký tự cuối (Backspace)");
+            Module_GoiY.Gan(Btn_phimcan, "Căn bậc hai");
+            Module_GoiY.Gan(Btn_phimmu, "Lũy thừa");
+            Module_GoiY.Gan(Btn_phimphantram, "Phần trăm");
             Module_BoCucThichUng.TuDongThichUng(this);   // cửa sổ lớn hơn màn hình => thu cỡ + cuộn; trang nhúng có bảng => cuộn khi thấp
             InitializeForm();
         }

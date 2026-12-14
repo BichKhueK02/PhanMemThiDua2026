@@ -155,6 +155,7 @@ namespace PhanMemThiDua2026
             this.StartPosition = FormStartPosition.CenterScreen;
             this.ShowInTaskbar = false;
             InitializeComponent();
+            Module_GoiY.Gan(kryptonButton1_CapNhat, "Lưu thông tin hồ sơ đã chỉnh sửa");
             Module_GiaoDien_3_7_ThiDua_HoSoCBCS.ApDung(this);
             Module_BieuTuongNut.ApDung(this);   // biểu tượng nút: Hiện đại = tự vẽ, Cổ điển = ảnh gốc nhúng trong exe
             // Module_BieuTuongNut vẽ lại ảnh nút lúc Load theo tên control ("CapNhat" => bút chì) => vẽ lại theo chữ hiện tại
@@ -245,10 +246,12 @@ namespace PhanMemThiDua2026
             {
                 KhoaGiaoDienNhapLieu(this);
                 kryptonButton1_CapNhat.Values.Text = "Đóng";
+                Module_GoiY.Gan(kryptonButton1_CapNhat, "Đóng hồ sơ (chế độ chỉ xem)");
             }
             else
             {
                 kryptonButton1_CapNhat.Values.Text = "Cập nhật";
+                Module_GoiY.Gan(kryptonButton1_CapNhat, "Lưu thông tin hồ sơ đã chỉnh sửa");
             }
             Module_BieuTuongNut.VeLaiTheoChu(kryptonButton1_CapNhat);   // "Đóng" = dấu X, "Cập nhật" = bút chì
             kryptonButton1_CapNhat.Visible = true;

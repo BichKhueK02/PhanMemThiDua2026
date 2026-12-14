@@ -55,13 +55,6 @@ namespace PhanMemThiDua2026
         }
         private void InitToolTips()
         {
-            toolTip1.IsBalloon = true;
-            toolTip1.ToolTipTitle = Module_HeThong.Goi_Y_Thao_Tac;
-            toolTip1.ToolTipIcon = ToolTipIcon.Info;
-            toolTip1.InitialDelay = 300;
-            toolTip1.AutoPopDelay = 2500;
-            toolTip1.ReshowDelay = 100;
-            toolTip1.ShowAlways = true;
             var tips = new Dictionary<Control, string>
             {
                 { kryptonButton1_Them, "Thêm đơn vị" },
@@ -70,7 +63,7 @@ namespace PhanMemThiDua2026
             };
             foreach (var tip in tips)
             {
-                if (tip.Key != null && !tip.Key.IsDisposed) toolTip1.SetToolTip(tip.Key, tip.Value);
+                if (tip.Key != null && !tip.Key.IsDisposed) Module_GoiY.Gan(tip.Key, tip.Value);
             }
         }
         /// ⭐ 4. HÀM CUNG CẤP DỮ LIỆU ĐỘNG CHO LƯỚI

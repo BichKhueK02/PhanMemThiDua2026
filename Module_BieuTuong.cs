@@ -281,6 +281,16 @@ namespace PhanMemThiDua2026
             return (c.R * 299 + c.G * 587 + c.B * 114) / 1000 < 140;
         }
         // ---------------- Chọn loại biểu tượng theo chữ / tên ----------------
+        /// <summary>Biểu tượng cho khung "Gợi ý thao tác": theo nút trước, không rõ thì theo câu gợi ý, vẫn không rõ => chữ i.</summary>
+        internal static string LoaiChoGoiY(Control c, string noiDung)
+        {
+            string cau = BoDau(noiDung);
+            if (cau.StartsWith("dang nhap", StringComparison.Ordinal)) return "ChiaKhoa";
+            if (cau.StartsWith("chon duong dan", StringComparison.Ordinal)) return "ThuMuc";
+            string loai = ChonLoai(c, c.Name);
+            if (loai == "Diem") loai = ChonLoai(noiDung, "");
+            return loai == "Diem" ? "ThongTin" : loai;
+        }
         private static string ChonLoai(object o, string ten)
         {
             string chu = o switch
@@ -288,6 +298,7 @@ namespace PhanMemThiDua2026
                 KryptonButton kb => kb.Values.Text ?? "",
                 ToolStripItem it => it.Text ?? "",
                 Control c => c.Text ?? "",
+                string chuoi => chuoi,
                 _ => ""
             };
             string s = " " + BoDau(chu) + " " + BoDau(TachTen(ten)) + " ";
@@ -372,7 +383,7 @@ namespace PhanMemThiDua2026
                 return ico;
             }
         }
-        private static Color MauCua(string loai) => loai switch
+        internal static Color MauCua(string loai) => loai switch
         {
             "Luu" or "KinhLup" or "XemIn" or "NguoiDung" or "ThongTin" or "QuanSo" => Color.FromArgb(37, 99, 235),
             "SaoLuu" or "XuatTep" or "Cong" or "KiemTra" => Color.FromArgb(22, 163, 74),

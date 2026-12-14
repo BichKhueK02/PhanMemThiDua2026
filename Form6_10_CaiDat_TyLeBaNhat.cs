@@ -10,6 +10,7 @@ namespace PhanMemThiDua2026
         public Form6_10_CaiDat_TyLeBaNhat()
         {
             InitializeComponent();
+            Module_GoiY.Gan(btnLuu, "Lưu tỷ lệ % Ba nhất");
             Module_BieuTuongNut.ApDung(this);   // biểu tượng nút: Hiện đại = tự vẽ, Cổ điển = ảnh gốc nhúng trong exe
             Module_GiaoDien_6_10_CaiDat_TyLeBaNhat.ApDung(this);
             StartPosition = FormStartPosition.CenterScreen;

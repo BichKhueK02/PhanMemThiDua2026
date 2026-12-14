@@ -90,35 +90,6 @@ namespace PhanMemThiDua2026
             cb.DropDownWidth = Math.Min(rong, (int)Math.Round(600 * cb.DeviceDpi / 96.0));
         }
 
-        // Gán gợi ý cho 1 control; control hoặc ToolTip đã giải phóng thì bỏ qua êm
-        public static void GanToolTipAnToan(ToolTip? toolTip, Control control, string noiDung)
-        {
-            // 1. Control không tồn tại
-            if (control == null)
-                return;
-            // 2. Control đã được giải phóng hoặc đang giải phóng
-            if (control.IsDisposed || control.Disposing)
-                return;
-            // 3. Nội dung Tooltip không hợp lệ
-            if (string.IsNullOrWhiteSpace(noiDung))
-                return;
-            // 4. ToolTip chưa được khởi tạo
-            if (toolTip == null)
-                return;
-            try
-            {
-                // 5. Gán Tooltip
-                toolTip.SetToolTip(control, noiDung);
-            }
-            catch (ObjectDisposedException)
-            {
-                // Control đã bị giải phóng đúng thời điểm thao tác.
-            }
-            catch (InvalidOperationException)
-            {
-                // Control đang ở trạng thái không phù hợp.
-            }
-        }
 
         // Ẩn / hiện một nhóm control, bỏ qua control không còn dùng được
         public static void DatHienThiAnToan(bool hien, params Control?[] cacControl)

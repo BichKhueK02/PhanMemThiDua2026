@@ -113,6 +113,7 @@ namespace PhanMemThiDua2026
         public Form7_3_CongCu_ChuyenGiaoDuLieu()
         {
             InitializeComponent();
+            Module_GoiY.Gan(kryptonButton1_HuongDanSuDung, "Đọc hướng dẫn sử dụng");
             Module_BieuTuongNut.ApDung(this);   // biểu tượng nút: Hiện đại = tự vẽ, Cổ điển = ảnh gốc nhúng trong exe
             KhoiTaoFormCauHinh();
             DangKyChuoiSuKien();
@@ -147,18 +148,11 @@ namespace PhanMemThiDua2026
         }
         private void KhoiTaoToolTips()
         {
-            toolTip1.IsBalloon = true;
-            toolTip1.ToolTipTitle = "Gợi ý";
-            toolTip1.ToolTipIcon = ToolTipIcon.Info;
-            toolTip1.InitialDelay = 300;
-            toolTip1.AutoPopDelay = 5000;
-            toolTip1.ReshowDelay = 100;
-            toolTip1.ShowAlways = true;
-            toolTip1.SetToolTip(btn_XuatDuLieuJson, "Xuất dữ liệu hệ thống ra tệp định dạng JSON");
-            toolTip1.SetToolTip(kryptonButton2_MoThuMuc, "Mở thư mục chứa các tệp dữ liệu");
-            toolTip1.SetToolTip(btn_NhapDuLieuJson, "Nhập (Import) dữ liệu từ tệp JSON vào hệ thống");
-            toolTip1.SetToolTip(kryptonButton_Dong, "Đóng cửa sổ làm việc này");
-            toolTip1.SetToolTip(btn_QuetTimKiem, "Quét và tìm kiếm tệp dữ liệu trong thư mục Desktop");
+            Module_GoiY.Gan(btn_XuatDuLieuJson, "Xuất dữ liệu hệ thống ra tệp định dạng JSON");
+            Module_GoiY.Gan(kryptonButton2_MoThuMuc, "Mở thư mục chứa các tệp dữ liệu");
+            Module_GoiY.Gan(btn_NhapDuLieuJson, "Nhập (Import) dữ liệu từ tệp JSON vào hệ thống");
+            Module_GoiY.Gan(kryptonButton_Dong, "Đóng cửa sổ làm việc này");
+            Module_GoiY.Gan(btn_QuetTimKiem, "Quét và tìm kiếm tệp dữ liệu trong thư mục Desktop");
         }
         /// <summary>
         /// Chỉ đăng ký những sự kiện KHÔNG được gắn trong Designer.

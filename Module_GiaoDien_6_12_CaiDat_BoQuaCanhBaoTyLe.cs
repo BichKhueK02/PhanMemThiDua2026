@@ -89,8 +89,6 @@ namespace PhanMemThiDua2026
                 foreach (var d in tuHuy) d.Dispose();
                 tuHuy.Clear();
             };
-            var goiY = new ToolTip { InitialDelay = 300, ReshowDelay = 100, AutoPopDelay = 6000 };
-            tuHuy.Add(goiY);
             f.SuspendLayout();
             try
             {
@@ -155,7 +153,7 @@ namespace PhanMemThiDua2026
                 anhHuongDan.Cursor = Cursors.Hand;
                 anhHuongDan.Margin = Padding.Empty;
                 khungIcon.Controls.Add(anhHuongDan);
-                goiY.SetToolTip(anhHuongDan, "Bấm để xem hướng dẫn nghiệp vụ");
+                Module_GoiY.Gan(anhHuongDan, "Bấm để xem hướng dẫn nghiệp vụ");
                 var luoiChu = new TableLayoutPanel
                 {
                     Dock = DockStyle.Fill,
@@ -221,8 +219,8 @@ namespace PhanMemThiDua2026
                     Margin = new Padding(P(8), 0, 0, P(8)),
                     TabIndex = 2
                 };
-                goiY.SetToolTip(nutTatCa, "Chọn tất cả các đơn vị đang hiển thị");
-                goiY.SetToolTip(nutBoChon, "Bỏ chọn tất cả các đơn vị đang hiển thị");
+                Module_GoiY.Gan(nutTatCa, "Chọn tất cả các đơn vị đang hiển thị");
+                Module_GoiY.Gan(nutBoChon, "Bỏ chọn tất cả các đơn vị đang hiển thị");
                 luoiCongCu.Controls.Add(oTim, 0, 0);
                 luoiCongCu.Controls.Add(nutTatCa, 1, 0);
                 luoiCongCu.Controls.Add(nutBoChon, 2, 0);

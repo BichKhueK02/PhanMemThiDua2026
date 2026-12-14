@@ -28,6 +28,8 @@ namespace PhanMemThiDua2026
         public Form3_11_ThiDua_XoaDuLieuThang(Form3_2_ThiDua_CaNhan frm15)
         {
             InitializeComponent();
+            Module_GoiY.Gan(kryptonButton_XoaDuLieuThangThongKe, "Xóa dữ liệu thống kê đã chọn (không khôi phục được)");
+            Module_GoiY.Gan(btn_Huy, "Đóng, không xóa dữ liệu");
             Module_BieuTuongNut.ApDung(this);   // biểu tượng nút: Hiện đại = tự vẽ, Cổ điển = ảnh gốc nhúng trong exe
             Module_GiaoDien_2_10_PhanLoai_CBCSTrongDienQuanLy.ThayComboBoTronTrongKhung(comboBox1_ChonThangCanXoaDuLieu);   // ô chọn bo tròn như Form CBCS trong diện quản lý
             _parentThiDuaCaNhan = frm15;

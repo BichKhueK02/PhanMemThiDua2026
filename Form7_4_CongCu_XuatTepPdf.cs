@@ -126,15 +126,8 @@ namespace PhanMemThiDua2026
         // =====================================================================================
         private void InitToolTips()
         {
-            toolTip1.IsBalloon = true;
-            toolTip1.ToolTipTitle = Module_HeThong.Goi_Y_Thao_Tac;
-            toolTip1.ToolTipIcon = ToolTipIcon.Info;
-            toolTip1.InitialDelay = 300;
-            toolTip1.AutoPopDelay = 2500;
-            toolTip1.ReshowDelay = 100;
-            toolTip1.ShowAlways = true;
-            toolTip1.SetToolTip(kryptonButton1_ChonDuongDanLuuTepPdf, "Chọn đường dẫn lưu tệp *.pdf");
-            toolTip1.SetToolTip(kryptonButton_XuatTepPdf, "Xuất tệp *.pdf");
+            Module_GoiY.Gan(kryptonButton1_ChonDuongDanLuuTepPdf, "Chọn đường dẫn lưu tệp *.pdf");
+            Module_GoiY.Gan(kryptonButton_XuatTepPdf, "Xuất tệp *.pdf");
             // Tooltip nút chọn Excel do CapNhatIconNutChonExcel đặt (đổi theo trạng thái đã chọn / chưa chọn)
         }
         private void CauHinhStatusLabelGioiThieu()
@@ -165,7 +158,7 @@ namespace PhanMemThiDua2026
                             label_DuongDanExcel.Text.Equals(ChuaChonExcel, StringComparison.OrdinalIgnoreCase);
             kryptonButton1_ChonDuongDanTepExcel.Values.Image = Module_BieuTuongNut.VeBieuTuong(chuaChon ? "Cong" : "DongX",
                 LogicalToDeviceUnits(18), chuaChon ? Color.FromArgb(22, 163, 74) : Color.FromArgb(220, 38, 38));
-            toolTip1.SetToolTip(kryptonButton1_ChonDuongDanTepExcel, chuaChon ? "Chọn đường dẫn tệp excel" : "Hủy chọn tệp excel hiện tại");
+            Module_GoiY.Gan(kryptonButton1_ChonDuongDanTepExcel, chuaChon ? "Chọn đường dẫn tệp excel" : "Hủy chọn tệp excel hiện tại");
         }
         private void CapNhatStatusStrip(int tongSheet, int sheetDaChon, int fileDaTao)
         {

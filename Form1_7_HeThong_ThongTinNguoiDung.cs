@@ -161,12 +161,6 @@ namespace PhanMemThiDua2026
 
         private void InitToolTips()
         {
-            toolTip1.IsBalloon = true;
-            toolTip1.ToolTipTitle = "Gợi ý thao tác";
-            toolTip1.ToolTipIcon = ToolTipIcon.Info;
-            toolTip1.InitialDelay = 200;
-            toolTip1.AutoPopDelay = 3000;
-            toolTip1.ReshowDelay = 50;
             string tenTaiKhoan = string.IsNullOrWhiteSpace(textBox_TenTaiKhoan.Text)
                                  ? "người dùng"
                                  : textBox_TenTaiKhoan.Text.Trim();
@@ -177,7 +171,7 @@ namespace PhanMemThiDua2026
             };
             foreach (var tip in tips)
             {
-                if (tip.Key != null) toolTip1.SetToolTip(tip.Key, tip.Value);
+                if (tip.Key != null) Module_GoiY.Gan(tip.Key, tip.Value);
             }
         }
         private async Task LoadThongTinVanBanAsync()

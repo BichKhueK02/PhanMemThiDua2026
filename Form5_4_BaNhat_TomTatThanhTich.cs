@@ -247,13 +247,7 @@ namespace PhanMemThiDua2026
         }
         private void InitToolTips()
         {
-            toolTip1.IsBalloon = true;
-            toolTip1.ToolTipTitle = Module_HeThong.Goi_Y_Thao_Tac;
-            toolTip1.ToolTipIcon = ToolTipIcon.Info;
-            toolTip1.InitialDelay = 300;
-            toolTip1.AutoPopDelay = 2500;
-            toolTip1.ReshowDelay = 100;
-            toolTip1.ShowAlways = true;
+            toolTip1.RemoveAll();   // Designer còn gán gợi ý kiểu cũ -> tránh hiện 2 gợi ý chồng nhau
             var tips = new Dictionary<Control, string>
             {
                 { kryptonButton2_GiamCoChuRichText, "Giảm cỡ chữ" },
@@ -266,7 +260,7 @@ namespace PhanMemThiDua2026
             {
                 if (tip.Key != null && !tip.Key.IsDisposed)
                 {
-                    toolTip1.SetToolTip(tip.Key, tip.Value);
+                    Module_GoiY.Gan(tip.Key, tip.Value);
                 }
             }
         }

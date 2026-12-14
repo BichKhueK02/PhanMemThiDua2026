@@ -193,34 +193,19 @@ namespace PhanMemThiDua2026
         private void InitToolTips()
         {  
             // KHỞI TẠO TOOLTIP - ỔN ĐỊNH CHO HỆ THỐNG NỘI BỘ
-            // 1. Kiểm tra ToolTip
-            if (toolTip1 == null)
-                return;
             try
             {
-                // 2. Cấu hình chung
-                toolTip1.IsBalloon = true;
-                toolTip1.ToolTipTitle = Module_HeThong.Goi_Y_Thao_Tac;
-                toolTip1.ToolTipIcon = ToolTipIcon.Info;
-                // Thời gian chờ trước khi hiển thị
-                toolTip1.InitialDelay = 300;
-                // Thời gian Tooltip hiển thị
-                toolTip1.AutoPopDelay = 2500;
-                // Thời gian chờ khi chuyển sang Control khác
-                toolTip1.ReshowDelay = 100;
-                // Cho phép hiển thị ngay cả khi Form chưa active
-                toolTip1.ShowAlways = true;
                 // ==== BỔ SUNG CÁC NÚT MỚI TẠI ĐÂY ====
-                GanToolTipAnToan(
+                Module_GoiY.Gan(
                     kryptonButton_Them,
                     "Thêm thông tin khen thưởng mới vào hệ thống");
-                GanToolTipAnToan(
+                Module_GoiY.Gan(
                     kryptonButton_Sua,
                     "Cập nhật, chỉnh sửa thông tin đang được chọn");
-                GanToolTipAnToan(
+                Module_GoiY.Gan(
                     kryptonButton_Xoa,
                     "Xóa vĩnh viễn dữ liệu khen thưởng đang chọn");
-                GanToolTipAnToan(
+                Module_GoiY.Gan(
                     kryptonButton3_DongForm,
                     "Đóng cửa sổ này và quay lại màn hình chính");
             }
@@ -271,8 +256,6 @@ namespace PhanMemThiDua2026
                 toolStripStatusLabel2_TinhTrangCongTac.Padding = new Padding(0, 0, 10, 0);
             }
         }
-        private void GanToolTipAnToan(Control control, string noiDung)
-            => Module_HamDungChung.GanToolTipAnToan(toolTip1, control, noiDung);
         // HÀM ĐỊNH DẠNG TIỀN THƯỞNG (TỐI ƯU KHÔNG REGEX)
         private void kryptonTextBox_TienThuong_TextChanged(object? sender, EventArgs e)
         {

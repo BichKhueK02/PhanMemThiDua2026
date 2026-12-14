@@ -169,6 +169,7 @@ namespace PhanMemThiDua2026
         public Form1_5_HeThong_KhungChinh()
         {
             InitializeComponent();
+            Module_GoiY.Gan(kryptonButton1_MoMenuPhanMem, "Ẩn / hiện thanh menu bên trái");
             // Biểu tượng chứng thư số VẼ bằng GDI+ (thay ảnh GIF động 1,7 MB trước đây: hết giải mã ảnh lớn lúc dựng Form1_5_HeThong_KhungChinh)
             Module_BieuTuongMenu.GanBieuTuongChungThu(pictureBox3);
             ApplyPerformanceTuning();
@@ -570,17 +571,6 @@ namespace PhanMemThiDua2026
         }
         private void InitToolTips_GioiThieuVaMenu()
         {
-            var toolTip_GT = new System.Windows.Forms.ToolTip
-            {
-                IsBalloon = true,
-                ToolTipTitle = Module_HeThong.Goi_Y_Thao_Tac,
-                ToolTipIcon = ToolTipIcon.Info,
-                // UX: nhẹ – nhanh – không gây phiền
-                InitialDelay = 200,
-                AutoPopDelay = 1500,
-                ReshowDelay = 100,
-                ShowAlways = true
-            };
             var tips = new Dictionary<System.Windows.Forms.Control, string>
     {
         { pictureBox3, "Xem giới thiệu về chứng thư số và chữ ký số" }
@@ -588,7 +578,7 @@ namespace PhanMemThiDua2026
             foreach (var tip in tips)
             {
                 if (tip.Key != null)
-                    toolTip_GT.SetToolTip(tip.Key, tip.Value);
+                    Module_GoiY.Gan(tip.Key, tip.Value);
             }
         }
         private void TimerTuDongAnMenu_Tick(object? sender, EventArgs e)

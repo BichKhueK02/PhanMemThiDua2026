@@ -16,6 +16,7 @@ namespace PhanMemThiDua2026
         public Form1_2_HeThong_DangKyTaiKhoan()
         {
             InitializeComponent();
+            Module_GoiY.Gan(kryptonButton1_ThemAnhDaiDien, "Chọn ảnh đại diện cho tài khoản");
             Module_BieuTuongNut.ApDung(this);   // biểu tượng nút: Hiện đại = tự vẽ, Cổ điển = ảnh gốc nhúng trong exe
             Module_GiaoDien_1_2_HeThong_DangKyTaiKhoan.ApDung(this,    // giao diện xanh lá (chỉ trình bày)
                 () => pictureBox2_ThongTin_DKTK_Click(this, EventArgs.Empty),
@@ -54,13 +55,6 @@ namespace PhanMemThiDua2026
         }
         private void InitToolTips()
         {
-            toolTip1.IsBalloon = true;
-            toolTip1.ToolTipTitle = Module_HeThong.Goi_Y_Thao_Tac;
-            toolTip1.ToolTipIcon = ToolTipIcon.Info;
-            toolTip1.InitialDelay = 200;
-            toolTip1.AutoPopDelay = 1200;
-            toolTip1.ReshowDelay = 50;
-            toolTip1.ShowAlways = true;
             var tips = new Dictionary<Control, string>
             {
                 { Check_HienMatKhau, "Hiển thị hoặc ẩn mật khẩu đang nhập" },
@@ -69,7 +63,7 @@ namespace PhanMemThiDua2026
             };
             foreach (var tip in tips)
             {
-                if (tip.Key != null) toolTip1.SetToolTip(tip.Key, tip.Value);
+                if (tip.Key != null) Module_GoiY.Gan(tip.Key, tip.Value);
             }
         }
         private void InitCauHoiVaFocus_DangKy()

@@ -248,19 +248,8 @@ namespace PhanMemThiDua2026
         {
             // Chống gọi lại nhiều lần không cần thiết
             if (_daKhoiTaoToolTip) return;
-            // An toàn từ gốc: Kiểm tra ToolTip có tồn tại không
-            if (toolTip1 == null) return;
             try
             {
-                // ================= CẤU HÌNH CHUNG =================
-                toolTip1.IsBalloon = true;
-                toolTip1.ToolTipTitle = Module_HeThong.Goi_Y_Thao_Tac;
-                toolTip1.ToolTipIcon = ToolTipIcon.Info;
-                // UX: Phản hồi nhanh – không gây khó chịu khi rê chuột qua
-                toolTip1.InitialDelay = 300;
-                toolTip1.AutoPopDelay = 2500;
-                toolTip1.ReshowDelay = 100;
-                toolTip1.ShowAlways = true;
                 // 🌟 TỐI ƯU CẤU TRÚC RAM: Dùng mảng ValueTuple thay cho Dictionary
                 // Triệt tiêu chi phí băm (Hashing Overhead) và dọn sạch Heap Allocation.
                 (System.Windows.Forms.Control? control, string noiDung)[] danhSachToolTip = new (System.Windows.Forms.Control?, string)[]
@@ -286,7 +275,7 @@ namespace PhanMemThiDua2026
                     {
                         // Kiểm tra vòng đời của Control trước khi gán API
                         if (control.IsDisposed) continue;
-                        toolTip1.SetToolTip(control, noiDung);
+                        Module_GoiY.Gan(control, noiDung);
                     }
                     catch
                     {

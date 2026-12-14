@@ -72,7 +72,6 @@ namespace PhanMemThiDua2026
         private ToolStripMenuItem _mnuLamMoi = null!;
         private ToolStripMenuItem _mnuXoaTimKiem = null!;
         private ToolStripMenuItem _mnuDong = null!;
-        private ToolTip _toolTip = null!;
         private Font _boldFont = null!;
         private Font _chipFont = null!;
         #endregion
@@ -1011,20 +1010,10 @@ namespace PhanMemThiDua2026
             if (_daKhoiTaoToolTip) return;
             try
             {
-                _toolTip = new ToolTip(components)
-                {
-                    IsBalloon = true,
-                    ToolTipTitle = Module_HeThong.Goi_Y_Thao_Tac,
-                    ToolTipIcon = ToolTipIcon.Info,
-                    InitialDelay = 300,
-                    AutoPopDelay = 2500,
-                    ReshowDelay = 100,
-                    ShowAlways = true
-                };
-                _toolTip.SetToolTip(_btnTimKiem, "Bấm nút để tìm kiếm (Enter)");
-                _toolTip.SetToolTip(_btnLamMoi, "Làm mới dữ liệu (F5)");
-                _toolTip.SetToolTip(_btnDong, "Thoát trang (Ctrl+Q)");
-                _toolTip.SetToolTip(_btnXoaTimKiem, "Xóa nội dung tìm kiếm (F4)");
+                Module_GoiY.Gan(_btnTimKiem, "Bấm nút để tìm kiếm (Enter)");
+                Module_GoiY.Gan(_btnLamMoi, "Làm mới dữ liệu (F5)");
+                Module_GoiY.Gan(_btnDong, "Thoát trang (Ctrl+Q)");
+                Module_GoiY.Gan(_btnXoaTimKiem, "Xóa nội dung tìm kiếm (F4)");
                 _daKhoiTaoToolTip = true;
             }
             catch (Exception ex)

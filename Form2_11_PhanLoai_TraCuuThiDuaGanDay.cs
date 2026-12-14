@@ -32,6 +32,8 @@ namespace PhanMemThiDua2026
         public Form2_11_PhanLoai_TraCuuThiDuaGanDay()
         {
             InitializeComponent();
+            Module_GoiY.Gan(kryptonButton_XuatData, "Xuất kết quả tra cứu ra tệp Excel");
+            Module_GoiY.Gan(kryptonButton_Dong, "Đóng cửa sổ tra cứu");
             Module_BieuTuongNut.ApDung(this);   // biểu tượng nút: Hiện đại = tự vẽ, Cổ điển = ảnh gốc nhúng trong exe
             Module_GiaoDien_2_11_PhanLoai_TraCuuThiDuaGanDay.ApDung(this);   // giao diện kiểu web - chỉ trình bày
             _fontKhongTimThay = new Font(Module_HeThong.TenFontHeThong, 9F, FontStyle.Italic);

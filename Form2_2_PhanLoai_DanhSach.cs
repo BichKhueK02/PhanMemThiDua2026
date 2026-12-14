@@ -80,7 +80,6 @@ namespace PhanMemThiDua2026
         private bool? _isTanBinhCached = null;
         private const int WM_SETREDRAW = 11;
         private bool _daKhoiTaoToolTip = false;
-        private System.Windows.Forms.ToolTip _toolTipMain = null!;
         private int _yeuCauNhapExcel;
         // Hàm SendMessage bạn đã khai báo sẵn ở trên rồi, ta sẽ tận dụng lại
         [DllImport("user32.dll", CharSet = CharSet.Auto)]
@@ -781,26 +780,6 @@ namespace PhanMemThiDua2026
             if (_daKhoiTaoToolTip) return;
             try
             {
-                // Khởi tạo ToolTip duy nhất 1 lần trong suốt vòng đời của Form
-                if (_toolTipMain == null)
-                {
-                    _toolTipMain = new System.Windows.Forms.ToolTip
-                    {
-                        ToolTipTitle = Module_HeThong.Goi_Y_Thao_Tac,
-                        ToolTipIcon = ToolTipIcon.Info,
-                        // 🔧 FIX: Balloon + hiệu ứng animation là nguyên nhân chính
-                        // khiến click đầu tiên bị "nuốt" để đóng tooltip thay vì bắn Click.
-                        IsBalloon = false,
-                        UseAnimation = false,
-                        UseFading = false,
-                        InitialDelay = 500,   // tăng delay để tooltip không tranh chấp với thao tác click nhanh
-                        AutoPopDelay = 5000,
-                        ReshowDelay = 100,
-                        // 🔧 FIX: false để tooltip chỉ hiện khi form đang active,
-                        // tránh việc nó bật lên "canh" đúng lúc user rê chuột tới bấm.
-                        ShowAlways = false
-                    };
-                }
                 (System.Windows.Forms.Control control, string noiDung)[] danhSachToolTip = new (System.Windows.Forms.Control, string)[]
                 {
                     (textBox_TimKiemTheoTen,             "Nhập họ và tên CBCS cần tìm (có thể nhập một phần)"),
@@ -829,11 +808,7 @@ namespace PhanMemThiDua2026
                     try
                     {
                         if (control.IsDisposed) continue;
-                        _toolTipMain.SetToolTip(control, noiDung);
-                        // 🔧 FIX bổ sung: chủ động ẩn tooltip ngay khi chuột nhấn xuống,
-                        // đảm bảo click luôn được xử lý ngay cả nếu tooltip đang hiện.
-                        control.MouseDown -= Control_MouseDown_HideTooltip; // tránh đăng ký trùng nếu gọi lại
-                        control.MouseDown += Control_MouseDown_HideTooltip;
+                        Module_GoiY.Gan(control, noiDung);
                     }
                     catch
                     {
@@ -851,12 +826,6 @@ namespace PhanMemThiDua2026
             {
                 System.Diagnostics.Debug.WriteLine($"[Lỗi nghiêm trọng tại InitToolTips]: {ex.Message}");
             }
-        }
-        // Đảm bảo tooltip không "chặn" sự kiện Click của lần bấm đầu tiên
-        private void Control_MouseDown_HideTooltip(object? sender, MouseEventArgs e)
-        {
-            if (sender is System.Windows.Forms.Control control && !control.IsDisposed)
-                _toolTipMain?.Hide(control);
         }
         private void EnsureLastRowVisible(DataGridView dgv)
         {
@@ -4920,9 +4889,6 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
                 _timerResize.Dispose();
                 _timerResize = null;
             }
-            // ToolTip móc vào cửa sổ chính (sống suốt phiên): không hủy thì giữ cả trang này cùng dữ liệu trong RAM
-            _toolTipMain?.Dispose();
-            _toolTipMain = null!;
             if (ReferenceEquals(Instance, this)) Instance = null;   // trang mới có thể đã thay chỗ
         }
         // ===== BỘ LỌC =====

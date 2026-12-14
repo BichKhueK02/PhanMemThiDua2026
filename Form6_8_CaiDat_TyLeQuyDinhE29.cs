@@ -190,14 +190,10 @@ namespace PhanMemThiDua2026
             => Module_HamDungChung.CauHinhThanhPhienBan(statusStrip1, toolStripStatusLabel1, toolStripStatusLabel2);
         private void InitToolTips()
         {
-            // Cấu hình chung
-            toolTip1.IsBalloon = true;
-            toolTip1.ToolTipTitle = Module_HeThong.Thao_Tac;
-            toolTip1.ToolTipIcon = ToolTipIcon.Info;
             // Gán ToolTip
             if (kryptonButton_LuuTyLeBCHE09 != null)
             {
-                toolTip1.SetToolTip(kryptonButton_LuuTyLeBCHE09, "Lưu quy định tỷ lệ vào cơ sở dữ liệu");
+                Module_GoiY.Gan(kryptonButton_LuuTyLeBCHE09, "Lưu quy định tỷ lệ vào cơ sở dữ liệu");
             }
         }
         // THÊM: BIẾN ĐỂ XÁC ĐỊNH BẢNG THEO CHẾ ĐỘ (TÂN BINH / CBCS)    

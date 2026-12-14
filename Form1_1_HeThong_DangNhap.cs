@@ -869,17 +869,8 @@ namespace PhanMemThiDua2026
         {
             // Chống gọi lại nhiều lần không cần thiết
             if (_daKhoiTaoToolTip) return;
-            if (toolTip1 == null) return;
             try
             {
-                toolTip1.IsBalloon = true;
-                toolTip1.ToolTipTitle = Module_HeThong.Goi_Y_Thao_Tac;
-                toolTip1.ToolTipIcon = ToolTipIcon.Info;
-                // UX: phản hồi nhanh – không gây khó chịu khi rê chuột qua
-                toolTip1.InitialDelay = 300;
-                toolTip1.AutoPopDelay = 2500;
-                toolTip1.ReshowDelay = 100;
-                toolTip1.ShowAlways = true;
                 (Control? control, string noiDung)[] danhSachToolTip =
                 {
                     (Check_HienMatKhau, "Hiển thị / Ẩn mật khẩu"),
@@ -889,7 +880,7 @@ namespace PhanMemThiDua2026
                 foreach (var (control, noiDung) in danhSachToolTip)
                 {
                     if (control == null || control.IsDisposed) continue;
-                    try { toolTip1.SetToolTip(control, noiDung); }
+                    try { Module_GoiY.Gan(control, noiDung); }
                     catch { /* lỗi 1 control không làm hỏng các control khác */ }
                 }
                 _daKhoiTaoToolTip = true;

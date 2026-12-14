@@ -61,7 +61,6 @@ namespace PhanMemThiDua2026
             public PictureBox? Logo;
             public CheckBox? TuDongAn;
             public KryptonButton? NutThoat;
-            public ToolTip? GoiY;
             public bool ThuGon;
             public KryptonButton? DangChon;   // mục đang chọn (để tô lại đúng khi đổi bộ màu)
             public int Dpi;                   // DPI đã dùng để đặt kích thước (ApKichThuoc)
@@ -85,7 +84,6 @@ namespace PhanMemThiDua2026
             panel.BackgroundImageLayout = ImageLayout.None;
             panel.Width = S(panel, ChieuRongSidebar);
             panel.Padding = new Padding(S(panel, 9), S(panel, 12), S(panel, 9), S(panel, 10));
-            tt.GoiY = new ToolTip { InitialDelay = 250, ReshowDelay = 100, AutoPopDelay = 3000 };
             if (logo != null)
             {
                 // Khung ảnh trên cùng như "logo/brand" của trang web: có khoảng thở phía dưới
@@ -109,7 +107,6 @@ namespace PhanMemThiDua2026
                 if (b == null) continue;
                 tt.Nut.Add(b);
                 tt.ChuGoc[b] = b.Values.Text;
-                tt.GoiY.SetToolTip(b, b.Values.Text);
                 // Không cho module bo tròn chung ghi đè kiểu của nút menu
                 b.Tag = Module_GiaoDienBoTron.TheKhongBoGoc;
                 b.Cursor = Cursors.Hand;
@@ -364,6 +361,8 @@ namespace PhanMemThiDua2026
                     b.Values.Text = "";
                 }
                 DatCanLe(b, thuGon, dpi);
+                // Chỉ cần gợi ý khi còn mỗi biểu tượng; hiện sang bên phải để không che nút kế dưới
+                Module_GoiY.Gan(b, thuGon && tt.ChuGoc.TryGetValue(b, out var ten) ? ten : "", benPhai: true);
             }
             panel.Invalidate();
         }

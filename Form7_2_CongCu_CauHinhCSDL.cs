@@ -48,17 +48,9 @@ namespace PhanMemThiDua2026
         // ===================== GIAO DIỆN =====================
         private void InitToolTips()
         {
-            // Dùng toolTip1 (thuộc 'components') nên được giải phóng cùng form. Bản cũ tạo ToolTip cục bộ rồi bỏ => rò handle.
-            toolTip1.IsBalloon = true;
-            toolTip1.ToolTipTitle = "Cấu hình cơ sở dữ liệu";
-            toolTip1.ToolTipIcon = ToolTipIcon.Info;
-            toolTip1.InitialDelay = 200;
-            toolTip1.AutoPopDelay = 1500;
-            toolTip1.ReshowDelay = 100;
-            toolTip1.ShowAlways = true;
-            toolTip1.SetToolTip(Chex_HienMatKhau, "Hiển thị/ẩn mật khẩu đăng nhập");
-            toolTip1.SetToolTip(btn_DangNhap, "Xác thực thông tin và truy cập cấu hình CSDL");
-            toolTip1.SetToolTip(btn_Thoat, "Thoát khỏi màn hình cấu hình cơ sở dữ liệu");
+            Module_GoiY.Gan(Chex_HienMatKhau, "Hiển thị/ẩn mật khẩu đăng nhập");
+            Module_GoiY.Gan(btn_DangNhap, "Xác thực thông tin và truy cập cấu hình CSDL");
+            Module_GoiY.Gan(btn_Thoat, "Thoát khỏi màn hình cấu hình cơ sở dữ liệu");
         }
         private void InitFocusEffects()
         {

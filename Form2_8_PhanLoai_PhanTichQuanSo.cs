@@ -314,10 +314,7 @@ namespace PhanMemThiDua2026
         }
         private void InitToolTips()
         {
-            toolTip1.IsBalloon = true;
-            toolTip1.ToolTipTitle = Module_HeThong.Thao_Tac;
-            toolTip1.ToolTipIcon = ToolTipIcon.Info;
-            toolTip1.SetToolTip(kryptonButton1_Dong, "Đóng cửa sổ này và quay lại màn hình trước!");
+            Module_GoiY.Gan(kryptonButton1_Dong, "Đóng cửa sổ này và quay lại màn hình trước!");
         }
         // Designer vẫn nối sự kiện này; biểu đồ nay là control riêng (BieuDoCot3DF26) nên không còn vẽ tay lên TableLayoutPanel.
         private void tableLayoutPanel2_Paint(object? sender, PaintEventArgs e) { }

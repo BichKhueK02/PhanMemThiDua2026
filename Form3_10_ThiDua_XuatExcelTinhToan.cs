@@ -28,6 +28,8 @@ namespace PhanMemThiDua2026
         public Form3_10_ThiDua_XuatExcelTinhToan()
         {
             InitializeComponent();
+            Module_GoiY.Gan(kryptonButton1_ChonDuongDan, "Chọn thư mục lưu tệp");
+            Module_GoiY.Gan(kryptonButton_TaoTepExcel, "Tạo tệp Excel theo đường dẫn đã chọn");
             Module_GiaoDienXanhLa.KieuNutChinh(kryptonButton_TaoTepExcel);
             Module_GiaoDienXanhLa.KieuNutPhu(kryptonButton1_ChonDuongDan);
             Module_BieuTuongNut.ApDung(this);   // biểu tượng nút: Hiện đại = tự vẽ, Cổ điển = ảnh gốc nhúng trong exe

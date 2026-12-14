@@ -10,6 +10,7 @@ namespace PhanMemThiDua2026
         public Form3_12_ThiDua_XoaThongKeNangCao(Form3_2_ThiDua_CaNhan parent)
         {
             InitializeComponent();
+            Module_GoiY.Gan(btn_XoaDuLieuThongKe, "Xóa dữ liệu thống kê theo lựa chọn");
             Module_BieuTuongNut.ApDung(this);   // biểu tượng nút: Hiện đại = tự vẽ, Cổ điển = ảnh gốc nhúng trong exe
             this._formCha = parent;
             this.MaximizeBox = false; // Mờ nút Phóng to (Maximize) trên thanh tiêu đề

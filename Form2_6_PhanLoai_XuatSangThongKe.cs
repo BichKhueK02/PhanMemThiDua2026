@@ -38,6 +38,7 @@ namespace PhanMemThiDua2026
         public Form2_6_PhanLoai_XuatSangThongKe()
         {
             InitializeComponent();
+            Module_GoiY.Gan(kryptonButton_XuatDuLieuSangThongKe, "Đưa kết quả phân loại sang bảng thi đua");
             _cheDo = Module_CheDoDoiTuong.Hien;
             _laTanBinh = Module_CheDoDoiTuong.LaNhomTuan(_cheDo);
             // CBCS: 12 tháng + 6 tháng đầu năm + tổng kết năm. Tân binh / Học viên: tuần + kết quả tháng theo lịch xét (Form6_7_CaiDat_LichXet)
@@ -425,14 +426,7 @@ VALUES(@hvt,@sh,@dv,@tt,'0','0','0','0',@gt)", cn4, tran);
         // Cấu hình ToolTip (Gợi ý giao diện) chuẩn UX
         private void InitToolTips()
         {
-            toolTip1.IsBalloon = true;
-            toolTip1.ToolTipTitle = Module_HeThong.Goi_Y_Thao_Tac;
-            toolTip1.ToolTipIcon = ToolTipIcon.Info;
-            toolTip1.AutoPopDelay = 3000;
-            toolTip1.InitialDelay = 400;
-            toolTip1.ReshowDelay = 100;
-            toolTip1.ShowAlways = true;
-            toolTip1.SetToolTip(comboBox1_ChonThangCanXuat, "Lựa chọn mốc thời gian (Tuần/Tháng/Năm) để đồng bộ kết quả thi đua");
+            Module_GoiY.Gan(comboBox1_ChonThangCanXuat, "Lựa chọn mốc thời gian (Tuần/Tháng/Năm) để đồng bộ kết quả thi đua");
         }
         // Thống kê tập thể: chạy ở luồng nền, dùng lại 2 kết nối đã mở (Pooling=false). Lỗi chỉ ghi Debug, không làm hỏng việc xuất chính.
         private static void NapThongKePhanLoaiTapThe(SqliteConnection cn2, SqliteConnection cn4, string tenCot)

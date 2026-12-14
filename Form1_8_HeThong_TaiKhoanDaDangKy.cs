@@ -538,12 +538,9 @@ namespace PhanMemThiDua2026
         }
         private void InitToolTips()
         {
-            toolTip1.IsBalloon = true;
-            toolTip1.ToolTipTitle = Module_HeThong.Thao_Tac;
-            toolTip1.ToolTipIcon = ToolTipIcon.Info;
             if (kryptonButton_Dong != null)
             {
-                toolTip1.SetToolTip(kryptonButton_Dong, "Đóng cửa sổ này và quay lại màn hình trước (Phím tắt: ESC)");
+                Module_GoiY.Gan(kryptonButton_Dong, "Đóng cửa sổ này và quay lại màn hình trước (Phím tắt: ESC)");
             }
         }
     }

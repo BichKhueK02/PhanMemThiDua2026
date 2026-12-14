@@ -715,20 +715,13 @@ namespace PhanMemThiDua2026
             if (_daKhoiTaoToolTip) return;
             try
             {
-                toolTip1.IsBalloon = true;
-                toolTip1.ToolTipTitle = Module_HeThong.Goi_Y_Thao_Tac;
-                toolTip1.ToolTipIcon = ToolTipIcon.Info;
-                toolTip1.InitialDelay = 300;
-                toolTip1.AutoPopDelay = 2500;
-                toolTip1.ReshowDelay = 100;
-                toolTip1.ShowAlways = true;
-                toolTip1.SetToolTip(kryptonButton_LamMoiCacOTimKiem, "Xóa nội dung tìm kiếm và đặt lại các bộ lọc về trạng thái mặc định");
-                toolTip1.SetToolTip(kryptonButton_RefershCSDL, "Tải lại toàn bộ dữ liệu mới nhất từ cơ sở dữ liệu và làm mới trang");
-                toolTip1.SetToolTip(kryptonButton1_XoaCBCS, "Xóa thông tin cán bộ chiến sĩ đang chọn khỏi danh sách Sổ vàng Ba Nhất");
-                toolTip1.SetToolTip(kryptonButton_LuuDataSoVang, "Lưu hoặc cập nhật thông tin dữ liệu Sổ vàng của cán bộ vào cơ sở dữ liệu");
-                toolTip1.SetToolTip(kryptonButton1_Thoat, "Trở về Trang quản lý thi đua");
-                toolTip1.SetToolTip(kryptonButton2_TangCoChuRichText, "Tăng cỡ chữ");
-                toolTip1.SetToolTip(kryptonButton2_GiamCoChuRichText, "Giảm cỡ chữ");
+                Module_GoiY.Gan(kryptonButton_LamMoiCacOTimKiem, "Xóa nội dung tìm kiếm và đặt lại các bộ lọc về trạng thái mặc định");
+                Module_GoiY.Gan(kryptonButton_RefershCSDL, "Tải lại toàn bộ dữ liệu mới nhất từ cơ sở dữ liệu và làm mới trang");
+                Module_GoiY.Gan(kryptonButton1_XoaCBCS, "Xóa thông tin cán bộ chiến sĩ đang chọn khỏi danh sách Sổ vàng Ba Nhất");
+                Module_GoiY.Gan(kryptonButton_LuuDataSoVang, "Lưu hoặc cập nhật thông tin dữ liệu Sổ vàng của cán bộ vào cơ sở dữ liệu");
+                Module_GoiY.Gan(kryptonButton1_Thoat, "Trở về Trang quản lý thi đua");
+                Module_GoiY.Gan(kryptonButton2_TangCoChuRichText, "Tăng cỡ chữ");
+                Module_GoiY.Gan(kryptonButton2_GiamCoChuRichText, "Giảm cỡ chữ");
                 _daKhoiTaoToolTip = true;
             }
             catch (Exception ex) { Debug.WriteLine("[InitToolTips] " + ex.Message); }

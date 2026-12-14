@@ -312,7 +312,7 @@ namespace PhanMemThiDua2026
                 SetStyle(ControlStyles.Selectable, false);
                 TabStop = false;
                 Cursor = Cursors.Hand;
-                new ToolTip().SetToolTip(this, "Hiện / ẩn mật khẩu");
+                Module_GoiY.Gan(this, "Hiện / ẩn mật khẩu");
                 o.LocationChanged += (s, e) => DatViTri();
                 o.SizeChanged += (s, e) => DatViTri();
                 o.VisibleChanged += (s, e) => Visible = o.Visible;

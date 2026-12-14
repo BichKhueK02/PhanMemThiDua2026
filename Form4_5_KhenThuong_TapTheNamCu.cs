@@ -239,30 +239,15 @@ namespace PhanMemThiDua2026
         // KHU VỰC TOOLTIP ĐÃ ĐƯỢC CHUẨN HÓA
         private void InitToolTips()
         {
-            if (toolTip1 == null) return;
             try
             {
-                toolTip1.IsBalloon = true;
-                toolTip1.ToolTipTitle = Module_HeThong.Goi_Y_Thao_Tac;
-                toolTip1.ToolTipIcon = ToolTipIcon.Info;
-                toolTip1.InitialDelay = 300;
-                toolTip1.AutoPopDelay = 2500;
-                toolTip1.ReshowDelay = 100;
-                toolTip1.ShowAlways = true;
-                GanToolTipAnToan(kryptonButton_LamMoiCacOTimKiem, "Làm mới (xóa) bộ lọc tìm kiếm hiện tại");
-                GanToolTipAnToan(kryptonButton2_GiamCoChuRichText, "Giảm cỡ chữ nội dung đang hiển thị");
-                GanToolTipAnToan(kryptonButton2_TangCoChuRichText, "Tăng cỡ chữ nội dung đang hiển thị");
-                GanToolTipAnToan(kryptonButton_ThemKhenThuong, "Thêm thông tin khen thưởng mới");
-                GanToolTipAnToan(kryptonButton_SuaVaLuuKhenThuong, "Sửa và lưu thông tin khen thưởng");
-                GanToolTipAnToan(kryptonButton_XoaKhenThuong, "Xóa thông tin khen thưởng đang chọn");
+                Module_GoiY.Gan(kryptonButton_LamMoiCacOTimKiem, "Làm mới (xóa) bộ lọc tìm kiếm hiện tại");
+                Module_GoiY.Gan(kryptonButton2_GiamCoChuRichText, "Giảm cỡ chữ nội dung đang hiển thị");
+                Module_GoiY.Gan(kryptonButton2_TangCoChuRichText, "Tăng cỡ chữ nội dung đang hiển thị");
+                Module_GoiY.Gan(kryptonButton_ThemKhenThuong, "Thêm thông tin khen thưởng mới");
+                Module_GoiY.Gan(kryptonButton_SuaVaLuuKhenThuong, "Sửa và lưu thông tin khen thưởng");
+                Module_GoiY.Gan(kryptonButton_XoaKhenThuong, "Xóa thông tin khen thưởng đang chọn");
             }
-            catch (ObjectDisposedException) { }
-            catch (InvalidOperationException) { }
-        }
-        private void GanToolTipAnToan(Control control, string noiDung)
-        {
-            if (control == null || control.IsDisposed || control.Disposing || string.IsNullOrWhiteSpace(noiDung) || toolTip1 == null) return;
-            try { toolTip1.SetToolTip(control, noiDung); }
             catch (ObjectDisposedException) { }
             catch (InvalidOperationException) { }
         }

@@ -23,6 +23,7 @@ namespace PhanMemThiDua2026
         public Form6_5_CaiDat_ChiHuyKyDuyet()
         {
             InitializeComponent();
+            Module_GoiY.Gan(kryptonButton1_Btn_Capnhat, "Lưu thông tin chỉ huy ký duyệt");
             Module_BieuTuongNut.ApDung(this);   // biểu tượng nút: Hiện đại = tự vẽ, Cổ điển = ảnh gốc nhúng trong exe
             KhoiTaoTextBox();
             GanSuKien();
@@ -382,10 +383,7 @@ namespace PhanMemThiDua2026
         }
         private void InitToolTips()
         {
-            toolTip1.IsBalloon = true;
-            toolTip1.ToolTipTitle = Module_HeThong.Goi_Y_Thao_Tac;
-            toolTip1.ToolTipIcon = ToolTipIcon.Info;
-            toolTip1.SetToolTip(
+            Module_GoiY.Gan(
                 kryptonButton1_Btn_Capnhat,
                 "Cập nhật danh sách chỉ huy đơn vị");
         }

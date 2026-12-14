@@ -20,6 +20,7 @@ namespace PhanMemThiDua2026
         public Form6_12_CaiDat_BoQuaCanhBaoTyLe()
         {
             InitializeComponent();
+            Module_GoiY.Gan(kryptonButton1_DongFrom, "Đóng cửa sổ này");
             Module_CheDoDoiTuong.ApNhanTheoCheDo(this);   // nhãn "CBCS" -> "Tân binh"/"Học viên" theo chế độ
             Module_BieuTuongNut.ApDung(this);   // biểu tượng nút: Hiện đại = tự vẽ, Cổ điển = ảnh gốc nhúng trong exe
             // Cấu hình UI chặn co dãn và căn giữa màn hình ngay từ hàm khởi tạo

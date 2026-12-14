@@ -41,6 +41,7 @@ namespace PhanMemThiDua2026
         public Form2_10_PhanLoai_CBCSTrongDienQuanLy()
         {
             InitializeComponent();
+            Module_GoiY.Gan(kryptonButton1_Dong, "Đóng cửa sổ này");
             Module_BieuTuongNut.ApDung(this);   // biểu tượng nút: Hiện đại = tự vẽ, Cổ điển = ảnh gốc nhúng trong exe
             // Giao diện kiểu web nằm trọn trong module riêng (không đụng Designer, không đổi tên control/sự kiện)
             Module_GiaoDien_2_10_PhanLoai_CBCSTrongDienQuanLy.ApDung(this);
@@ -59,8 +60,8 @@ namespace PhanMemThiDua2026
             TaoCotChoGridView();
             InitSearchTimer();
             InitTimKiem();
-            toolTip1.SetToolTip(kryptonButton_LamMoiCacOTimKiem, "Xóa bộ lọc (F4)");
-            toolTip1.SetToolTip(kryptonButton1_TimKiemThongTinCBCSQuanLy, "Tìm theo họ tên hoặc số hiệu (Enter)");
+            Module_GoiY.Gan(kryptonButton_LamMoiCacOTimKiem, "Xóa bộ lọc (F4)");
+            Module_GoiY.Gan(kryptonButton1_TimKiemThongTinCBCSQuanLy, "Tìm theo họ tên hoặc số hiệu (Enter)");
             var g = kryptonDataGridView2;
             g.VirtualMode = true;
             g.CellValueNeeded += KryptonDataGridView2_CellValueNeeded;

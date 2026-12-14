@@ -169,13 +169,10 @@ namespace PhanMemThiDua2026
         }
         private void InitToolTips()
         {
-            toolTip1.IsBalloon = true;
-            toolTip1.ToolTipTitle = Module_HeThong.Goi_Y_Thao_Tac;
-            toolTip1.ToolTipIcon = ToolTipIcon.Info;
-            toolTip1.SetToolTip(kryptonButton1_Them, _loai.GoiYThem);
-            toolTip1.SetToolTip(kryptonButton1_Sua, _loai.GoiYSua);
-            toolTip1.SetToolTip(kryptonButton1_Xoa, _loai.GoiYXoa);
-            toolTip1.SetToolTip(textBox_TenDonVi, _loai.GoiYO);
+            Module_GoiY.Gan(kryptonButton1_Them, _loai.GoiYThem);
+            Module_GoiY.Gan(kryptonButton1_Sua, _loai.GoiYSua);
+            Module_GoiY.Gan(kryptonButton1_Xoa, _loai.GoiYXoa);
+            Module_GoiY.Gan(textBox_TenDonVi, _loai.GoiYO);
         }
         private void TaoBangNeuChuaCo()
         {

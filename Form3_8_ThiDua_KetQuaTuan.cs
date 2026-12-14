@@ -36,6 +36,7 @@ namespace PhanMemThiDua2026
         public Form3_8_ThiDua_KetQuaTuan()
         {
             InitializeComponent();
+            Module_GoiY.Gan(kryptonButton_CapNhat, "Lưu kết quả tuần đã chỉnh sửa");
             Module_GiaoDien_3_8_ThiDua_KetQuaTuan.ApDung(this);
             Module_BieuTuongNut.ApDung(this);   // biểu tượng nút tự vẽ
             Icon = Module_BieuTuongNut.IconForm("ButChi");
@@ -408,6 +409,7 @@ namespace PhanMemThiDua2026
                 Cot_ThangXet.ReadOnly = true;
                 label_HuongDan.Visible = !chiXem;
                 kryptonButton_CapNhat.Values.Text = chiXem ? "Đóng" : "Cập nhật";
+                Module_GoiY.Gan(kryptonButton_CapNhat, chiXem ? "Đóng cửa sổ (chế độ chỉ xem)" : "Lưu kết quả tuần đã chỉnh sửa");
                 CapNhatBieuTuong();
                 NapDuLieu();
                 dataGridView_LichXet.CurrentCell = null;

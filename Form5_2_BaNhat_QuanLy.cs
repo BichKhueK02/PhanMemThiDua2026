@@ -55,6 +55,7 @@ namespace PhanMemThiDua2026
         public Form5_2_BaNhat_QuanLy()
         {
             InitializeComponent();
+            Module_GoiY.Gan(kryptonButton_LamMoiCacOTimKiem, "Xóa nội dung tìm kiếm và bộ lọc");
             Module_BieuTuongNut.ApDung(this);   // biểu tượng nút: Hiện đại = tự vẽ, Cổ điển = ảnh gốc nhúng trong exe
             // Mọi chỉnh sửa giao diện sau InitializeComponent gom vào 1 lượt tạm dừng bố cục cả cây => dàn trang đúng 1 lần
             Module_TamDungBoCuc.ChayKhongDanTrang(this, () =>
@@ -247,19 +248,12 @@ namespace PhanMemThiDua2026
             if (_daKhoiTaoToolTip) return;
             try
             {
-                toolTip1.IsBalloon = true;
-                toolTip1.ToolTipTitle = Module_HeThong.Goi_Y_Thao_Tac;
-                toolTip1.ToolTipIcon = ToolTipIcon.Info;
-                toolTip1.InitialDelay = 300;
-                toolTip1.AutoPopDelay = 2500;
-                toolTip1.ReshowDelay = 100;
-                toolTip1.ShowAlways = true;
-                toolTip1.SetToolTip(kryptonButton_LuuDataDeNghi, "Lưu dữ liệu đề nghị biểu dương ba nhất");
-                toolTip1.SetToolTip(kryptonButton_RefershCSDL, "Tải lại và cập nhật dữ liệu mới nhất từ cơ sở dữ liệu");
-                toolTip1.SetToolTip(kryptonButton1_ThanhTichTapThe, "Xem và quản lý bảng thành tích của tập thể đơn vị");
-                toolTip1.SetToolTip(kryptonButton1_Thoat, "Trở về Trang quản lý thi đua");
-                toolTip1.SetToolTip(kryptonButton2_TangCoChuRichText, "Tăng cỡ chữ");
-                toolTip1.SetToolTip(kryptonButton2_GiamCoChuRichText, "Giảm cỡ chữ");
+                Module_GoiY.Gan(kryptonButton_LuuDataDeNghi, "Lưu dữ liệu đề nghị biểu dương ba nhất");
+                Module_GoiY.Gan(kryptonButton_RefershCSDL, "Tải lại và cập nhật dữ liệu mới nhất từ cơ sở dữ liệu");
+                Module_GoiY.Gan(kryptonButton1_ThanhTichTapThe, "Xem và quản lý bảng thành tích của tập thể đơn vị");
+                Module_GoiY.Gan(kryptonButton1_Thoat, "Trở về Trang quản lý thi đua");
+                Module_GoiY.Gan(kryptonButton2_TangCoChuRichText, "Tăng cỡ chữ");
+                Module_GoiY.Gan(kryptonButton2_GiamCoChuRichText, "Giảm cỡ chữ");
                 _daKhoiTaoToolTip = true;
             }
             catch (Exception ex) { Debug.WriteLine("[InitToolTips] " + ex.Message); }

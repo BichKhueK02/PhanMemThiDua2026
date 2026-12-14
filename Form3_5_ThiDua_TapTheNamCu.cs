@@ -227,16 +227,8 @@ namespace PhanMemThiDua2026
         private void kryptonButton_XuatTepExcel_Click(object? sender, EventArgs e) => XuatTepExcel();
         private void InitToolTips()
         {
-            if (toolTip1 == null) return;
             try
             {
-                toolTip1.IsBalloon = true;
-                toolTip1.ToolTipTitle = Module_HeThong.Goi_Y_Thao_Tac;
-                toolTip1.ToolTipIcon = ToolTipIcon.Info;
-                toolTip1.InitialDelay = 300;
-                toolTip1.AutoPopDelay = 2500;
-                toolTip1.ReshowDelay = 100;
-                toolTip1.ShowAlways = true;
                 (Control? control, string noiDung)[] danhSachToolTip =
                 {
                     (comboBox1_ChonCscdThiDuaTapTheNamCu, "Chọn năm cần xem / cập nhật"),
@@ -250,25 +242,12 @@ namespace PhanMemThiDua2026
                 };
                 foreach (var (control, noiDung) in danhSachToolTip)
                 {
-                    GanToolTipAnToan(control, noiDung);
+                    Module_GoiY.Gan(control, noiDung);
                 }
             }
             catch (Exception ex) when (ex is ObjectDisposedException || ex is InvalidOperationException)
             {
                 // Bỏ qua lỗi giao diện Tooltip không đáng có
-            }
-        }
-        private void GanToolTipAnToan(Control? control, string noiDung)
-        {
-            if (control == null || control.IsDisposed || control.Disposing || string.IsNullOrWhiteSpace(noiDung) || toolTip1 == null)
-                return;
-            try
-            {
-                toolTip1.SetToolTip(control, noiDung);
-            }
-            catch (Exception ex) when (ex is ObjectDisposedException || ex is InvalidOperationException)
-            {
-                // Ignore
             }
         }
         /// <summary>

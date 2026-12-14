@@ -15,6 +15,7 @@ namespace PhanMemThiDua2026
         public Form6_11_CaiDat_TyLeXetThiDuaNam()
         {
             InitializeComponent();
+            Module_GoiY.Gan(kryptonButton1_LuuVaDongForm, "Lưu thay đổi và đóng cửa sổ");
             Module_BieuTuongNut.ApDung(this);   // biểu tượng nút: Hiện đại = tự vẽ, Cổ điển = ảnh gốc nhúng trong exe
             Module_GiaoDien_6_11_CaiDat_TyLeXetThiDuaNam.ApDung(this);
             _connectionString = new SqliteConnectionStringBuilder

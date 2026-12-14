@@ -543,13 +543,6 @@ namespace PhanMemThiDua2026
         }
         private void InitToolTips()
         {
-            toolTip1.IsBalloon = true;
-            toolTip1.ToolTipTitle = Module_HeThong.Goi_Y_Dang_Nhap;
-            toolTip1.ToolTipIcon = ToolTipIcon.Info;
-            toolTip1.InitialDelay = 300;
-            toolTip1.AutoPopDelay = 2000;
-            toolTip1.ReshowDelay = 100;
-            toolTip1.ShowAlways = true;
             var tips = new Dictionary<Control, string>
             {
                 { text_TenDangNhap, "Nhập tên đăng nhập hệ thống" },
@@ -560,7 +553,7 @@ namespace PhanMemThiDua2026
             };
             foreach (var tip in tips)
             {
-                if (tip.Key != null) toolTip1.SetToolTip(tip.Key, tip.Value);
+                if (tip.Key != null) Module_GoiY.Gan(tip.Key, tip.Value);
             }
         }
         private void check_HienMatKhau_CheckedChanged(object? sender, EventArgs e)

@@ -124,10 +124,8 @@ namespace PhanMemThiDua2026
         }
         private void InitToolTips()
         {
-            toolTip1.IsBalloon = true;
-            toolTip1.ToolTipTitle = Module_HeThong.Goi_Y_Thao_Tac;
-            toolTip1.SetToolTip(checkBox1_GuiNguyenLoai1, "Tích chọn để không thay đổi những người đã đạt Loại 1");
-            toolTip1.SetToolTip(btn_ResetPhanLoai, "Đưa những người không được giữ nguyên về Loại 2");
+            Module_GoiY.Gan(checkBox1_GuiNguyenLoai1, "Tích chọn để không thay đổi những người đã đạt Loại 1");
+            Module_GoiY.Gan(btn_ResetPhanLoai, "Đưa những người không được giữ nguyên về Loại 2");
         }
         private HashSet<string> GetKeepList()
         {

@@ -131,43 +131,28 @@ namespace PhanMemThiDua2026
         private void InitToolTips()
         {
             // KHỞI TẠO TOOLTIP - ỔN ĐỊNH CHO HỆ THỐNG NỘI BỘ
-            // 1. Kiểm tra ToolTip
-            if (toolTip1 == null)
-                return;
             try
             {
-                // 2. Cấu hình chung
-                toolTip1.IsBalloon = true;
-                toolTip1.ToolTipTitle = Module_HeThong.Goi_Y_Thao_Tac;
-                toolTip1.ToolTipIcon = ToolTipIcon.Info;
-                // Thời gian chờ trước khi hiển thị
-                toolTip1.InitialDelay = 300;
-                // Thời gian Tooltip hiển thị
-                toolTip1.AutoPopDelay = 2500;
-                // Thời gian chờ khi chuyển sang Control khác
-                toolTip1.ReshowDelay = 100;
-                // Cho phép hiển thị ngay cả khi Form chưa active
-                toolTip1.ShowAlways = true;
                 // 3. Gán Tooltip cho từng Control
-                GanToolTipAnToan(
+                Module_GoiY.Gan(
                     kryptonButton_LamMoiCacOTimKiem,
                     "Làm mới (xóa) bộ lọc tìm kiếm hiện tại");
-                GanToolTipAnToan(
+                Module_GoiY.Gan(
                     kryptonButton2_GiamCoChuRichText,
                     "Giảm cỡ chữ nội dung đang hiển thị");
-                GanToolTipAnToan(
+                Module_GoiY.Gan(
                     kryptonButton2_TangCoChuRichText,
                     "Tăng cỡ chữ nội dung đang hiển thị");
-                GanToolTipAnToan(
+                Module_GoiY.Gan(
                     comboBox_LocGhiChu,
                     "Lọc theo Ghi chú (danh sách tự thu hẹp theo các ô lọc khác)");
-                GanToolTipAnToan(
+                Module_GoiY.Gan(
                     kryptonButton_ThemKhenThuong,
                     "Thêm thông tin khen thưởng mới");
-                GanToolTipAnToan(
+                Module_GoiY.Gan(
                     kryptonButton_SuaVaLuuKhenThuong,
                     "Sửa và lưu thông tin khen thưởng");
-                GanToolTipAnToan(
+                Module_GoiY.Gan(
                     kryptonButton_XoaKhenThuong,
                     "Xóa thông tin khen thưởng đang chọn");
             }
@@ -182,8 +167,6 @@ namespace PhanMemThiDua2026
                 // Không để chức năng Tooltip làm Form dừng hoạt động.
             }
         }
-        private void GanToolTipAnToan(Control control, string noiDung)
-            => Module_HamDungChung.GanToolTipAnToan(toolTip1, control, noiDung);
         // HÀM BẢO VỆ GIAO DIỆN (MÃ HÓA & GIẢI MÃ AN TOÀN)
         /// <summary>
         /// Đọc + giải mã TOÀN BỘ bảng khen thưởng tập thể vào RAM ở luồng nền (1 lần cho tới khi dữ liệu đổi). Bản cũ chỉ giữ

@@ -173,14 +173,6 @@ namespace PhanMemThiDua2026
         }
         private void InitToolTips()
         {
-            toolTip1.IsBalloon = true;
-            toolTip1.ToolTipTitle = Module_HeThong.Goi_Y_Thao_Tac;
-            toolTip1.ToolTipIcon = ToolTipIcon.Info;
-            // Thời gian hiển thị – UX dễ chịu
-            toolTip1.InitialDelay = 300;
-            toolTip1.AutoPopDelay = 2000;
-            toolTip1.ReshowDelay = 100;
-            toolTip1.ShowAlways = true;
             var tips = new Dictionary<Control, string>{
         { _comboDonVi, "Chọn đơn vị cần cập nhật (hoặc bấm trực tiếp vào bảng)" },
         { comboBox1_ChonThangCanXuat, "Chọn tháng cần thống kê thi đua" },
@@ -192,7 +184,7 @@ namespace PhanMemThiDua2026
             foreach (var tip in tips)
             {
                 if (tip.Key != null) // an toàn khi ẩn / refactor control
-                    toolTip1.SetToolTip(tip.Key, tip.Value);
+                    Module_GoiY.Gan(tip.Key, tip.Value);
             }
         }
         private void comboBox1_ChonThangCanXuat_SelectedIndexChanged(object? sender, EventArgs e)

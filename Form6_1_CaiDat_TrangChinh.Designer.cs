@@ -1122,7 +1122,7 @@
             label33_ChoPhepNhapChuotVaoAnhGoissaP.Name = "label33_ChoPhepNhapChuotVaoAnhGoissaP";
             label33_ChoPhepNhapChuotVaoAnhGoissaP.Size = new Size(205, 20);
             label33_ChoPhepNhapChuotVaoAnhGoissaP.TabIndex = 28;
-            label33_ChoPhepNhapChuotVaoAnhGoissaP.Text = "2. Gợi ý mật khẩu đúp vào ảnh";
+            label33_ChoPhepNhapChuotVaoAnhGoissaP.Text = "2. Gợi ý mật khẩu đúp vào ảnh CSCĐ";
             // 
             // checkBox1_ChongDoMatKhau
             // 
@@ -1189,7 +1189,7 @@
             label10.Name = "label10";
             label10.Size = new Size(122, 19);
             label10.TabIndex = 7;
-            label10.Text = "4. Chế độ sử dụng";
+            label10.Text = "4. Đối tượng sử dụng phần mềm";
             // 
             // comboBox_DoiTuongPhanMem
             // 

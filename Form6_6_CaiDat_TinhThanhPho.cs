@@ -113,9 +113,6 @@ namespace PhanMemThiDua2026
         }
         private void InitToolTips()
         {
-            toolTip1.IsBalloon = true;
-            toolTip1.ToolTipTitle = Module_HeThong.Goi_Y_Thao_Tac;
-            toolTip1.ToolTipIcon = ToolTipIcon.Info;
             var tips = new Dictionary<Control, string>
             {
                 { kryptonButton1_Them, "Thêm đơn vị mới" },
@@ -127,7 +124,7 @@ namespace PhanMemThiDua2026
             foreach (var tip in tips)
             {
                 if (tip.Key != null) // an toàn khi refactor / ẩn control
-                    toolTip1.SetToolTip(tip.Key, tip.Value);
+                    Module_GoiY.Gan(tip.Key, tip.Value);
             }
         }
         private void TaoBangNeuChuaCo()

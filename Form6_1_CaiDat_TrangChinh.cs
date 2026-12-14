@@ -21,7 +21,7 @@ namespace PhanMemThiDua2026
         //private const float FONT_DEFAULT = 14f;
         //private float _currentFontSize = FONT_DEFAULT;
         //private Font? _dynamicRichTextFont;
-        private string _doiTuongBanDau = string.Empty; // "4. Chế độ sử dụng" đang áp dụng trong phiên (khác bản vừa lưu => đổi chế độ)
+        private string _doiTuongBanDau = string.Empty; // "4. Chế độ sử dụng" - 4. Đối tượng sử dụng phần mềm -  đang áp dụng trong phiên (khác bản vừa lưu => đổi chế độ)
         private Task<DuLieuKhoiTao>? _tacVuDocTruoc;   // đọc CSDL sớm khi trang được mở lúc chưa nạp sẵn (ChuanBiHienLanDau)
         private bool _daChuanBi;
         private int _namDangApDung;                    // "Năm hiện tại" các trang đang dùng (khác bản vừa lưu => báo đổi năm)
@@ -123,6 +123,7 @@ namespace PhanMemThiDua2026
         public Form6_1_CaiDat_TrangChinh()
         {
             InitializeComponent();
+            Module_GoiY.Gan(kryptonButton1_CapNhatTinhThanhPho, "Cập nhật danh sách tỉnh / thành phố");
             ThemNutResetDuLieu();   // trước khi áp giao diện: nút mới được xếp vào lưới nút + tô kiểu như các nút khác
             Module_BieuTuongNut.ApDung(this);   // biểu tượng nút: Hiện đại = tự vẽ, Cổ điển = ảnh gốc nhúng trong exe
             BatDoubleBufferDeQuy(this);   // giảm chớp khi layout/resize các TableLayoutPanel/GroupBox lồng nhau
@@ -594,15 +595,8 @@ namespace PhanMemThiDua2026
         {
             // Chống gọi lại nhiều lần không cần thiết
             if (_daKhoiTaoToolTip) return;
-            // ⭐ SỬA Ở ĐÂY: Chỉ kiểm tra null, bỏ kiểm tra IsDisposed vì ToolTip không hỗ trợ
-            if (toolTip1 == null)
-                return;
             try
             {
-                // ================= CẤU HÌNH CHUNG =================
-                toolTip1.IsBalloon = true;
-                toolTip1.ToolTipTitle = Module_HeThong.Goi_Y_Thao_Tac;
-                toolTip1.ToolTipIcon = ToolTipIcon.Info;
                 // ================= DANH SÁCH TOOLTIP =================
                 // Dùng mảng tuple thay vì Dictionary:
                 // - Không có overhead hashing/bucket của Dictionary
@@ -640,7 +634,7 @@ namespace PhanMemThiDua2026
                         // Control bình thường thì vẫn có IsDisposed nên check ở đây là chuẩn xác
                         if (control.IsDisposed)
                             continue;
-                        toolTip1.SetToolTip(control, noiDung);
+                        Module_GoiY.Gan(control, noiDung);
                     }
                     catch
                     {
@@ -1880,7 +1874,7 @@ PRAGMA busy_timeout=15000;
             nut.Values.Text = "Reset dữ liệu";
             nut.Click += kryptonButton_ResetDuLieu_Click;
             tableLayoutPanel17.Controls.Add(nut, 1, 4);
-            toolTip1.SetToolTip(nut, "Xóa toàn bộ dữ liệu thử nghiệm, đưa phần mềm về trạng thái mặc định khi đóng gói");
+            Module_GoiY.Gan(nut, "Xóa toàn bộ dữ liệu thử nghiệm, đưa phần mềm về trạng thái mặc định khi đóng gói");
         }
         private bool _dangReset;
         private async void kryptonButton_ResetDuLieu_Click(object? sender, EventArgs e)
