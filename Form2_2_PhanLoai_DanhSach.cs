@@ -97,7 +97,7 @@ namespace PhanMemThiDua2026
             // 2. KHỞI TẠO BIẾN / TIMER
             timerLocDuLieu = new System.Windows.Forms.Timer
             {
-                Interval = 200 // Delay 0.2s sau khi ngừng gõ (lọc giờ chỉ mất vài ms nên có thể phản hồi nhanh hơn)
+                Interval = Module_HenLocThichUng.ChoBanDauMs // tự chỉnh theo thời gian lọc + vẽ đo thật (60–250 ms), xem Module_HenLocThichUng
             };
             // 3. ĐĂNG KÝ SỰ KIỆN (EVENTS)
             // Form events
@@ -176,7 +176,7 @@ namespace PhanMemThiDua2026
         private void TimerLocDuLieu_Tick(object? sender, EventArgs e)
         {
             timerLocDuLieu?.Stop();
-            ApplyFilter(); // Chạy bộ lọc
+            Module_HenLocThichUng.Chay(timerLocDuLieu, ApplyFilter); // Chạy bộ lọc + chỉnh thời gian chờ lần gõ sau
         }
         private bool _daHienLanDau = false;
         private Task? _tacVuNapDau;

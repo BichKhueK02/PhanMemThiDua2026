@@ -991,8 +991,8 @@ CapBac=@p4,ChucVu=@p5,DonVi=@p6,PhanLoai=@p7,GhiChu=@p8 WHERE ID=@id";
             if (_dangNapBoLoc || IsDisposed) return;
             if (_timerLoc == null)
             {
-                _timerLoc = new System.Windows.Forms.Timer { Interval = 150 };
-                _timerLoc.Tick += (s, ev) => ThucHienLocDuLieu(); // ThucHienLocDuLieu tự dừng timer
+                _timerLoc = new System.Windows.Forms.Timer { Interval = Module_HenLocThichUng.ChoBanDauMs };
+                _timerLoc.Tick += (s, ev) => Module_HenLocThichUng.Chay(_timerLoc, () => ThucHienLocDuLieu()); // ThucHienLocDuLieu tự dừng timer
             }
             _timerLoc.Stop();
             _timerLoc.Start();

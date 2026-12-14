@@ -310,11 +310,11 @@ namespace PhanMemThiDua2026
                     InitPlaceholderTimKiem();
             };
             _timKiemTimer = new System.Windows.Forms.Timer();
-            _timKiemTimer.Interval = 200; // Trễ 200ms: gõ xong mới lọc
+            _timKiemTimer.Interval = Module_HenLocThichUng.ChoBanDauMs; // tự chỉnh theo thời gian lọc + vẽ đo thật (60–250 ms)
             _timKiemTimer.Tick += (s, ev) =>
             {
                 _timKiemTimer?.Stop();
-                ApplyFilter();
+                _ = Module_HenLocThichUng.ChayAsync(_timKiemTimer, LocLaiAsync);
             };
             CapNhatPhienBanPhanMem();
         }

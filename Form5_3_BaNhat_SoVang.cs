@@ -582,8 +582,8 @@ namespace PhanMemThiDua2026
             if (_dangDatLaiLoc || IsDisposed) return;
             if (_timerLoc == null)
             {
-                _timerLoc = new System.Windows.Forms.Timer { Interval = 150 };
-                _timerLoc.Tick += (s, ev) => LocDuLieu();   // LocDuLieu tự dừng timer
+                _timerLoc = new System.Windows.Forms.Timer { Interval = Module_HenLocThichUng.ChoBanDauMs };
+                _timerLoc.Tick += (s, ev) => Module_HenLocThichUng.Chay(_timerLoc, LocDuLieu);   // LocDuLieu tự dừng timer
             }
             _timerLoc.Stop();
             _timerLoc.Start();

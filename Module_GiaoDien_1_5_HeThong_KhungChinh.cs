@@ -642,22 +642,39 @@ namespace PhanMemThiDua2026
         internal static long MsTonTaiCuoi;
         private Rectangle _vung;
         /// <summary>
+        /// Vùng màn hình của <paramref name="vungNoiDung"/> nếu được phép phủ/chụp lúc này (form đang hiện, đang được dùng,
+        /// tọa độ tin cậy); false nếu không nên. Không chụp gì.
+        /// </summary>
+        public static bool TinhVung(Control vungNoiDung, out Rectangle vungManHinh)
+        {
+            vungManHinh = Rectangle.Empty;
+            if (TatDeKiemThu) return false;
+            try
+            {
+                var f = vungNoiDung.FindForm();
+                if (f == null || !f.Visible || f.WindowState == FormWindowState.Minimized || !vungNoiDung.IsHandleCreated) return false;
+                if (!ReferenceEquals(Form.ActiveForm, f)) return false;            // chỉ khi người dùng đang thao tác trên Form1_5_HeThong_KhungChinh
+                if (!ToaDoManHinhTinCay(f)) return false;                          // tọa độ bị Windows "ảo hóa DPI" => chụp lệch chỗ
+                Rectangle r = vungNoiDung.RectangleToScreen(vungNoiDung.ClientRectangle);
+                r.Intersect(Screen.FromControl(f).Bounds);
+                if (r.Width < 40 || r.Height < 40) return false;
+                vungManHinh = r;
+                return true;
+            }
+            catch (Exception ex) { Debug.WriteLine("[ChuyenTrangMuot] vùng: " + ex.Message); return false; }
+        }
+        /// <summary>
         /// Chép vùng nội dung đang hiển thị từ chính cửa sổ phần mềm (vài ms, không chụp màn hình). Trả null nếu không nên/không thể
         /// (form ẩn, thu nhỏ, không phải cửa sổ đang được dùng...). Người gọi giữ và tự hủy ảnh.
         /// </summary>
         public static Bitmap? ChupVung(Control vungNoiDung, out Rectangle vungManHinh)
         {
-            vungManHinh = Rectangle.Empty;
-            if (TatDeKiemThu) return null;
+            if (!TinhVung(vungNoiDung, out vungManHinh)) return null;
             try
             {
-                var f = vungNoiDung.FindForm();
-                if (f == null || !f.Visible || f.WindowState == FormWindowState.Minimized || !vungNoiDung.IsHandleCreated) return null;
-                if (!ReferenceEquals(Form.ActiveForm, f)) return null;             // chỉ khi người dùng đang thao tác trên Form1_5_HeThong_KhungChinh
-                if (!ToaDoManHinhTinCay(f)) return null;                           // tọa độ bị Windows "ảo hóa DPI" => chụp lệch chỗ
-                Rectangle r = vungNoiDung.RectangleToScreen(vungNoiDung.ClientRectangle);
-                r.Intersect(Screen.FromControl(f).Bounds);
-                if (r.Width < 40 || r.Height < 40) return null;
+                var f = vungNoiDung.FindForm()!;
+                Rectangle r = vungManHinh;
+                vungManHinh = Rectangle.Empty;
                 var anh = new Bitmap(r.Width, r.Height, PixelFormat.Format32bppRgb);
                 bool ok;
                 using (var g = Graphics.FromImage(anh))

@@ -470,15 +470,15 @@ namespace PhanMemThiDua2026
         {
             if (_searchTimer != null)
                 return;
-            _searchTimer = new System.Windows.Forms.Timer { Interval = 300 };
+            _searchTimer = new System.Windows.Forms.Timer { Interval = Module_HenLocThichUng.ChoBanDauMs };
             _searchTimer.Tick += SearchTimer_Tick;
         }
         private void SearchTimer_Tick(object? sender, EventArgs e)
         {
             _searchTimer?.Stop();
-            ApplyFilter_Virtual();
+            Module_HenLocThichUng.Chay(_searchTimer, ApplyFilter_Virtual);
         }
-        // Ô tìm kiếm: gõ -> đợi 300ms rồi lọc; Enter -> lọc ngay. (Chữ gợi ý "Nhập tìm kiếm" do module giao diện vẽ.)
+        // Ô tìm kiếm: gõ -> đợi (tự chỉnh 60–250 ms) rồi lọc; Enter -> lọc ngay. (Chữ gợi ý "Nhập tìm kiếm" do module giao diện vẽ.)
         private void InitTimKiem()
         {
             textBoxKyToon_TimTen.TextChanged += (s, e) =>

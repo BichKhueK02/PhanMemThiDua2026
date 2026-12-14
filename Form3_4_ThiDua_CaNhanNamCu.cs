@@ -82,11 +82,11 @@ namespace PhanMemThiDua2026
             textBox_TimKiemTheoTen.Leave += TextBox_TimKiemTheoTen_Leave;
             // 3. ⏱️ THIẾT LẬP TIMER TRỄ 300MS CHUẨN UX (Gõ xong mới lọc - Tránh đơ giao diện)
             _timKiemTimer = new System.Windows.Forms.Timer();
-            _timKiemTimer.Interval = 200;
+            _timKiemTimer.Interval = Module_HenLocThichUng.ChoBanDauMs;
             _timKiemTimer.Tick += (s, ev) =>
             {
                 _timKiemTimer.Stop();
-                ApplyFilter();
+                Module_HenLocThichUng.Chay(_timKiemTimer, ApplyFilter);
             };
             InitToolTips();
             _isInitialized = true;

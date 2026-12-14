@@ -797,11 +797,11 @@ namespace PhanMemThiDua2026
         {
             kryptonDataGridView1.RowPostPaint -= KryptonDataGridView1_RowPostPaint;
             kryptonDataGridView1.RowPostPaint += KryptonDataGridView1_RowPostPaint;
-            // Ô gõ tìm kiếm: debounce 150ms để không lọc/vẽ lại lưới theo từng phím
+            // Ô gõ tìm kiếm: hẹn lọc tự chỉnh (Module_HenLocThichUng) để không lọc/vẽ lại lưới theo từng phím
             if (_timerLoc == null)
             {
-                _timerLoc = new System.Windows.Forms.Timer { Interval = 150 };
-                _timerLoc.Tick += (s, ev) => ApDungBoLoc();
+                _timerLoc = new System.Windows.Forms.Timer { Interval = Module_HenLocThichUng.ChoBanDauMs };
+                _timerLoc.Tick += (s, ev) => Module_HenLocThichUng.Chay(_timerLoc, ApDungBoLoc);
             }
             textBox_TimKiemTheoTen.TextChanged -= KhoiDongLocTre;
             textBox_TimKiemTheoTen.TextChanged += KhoiDongLocTre;

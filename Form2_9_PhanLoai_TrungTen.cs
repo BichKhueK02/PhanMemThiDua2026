@@ -41,7 +41,7 @@ namespace PhanMemThiDua2026
         private string _donViDuocChon = "";
         private CancellationTokenSource? _loadCts;
         private CancellationTokenSource? _detailCts;
-        private readonly System.Windows.Forms.Timer _searchTimer = new() { Interval = 250 };
+        private readonly System.Windows.Forms.Timer _searchTimer = new() { Interval = Module_HenLocThichUng.ChoBanDauMs };
         private readonly System.Windows.Forms.Timer _selectTimer = new() { Interval = 120 };
         private readonly List<Font> _ownedFonts = new();
         // --- Controls ---
@@ -87,7 +87,7 @@ namespace PhanMemThiDua2026
             StartPosition = FormStartPosition.CenterScreen;
             MaximizeBox = false;
             AcceptButton = _btnTimKiem;
-            _searchTimer.Tick += (_, _) => { _searchTimer.Stop(); ApDungBoLoc(); };
+            _searchTimer.Tick += (_, _) => { _searchTimer.Stop(); Module_HenLocThichUng.Chay(_searchTimer, ApDungBoLoc); };
             _selectTimer.Tick += (_, _) => { _selectTimer.Stop(); TaiChiTietAsync(); };
             Load += Form2_9_PhanLoai_TrungTen_Load;
         }

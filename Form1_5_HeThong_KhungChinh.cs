@@ -609,26 +609,48 @@ namespace PhanMemThiDua2026
         private const int SoAnhNhoToiDa = 8;   // ~6 MB/ảnh ở 1920x1080 => tối đa ~50 MB
         private LopChuyenTrang? PhuAnhChuyenTrang(Type trangCu, Type trangDich)
         {
-            var anhCu = LopChuyenTrang.ChupVung(PanelContainer, out var vung);
-            if (anhCu == null) return null;
-            // Lưu ảnh trang đang rời đi (thay ảnh cũ của nó)
-            if (_anhNhoTrang.TryGetValue(trangCu, out var cu)) cu.Dispose();
-            _anhNhoTrang[trangCu] = anhCu;
-            if (_anhNhoTrang.Count > SoAnhNhoToiDa)
-                foreach (var k in _anhNhoTrang.Keys.Where(k => k != trangCu && k != trangDich).Take(_anhNhoTrang.Count - SoAnhNhoToiDa).ToList())
-                { _anhNhoTrang[k].Dispose(); _anhNhoTrang.Remove(k); }
-            // Có ảnh trang đích đúng kích thước => hiện ngay trang đích; không thì giữ hình trang cũ (che cảnh vẽ dở)
+            if (!LopChuyenTrang.TinhVung(PanelContainer, out var vung)) return null;
+            // 1. Có ảnh trang đích đúng kích thước => phủ NGAY, trước cả việc chụp trang cũ (~8 ms): người dùng thấy trang mới sớm hơn.
+            //    Ảnh nhớ (lúc rời trang đó) trước; lần đầu mở trang thì ảnh kho chụp sẵn lúc vẽ thật lần đầu (Module_KhoGiaoDien.LuuAnhKho).
             // Nhịp mờ NGẮN: mờ dài (160 ms) làm trang cũ và trang mới chồng lên nhau như "bóng ma" - người dùng thấy khựng,
             // không mượt (chụp từng khung 23/11: trang mới đã vẽ xong mà vẫn còn bóng trang cũ thêm ~160 ms).
-            if (_anhNhoTrang.TryGetValue(trangDich, out var anhDich) && anhDich.Size == anhCu.Size)
-                return LopChuyenTrang.BatDau(this, anhDich, vung, thoiGianMoMs: 60);
-            return LopChuyenTrang.BatDau(this, anhCu, vung, thoiGianMoMs: 80);
+            LopChuyenTrang? lop = null;
+            if (_anhNhoTrang.TryGetValue(trangDich, out var anhDich) && anhDich.Size == vung.Size)
+            {
+                lop = LopChuyenTrang.BatDau(this, anhDich, vung, thoiGianMoMs: 60);
+                if (lop != null) Module_DoHieuNang.Moc("  Ảnh trang đích đã hiện (ảnh nhớ)");
+            }
+            else
+            {
+                using var anhKho = Module_KhoGiaoDien.LayAnhKho(trangDich);
+                if (anhKho != null && anhKho.Size == vung.Size)
+                {
+                    lop = LopChuyenTrang.BatDau(this, anhKho, vung, thoiGianMoMs: 60);
+                    if (lop != null) Module_DoHieuNang.Moc("  Ảnh trang đích đã hiện (ảnh kho)");
+                }
+            }
+            // 2. Lưu ảnh trang đang rời đi (thay ảnh cũ của nó). Chép từ bề mặt riêng của cửa sổ phần mềm nên lớp phủ vừa hiện
+            //    không lọt vào ảnh.
+            var anhCu = LopChuyenTrang.ChupVung(PanelContainer, out var vungCu);
+            if (anhCu != null)
+            {
+                if (_anhNhoTrang.TryGetValue(trangCu, out var cu)) cu.Dispose();
+                _anhNhoTrang[trangCu] = anhCu;
+                if (_anhNhoTrang.Count > SoAnhNhoToiDa)
+                    foreach (var k in _anhNhoTrang.Keys.Where(k => k != trangCu && k != trangDich).Take(_anhNhoTrang.Count - SoAnhNhoToiDa).ToList())
+                    { _anhNhoTrang[k].Dispose(); _anhNhoTrang.Remove(k); }
+            }
+            if (lop != null || anhCu == null) return lop;
+            // 3. Chưa có ảnh trang đích: giữ hình trang cũ (che cảnh vẽ dở)
+            Module_DoHieuNang.Moc("  Chưa có ảnh trang đích: giữ ảnh trang cũ");
+            return LopChuyenTrang.BatDau(this, anhCu, vungCu, thoiGianMoMs: 80);
         }
         /// <summary>Bỏ toàn bộ ảnh nhớ trang (dữ liệu/bố cục các trang vừa đổi lớn, vd. đổi phiên bản).</summary>
         private void XoaAnhNhoTrang()
         {
             foreach (var a in _anhNhoTrang.Values) a.Dispose();
             _anhNhoTrang.Clear();
+            Module_KhoGiaoDien.XoaAnhKho();
         }
         /// <summary>Form6_1_CaiDat_TrangChinh gọi sau khi lưu "Chọn màu sắc menu hệ thống": kiểu Hiện đại tô lại thanh menu trái NGAY (Cổ điển: không đổi).</summary>
         public void ApDungMauMenu(string? tenMau)
@@ -795,6 +817,7 @@ namespace PhanMemThiDua2026
                 // xong (không phải lúc khởi động còn "cloak") và đang có trang để chuyển đi.
                 if (!_giaoDienCoDien && _daHienXong && !_daCloak && _currentChild != null && !_currentChild.IsDisposed)
                     lopChuyen = PhuAnhChuyenTrang(_currentChild.GetType(), type);
+                Module_KhoGiaoDien.LayAnhKho(type)?.Dispose();   // trang đã ra khung chính: ảnh kho (cũ) không dùng nữa
                 if (!_forms.TryGetValue(type, out var form) || form.IsDisposed)
                     _forms[type] = form = new T();
                 var formCu = _currentChild;
@@ -1752,7 +1775,15 @@ namespace PhanMemThiDua2026
                 if (!Module_KhoGiaoDien.LaTrongKho(f)) { _daNapKho.Add(type); return true; }
                 using (Module_DoHieuNang.Doan($"Kho {ten}: vẽ thật lần đầu"))
                     Module_KhoGiaoDien.VeNong(f);
+                // Chụp sẵn ảnh trang (lần đầu bấm vào trang thì ảnh hiện ngay ~15 ms, trang thật vẽ phía sau) - bước riêng, chờ lúc
+                // rảnh. Trang chủ không cần: nó là trang hiện đầu tiên sau đăng nhập, không bao giờ "được chuyển tới" lần đầu.
+                bool tiep = true;
+                if (type != typeof(Form1_6_HeThong_TrangChu) && (tiep = await NhuongCoDo("chụp ảnh")) &&
+                    Module_KhoGiaoDien.LaTrongKho(f) && !ReferenceEquals(f, _currentChild))
+                    using (Module_DoHieuNang.Doan($"Kho {ten}: chụp ảnh trang"))
+                        Module_KhoGiaoDien.ChupAnhTrang(f);
                 if (Module_KhoGiaoDien.LaTrongKho(f) && !ReferenceEquals(f, _currentChild)) f.Hide();
+                if (!tiep) return false;
                 _daNapKho.Add(type);
                 return true;
             }

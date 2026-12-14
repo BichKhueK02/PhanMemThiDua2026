@@ -253,7 +253,7 @@ namespace PhanMemThiDua2026
         }
         private void KhoiTaoTimerTimKiem()
         {
-            timKiemTimer = new System.Windows.Forms.Timer { Interval = 200 };
+            timKiemTimer = new System.Windows.Forms.Timer { Interval = Module_HenLocThichUng.ChoBanDauMs };
             timKiemTimer.Tick += TimKiemTimer_Tick;
         }
         // Trong Dispose(bool disposing) của Form, nhớ giải phóng Timer để tránh rò rỉ handle:
@@ -271,7 +271,7 @@ namespace PhanMemThiDua2026
         private void TimKiemTimer_Tick(object? sender, EventArgs e)
         {
             timKiemTimer.Stop();
-            ApDungBoLoc();
+            Module_HenLocThichUng.Chay(timKiemTimer, ApDungBoLoc);
         }
         // PHẦN 3 — LOAD FORM / TIMER DEBOUNCE
         private async void Form4_4_KhenThuong_CaNhanNamCu_Load(object? sender, EventArgs e)

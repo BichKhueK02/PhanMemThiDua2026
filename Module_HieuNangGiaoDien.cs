@@ -98,8 +98,120 @@ namespace PhanMemThiDua2026
             }
             Debug.WriteLine($"[Kho] vẽ nóng {f.GetType().Name}: {sw.ElapsedMilliseconds} ms");
         }
+        // ===== ẢNH TRANG CHỤP SẴN TRONG KHO (cho LẦN ĐẦU mở trang) =====
+        // Form1_5_HeThong_KhungChinh nhớ ảnh của trang lúc RỜI trang đó, nên lần đầu bấm vào một trang chưa có ảnh: người dùng nhìn trang cũ
+        // đứng yên ~110 ms (vẽ lại lưới Krypton) rồi mới thấy trang mới. Lúc kho vẽ thật lần đầu, trang đã được vẽ vào bề mặt riêng
+        // của cửa sổ kho (DWM giữ bề mặt cả khi cửa sổ bị cloak / nằm ngoài màn hình) => chép lại ngay bằng PrintWindow từ CHÍNH cửa sổ kho
+        // (không chụp màn hình). Ảnh chỉ nằm trong RAM, dùng đúng 1 lần (lần đầu mở trang) rồi hủy.
+        private static readonly Dictionary<Type, Bitmap> _anhKho = new();
+        [DllImport("user32.dll")] private static extern bool PrintWindow(IntPtr hwnd, IntPtr hdc, uint flags);
+        /// <summary>
+        /// Chụp ảnh trang đang nằm trong kho (đã vẽ thật lần đầu) để lần đầu mở trang hiện ngay. Là một bước RIÊNG của kho
+        /// (~100 ms, chờ lúc rảnh), không gộp vào bước vẽ: gộp thì khối việc trên luồng giao diện dài gấp đôi (đo 14/12).
+        /// </summary>
+        public static void ChupAnhTrang(Control f)
+        {
+            var k = _kho;
+            if (k == null || k.IsDisposed || !k.IsHandleCreated || !LaTrongKho(f)) return;
+            try
+            {
+                f.BringToFront();
+                k.HienTam(true);
+                LuuAnhKho(k, f);
+            }
+            catch (Exception ex) { Debug.WriteLine("[Kho] ChupAnhTrang: " + ex.Message); }
+            finally
+            {
+                try { k.HienTam(false); } catch { }
+            }
+        }
+        private static void LuuAnhKho(FormKho k, Control f)
+        {
+            Bitmap? anh = null;
+            try
+            {
+                Rectangle r = f.Bounds;
+                if (r.Width < 40 || r.Height < 40 || r.X < 0 || r.Y < 0 ||
+                    r.Right > k.ClientSize.Width || r.Bottom > k.ClientSize.Height) return;
+                // Chép từ BỀ MẶT DWM của chính cửa sổ kho (PW_RENDERFULLCONTENT). BitBlt từ DC cửa sổ không dùng được: cửa sổ nằm
+                // ngoài màn hình nên DC trả về ảnh đen (đo 14/12).
+                using var toanBo = new Bitmap(k.ClientSize.Width, k.ClientSize.Height, System.Drawing.Imaging.PixelFormat.Format32bppRgb);
+                bool ok;
+                using (var g = Graphics.FromImage(toanBo))
+                {
+                    IntPtr d = g.GetHdc();
+                    try { ok = PrintWindow(k.Handle, d, 1 | 2 /*PW_CLIENTONLY | PW_RENDERFULLCONTENT*/); }
+                    finally { g.ReleaseHdc(d); }
+                }
+                anh = new Bitmap(r.Width, r.Height, System.Drawing.Imaging.PixelFormat.Format32bppRgb);
+                using (var g = Graphics.FromImage(anh)) g.DrawImage(toanBo, new Rectangle(0, 0, r.Width, r.Height), r, GraphicsUnit.Pixel);
+                if (ok) VaVungDen(anh, f, f);
+                // Ảnh trống (một màu: bề mặt chưa có nội dung) thì bỏ: thà giữ hình trang cũ còn hơn chớp một mảng trắng/đen
+                if (!ok || LaAnhMotMau(anh) || CoVungDen(anh)) return;
+                var loai = f.GetType();
+                if (_anhKho.TryGetValue(loai, out var cu)) cu.Dispose();
+                _anhKho[loai] = anh;
+                anh = null;
+            }
+            catch (Exception ex) { Debug.WriteLine("[Kho] chụp ảnh trang: " + ex.Message); }
+            finally { anh?.Dispose(); }
+        }
+        // PrintWindow bỏ trống (đen) một số cửa sổ con (thanh thẻ ToolStrip, thanh trạng thái, trang lồng): cho riêng control đó tự vẽ vào đúng chỗ
+        private static void VaVungDen(Bitmap anh, Control goc, Control c)
+        {
+            foreach (Control con in c.Controls)
+            {
+                if (!con.Visible || con.Width < 4 || con.Height < 4) continue;
+                Rectangle r = goc.RectangleToClient(con.RectangleToScreen(con.ClientRectangle));
+                r.Intersect(new Rectangle(0, 0, anh.Width, anh.Height));
+                if (r.Width < 4 || r.Height < 4) continue;
+                if (LaDen(anh.GetPixel(r.X + r.Width / 2, r.Y + r.Height / 2)) && LaDen(anh.GetPixel(r.X + 2, r.Y + 2)))
+                {
+                    try
+                    {
+                        using var tam = new Bitmap(con.Width, con.Height, System.Drawing.Imaging.PixelFormat.Format32bppRgb);
+                        con.DrawToBitmap(tam, new Rectangle(0, 0, con.Width, con.Height));
+                        Rectangle rCon = goc.RectangleToClient(con.RectangleToScreen(new Rectangle(0, 0, con.Width, con.Height)));
+                        using var g = Graphics.FromImage(anh);
+                        g.DrawImageUnscaled(tam, rCon.Location);
+                    }
+                    catch (Exception ex) { Debug.WriteLine("[Kho] vá vùng đen: " + ex.Message); }
+                }
+                else VaVungDen(anh, goc, con);
+            }
+        }
+        private static bool LaDen(Color m) => (m.ToArgb() & 0xFFFFFF) == 0;
+        /// <summary>Còn mảng đen (vùng chưa vẽ) đáng kể => không dùng ảnh (giao diện phần mềm không có nền đen thuần).</summary>
+        private static bool CoVungDen(Bitmap b)
+        {
+            int den = 0, tong = 0;
+            for (int y = 2; y < b.Height; y += 12)
+                for (int x = 2; x < b.Width; x += 12) { tong++; if (LaDen(b.GetPixel(x, y))) den++; }
+            return den * 200 > tong;   // > 0,5%
+        }
+        private static bool LaAnhMotMau(Bitmap b)
+        {
+            int goc = b.GetPixel(b.Width / 2, b.Height / 2).ToArgb();
+            for (int i = 1; i <= 8; i++)
+                for (int j = 1; j <= 8; j++)
+                    if (b.GetPixel(b.Width * i / 9, b.Height * j / 9).ToArgb() != goc) return false;
+            return true;
+        }
+        /// <summary>Lấy (và nhường quyền giữ) ảnh chụp sẵn của trang <paramref name="loai"/> lúc vẽ trong kho; null nếu không có.</summary>
+        public static Bitmap? LayAnhKho(Type loai)
+        {
+            if (!_anhKho.Remove(loai, out var anh)) return null;
+            return anh;
+        }
+        /// <summary>Bỏ mọi ảnh chụp sẵn (đổi cỡ / đổi năm / đổi chế độ: ảnh không còn đúng).</summary>
+        public static void XoaAnhKho()
+        {
+            foreach (var a in _anhKho.Values) a.Dispose();
+            _anhKho.Clear();
+        }
         public static void Huy()
         {
+            XoaAnhKho();
             var k = Interlocked.Exchange(ref _kho, null);
             if (k == null || k.IsDisposed) return;
             try { k.Dispose(); } catch { }
