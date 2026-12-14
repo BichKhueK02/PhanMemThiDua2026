@@ -246,7 +246,8 @@ namespace PhanMemThiDua2026
                 using var rd = cmd.ExecuteReader();
                 while (rd.Read())
                 {
-                    list.Add(rd.GetString(0));
+                    // Ô NULL: bỏ qua. Trước đây GetString ném lỗi => catch => mất toàn bộ chức vụ từ dòng NULL trở đi mà không báo
+                    if (!rd.IsDBNull(0)) list.Add(rd.GetString(0));
                 }
             }
             catch (Exception ex)

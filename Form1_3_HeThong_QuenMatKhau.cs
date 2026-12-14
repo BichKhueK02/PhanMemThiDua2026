@@ -264,8 +264,9 @@ namespace PhanMemThiDua2026
                     while (reader.Read())
                     {
                         int id = reader.GetInt32(0);
-                        string cauHoiDB_Enc = reader.GetString(1);
-                        string cauTraLoiDB_Enc = reader.GetString(2);
+                        // Ô NULL => "" (giải mã ra rỗng; ô nhập đã bắt buộc khác rỗng => câu đó không khớp), không ném lỗi hệ thống
+                        string cauHoiDB_Enc = reader.IsDBNull(1) ? "" : reader.GetString(1);
+                        string cauTraLoiDB_Enc = reader.IsDBNull(2) ? "" : reader.GetString(2);
                         // ⭐ SỬA LỖI LOGIC: Phải Giải Mã CSDL rồi mới so sánh (Giống hệt cách Form1_1_HeThong_DangNhap làm)
                         string cauHoiGiaiMa = Module_BaoMatAES.GiaiMa_CSDL1(cauHoiDB_Enc, OCSDL1.CauHoi).Trim();
                         string cauTraLoiGiaiMa = Module_BaoMatAES.GiaiMa_CSDL1(cauTraLoiDB_Enc, OCSDL1.CauTraLoi).Trim();

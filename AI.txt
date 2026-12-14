@@ -1,72 +1,141 @@
-tìm điểm nghẽn dữ liệu, hoặc các lỗi về hiệu năng, load dữ liệu vv, chỉ mục đã dùng đúng chưa, index qua SoHieu đã dùng hợp lý chưa
-Đã chuyển sang Rà repo tìm tàn dư NET8 và điểm tối ưu NET10. Mình rà từng chỉ mục so với truy vấn thật, xem riêng chỉ mục SoHieu có được dùng không, và chạy thử kế hoạch truy vấn trên CSDL mẫu nếu dựng được.
-Chỉ mục ở bản d3abbc6 đang dùng đúng, và không đặt chỉ mục trên SoHieu là hợp lý.
+Đã chuyển sang Rà repo tìm tàn dư NET8 và điểm tối ưu NET10. Mình kiểm từng chỗ bạn vừa sửa trước, rồi rà SQL sai, điểm nghẽn dữ liệu và code cũ chưa dùng kỹ thuật mới.
+Các chỗ bạn sửa ở bản c66ea30 đều đúng, và còn 3 chỗ mới sẽ lỗi khi gặp ô NULL.
 
-STT: cả ba bảng danh sách đều có idx_STT. Mình chạy thử kế hoạch truy vấn trên CSDL 10.000 dòng, mọi truy vấn theo STT đều dùng chỉ mục này.
-SoHieu: mã hóa AES-GCM với nonce ngẫu nhiên, cùng số hiệu ra bản mã khác nhau, nên chỉ mục hay UNIQUE trên cột này không bao giờ khớp. Bạn xóa các chỉ mục cũ ở Module_DamBaoCauTruc.cs:64–70 là đúng.
-Tra SoHieu: đi qua chỉ mục trong RAM hoặc đọc một lượt rồi giải mã, không có truy vấn lặp từng dòng.
+Bạn sửa đúng: UPDATE FROM ở Form2_3, gộp COUNT ở Form3_12, chờ đọc nền ở Form1_1 và Form1_5. Việc bỏ điều kiện dùng lại kết quả trong 15 giây còn tốt hơn bản vá của mình.
+SQL: không có câu thiếu tham số hay chèn giá trị người dùng vào SQL, các lệnh ghi nhiều dòng đều có transaction, không thấy điểm nghẽn mới.
+Lỗi NULL, bản vá 0005 sửa cả ba:
+Form6_2:347, 348, 400: thêm và sửa đơn vị lỗi mãi.
+Module_DonVi.cs:249: danh sách chức vụ bị cụt mà không báo.
+Form1_3:267–268: Quên mật khẩu báo lỗi hệ thống thay vì báo không khớp.
 
-Còn hai chỗ nhỏ, sửa khi tiện, có SQL thay thế trong báo cáo ở Rà repo tìm tàn dư NET8 và điểm tối ưu NET10:
+Bản vá 0005 build được 0 lỗi trên c66ea30, chưa chạy thử trên Windows. C# 14 chỉ còn vài chỗ lợi rất nhỏ. Chi tiết ở Rà repo tìm tàn dư NET8 và điểm tối ưu NET10.
 
-Form2_3:1847 và 2174: đánh lại số thứ tự bằng UPDATE FROM như Form2_2, mỗi lần thêm nhanh hơn khoảng 10 ms.
-Form3_12:41–45: gộp ba lần COUNT thành một lượt quét.
+Trước khi phát hành, bạn đổi BatBoDo ở Module_DoHieuNang.cs:30 thành false. Ba lỗi bảo mật mức cao trong bản vá 0002 vẫn chưa áp.
+Đối chiếu bản bạn sửa (c66ea30) và rà SQL, điểm nghẽn
 
-Module_DoHieuNang.cs:30 vẫn để BatBoDo = true nên bộ đo vẫn chạy ở bản phát hành, và bản vá tăng tốc đăng nhập 0004 chưa được áp.
+Ngày 14/12/2026. Bản trên GitHub: c66ea30 (sau d3abbc6 có 2 lần "Cập nhật"). Không đẩy gì lên GitHub.
 
-Rà chỉ mục, SoHieu và điểm nghẽn dữ liệu (bản d3abbc6)
-Kết luận nhanh
-Chỉ mục đang dùng đúng. Ứng dụng chỉ tạo một loại chỉ mục: idx_STT_{bảng} (Module_CheDoDoiTuong.cs:231–236, DdlDanhSach), có trên DanhSach_CBCS, DanhSach_TanBinh, DanhSach_HocVien. Mọi truy vấn theo STT đều dùng nó (đã chạy EXPLAIN QUERY PLAN).
-Không đặt chỉ mục trên SoHieu là đúng. SoHieu lưu bằng AES-GCM với nonce ngẫu nhiên: cùng một số hiệu ra bản mã khác nhau mỗi lần ghi, nên WHERE SoHieu = ? và mọi chỉ mục/UNIQUE trên cột này không bao giờ khớp. Module_DamBaoCauTruc.cs:64–70 cố ý xóa các chỉ mục cũ (idx_SoHieu_ThiDua, idx_SoHieu_DanhSach, idx_DonVi_Ten, IDX_NhatKy_*, …) vì lý do này. Giữ nguyên.
-Không có N+1. Không có câu SQL nào tra theo SoHieu mã hóa. Tra SoHieu đi qua chỉ mục RAM (Module_TraCuuGanDay: SoHieu→rowid), tập _soHieuGocCache (Form2_3:443), hoặc đọc một lượt + giải mã song song.
-Không có điểm nghẽn SQL đáng kể. Chi phí thật nằm ở đọc toàn bảng + giải mã (đã xử lý ở các vòng trước), không ở chỉ mục.
-Vòng này không sửa code, nên không có bản vá và không cần build. Hai mục nhỏ ở dưới có SQL thay thế nếu muốn.
-Kết quả EXPLAIN QUERY PLAN (CSDL thử, 10.000 dòng, đúng lược đồ DdlDanhSach)
-Truy vấn (file:dòng)	Kế hoạch	Đánh giá
-SELECT SoHieu … WHERE STT=@STT (Form2_2:2781)	SEARCH USING INDEX idx_STT	Tốt
-DELETE … WHERE STT=@STT (Form2_2:1440)	SEARCH USING INDEX idx_STT	Tốt
-… WHERE STT IN (…) (Form2_2:2339)	SEARCH USING INDEX idx_STT	Tốt
-UPDATE … WHERE STT >= … (Form2_3:2143)	SEARCH USING INDEX (STT>?)	Tốt
-ROW_NUMBER() OVER (ORDER BY STT) (Form2_2:2476)	SCAN USING COVERING INDEX idx_STT	Tốt, không sắp tạm
-Nhật ký theo ID (Module_NhatKy:435–513)	SEARCH USING INTEGER PRIMARY KEY	Tốt
-WHERE SoHieu = ? (giả định)	SCAN toàn bảng	Đúng là không dùng được, app cũng không dùng
-DanhSach_Nhap WHERE TRIM(SoHieu)=TRIM($SoHieu) COLLATE NOCASE (Form2_3:2093)	SCAN	Xem mục 1
-BaNhat/SoVang/KhenThuongTapThe ORDER BY STT, ID (Form5_2:538, Form5_3:290, Form4_3:220, Module_BaNhat:126…)	SCAN + TEMP B-TREE	Xem mục 2
-Các mục nhỏ (ưu tiên thấp)
-Form2_3:2093, kiểm trùng trong DanhSach_Nhap. TRIM() làm chỉ mục thường không dùng được. Chỉ mục biểu thức ON DanhSach_Nhap(TRIM(SoHieu) COLLATE NOCASE) thì dùng được (đã thử), nhưng bảng nháp chỉ vài trăm đến vài nghìn dòng, chạy một lần mỗi lần bấm Thêm: quét mất dưới 1 ms. Không nên thêm (thêm chi phí ghi, trái nguyên tắc của tác giả ở Module_DamBaoCauTruc:65).
-ORDER BY STT trên BaNhat/SoVang/KhenThuongTapThe. Đo thử: 500 dòng 0,55 ms không chỉ mục, 0,51 ms có chỉ mục; 2.000 dòng 2,40 ms và 2,23 ms. Lợi gần bằng 0. Không nên thêm.
-Đánh lại STT bằng CTE + truy vấn con tương quan (Form2_3:1847–1854 trên bảng gốc, Form2_3:2174–2181 trên DanhSach_Nhap). SQLite tự tạo chỉ mục tạm nên không bị O(N²), nhưng vẫn ghi lại mọi dòng. Form2_2:2474 đã dùng cách nhanh hơn (UPDATE FROM, chỉ ghi dòng đổi). Đo: thêm 1 dòng vào bảng 10.000 dòng, cách cũ 22 ms và ghi 132 KB WAL, cách mới 10 ms và ghi 20 KB, kết quả STT giống hệt. SQLite đi kèm Microsoft.Data.Sqlite 10 hỗ trợ UPDATE FROM. Nếu muốn đồng bộ với Form2_2, thay chuỗi SQL ở Form2_3:1847:
-sql
-UPDATE {BangGoc}
-SET STT = o.NewSTT, ThuTuSapXep = o.NewSTT
-FROM (SELECT ID AS rid, ROW_NUMBER() OVER (ORDER BY STT ASC, ID ASC) AS NewSTT FROM {BangGoc}) AS o
-WHERE {BangGoc}.ID = o.rid AND ({BangGoc}.STT IS NOT o.NewSTT OR {BangGoc}.ThuTuSapXep IS NOT o.NewSTT);
+1. Các chỗ bạn vừa sửa: đều đúng
+Chỗ sửa	Đánh giá
+Form2_3:1846–1861 và 2179–2193, ChayLenhNhanhHoacCu (UPDATE … FROM, lỗi cú pháp thì chạy câu cũ)	Đúng. Kết quả STT giống câu cũ (đã thử trên CSDL giả). Lỗi khác mã 1 vẫn ném ra như trước. Câu lỗi lúc chuẩn bị không làm hỏng transaction.
+Form3_12:37–46, gộp 3 lần COUNT	Đúng. Bảng rỗng ra 0 nhờ COALESCE; TinhTrang NULL không được đếm, giống bản cũ.
+Form1_1:95 và 671–673, chờ đọc nền tối đa 1,5 giây	Đúng (mục K2 của 0004). Lần đăng nhập đầu không chậm thêm vì Form1_5_Load cũng chờ đúng tác vụ đó.
+Form1_5:1687–1692, chỉ dựng trang con khi người dùng ngừng tay ≥ 400 ms	Đúng (mục K1 của 0004).
+Form1_5:314–319, bỏ điều kiện "dùng lại bản đọc chưa quá 15 giây"	Đúng, còn tốt hơn bản vá của tôi: mỗi lần đăng nhập đều đọc mới, không lẫn tài khoản cũ.
+Form1_5:1908–1916, Interlocked.Exchange lấy kết quả đọc nền	Đúng. Lần đầu (_loadExecuted = false) hàm thoát trước dòng này nên không lấy mất phần của Form1_5_Load.
 
-và ở Form2_3:2174:
+Không còn sót gì của 0004. Build c66ea30: 0 lỗi, 73 cảnh báo (như cũ).
 
-sql
-UPDATE DanhSach_Nhap
-SET STT = o.NewSTT, ThuTuSapXep = o.NewSTT
-FROM (SELECT ROWID AS rid, ROW_NUMBER() OVER (ORDER BY STT ASC) AS NewSTT FROM DanhSach_Nhap) AS o
-WHERE DanhSach_Nhap.ROWID = o.rid AND (DanhSach_Nhap.STT IS NOT o.NewSTT OR DanhSach_Nhap.ThuTuSapXep IS NOT o.NewSTT);
+2. Trạng thái các bản vá trước (chỉ ghi chỗ đổi)
+0003: phần hẹn lọc đã áp dụng. Còn sót Module_DoHieuNang.cs:30 BatBoDo = true: bộ đo vẫn chạy ở bản phát hành. Giữ true nếu bạn còn muốn gửi tôi nhật ký đo; trước khi phát hành thì đổi thành false.
+0002 (bảo mật, build vòng 12): đã có PdfiumViewer, ảnh đại diện (Form1_2), giải phóng font (Module_TrangThaiHeThong). Chưa áp dụng: S1 (Form1_1, tài khoản admin cao nhất), S2 (khóa Quên mật khẩu sau 3 lần sai), M1 (xác minh admin trước khi nạp gói / khôi phục), M2, M3 (chặn bom zip), không bật WAL trên ổ mạng, kiểm băm e_sqlite3.dll và pdfium. Các mục này cần bạn quyết định (một số cần điền băm trước khi phát hành, xem KetQua_Build_BanVa.md mục 4).
+3. Rà câu lệnh SQL
 
-Lợi: khoảng 10 ms mỗi lần thêm/nạp, người dùng gần như không thấy. Chỉ nên sửa khi tiện tay.
+Đã quét bằng script toàn bộ câu SQL trong mã nguồn (không tính Tests, ThuVien).
 
-Form3_12:41–45, ba lần COUNT quét cùng bảng. Gộp thành một lượt:
+Thiếu tham số: không có. Script báo 8 chỗ nhưng đều do tham số được thêm trước câu lệnh, qua hàm phụ (ThemThamSoKhenThuong) hoặc trong vòng lặp @p{i}. Đã kiểm tay từng chỗ.
+Chèn chuỗi vào SQL: chỉ chèn tên bảng/cột là hằng nội bộ, và đường dẫn ATTACH đã thay ' thành ''. Không có giá trị người dùng nào được chèn thẳng.
+MAX/MIN trên bảng rỗng (NULL): cả 6 chỗ đều đã kiểm DBNull hoặc dùng COALESCE/IFNULL.
+Ép kiểu (long)ExecuteScalar(): 4 chỗ, đều là COUNT nên luôn ra số, an toàn.
+Transaction: các vòng ghi nhiều dòng (Module_NhatKy:443, Module_NapKetQuaTuDonVi:296, Form5_2:745–790, Module_HoTroLuuDataTheoNamCu) đều có transaction.
+So sánh ngày dạng chuỗi trong SQL: không có.
+Lỗi mới tìm thấy: đọc ô NULL bằng GetString (mới, mức thấp đến trung bình)
+
+GetString gặp ô NULL thì ném InvalidCastException. Các bảng này cho phép NULL. CSDL cũ, CSDL nạp từ đơn vị khác hoặc sửa tay có thể có ô NULL.
+
+#	Tệp:dòng	Hậu quả khi gặp một ô NULL	Mức
+N1	Form6_2_CaiDat_DanhSachDonVi.cs:347–348 (ThemDb) và 400 (SuaDb)	Thêm và sửa đơn vị luôn lỗi (lọt ra bộ bắt lỗi chung), không thêm được đơn vị nào nữa	Trung bình
+N2	Module_DonVi.cs:249 (Module_ChucVu.GetDanhSachChucVu)	Lỗi bị nuốt, danh sách chức vụ bị cụt từ dòng NULL trở đi mà không báo	Trung bình
+N3	Form1_3_HeThong_QuenMatKhau.cs:267–268	Quên mật khẩu báo lỗi hệ thống thay vì "không khớp"	Thấp
+
+Đã sửa trong ban-va/0005-DocNULL_AnToan.patch (3 tệp, +9/−6):
+
 csharp
-using (var cmd = new SqliteCommand($"SELECT COUNT(*), COALESCE(SUM(TinhTrang = 'Đang công tác'),0), COALESCE(SUM(TinhTrang = 'Chuyển công tác'),0) FROM {tenBang}", conn))
-using (var rd = cmd.ExecuteReader())
-    if (rd.Read()) { tong = rd.GetInt32(0); dangCongTac = rd.GetInt32(1); chuyenCongTac = rd.GetInt32(2); }
+// Form6_2:347–348 (TryGiaiMa nhận object, đã xử lý DBNull)
+if (_loai.CungTen(TryGiaiMa(reader.GetValue(1)), ten))
+    return (reader.GetInt32(0), TryGiaiMa(reader.GetValue(2)));
+// Form6_2:400
+if (_loai.CungTen(TryGiaiMa(reader.GetValue(1)), tenMoi))
+// Module_DonVi.cs:249
+if (!rd.IsDBNull(0)) list.Add(rd.GetString(0));
+// Form1_3:267–268 (GiaiMa_CSDL1("") trả "", câu đó coi như không khớp)
+string cauHoiDB_Enc = reader.IsDBNull(1) ? "" : reader.GetString(1);
+string cauTraLoiDB_Enc = reader.IsDBNull(2) ? "" : reader.GetString(2);
 
-Lợi nhỏ (một lần quét thay vì ba), chỉ khi mở form xóa thống kê.
+Không đổi lược đồ, dữ liệu hay mã hóa. Build c66ea30 + 0005: 0 lỗi, 73 cảnh báo, giống hệt bản gốc. git apply --check trên c66ea30: áp được. Chưa chạy trên Windows.
 
-Về "chỉ mục mù" (blind index) cho SoHieu
+4. Điểm nghẽn dữ liệu
 
-Có thể thêm cột HMAC(SoHieu) xác định để tra bằng SQL và đặt UNIQUE. Không làm, vì: phải đổi lược đồ và ghi thêm dữ liệu cho mọi dòng cũ (trái yêu cầu không chuyển đổi dữ liệu), máy chạy bản cũ không ghi cột này nên sẽ lệch, và lộ việc hai dòng có cùng số hiệu. Cách hiện tại (kiểm trùng trong C# sau giải mã, chỉ mục RAM) là đúng với ràng buộc.
+Không thấy điểm nghẽn mới (vòng trước đã đo chỉ mục bằng EXPLAIN QUERY PLAN, xem ChiMuc_DiemNghenDuLieu.md):
 
-Thay đổi trạng thái so với các vòng trước
-Bản vá 0003: phần hẹn lọc thích ứng (Module_HenLocThichUng) đã áp dụng khắp các form. Phần tắt bộ đo chưa: Module_DoHieuNang.cs:30 vẫn BatBoDo = true (bộ đo chạy ở bản phát hành).
-Bản vá 0004 (tăng tốc đăng nhập): chưa áp dụng.
-Mới thêm ảnh chụp trang (PhuAnhChuyenTrang, LayAnhKho/LuuAnhKho): không đụng CSDL.
-Cách kiểm
+Không có vòng lặp DataRow lồng nhau (O(N²)), không có DataTable.Select trong vòng lặp.
+Các vòng lặp có mở kết nối hoặc tạo lệnh chủ yếu chạy 3–10 lượt (cài đặt tỷ lệ, chỉ huy ký duyệt). Riêng Module_NhatKy:450 (tối đa 500 dòng) và Module_NapKetQuaTuDonVi:310 tạo lệnh mới mỗi lượt, nhưng đã nằm trong transaction. Tạo lại lệnh tốn cỡ vài chục micro giây mỗi lượt (ước tính, chưa đo), tổng chưa tới 20 ms. Không cần sửa.
+Chi phí chính vẫn là đọc toàn bảng rồi giải mã, đã xử lý ở các vòng trước.
+5. Kỹ thuật C# 14 / .NET 10 còn sót
 
-CSDL thử dựng bằng Python sqlite3 3.45, dữ liệu giả, đúng lược đồ DdlDanhSach/DanhSach_Nhap/BaNhat. Thời gian đo trên máy chủ, không phải máy cơ quan; con số tương đối.
+Còn rất ít:
+
+Form2_3:497 private readonly object _theBangNhap = new(); là chỗ duy nhất còn dùng object làm khóa (32 chỗ khác đã dùng System.Threading.Lock). Đổi thành private readonly Lock _theBangNhap = new();. Lợi rất nhỏ, chỉ để đồng bộ phong cách.
+7 chỗ Regex.Replace/Match/IsMatch tĩnh (Module_XuatBienBan:164,188,190,219; Module_XuatPhieu:113; Form4_4:1312; Module_HuongDanSuDung:464) và new Regex ở Module_XuatPhieu:336 (mẫu động, phải giữ). Đều chạy lúc xuất biên bản/phiếu, không nằm trên đường nóng. .NET đã có bộ nhớ đệm cho Regex tĩnh. Đổi sang [GeneratedRegex] được, nhưng lợi gần như không thấy.
+Thread.Sleep (20 chỗ): đều nằm trên luồng nền hoặc là vòng thử lại khi tệp bị khóa. Không chặn giao diện.
+6. Việc của bạn
+Áp 0005 (3 tệp nhỏ), chạy thử: thêm/sửa đơn vị, mở danh sách chức vụ, Quên mật khẩu.
+Trước khi phát hành: BatBoDo = false.
+Quyết định các mục bảo mật của 0002 còn chưa áp dụng.
+
+diff --git a/Form1_3_HeThong_QuenMatKhau.cs b/Form1_3_HeThong_QuenMatKhau.cs
+index 4bdca00..b89cc69 100644
+--- a/Form1_3_HeThong_QuenMatKhau.cs
++++ b/Form1_3_HeThong_QuenMatKhau.cs
+@@ -264,8 +264,9 @@ namespace PhanMemThiDua2026
+                     while (reader.Read())
+                     {
+                         int id = reader.GetInt32(0);
+-                        string cauHoiDB_Enc = reader.GetString(1);
+-                        string cauTraLoiDB_Enc = reader.GetString(2);
++                        // Ô NULL => "" (giải mã ra rỗng => câu đó không khớp), không ném lỗi làm hỏng cả lần kiểm tra
++                        string cauHoiDB_Enc = reader.IsDBNull(1) ? "" : reader.GetString(1);
++                        string cauTraLoiDB_Enc = reader.IsDBNull(2) ? "" : reader.GetString(2);
+                         // ⭐ SỬA LỖI LOGIC: Phải Giải Mã CSDL rồi mới so sánh (Giống hệt cách Form1_1_HeThong_DangNhap làm)
+                         string cauHoiGiaiMa = Module_BaoMatAES.GiaiMa_CSDL1(cauHoiDB_Enc, OCSDL1.CauHoi).Trim();
+                         string cauTraLoiGiaiMa = Module_BaoMatAES.GiaiMa_CSDL1(cauTraLoiDB_Enc, OCSDL1.CauTraLoi).Trim();
+diff --git a/Form6_2_CaiDat_DanhSachDonVi.cs b/Form6_2_CaiDat_DanhSachDonVi.cs
+index 1c7fd8a..86fbbec 100644
+--- a/Form6_2_CaiDat_DanhSachDonVi.cs
++++ b/Form6_2_CaiDat_DanhSachDonVi.cs
+@@ -344,8 +344,9 @@ namespace PhanMemThiDua2026
+                 check.CommandText = $"SELECT ID, {_loai.CotTen}, ThoiGian FROM {tenBang}";
+                 using var reader = check.ExecuteReader();
+                 while (reader.Read())
+-                    if (_loai.CungTen(TryGiaiMa(reader.GetString(1)), ten))
+-                        return (reader.GetInt32(0), TryGiaiMa(reader.GetString(2)));
++                    // GetValue: ô NULL (dữ liệu cũ / nhập ngoài) => TryGiaiMa trả "" thay vì GetString ném InvalidCastException làm hỏng cả lần Thêm
++                    if (_loai.CungTen(TryGiaiMa(reader.GetValue(1)), ten))
++                        return (reader.GetInt32(0), TryGiaiMa(reader.GetValue(2)));
+             }
+             using var cmd = cn.CreateCommand();
+             cmd.CommandText = $"INSERT INTO {tenBang} ({_loai.CotTen}, ThoiGian) VALUES (@ten, @time)";
+@@ -397,7 +398,7 @@ namespace PhanMemThiDua2026
+                 check.Parameters.AddWithValue("@id", id);
+                 using var reader = check.ExecuteReader();
+                 while (reader.Read())
+-                    if (_loai.CungTen(TryGiaiMa(reader.GetString(1)), tenMoi))
++                    if (_loai.CungTen(TryGiaiMa(reader.GetValue(1)), tenMoi))   // ô NULL không làm hỏng lần Sửa
+                         return reader.GetInt32(0);
+             }
+             using var cmd = cn.CreateCommand();
+diff --git a/Module_DonVi.cs b/Module_DonVi.cs
+index af8cbe5..a925d11 100644
+--- a/Module_DonVi.cs
++++ b/Module_DonVi.cs
+@@ -246,7 +246,8 @@ namespace PhanMemThiDua2026
+                 using var rd = cmd.ExecuteReader();
+                 while (rd.Read())
+                 {
+-                    list.Add(rd.GetString(0));
++                    // Ô NULL: bỏ qua. Trước đây GetString ném lỗi => catch => mất toàn bộ chức vụ phía sau dòng NULL mà không báo
++                    if (!rd.IsDBNull(0)) list.Add(rd.GetString(0));
+                 }
+             }
+             catch (Exception ex)
+đọc 

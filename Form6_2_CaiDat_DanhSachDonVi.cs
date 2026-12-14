@@ -343,9 +343,10 @@ namespace PhanMemThiDua2026
             {
                 check.CommandText = $"SELECT ID, {_loai.CotTen}, ThoiGian FROM {tenBang}";
                 using var reader = check.ExecuteReader();
+                // GetValue: ô NULL (cột cho phép NULL; dữ liệu cũ / sửa tay) => TryGiaiMa trả "" thay vì GetString ném lỗi làm hỏng cả lần Thêm
                 while (reader.Read())
-                    if (_loai.CungTen(TryGiaiMa(reader.GetString(1)), ten))
-                        return (reader.GetInt32(0), TryGiaiMa(reader.GetString(2)));
+                    if (_loai.CungTen(TryGiaiMa(reader.GetValue(1)), ten))
+                        return (reader.GetInt32(0), TryGiaiMa(reader.GetValue(2)));
             }
             using var cmd = cn.CreateCommand();
             cmd.CommandText = $"INSERT INTO {tenBang} ({_loai.CotTen}, ThoiGian) VALUES (@ten, @time)";
@@ -397,7 +398,7 @@ namespace PhanMemThiDua2026
                 check.Parameters.AddWithValue("@id", id);
                 using var reader = check.ExecuteReader();
                 while (reader.Read())
-                    if (_loai.CungTen(TryGiaiMa(reader.GetString(1)), tenMoi))
+                    if (_loai.CungTen(TryGiaiMa(reader.GetValue(1)), tenMoi))   // ô NULL không làm hỏng lần Sửa
                         return reader.GetInt32(0);
             }
             using var cmd = cn.CreateCommand();
