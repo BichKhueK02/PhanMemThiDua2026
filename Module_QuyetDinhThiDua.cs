@@ -87,30 +87,57 @@ namespace PhanMemThiDua2026
             kq.Sort((a, b) => a.Nam != b.Nam ? b.Nam.CompareTo(a.Nam) : a.Stt.CompareTo(b.Stt));
             return kq;
         }
-        private static Dictionary<string, BanGhiChiMuc> DocChiMuc()
+        /// <summary>
+        /// Đọc chỉ mục. deGhi = true (đọc để sửa rồi GHI LẠI): không đọc được tệp (đang bị khóa, mạng chập chờn) thì ném lỗi
+        /// thay vì trả bản rỗng, vì ghi bản rỗng sẽ xóa sạch tên gốc / máy nạp / mã băm của mọi quyết định cũ.
+        /// Tệp hỏng nội dung: giữ lại một bản sao ".hong-..." rồi mới cho ghi đè.
+        /// </summary>
+        private static Dictionary<string, BanGhiChiMuc> DocChiMuc(bool deGhi = false)
         {
             var kq = new Dictionary<string, BanGhiChiMuc>(StringComparer.OrdinalIgnoreCase);
+            string tep = Path.Combine(ThuMucGoc, TenChiMuc);
             try
             {
-                string tep = Path.Combine(ThuMucGoc, TenChiMuc);
                 if (!File.Exists(tep)) return kq;
                 var ds = JsonSerializer.Deserialize<List<BanGhiChiMuc>>(File.ReadAllText(tep, Encoding.UTF8));
                 if (ds != null) foreach (var b in ds) if (!string.IsNullOrEmpty(b.Tep)) kq[b.Tep] = b;
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+            catch (JsonException ex)
             {
                 System.Diagnostics.Debug.WriteLine("[Module_QuyetDinhThiDua.DocChiMuc] " + ex.Message);   // chỉ mục hỏng: vẫn dựng cây từ tên tệp
+                if (deGhi) GiuBanChiMucHong(tep);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                System.Diagnostics.Debug.WriteLine("[Module_QuyetDinhThiDua.DocChiMuc] " + ex.Message);
+                if (deGhi) throw;   // KHÔNG ghi đè chỉ mục bằng bản rỗng
             }
             return kq;
+        }
+        private static void GiuBanChiMucHong(string tep)
+        {
+            try { File.Copy(tep, tep + ".hong-" + DateTime.Now.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture), overwrite: true); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                System.Diagnostics.Debug.WriteLine("[Module_QuyetDinhThiDua.GiuBanChiMucHong] " + ex.Message);
+            }
         }
         /// <summary>Ghi chỉ mục: ghi tệp tạm cùng thư mục rồi đổi tên, không để lại tệp dở dang khi mất điện.</summary>
         private static void GhiChiMuc(Dictionary<string, BanGhiChiMuc> chiMuc)
         {
             Directory.CreateDirectory(ThuMucGoc);
             string dich = Path.Combine(ThuMucGoc, TenChiMuc);
-            string tam = dich + ".tmp";
-            File.WriteAllText(tam, JsonSerializer.Serialize(chiMuc.Values.OrderBy(b => b.Tep, StringComparer.OrdinalIgnoreCase).ToList()), new UTF8Encoding(false));
-            File.Move(tam, dich, overwrite: true);
+            // Tên tạm riêng mỗi lượt: hai máy cùng ghi vào thư mục dùng chung không giẫm lên tệp tạm của nhau
+            string tam = dich + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                File.WriteAllText(tam, JsonSerializer.Serialize(chiMuc.Values.OrderBy(b => b.Tep, StringComparer.OrdinalIgnoreCase).ToList()), new UTF8Encoding(false));
+                File.Move(tam, dich, overwrite: true);
+            }
+            finally
+            {
+                try { if (File.Exists(tam)) File.Delete(tam); } catch { }
+            }
         }
         // ===================== KIỂM TRA TỆP =====================
         /// <summary>Trả về thông báo lỗi tiếng Việt, hoặc null nếu tệp dùng được.</summary>
@@ -157,8 +184,17 @@ namespace PhanMemThiDua2026
                     if (!Form7_5_CongCu_HuongDanPDF.DamBaoPdfium()) return null;   // không có PDFium: bỏ qua bước này, đã kiểm tra tiêu đề/đuôi
                     try
                     {
-                        using var doc = PdfDocument.Load(duongDan);
-                        return doc.PageCount > 0 ? null : "Tệp PDF không có trang nào.";
+                        // Tự mở luồng (cho phép xóa/đổi tên song song) và tự đóng khi mở thử hỏng:
+                        // PdfDocument.Load(đường dẫn) mở bằng File.OpenRead và không đóng lại khi tệp hỏng => khóa tệp nguồn.
+                        var luong = new FileStream(duongDan, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 65536, FileOptions.RandomAccess);
+                        PdfDocument doc;
+                        try { doc = PdfDocument.Load(luong); }
+                        catch { luong.Dispose(); throw; }
+                        using (doc) return doc.PageCount > 0 ? null : "Tệp PDF không có trang nào.";
+                    }
+                    catch (PdfException ex) when (ex.Error == PdfError.PasswordProtected)
+                    {
+                        return "Tệp PDF có đặt mật khẩu: hãy nạp bản không đặt mật khẩu để xem được trong phần mềm.";
                     }
                     catch (Exception ex)
                     {
@@ -205,22 +241,31 @@ namespace PhanMemThiDua2026
                 string ten, dich;
                 lock (_khoa)   // cấp STT + mã số và ghi chỉ mục trong một khóa: hai lượt nạp không trùng STT
                 {
-                    int stt = 1 + LayTatCaStt(thuMuc);
-                    string ma = TaoMaSo(thuMuc);
-                    ten = $"{stt}. QuyetDinh_ThiDua_{nam:D4}_{ma}_{bayGio:yyyyMMdd}{DuoiLuu}";
-                    dich = Path.Combine(thuMuc, ten);
-                    File.Move(tam, dich);
-                    var chiMuc = DocChiMuc();
-                    chiMuc[ten] = new BanGhiChiMuc
+                    // Khóa chỉ có tác dụng trong một tiến trình: máy khác nạp cùng lúc vào thư mục dùng chung có thể chiếm STT này
+                    // => File.Move ném IOException vì tệp đích đã có: cấp lại STT/mã số và thử lại (tối đa 5 lần)
+                    for (int lan = 0; ; lan++)
                     {
-                        Tep = ten,
-                        TenGoc = Path.GetFileName(nguon),
-                        MayNap = mayNap,
-                        TaiKhoanNap = taiKhoanNap,
-                        GioNap = bayGio.ToString("dd/MM/yyyy HH:mm:ss", CultureInfo.InvariantCulture),
-                        Bam = bam
-                    };
-                    try { GhiChiMuc(chiMuc); }
+                        int stt = 1 + LayTatCaStt(thuMuc);
+                        string ma = TaoMaSo(thuMuc);
+                        ten = $"{stt}. QuyetDinh_ThiDua_{nam:D4}_{ma}_{bayGio:yyyyMMdd}{DuoiLuu}";
+                        dich = Path.Combine(thuMuc, ten);
+                        try { File.Move(tam, dich); break; }
+                        catch (IOException) when (lan < 4 && File.Exists(dich)) { }
+                    }
+                    try
+                    {
+                        var chiMuc = DocChiMuc(deGhi: true);
+                        chiMuc[ten] = new BanGhiChiMuc
+                        {
+                            Tep = ten,
+                            TenGoc = Path.GetFileName(nguon),
+                            MayNap = mayNap,
+                            TaiKhoanNap = taiKhoanNap,
+                            GioNap = bayGio.ToString("dd/MM/yyyy HH:mm:ss", CultureInfo.InvariantCulture),
+                            Bam = bam
+                        };
+                        GhiChiMuc(chiMuc);
+                    }
                     catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                     {
                         System.Diagnostics.Debug.WriteLine("[NapAsync.GhiChiMuc] " + ex.Message);   // tệp đã vào đúng chỗ; chỉ thiếu thông tin phụ
@@ -360,7 +405,7 @@ namespace PhanMemThiDua2026
             lock (_khoa)
             {
                 string ten = Path.GetFileName(qd.DuongDan);
-                var chiMuc = DocChiMuc();
+                var chiMuc = DocChiMuc(deGhi: true);   // không đọc được chỉ mục => báo lỗi cho người dùng, không ghi đè bản rỗng
                 if (!chiMuc.TryGetValue(ten, out BanGhiChiMuc? b))
                     chiMuc[ten] = b = new BanGhiChiMuc { Tep = ten, MayNap = qd.MayNap, TaiKhoanNap = qd.TaiKhoanNap, GioNap = qd.GioNap, Bam = qd.Bam };
                 b.TenGoc = tenMoi;
@@ -383,16 +428,20 @@ namespace PhanMemThiDua2026
                 string tenMoi = $"{stt}. QuyetDinh_ThiDua_{namMoi:D4}_{qd.MaSo}_{qd.NgayNap}{DuoiLuu}";
                 dich = Path.Combine(thuMucMoi, tenMoi);
                 DiChuyenCoThuLai(tep, dich);
-                var chiMuc = DocChiMuc();
-                string tenCu = Path.GetFileName(tep);
-                chiMuc.TryGetValue(tenCu, out BanGhiChiMuc? b);
-                chiMuc.Remove(tenCu);
-                chiMuc[tenMoi] = new BanGhiChiMuc
+                try
                 {
-                    Tep = tenMoi, TenGoc = b?.TenGoc ?? qd.TenGoc, MayNap = b?.MayNap ?? qd.MayNap,
-                    TaiKhoanNap = b?.TaiKhoanNap ?? qd.TaiKhoanNap, GioNap = b?.GioNap ?? qd.GioNap, Bam = b?.Bam ?? qd.Bam
-                };
-                try { GhiChiMuc(chiMuc); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+                    var chiMuc = DocChiMuc(deGhi: true);   // không đọc được => giữ nguyên chỉ mục cũ (tệp đã chuyển đúng chỗ)
+                    string tenCu = Path.GetFileName(tep);
+                    chiMuc.TryGetValue(tenCu, out BanGhiChiMuc? b);
+                    chiMuc.Remove(tenCu);
+                    chiMuc[tenMoi] = new BanGhiChiMuc
+                    {
+                        Tep = tenMoi, TenGoc = b?.TenGoc ?? qd.TenGoc, MayNap = b?.MayNap ?? qd.MayNap,
+                        TaiKhoanNap = b?.TaiKhoanNap ?? qd.TaiKhoanNap, GioNap = b?.GioNap ?? qd.GioNap, Bam = b?.Bam ?? qd.Bam
+                    };
+                    GhiChiMuc(chiMuc);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
                 try
                 {
                     string thuMucCu = Path.GetDirectoryName(tep)!;

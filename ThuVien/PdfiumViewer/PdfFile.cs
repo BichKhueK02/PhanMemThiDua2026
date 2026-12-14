@@ -33,7 +33,12 @@ namespace PdfiumViewer
 
             var document = NativeMethods.FPDF_LoadCustomDocument(stream, password, _id);
             if (document == IntPtr.Zero)
+            {
+                // Mở hỏng (tệp hỏng / có mật khẩu): bỏ đăng ký ngay. Không có finalizer nên nếu để lại, StreamManager (tĩnh)
+                // giữ luồng mãi => tệp nguồn bị khóa tới khi tắt phần mềm, không xóa/đổi tên được.
+                StreamManager.Unregister(_id);
                 throw new PdfException((PdfError)NativeMethods.FPDF_GetLastError());
+            }
 
             LoadDocument(document);
         }

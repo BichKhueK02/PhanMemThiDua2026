@@ -987,6 +987,10 @@ namespace PhanMemThiDua2026
                     {
                         sheetsObj = w.Worksheets;
                         sheet = ((dynamic)sheetsObj).Item(muc.TenSheet);
+                        // Sheet ẩn (Hidden/VeryHidden): ExportAsFixedFormat báo "Value does not fall within the expected range"
+                        // => trước đây rơi xuống bộ vẽ + hộp "Cần kiểm tra lại". Đây là BẢN SAO TẠM, đóng không lưu: cho hiện rồi xuất.
+                        try { if ((int)((dynamic)sheet).Visible != -1) ((dynamic)sheet).Visible = -1; }   // xlSheetVisible
+                        catch (Exception ex) { Debug.WriteLine($"[XuatPdf] Không hiện được sheet ẩn {muc.TenSheet}: {ex.Message}"); }   // sổ khóa cấu trúc: để như cũ
                         ApDungDinhDangCom((dynamic)sheet, muc.TenSheet, p.TT);
                         string tam = Path.Combine(p.ThuMucTam, Guid.NewGuid().ToString("N") + ".pdf");
                         bool hetGio = false;

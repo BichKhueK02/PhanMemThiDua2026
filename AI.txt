@@ -1,6 +1,5 @@
-NỘI DUNG 1 ĐÔI KHI XUẤT PDF thì bị thông báo lỗi vậy
 
-Tiêu đề chính: Cần kiểm tra lại tệp PDF
+            Nội dung quan trọng Tiêu đề chính: Cần kiểm tra lại tệp PDF
 
 Phụ đề: Máy không xuất được bằng Office
 
@@ -10,851 +9,634 @@ Nội dung thông báo:
 
 Lưu ý: hãy mở kiểm tra lại (nhất là tệp Excel tự soạn: bố cục có thể lệch, biểu đồ và hình vẽ không có) trước khi gửi.
 
+Lý do:
+
+Microsoft Excel (sheet BÁO CÁO ĐỊNH KỲ): Value does not fall within the expected range.
+
+WPS Spreadsheets: chưa được cài đặt.
+
+LibreOffice: không tìm thấy.
+
+Không hiểu vì sao tạo được tệp pdf  nhwungv ẫn bị cảnh báo, tìm và sửa lỗi
 
 Nội dung 2
-Bản d03e2a0 có 3 lỗi P1, bản vá 0007 sửa cả 3, build được 0 lỗi nhưng chưa chạy thử trên Windows.
 
-Lộ ảnh trang của tài khoản trước: đăng xuất chỉ ẩn cửa sổ chính, nên người đăng nhập sau chuyển trang sẽ thấy thoáng qua nội dung của người trước.
-Trang chủ đọc CSDL trên luồng giao diện: 4 hàm nạp dữ liệu và phần thông báo đều mở SQLite và giải mã trên luồng giao diện, vì các hàm async của Microsoft.Data.Sqlite thực chất vẫn chạy đồng bộ. Đây là nguyên nhân chính gây khựng sau khi đăng nhập.
-Tạo bảng trên kết nối chỉ đọc: CSDL cũ thiếu bảng thì Trang chủ để trống ô hoặc hiện dòng lỗi đỏ.
+Phần PDF có 2 lỗi nặng và 2 lỗi vừa, bản vá 0008 sửa cả bốn cùng 3 lỗi nhẹ, build được 0 lỗi nhưng chưa chạy thử trên Windows.
 
-Bản vá cũng nâng 4 hiệu ứng từ khoảng 32 lên khoảng 64 khung mỗi giây, máy yếu giữ mức cũ. Mức 32 là suy ra, chưa đo trên máy thật. CSDL, mã hóa V1 đến V6 và khóa giữ nguyên.
+[P1] Liên kết trong PDF chạy thẳng chương trình (PdfRenderer.cs:796): bấm liên kết trong tệp quyết định thì .exe hoặc đường mạng chạy luôn không hỏi, còn liên kết web lại không mở. Nay chỉ mở http, https, mailto và hỏi trước.
+[P1] Có thể mất sạch thông tin quyết định cũ (Module_QuyetDinhThiDua.cs:90): khi ChiMuc.json đang bị khóa, phần mềm đọc ra rỗng rồi ghi đè, mất chỉ mục mọi năm. Nay bỏ qua lượt ghi đó, tệp hỏng thì giữ bản sao.
+[P2] Tệp PDF hỏng hoặc có mật khẩu bị khóa đến khi tắt phần mềm: không xóa hay đổi tên được trong Explorer.
+[P2] Hai máy nạp cùng lúc vào thư mục dùng chung: trùng số thứ tự làm một bên lỗi, nay tự cấp lại số và thử lại.
 
-Bản 0005 và 0006 là sửa lỗi và giảm RAM, không làm nhanh hơn. Cấu hình không còn sót gì của .NET 8. Các điểm P2, P3 và cách đo trước, sau nằm trong báo cáo ở Rà repo tìm tàn dư NET8 và điểm tối ưu NET10.
+Phần tạo, xuất, in PDF đã ổn. Phần mềm vẫn chưa kiểm SHA-256 của pdfium-x64.dll, và mình không biết máy cơ quan đang dùng bản 2018 hay bản mới, cách tự kiểm có trong báo cáo ở
 
-Rà soát vai trò kỹ sư: điểm nghẽn, luồng dữ liệu, tàn dư .NET 8, hiệu ứng (lần 18)
-
-Bản rà: commit d03e2a0 (đã có 0006). Bản vá kèm theo: ban-va/0007-DocCSDL_LuongNen_NhipHieuUng.patch. Build thử (SDK 10.0.116, Release): gốc và bản vá đều 0 lỗi, 73 cảnh báo, cùng tập cảnh báo; git apply --check trên d03e2a0: đạt. Chưa chạy trên Windows thật: phần "đo trước/sau" dưới đây là việc anh làm trên máy cơ quan.
-
-Cách đo chung (đã có sẵn trong phần mềm, không cần công cụ ngoài):
-
-Module_DoHieuNang tự mở phiên đo "Bấm Đăng nhập → giao diện chính → trang nền" và "Chuyển trang …", ghi tệp hieunang… qua Module_NhatKyNhaPhatTrien. Dòng "kẹt UI" = luồng giao diện không trả lời > 80 ms. So số lần kẹt và tổng ms kẹt trước/sau là thước đo chính cho cảm giác "khựng".
-Task Manager (RAM, CPU, cột GDI objects), dotnet-counters monitor -n PhanMemThiDua2026 (gc-heap-size, gen-2-gc-count, threadpool-queue-length).
-Đo 5 lần, bỏ lần đầu (lần đầu còn nạp JIT/đĩa), lấy trung vị.
-Tóm tắt mức ưu tiên
-#	Mức	Vị trí	Vấn đề	Trong 0007
-1	P1	Form1_5 ApDungPhienDangNhap	Ảnh chụp trang của phiên trước còn lại sau đăng xuất → đăng nhập lại	Có
-2	P1	Form1_6 LoadDuLieuCauHinhTongHopAsync	SQLite + giải mã + Directory.Exists trên luồng UI	Có
-3	P1	Module_ThongBao HienThongTinMacDinhAsync	SQLite + 6 lần giải mã trên luồng UI; CREATE TABLE trên kết nối chỉ đọc	Có
-4	P2	Form1_6 LoadThongTinAsync	Đọc trên UI; CREATE TABLE trên kết nối chỉ đọc (Tân binh)	Có
-5	P2	Form1_6 LoadDiaDiemAsync, LoadThongTinCheDoXetThiDuaNamAsync	Đọc trên UI	Có
-6	P2	4 Timer Interval = 16	Thực tế ~31 ms/khung (~32 FPS)	Có
-7	P2	ThanhTienTrinh3D	Tốc độ thanh phụ thuộc số nhịp, không theo thời gian	Có
-8	P2	Dòng ThongTin ID=1	Đọc + giải mã 4 lần mỗi lần nạp Trang chủ	Không (gợi ý)
-9	P2	91 lời gọi SQLite "Async" ở 15 tệp	Nhiều chỗ có thể vẫn chạy trên UI	Không (danh sách để rà tiếp)
-10	P3	Form2_2 TaoCauTrucCotGrid	Xóa + tạo lại 12 cột mỗi lần nạp	Không
-11	P3	Module_GiaoDien_1_6 BoVe	Timer 50 ms chạy suốt	Không
-12	P3	Module_DataCache.LayDanhSachChiDoc	DataTable.Copy() toàn bảng mỗi lần lấy	Không
-13	P3	Tàn dư API cũ	object làm khóa, Regex không sinh mã, .Result/.Wait()	Không
-
-Không có P0 mới.
-
-Hướng 1. Kiểm chứng 0005/0006 (không mặc định code mới tốt hơn)
-
-Kết luận: 0005 và 0006 là bản sửa đúng đắn và giới hạn RAM, không phải bản tăng tốc. Không thấy lỗi mới, không xử lý trùng, không tốn thêm hiệu năng đáng kể. Có một lỗ hổng cũ mà 0006 chưa phủ (mục 1).
-
-0005 (ô NULL): chỉ thêm kiểm tra DBNull trước khi giải mã. Chi phí 1 phép so sánh/ô. Không đổi luồng dữ liệu.
-0006 (Region + ảnh nhớ trang):
-Region: bỏ lỗi dùng vùng đã giải phóng. Đúng với kiến trúc hiện tại (setter Control.Region tự giải phóng vùng cũ).
-_anhNhoTrang: thêm ngân sách byte (96 MB, máy yếu 32 MB) + LRU. Ở 1080p hành vi gần như như cũ (ảnh nhỏ, ít khi chạm trần). Ở 2K/4K chặn RAM tăng không giới hạn. LRU giữ ảnh trang hay dùng nên tỷ lệ có ảnh khi chuyển trang nhỉnh hơn một chút.
-Chi phí thêm: List<Type>.Remove O(n) với n ≤ ~15 trang mỗi lần chuyển: không đáng kể.
-Anh đã áp đủ trong d03e2a0 (chỉ sửa câu chú thích FormClosed).
-1. [P1] Ảnh chụp trang của phiên trước lộ ra sau khi đăng nhập lại
-Vị trí: Form1_5_HeThong_KhungChinh.ApDungPhienDangNhap() (dòng ~1927); đăng xuất ở Form1_5_HeThong_KhungChinh FormClosing nhánh "Trở về form đăng nhập" (dòng ~1142) chỉ Hide().
-Hiện tại: XoaAnhNhoTrang() chỉ được gọi khi đổi DPI (144), đổi năm (688), đổi phiên bản (1257) và FormClosed. Đăng xuất không qua FormClosed, nên _anhNhoTrang và ảnh kho (Module_KhoGiaoDien) vẫn giữ ảnh các trang của tài khoản cũ. Khi người sau (có thể tài khoản khác) chuyển trang, hiệu ứng mờ chuyển dùng ảnh cũ này ~60 ms trước khi trang thật vẽ. Vừa lộ dữ liệu phiên trước, vừa giữ RAM vô ích.
-Mức: P1 (riêng tư + hiển thị sai).
-Sửa (đã có trong 0007): gọi XoaAnhNhoTrang(); trong ApDungPhienDangNhap ngay sau if (!_loadExecuted) return;. Lần đăng nhập đầu không ảnh hưởng (chưa có ảnh).
-Rủi ro: thấp. Lần chuyển trang đầu tiên sau đăng nhập lại không có ảnh nhớ, sẽ dùng nhánh "chưa có ảnh trang đích" như lần đăng nhập đầu. Không đổi nghiệp vụ.
-Đo: đăng nhập A → mở Phân loại, Thi đua → đăng xuất → đăng nhập B → bấm Phân loại: trước sửa thấy thoáng nội dung của A; sau sửa không. RAM sau đăng nhập lại giảm đúng bằng ngân sách ảnh đang dùng (Task Manager).
-Hướng 2. Luồng dữ liệu SQLite → AES → DTO/DataTable → lưới → màn hình
-
-Điểm mấu chốt: Microsoft.Data.Sqlite không có I/O bất đồng bộ thật. OpenAsync/ExecuteReaderAsync/ReadAsync chạy đồng bộ trên luồng gọi (chính repo cũng ghi chú ở Form1_6:130). Vì vậy await conn.OpenAsync() trong một hàm chạy trên luồng UI vẫn khóa UI suốt thời gian đọc và giải mã.
-
-Form2_2 Danh sách phân loại: đã tốt
-Bước	Luồng	Nhận xét
-Lấy dữ liệu	nền (Task.Run(bangCache.Copy()))	Không đọc lại CSDL nếu cache còn hạn
-Lọc, dựng snapshot	nền	Tốt
-Gắn lưới	UI	VirtualMode + CellValueNeeded: chỉ giải mã ô đang hiện
-Giải mã trước	nền (NapNongCacheGiaiMaNen)	Tốt
-Chưa tối ưu		Mục 10 (dựng lại cột), mục 12 (Copy toàn bảng)
-Form1_6 Trang chủ (ThucHienReloadAsync, dòng 3461): nghẽn chính khi vào Trang chủ
-Bước	Luồng (trước 0007)	Đọc thừa / giải mã lặp
-LoadThongTinCheDoXetThiDuaNamAsync	UI	–
-LayCheDoXetThiDuaNam	UI, đồng bộ	–
-LoadComboBoxDeNghi	UI, đồng bộ	–
-LoadDuLieuCauHinhTongHopAsync	UI + Directory.Exists	Đọc ThongTin lần 1 (8 cột)
-KiemTraCoDuLieuDanhSach, Bảng 1/2	nền	Tốt
-LoadDiaDiemAsync	UI	ThongTin lần 2 (DiaDiem)
-LoadThongTinAsync	UI	ThongTin lần 3 (6 cột, trùng lần 1)
-Module_ThongBao.HienThongTinMacDinhAsync	UI	ThongTin lần 4
-
-Không có chỗ nạp toàn bộ dữ liệu khi chỉ hiển thị một phần, cũng không có cập nhật hàng nghìn dòng trên UI (lưới đã VirtualMode).
-
-2. [P1] LoadDuLieuCauHinhTongHopAsync đọc CSDL và kiểm tra thư mục trên luồng UI
-Vị trí: Form1_6_HeThong_TrangChu.LoadDuLieuCauHinhTongHopAsync() dòng 3285.
-Hiện tại: mở SQLite, đọc bảng chỉ huy (giải mã từng họ tên) + ThongTin (giải mã 8 trường) rồi Directory.Exists(duongDanLuu) đều trên UI. Nếu đường dẫn lưu là ổ mạng mất kết nối hoặc USB đã rút, Directory.Exists có thể treo vài giây, giao diện đứng hẳn ngay sau đăng nhập.
-Mức: P1.
-Sửa (0007): tách phần đọc thành DocCauHinhTongHop(tableChiHuy) chạy trong Task.Run, trả về record CauHinhTongHop (đã giải mã, đã kiểm tra thư mục). Phần gán control giữ nguyên thứ tự, chạy trên UI sau khi kiểm tra IsDisposed. LaTanBinh() và Module_CheDoDoiTuong.BangChiHuyD vẫn lấy trên UI trước khi vào nền. Lỗi đọc vẫn ném lên ThucHienReloadAsync như cũ.
-Rủi ro: thấp. SafeDecrypt dùng ConcurrentDictionary + Interlocked nên an toàn đa luồng. Trong lúc chờ, UI nhận thông điệp; các sự kiện ComboBox đã được gỡ từ đầu ThucHienReloadAsync nên không chạy nhầm.
-Đo: phiên "Bấm Đăng nhập…": số lần "kẹt UI" và tổng ms kẹt quanh nhãn "Reload: cấu hình tổng hợp". Thử thêm: đặt đường dẫn lưu là ổ mạng rồi ngắt mạng, đo thời gian từ bấm Đăng nhập tới lúc bấm được menu.
-3. [P1] Module_ThongBao.HienThongTinMacDinhAsync: đọc trên UI và CREATE TABLE trên kết nối chỉ đọc
-Vị trí: Module_ThongBao.HienThongTinMacDinhAsync() dòng ~194; gọi qua ThucThiUI(async () => …) (dòng 121, 125) nên là async void trên UI.
-Hiện tại: (a) mở SQLite + LEFT JOIN + 6 lần GiaiMa trên UI. (b) Kết nối chiDoc: true nhưng chạy CREATE TABLE IF NOT EXISTS CheDo_XetThiDuaNam_CBCS. Bảng có sẵn thì vô hại; bảng thiếu thì SQLite báo "attempt to write a readonly database", cả khối thông tin bị thay bằng dòng đỏ "Lỗi khi lấy thông tin từ CSDL" (đã kiểm tra hành vi này bằng SQLite thật).
-Mức: P1 (khựng lúc vừa đăng nhập + hiện lỗi sai với CSDL cũ thiếu bảng).
-Sửa (0007): tách DocThongTinMacDinh(csdlPath) chạy trong Task.Run. Thay CREATE bằng kiểm tra sqlite_master (có tham số, COLLATE NOCASE); thiếu bảng thì bỏ LEFT JOIN, chế độ rơi về "Tháng" như cũ. Thêm kiểm tra _listBox còn sống trước khi cập nhật. Không ghi CSDL, không đổi cấu trúc CSDL cũ.
-Rủi ro: thấp. Hai lần gọi chồng nhau vẫn đúng vì phần cập nhật luôn xóa dòng ghim cũ trước khi chèn.
-Đo: như mục 2 (nhãn thông báo sau đăng nhập). Kiểm tra đúng đắn: dùng bản sao CSDL cũ đã xóa bảng CheDo_XetThiDuaNam_CBCS, đăng nhập: trước sửa thấy dòng đỏ; sau sửa thấy "Chế độ xét thi đua: Tháng".
-4. [P2] LoadThongTinAsync: đọc trên UI và CREATE TABLE trên kết nối chỉ đọc
-Vị trí: Form1_6_HeThong_TrangChu.LoadThongTinAsync() dòng 1291; CREATE ở dòng ~1340.
-Hiện tại: đọc + giải mã 6–8 trường trên UI. Ở chế độ Tân binh chạy CREATE TABLE IF NOT EXISTS ThangHeThong trên kết nối chỉ đọc. Module_DamBaoCauTruc thường đã tạo bảng nên ít khi lỗi, nhưng nó nuốt lỗi; nếu bảng thiếu thì cả hàm rơi vào catch và không gán Chỉ huy/Đề nghị/Ngày tháng.
-Mức: P2.
-Sửa (0007): phần đọc vào Task.Run (API đồng bộ). Bỏ CREATE; SELECT ThangHeThong bọc catch (SqliteException) coi như chưa có số tháng. BangChonLoaiBaoCao lấy trên UI trước. Phần gán UI giữ nguyên.
-Rủi ro: thấp. Bảng thiếu thì số tháng để trống, giống bảng rỗng trước đây.
-Đo: nhãn "Reload: thông tin" trong tệp hieunang (số lần kẹt). Đúng đắn: CSDL Tân binh thiếu bảng ThangHeThong → các ô Chỉ huy/Đề nghị vẫn có giá trị.
-5. [P2] LoadDiaDiemAsync, LoadThongTinCheDoXetThiDuaNamAsync đọc trên UI
-Vị trí: Form1_6 dòng 1201 và 2406.
-Hiện tại: đọc danh sách tỉnh/thành + địa điểm đã lưu (giải mã), và bảng chế độ xét năm, đều trên UI.
-Mức: P2.
-Sửa (0007): DocDiaDiem() và phần đọc chế độ xét năm chạy trong Task.Run; gán control sau khi kiểm tra IsDisposed. Logic "bảng chưa có/chưa có dòng → Tháng" giữ nguyên.
-Rủi ro: thấp.
-Đo: nhãn "Reload: địa điểm", "Reload: thông tin chế độ xét năm".
-8. [P2] Dòng ThongTin ID=1 bị đọc và giải mã 4 lần mỗi lần nạp Trang chủ (gợi ý, chưa sửa)
-Vị trí: mục 2, 4, 5 và Module_ThongBao (bảng trên).
-Vấn đề: cùng một dòng, cùng các cột ChiHuyD/LoaiDeNghi/Ngay/Thang/Nam/DiaDiem, mở 4 kết nối. SafeDecrypt của Form1_6 có cache nên lần 2–3 rẻ; Module_ThongBao dùng GiaiMa trực tiếp nên giải mã lại.
-Mức: P2.
-Hướng sửa: đọc ThongTin một lần trong ThucHienReloadAsync thành một record, truyền vào 3 hàm. Chưa làm trong 0007 vì phải đổi chữ ký 3 hàm và thứ tự gán (LoadThongTinAsync hiện cố ý ghi đè sau CauHinhTongHop); nên làm sau khi 0007 chạy ổn.
-Rủi ro: trung bình (thứ tự gán control).
-Đo: số lần mở kết nối (đặt Debug.WriteLine ở TaoKetNoiCSDL2) và tổng ms nhãn Reload.
-9. [P2] Còn 91 lời gọi SQLite "Async" ở 15 tệp, nhiều chỗ có thể vẫn chạy trên UI (danh sách để rà tiếp)
-
-Cùng nguyên nhân với mục 2. Chưa kiểm tra từng nơi gọi, nên đây là danh sách nghi vấn, không phải kết luận:
-
-Form6_6 các nút bấm; Form3_7 LoadDataAsync; Form4_3 xóa tất cả; Module_HeThong.LayThongTinThoiGianAsync (Form5_4 gọi); Form6_8/Form6_9 nạp và lưu; Form1_7 LayVaXuLyAnhTuDatabaseAsync; Form5_4 TaiDuLieuTomTatAsync; Form1_9 TuDongXoaNhatKyNeuCanAsync; Module_QuyetDinhThiDua.KiemTraNhanhAsync.
-Cách sửa chung: như mẫu trong 0007: phần đọc + giải mã vào Task.Run với API đồng bộ; phần gán control ở UI sau IsDisposed.
-Đo: bật phiên đo "Chuyển trang …" khi mở từng trang trên, xem dòng kẹt UI.
-10. [P3] Form2_2 dựng lại cột lưới mỗi lần nạp
-Vị trí: Form2_2_PhanLoai_DanhSach.TaoCauTrucCotGrid() dòng 905, gọi ở 4424 trong ReloadDuLieuNoiBo.
-Vấn đề: Columns.Clear() + tạo 12 cột mới mỗi lần nạp (tạo handle, tính lại bố cục).
-Mức: P3 (vài ms đến vài chục ms trên máy yếu).
-Hướng sửa: chỉ dựng khi chưa có cột hoặc chế độ cột đổi; lần sau chỉ RowCount + Invalidate.
-Rủi ro: thấp, nhưng phải giữ đúng độ rộng/ẩn hiện cột theo chế độ.
-Đo: bọc Module_DoHieuNang.Doan("Form2_2 TaoCauTrucCotGrid").
-12. [P3] Module_DataCache.LayDanhSachChiDoc sao chép toàn bảng
-bangCache.Copy() nhân đôi RAM bảng danh sách mỗi lần lấy (chạy nền nên không khựng). Hướng sửa: trả về DataView/snapshot chỉ đọc dùng chung. Rủi ro trung bình (nơi gọi có thể sửa bảng). Đo: dotnet-counters gc-heap-size khi mở/đóng Phân loại nhiều lần.
-Hướng 3. Tàn dư .NET 8
-
-Cấu hình: không còn tàn dư.
-
-PhanMemThiDua2026.csproj: net10.0-windows, TieredPGO, ReadyToRun khi publish.
-Tests csproj: net10.0-windows, xunit 2.9.3, Test.Sdk 18.13.0.
-global.json: SDK 10.0.405, rollForward: latestFeature.
-.github/workflows/build.yml: cài SDK theo global-json-file (không cài SDK 8), action ghim SHA, có kiểm tra gói có lỗ hổng.
-Không có chuỗi net8 trong mã .cs ngoài Tests/ThuVien. Các chuỗi net8.0 dùng để nhận diện và dọn bản cũ (nếu có trong trình cài/dọn dẹp): giữ nguyên theo yêu cầu.
-13. [P3] API cũ còn có thể thay bằng API .NET 9/10
-Vị trí	Hiện tại	Thay bằng	Rủi ro
-Form2_3:497	private readonly object _theBangNhap = new();	System.Threading.Lock (31 chỗ khác đã dùng)	Thấp; không dùng được nếu có Monitor.Wait/Pulse trên đối tượng này
-15 chỗ new Regex(...)	tạo lúc chạy	[GeneratedRegex] (đã có 8 chỗ)	Thấp
-33 chỗ .Result/.Wait()/GetAwaiter().GetResult()	chặn luồng	await; Form1_9:207/1814 nằm trong luồng nền nên chấp nhận được	Trung bình nếu chạy trên UI (có thể treo)
-Module_DoHieuNang:30	BatBoDo = true ở bản phát hành	Giữ (chỉ chạy trong phiên đo tối đa 90 s, là công cụ đo của mục này); nếu muốn tắt hẳn ở máy người dùng, chuyển thành cấu hình	Thấp
-
-Đo: không đổi hiệu năng cảm nhận được; lợi ích là ít cấp phát (Regex) và tránh nguy cơ treo (.Result).
-
-Hướng 4. Vì sao hiệu ứng còn giật
-
-Phần lớn hiệu ứng đã tính theo thời gian thật (Stopwatch): Form_Loading.OnTick, toast Module_HeThong (OnTick), Module_ThanhTienTrinh.Buoc, LopTruotMenu, LopChuyenTrang. Nên giật không do số bước, mà do: (a) nhịp Timer thực tế thấp, (b) luồng UI bận đọc CSDL đúng lúc hiệu ứng chạy (Hướng 2).
-
-Hiệu ứng	Nguyên nhân giật	Đánh giá
-Trượt menu / chuyển trang	Luồng UI bận nạp Trang chủ (mục 2–5) trùng lúc trượt; Timer 15 ms đã đúng	Sửa gián tiếp bởi 0007
-Mờ (fade) chuyển trang	Dùng ảnh nhớ trang; vẽ 1 bitmap/khung, không tạo form mới khi có ảnh	Ổn
-Chuyển trang lần đầu	Tạo form + nạp dữ liệu; đã có kho nạp sẵn lúc rảnh	Ổn
-Màn hình chờ, toast, thanh tiến trình	Timer Interval = 16 (mục 6)	Sửa trong 0007
-Thanh tiến trình hộp thoại xanh lá	Theo bước, không theo thời gian (mục 7)	Sửa trong 0007
-Chấm trạng thái	Timer 50 ms chạy suốt (mục 11)	P3
-Vạch chạy màn đăng nhập	Timer 33 ms (~30 FPS), cố ý	Giữ
-6. [P2] Timer Interval = 16 thực tế chỉ ~32 khung/giây
-Vị trí: Form_Loading dòng 160 (chú thích "~60 FPS" sai), Module_HeThong dòng 988 (toast), Module_ThanhTienTrinh dòng 109, Module_HopThoaiXanhLa.ThanhTienTrinh3D dòng 742.
-Vấn đề: Timer WinForms bám theo đồng hồ hệ thống Windows, mặc định 15,6 ms/nhịp. Interval 16 lớn hơn một nhịp nên nhiều khả năng bị làm tròn lên 2 nhịp, tức ~31 ms (~32 FPS). Các hiệu ứng khác trong repo đã dùng 15 (KhungChinh, BieuDoTron3D, PhanTichQuanSo, KhoiDongLai). Đây là suy luận từ cách Windows làm tròn, cần đo trên máy thật (nếu có phần mềm khác đã nâng độ phân giải đồng hồ thì 16 vẫn chạy ~16 ms).
-Mức: P2.
-Sửa (0007): thêm Module_CauHinhMay.NhipKhungHinhMs = 15, máy yếu giữ 16 như cũ (không tăng CPU ở máy cấu hình thấp). 4 Timer trên dùng giá trị này. Vì các hiệu ứng tính theo thời gian, thời lượng không đổi, chỉ mượt hơn.
-Rủi ro: thấp. Máy thường: số lần vẽ của 4 hiệu ứng này tăng gấp đôi trong lúc chúng chạy (màn hình chờ vẽ lại lớp trong suốt mỗi khung: tốn CPU hơn nhưng chỉ khi đang hiện).
-Đo: đếm khung: tạm thêm bộ đếm trong OnTick của Form_Loading, ghi số khung/giây ra Debug. Trước: ~32; sau: ~64 trên máy thường. Task Manager: CPU lúc màn hình chờ hiện.
-7. [P2] ThanhTienTrinh3D chạy theo số nhịp
-Vị trí: Module_HopThoaiXanhLa.ThanhTienTrinh3D (Tick ~dòng 750).
-Vấn đề: mỗi nhịp cộng max(0,35; 8% phần còn lại). Nhịp nhanh thì thanh chạy nhanh, UI bận thì thanh chậm/giật; đổi Interval sẽ đổi tốc độ.
-Mức: P2.
-Sửa (0007): tính theo thời gian thật, chuẩn hóa về 31,25 ms/nhịp cũ nên tốc độ cảm nhận giữ nguyên: k = dt/31,25, bước = max(0,35·k; còn lại·(1−0,92^k)); dt kẹp 1–100 ms; mốc reset khi bắt đầu chạy. ChoDayAsync giữ nguyên.
-Rủi ro: thấp.
-Đo: bấm giờ từ 0% tới 100% ở cùng một thao tác: trước/sau gần như bằng nhau; khi UI bận, thanh không còn khựng theo nhịp bị lỡ.
-11. [P3] Timer 50 ms chạy suốt cho chấm trạng thái
-Module_GiaoDien_1_6 BoVe (dòng ~1295–1340): khi bị ẩn đã bỏ vẽ nhưng vẫn đánh thức luồng UI 20 lần/giây. Hướng sửa: dừng Timer khi control ẩn hoặc form thu nhỏ (VisibleChanged), chạy lại khi hiện. Rủi ro thấp. Đo: CPU lúc ứng dụng để yên (Task Manager, cột CPU time sau 10 phút).
-Kho nạp sẵn và GC cưỡng bức: giữ nguyên
-Kho nạp sẵn (Form1_5.NapKhoAsync, ~1670): nạp Trang chủ, Phân loại, Cài đặt, Thống kê, Khen thưởng (máy yếu bỏ Khen thưởng); nhường bằng ChoRanhAsync (120/600 ms ưu tiên, 500/8000 ms còn lại); chụp ảnh mỗi trang một lần. Đã chờ lúc rảnh nên không tranh với thao tác người dùng. Chỉ cần mục 1 để xóa ảnh khi đổi phiên.
-GC Gen2 (Module_DonBoNhoRanh, Module_HieuNangGiaoDien.cs:836–885): chỉ chạy khi rảnh ≥ 20 s và bộ nhớ tăng > 150 MB, blocking: false. Không ảnh hưởng độ mượt. Form7_3:635 chạy trong Task.Run; Form3_2:3951 chỉ trong nhánh lỗi IO: ổn.
-Module_GiaoDien_7_4 dòng 998–999: GC.Collect + WaitForPendingFinalizers hai lần, chặn, sau khi nhả Excel COM. Cần thiết để Excel thoát; chỉ chạy sau khi xuất Excel nên chấp nhận (P3, giữ).
-Áp bản vá 0007
-git apply --check ban-va/0007-DocCSDL_LuongNen_NhipHieuUng.patch
-git apply ban-va/0007-DocCSDL_LuongNen_NhipHieuUng.patch
-
-8 tệp: Form1_5, Form1_6, Form_Loading, Module_HeThong, Module_HieuNangGiaoDien, Module_HopThoaiXanhLa, Module_ThanhTienTrinh, Module_ThongBao. Không đổi CSDL, không đổi mã hóa V1–V6, không đổi khóa, không chuyển đổi dữ liệu.
-
-Kiểm tra sau khi áp (trên Windows):
-
-Đăng nhập CBCS và Tân binh: Trang chủ hiện đủ Chỉ huy, Đề nghị, Ngày/Tháng/Năm, Địa điểm, Đường dẫn lưu, chế độ xét.
-Đăng xuất → đăng nhập tài khoản khác → chuyển vài trang: không thấy nội dung tài khoản trước.
-So tệp hieunang trước/sau: số lần kẹt UI trong phiên "Bấm Đăng nhập…".
-
-Nội dung 3
-diff --git a/Form1_5_HeThong_KhungChinh.cs b/Form1_5_HeThong_KhungChinh.cs
-index f60da7f..29edc4a 100644
---- a/Form1_5_HeThong_KhungChinh.cs
-+++ b/Form1_5_HeThong_KhungChinh.cs
-@@ -1930,6 +1930,9 @@ namespace PhanMemThiDua2026
-             _ = Module_HeThong.BaoNamVuaTuChuyenAsync(this);
-             Module_ManifestCSDL.HienThongBaoSauDangNhap(this);   // chờ trang chính hiện xong rồi mới báo
-             if (!_loadExecuted) return;
-+            // Đăng xuất chỉ ẩn form: ảnh chụp các trang (ảnh nhớ + ảnh kho) vẫn là dữ liệu của phiên trước (có thể khác tài khoản)
-+            // và sẽ lóe lên ~60 ms khi chuyển trang. Bỏ hết; trang nào mở lại sẽ chụp ảnh mới.
-+            XoaAnhNhoTrang();
-             // Đăng nhập LẠI (Đăng xuất -> đăng nhập): Form1_5_HeThong_KhungChinh_Load không chạy nữa. Phần đọc CSDL nền do Form1_1_HeThong_DangNhap
-             // khởi động (BatDauDocThongTinKhoiDong) đã nạp tài khoản + làm mới bộ đệm năm => dùng luôn, không mở SQLite + giải mã AES
-             // trên luồng giao diện. Chưa xong / lỗi / bản cũ (> 15 giây, vd. đi lối Quên mật khẩu không đọc trước) thì đọc đồng bộ như cũ.
-diff --git a/Form1_6_HeThong_TrangChu.cs b/Form1_6_HeThong_TrangChu.cs
-index 11e9cca..866408b 100644
---- a/Form1_6_HeThong_TrangChu.cs
-+++ b/Form1_6_HeThong_TrangChu.cs
-@@ -1209,55 +1209,9 @@ namespace PhanMemThiDua2026
-             comboBox_DiaDiem.Enabled = false;
-             try
-             {
--                var danhSachDiaDiem = new List<string>();
--                string? diaDiemDaLuu = null;
--                using (var conn = TaoKetNoiCSDL2(true))
--                {
--                    await conn.OpenAsync();
--                    const string sqlDiaDiem = """
--            SELECT DISTINCT TenTinhVaThanhPho
--            FROM TinhVaThanhPho
--            WHERE TenTinhVaThanhPho IS NOT NULL
--              AND TRIM(TenTinhVaThanhPho) <> ''
--            ORDER BY TenTinhVaThanhPho COLLATE NOCASE ASC;
--            """;
--                    using (var cmd = new SqliteCommand(sqlDiaDiem, conn))
--                    using (var rd = await cmd.ExecuteReaderAsync())
--                    {
--                        while (await rd.ReadAsync())
--                        {
--                            if (rd.IsDBNull(0)) continue;
--                            string ten = rd.GetString(0).Trim();
--                            if (!string.IsNullOrWhiteSpace(ten)) { danhSachDiaDiem.Add(ten); }
--                        }
--                    }
--                    const string sqlDiaDiemDaLuu = """
--            SELECT DiaDiem
--            FROM ThongTin
--            WHERE ID = 1
--            LIMIT 1;
--            """;
--                    using (var cmd = new SqliteCommand(sqlDiaDiemDaLuu, conn))
--                    {
--                        object? value = await cmd.ExecuteScalarAsync();
--                        if (value != null && value != DBNull.Value)
--                        {
--                            string chuoiMaHoa = value.ToString() ?? string.Empty;
--                            if (!string.IsNullOrWhiteSpace(chuoiMaHoa))
--                            {
--                                try
--                                {
--                                    diaDiemDaLuu = Module_BaoMatAES.GiaiMa(chuoiMaHoa)?.Trim();
--                                }
--                                catch (Exception ex)
--                                {
--                                    Debug.WriteLine("LoadDiaDiemAsync - " + $"Giải mã DiaDiem thất bại: {ex.Message}");
--                                    diaDiemDaLuu = null;
--                                }
--                            }
--                        }
--                    }
--                }
-+                // Đọc SQLite + giải mã trên luồng nền: OpenAsync/ExecuteReaderAsync của Microsoft.Data.Sqlite chạy ĐỒNG BỘ
-+                // trên luồng gọi, nên "await" thẳng trên luồng giao diện vẫn khóa giao diện suốt thời gian đọc.
-+                var (danhSachDiaDiem, diaDiemDaLuu) = await Task.Run(() => DocDiaDiem());
-                 if (IsDisposed || Disposing || comboBox_DiaDiem.IsDisposed || comboBox_DiaDiem.Disposing) { return; }
-                 comboBox_DiaDiem.BeginUpdate();
-                 try
-@@ -1288,6 +1242,60 @@ namespace PhanMemThiDua2026
-                 }
+diff --git a/Form7_5_CongCu_HuongDanPDF.cs b/Form7_5_CongCu_HuongDanPDF.cs
+index 1f81c46..62255d3 100644
+--- a/Form7_5_CongCu_HuongDanPDF.cs
++++ b/Form7_5_CongCu_HuongDanPDF.cs
+@@ -97,6 +97,7 @@ namespace PhanMemThiDua2026
+                 ZoomMode = PdfViewerZoomMode.FitBest    // mở ra là "Vừa trang": thấy trọn một trang
+             };
+             Controls.Add(pdfViewer);
++            pdfViewer.LinkClick += PdfViewer_LinkClick;   // tự xử lý liên kết: thư viện gốc gọi Process.Start(chuỗi) => chạy thẳng tệp .exe / đường mạng
+             _chanConTro = new ChanConTroKhiKhongCoTaiLieu(pdfViewer);
+             // Nhãn "Đang tải..." phủ lên viewer trong lúc PDF nạp ở luồng nền -> form hiện ra NGAY, không khựng
+             _lblDangTai = new Label
+@@ -500,22 +501,37 @@ namespace PhanMemThiDua2026
+                 var doc = pdfViewer.Document;
+                 if (doc == null) return;
+                 int trang = pdfViewer.Renderer.Page;
+-                _gocXoay.TryGetValue(trang, out int goc);
+-                goc = ((goc + buoc) % 360 + 360) % 360;
++                _gocXoay.TryGetValue(trang, out int gocCu);
++                int goc = ((gocCu + buoc) % 360 + 360) % 360;
+                 doc.RotatePage(trang, (PdfRotation)(goc / 90));
+                 // PdfiumViewer lưu sẵn kích thước trang nên xoay 90° sẽ sai khung: ghi tài liệu đã xoay vào bộ nhớ rồi mở lại (tệp gốc không đổi)
+-                var dem = new MemoryStream();
+-                doc.Save(dem);
+-                dem.Position = 0;
+-                var moi = PdfDocument.Load(dem);
+-                _gocXoay[trang] = goc;
+-                var cu = pdfViewer.Document;
+-                var cheDo = pdfViewer.ZoomMode;
+-                pdfViewer.Document = moi;
+-                try { cu?.Dispose(); } catch { }
+-                pdfViewer.ZoomMode = cheDo;
+-                pdfViewer.Renderer.Zoom = 1;
+-                pdfViewer.Renderer.Page = trang;
++                PdfDocument? moi = null;
++                try
++                {
++                    var dem = new MemoryStream();
++                    try
++                    {
++                        doc.Save(dem);
++                        dem.Position = 0;
++                        moi = PdfDocument.Load(dem);   // từ đây tài liệu mới giữ và tự giải phóng 'dem'
++                    }
++                    catch { dem.Dispose(); throw; }
++                    var cheDo = pdfViewer.ZoomMode;
++                    pdfViewer.Document = moi;
++                    moi = null;                        // viewer đã nhận => không giải phóng ở finally
++                    _gocXoay[trang] = goc;
++                    try { doc.Dispose(); } catch { }
++                    pdfViewer.ZoomMode = cheDo;
++                    pdfViewer.Renderer.Zoom = 1;
++                    pdfViewer.Renderer.Page = trang;
++                }
++                catch
++                {
++                    // Lỗi giữa chừng: trả góc cũ cho tài liệu đang xem để nút xoay lần sau tính đúng
++                    if (ReferenceEquals(pdfViewer.Document, doc)) { try { doc.RotatePage(trang, (PdfRotation)(gocCu / 90)); } catch { } }
++                    throw;
++                }
++                finally { moi?.Dispose(); }
              }
+             catch (Exception ex) { Debug.WriteLine("[XoayTrang] " + ex.Message); }
          }
-+        /// <summary>Chạy trên luồng nền (không chạm control): danh sách tỉnh/thành + địa điểm đã lưu (đã giải mã).</summary>
-+        private (List<string> DanhSach, string? DaLuu) DocDiaDiem()
-+        {
-+            var danhSachDiaDiem = new List<string>();
-+            string? diaDiemDaLuu = null;
-+            using (var conn = TaoKetNoiCSDL2(true))
-+            {
-+                conn.Open();
-+                const string sqlDiaDiem = """
-+            SELECT DISTINCT TenTinhVaThanhPho
-+            FROM TinhVaThanhPho
-+            WHERE TenTinhVaThanhPho IS NOT NULL
-+              AND TRIM(TenTinhVaThanhPho) <> ''
-+            ORDER BY TenTinhVaThanhPho COLLATE NOCASE ASC;
-+            """;
-+                using (var cmd = new SqliteCommand(sqlDiaDiem, conn))
-+                using (var rd = cmd.ExecuteReader())
-+                {
-+                    while (rd.Read())
-+                    {
-+                        if (rd.IsDBNull(0)) continue;
-+                        string ten = rd.GetString(0).Trim();
-+                        if (!string.IsNullOrWhiteSpace(ten)) { danhSachDiaDiem.Add(ten); }
-+                    }
-+                }
-+                const string sqlDiaDiemDaLuu = """
-+            SELECT DiaDiem
-+            FROM ThongTin
-+            WHERE ID = 1
-+            LIMIT 1;
-+            """;
-+                using (var cmd = new SqliteCommand(sqlDiaDiemDaLuu, conn))
-+                {
-+                    object? value = cmd.ExecuteScalar();
-+                    if (value != null && value != DBNull.Value)
-+                    {
-+                        string chuoiMaHoa = value.ToString() ?? string.Empty;
-+                        if (!string.IsNullOrWhiteSpace(chuoiMaHoa))
-+                        {
-+                            try
-+                            {
-+                                diaDiemDaLuu = Module_BaoMatAES.GiaiMa(chuoiMaHoa)?.Trim();
-+                            }
-+                            catch (Exception ex)
-+                            {
-+                                Debug.WriteLine("LoadDiaDiemAsync - " + $"Giải mã DiaDiem thất bại: {ex.Message}");
-+                                diaDiemDaLuu = null;
-+                            }
-+                        }
-+                    }
-+                }
-+            }
-+            return (danhSachDiaDiem, diaDiemDaLuu);
-+        }
-         private async Task LoadThongTinAsync()
-         {
-             try
-@@ -1299,12 +1307,14 @@ namespace PhanMemThiDua2026
-                 string? ngay = null, thang = null, nam = null;
-                 string? loaiBaoCao = null, chonTuan = null;
-                 string? thangHeThongRaw = null;
--                using (var conn = TaoKetNoiCSDL2(true))
-+                // 2. Xây dựng SQL động: CBCS không JOIN lấy B.ChonLoaiBaoCao, B.ChonTuan (bảng loại báo cáo chỉ có ở Tân binh / Học viên)
-+                string? bangLoaiBaoCao = Module_CheDoDoiTuong.BangChonLoaiBaoCao;   // đọc trạng thái chế độ trên luồng giao diện
-+                bool docLoaiBaoCao = laTanBinh && bangLoaiBaoCao != null;
-+                // Đọc + giải mã trên luồng nền (Microsoft.Data.Sqlite không có I/O bất đồng bộ thật)
-+                await Task.Run(() =>
-                 {
--                    await conn.OpenAsync();
--                    // 2. Xây dựng SQL động: CBCS không JOIN lấy B.ChonLoaiBaoCao, B.ChonTuan (bảng loại báo cáo chỉ có ở Tân binh / Học viên)
--                    string? bangLoaiBaoCao = Module_CheDoDoiTuong.BangChonLoaiBaoCao;
--                    bool docLoaiBaoCao = laTanBinh && bangLoaiBaoCao != null;
-+                    using var conn = TaoKetNoiCSDL2(true);
-+                    conn.Open();
-                     string sqlMain = docLoaiBaoCao
-                         ? $@"SELECT T.ChiHuyD, T.LoaiDeNghi, T.Chex_MoiThuMucXuat, 
-                            T.Ngay, T.Thang, T.Nam, B.ChonLoaiBaoCao, B.ChonTuan 
-@@ -1316,9 +1326,9 @@ namespace PhanMemThiDua2026
-                     FROM ThongTin T 
-                     WHERE T.ID = 1 LIMIT 1";
-                     using (var cmd = new SqliteCommand(sqlMain, conn))
--                    using (var reader = await cmd.ExecuteReaderAsync())
-+                    using (var reader = cmd.ExecuteReader())
-                     {
--                        if (await reader.ReadAsync())
-+                        if (reader.Read())
-                         {
-                             chiHuyD = SafeDecrypt(reader["ChiHuyD"]);
-                             loaiDeNghi = SafeDecrypt(reader["LoaiDeNghi"]);
-@@ -1334,25 +1344,29 @@ namespace PhanMemThiDua2026
-                             }
-                         }
-                     }
--                    // 3. Xử lý ThangHeThong: CHỈ thực hiện đối với TÂN BINH
-+                    // 3. Xử lý ThangHeThong: CHỈ thực hiện đối với TÂN BINH.
-+                    // Kết nối CHỈ ĐỌC: không chạy CREATE TABLE ở đây (bảng thiếu => "attempt to write a readonly database"
-+                    // làm hỏng cả lần nạp, các ô Chỉ huy/Đề nghị/Ngày tháng không được gán). Bảng do Module_DamBaoCauTruc tạo;
-+                    // thiếu bảng thì coi như chưa có số tháng, giống kết quả của bảng rỗng trước đây.
-                     if (laTanBinh)
-                     {
--                        const string sqlCreateTable = "CREATE TABLE IF NOT EXISTS ThangHeThong (ID INTEGER PRIMARY KEY, Thang TEXT);";
--                        using (var cmdTaoBang = new SqliteCommand(sqlCreateTable, conn))
--                        {
--                            await cmdTaoBang.ExecuteNonQueryAsync();
--                        }
-                         const string sqlThang = "SELECT Thang FROM ThangHeThong WHERE ID = 1 LIMIT 1";
--                        using (var cmdThang = new SqliteCommand(sqlThang, conn))
-+                        try
-                         {
--                            var resThang = await cmdThang.ExecuteScalarAsync();
-+                            using var cmdThang = new SqliteCommand(sqlThang, conn);
-+                            var resThang = cmdThang.ExecuteScalar();
-                             if (resThang != null && resThang != DBNull.Value)
-                             {
-                                 thangHeThongRaw = resThang.ToString()!.Trim();
-                             }
-                         }
-+                        catch (SqliteException ex)
-+                        {
-+                            Debug.WriteLine($"LoadThongTinAsync: chưa đọc được ThangHeThong ({ex.Message})");
-+                        }
-                     }
--                }
-+                });
-+                if (IsDisposed || Disposing) return;
-                 // --- CẬP NHẬT GIAO DIỆN (UI) ---
-                 // 4. Các Control chung (Cả Tân Binh và CBCS đều dùng)
-                 comboBox_ChiHuyD.Text = chiHuyD;
-@@ -2408,43 +2422,29 @@ WHERE ID = 1", conn);
-             string csdlPath = _csdl2Path;
-             try
+@@ -630,6 +646,14 @@ namespace PhanMemThiDua2026
+             if (IsDisposed) return false;
+             if (!File.Exists(path))
              {
--                using (var conn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(csdlPath)))
-+                // Đọc trên luồng nền (Microsoft.Data.Sqlite: OpenAsync/ExecuteScalarAsync chạy đồng bộ trên luồng gọi).
-+                // null = bảng chưa có hoặc chưa có dữ liệu => "Tháng" như trước.
-+                string? daLuu = await Task.Run(() =>
-                 {
--                    await conn.OpenAsync();
-+                    using var conn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(csdlPath));
-+                    conn.Open();
-                     // 1. Kiểm tra xem bảng CheDo_XetThiDuaNam_CBCS đã tồn tại hay chưa
-                     string sqlCheckTable = $"SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='{Module_CheDoDoiTuong.CBCS_CheDoXetNam}';";
--                    bool coBang = false;
-                     using (var cmdCheck = new SqliteCommand(sqlCheckTable, conn))
-                     {
--                        var result = await cmdCheck.ExecuteScalarAsync();
-+                        var result = cmdCheck.ExecuteScalar();
-                         long count = (result != null && result != DBNull.Value) ? Convert.ToInt64(result) : 0;
--                        coBang = (count > 0);
--                    }
--                    // 2. NẾU BẢNG CHƯA TỒN TẠI -> TẠO BẢNG, CHỌN "Tháng" VÀ THOÁT NGAY
--                    if (!coBang)
--                    {
--                        // Mặc định chọn "Tháng" cho comboBox1_CheDoXetThiDua
--                        comboBox1_CheDoXetThiDua.Text = "Tháng";
--                        // Thoát ngay lập tức
--                        return;
-+                        if (count <= 0) return null;
-                     }
--                    // 3. NẾU BẢNG ĐÃ TỒN TẠI -> ĐỌC DỮ LIỆU VÀ NẠP LÊN FORM
-+                    // 2. BẢNG ĐÃ TỒN TẠI -> ĐỌC DỮ LIỆU
-                     string sqlRead = $"SELECT ChoPhepCheDoXetThiDuaNam FROM {Module_CheDoDoiTuong.CBCS_CheDoXetNam} WHERE ID = 1;";
--                    using (var cmdRead = new SqliteCommand(sqlRead, conn))
--                    {
--                        var result = await cmdRead.ExecuteScalarAsync();
--                        if (result != null && result != DBNull.Value && !string.IsNullOrWhiteSpace(result.ToString()))
--                        {
--                            // Nạp giá trị đã lưu trong CSDL
--                            comboBox1_CheDoXetThiDua.Text = result.ToString();
--                        }
--                        else
--                        {
--                            // Trường hợp bảng đã có nhưng chưa có dòng dữ liệu -> Mặc định chọn "Tháng"
--                            comboBox1_CheDoXetThiDua.Text = "Tháng";
--                        }
--                    }
--                }
-+                    using var cmdRead = new SqliteCommand(sqlRead, conn);
-+                    var giaTri = cmdRead.ExecuteScalar();
-+                    return (giaTri != null && giaTri != DBNull.Value && !string.IsNullOrWhiteSpace(giaTri.ToString())) ? giaTri.ToString() : null;
-+                });
-+                if (IsDisposed || Disposing || comboBox1_CheDoXetThiDua.IsDisposed) return;
-+                // Có giá trị đã lưu thì nạp; bảng chưa có / chưa có dòng dữ liệu -> mặc định "Tháng"
-+                comboBox1_CheDoXetThiDua.Text = daLuu ?? "Tháng";
++                if (NhungTrongTrang)
++                {
++                    // Nhúng trong trang quản lý quyết định: tệp vừa bị xóa/chuyển ở máy khác => báo tại chỗ, không bật hộp thoại chặn
++                    _lblDangTai.Text = "Tệp PDF không còn tồn tại (có thể đã bị xóa hoặc chuyển). Hãy bấm Làm mới.";
++                    _lblDangTai.Visible = true;
++                    _lblDangTai.BringToFront();
++                    return false;
++                }
+                 MessageBox.Show("File PDF không tồn tại.", Module_HeThong.TieuDe_Loi, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                 return false;
              }
-             catch (Exception ex)
-             {
-@@ -3282,19 +3282,72 @@ WHERE ID = 1", conn);
-         // Query gốc: SELECT T.*, B.ChonLoaiBaoCao, B.ChonTuan, H.Thang ... (kéo cả cột TomTatGhiChu có thể rất lớn
-         // và 2 LEFT JOIN mà hàm không hề đọc). Chỉ lấy đúng cột được dùng.
-         // Đồng thời bỏ _dictChiHuyD (chỉ ghi, không bao giờ đọc) và cột ChucVu giải mã vô ích.
-+        /// <summary>Kết quả đọc nền của <see cref="LoadDuLieuCauHinhTongHopAsync"/> (đã giải mã, đã kiểm tra thư mục).</summary>
-+        private sealed record CauHinhTongHop(List<ComboItem> ChiHuyItems, string ChiHuyD, string LoaiDeNghi, string Chex,
-+            string Ngay, string Thang, string Nam, string DiaDiem, string DuongDanLuu, bool CoThuMucLuu);
-         private async Task LoadDuLieuCauHinhTongHopAsync()
+@@ -690,7 +714,9 @@ namespace PhanMemThiDua2026
+                 _lblDangTai.Visible = false;
+                 if (NhungTrongTrang)
+                 {
+-                    _lblDangTai.Text = "Không mở được tệp PDF này (tệp hỏng hoặc thiếu thư viện PDFium).";
++                    _lblDangTai.Text = ex is PdfException { Error: PdfError.PasswordProtected }
++                        ? "Tệp PDF này có đặt mật khẩu nên không xem trực tiếp được. Hãy nạp bản không đặt mật khẩu."
++                        : "Không mở được tệp PDF này (tệp hỏng hoặc thiếu thư viện PDFium).";
+                     _lblDangTai.Visible = true;
+                     return false;
+                 }
+@@ -730,6 +756,32 @@ namespace PhanMemThiDua2026
+             CapNhatThanhTrangThai();
+             return true;
+         }
++        /// <summary>
++        /// Liên kết trong PDF (tệp quyết định do người dùng nạp có thể từ nguồn ngoài): chuyển trang trong tài liệu thì để thư viện làm;
++        /// liên kết ra ngoài chỉ nhận http/https/mailto, hỏi trước khi mở bằng trình duyệt/ứng dụng mặc định. Mọi kiểu khác (file:, \\máy\chia sẻ, .exe...) bị chặn.
++        /// </summary>
++        private void PdfViewer_LinkClick(object sender, LinkClickEventArgs e)
++        {
++            string? chuoi = e.Link?.Uri;
++            if (string.IsNullOrWhiteSpace(chuoi)) return;   // liên kết nội bộ (TargetPage): thư viện tự chuyển trang
++            e.Handled = true;                                 // không bao giờ để thư viện tự gọi Process.Start
++            if (!Uri.TryCreate(chuoi.Trim(), UriKind.Absolute, out Uri? dich) ||
++                (dich.Scheme != Uri.UriSchemeHttp && dich.Scheme != Uri.UriSchemeHttps && dich.Scheme != Uri.UriSchemeMailto))
++            {
++                MessageBox.Show(this, "Liên kết trong tài liệu không phải địa chỉ web nên đã bị chặn để bảo vệ máy tính.",
++                    Module_HeThong.TieuDe_Loi, MessageBoxButtons.OK, MessageBoxIcon.Warning);
++                return;
++            }
++            string hien = dich.AbsoluteUri.Length > 300 ? dich.AbsoluteUri[..300] + "..." : dich.AbsoluteUri;
++            if (MessageBox.Show(this, "Tài liệu muốn mở liên kết ngoài:\n\n" + hien + "\n\nChỉ mở nếu bạn tin nguồn của tài liệu này. Mở liên kết?",
++                    "Mở liên kết", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
++                return;
++            try { Process.Start(new ProcessStartInfo(dich.AbsoluteUri) { UseShellExecute = true }); }
++            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
++            {
++                MessageBox.Show(this, "Không mở được liên kết: " + ex.Message, Module_HeThong.TieuDe_Loi, MessageBoxButtons.OK, MessageBoxIcon.Error);
++            }
++        }
+         private void TaTimThayEm_OpenPdfExternally(string path)
          {
-             if (string.IsNullOrWhiteSpace(_csdl2Path) || !File.Exists(_csdl2Path)) return;
-             bool laTanBinh = LaTanBinh();
-             string tableChiHuy = Module_CheDoDoiTuong.BangChiHuyD;   // ChiHuyD / _TanBinh / _HocVien
-+            // SQLite + giải mã AES + Directory.Exists (ổ mạng/USB đã rút có thể treo vài giây) chạy trên luồng nền.
-+            // Lỗi đọc vẫn ném ra cho ThucHienReloadAsync như trước.
-+            var dl = await Task.Run(() => DocCauHinhTongHop(tableChiHuy));
-+            if (dl == null || IsDisposed || Disposing) return;
-+            var chiHuyItems = dl.ChiHuyItems;
-+            comboBox_ChiHuyD.BeginUpdate();
+             try
+diff --git a/Module_QuyetDinhThiDua.cs b/Module_QuyetDinhThiDua.cs
+index e95898f..5734cf9 100644
+--- a/Module_QuyetDinhThiDua.cs
++++ b/Module_QuyetDinhThiDua.cs
+@@ -87,30 +87,57 @@ namespace PhanMemThiDua2026
+             kq.Sort((a, b) => a.Nam != b.Nam ? b.Nam.CompareTo(a.Nam) : a.Stt.CompareTo(b.Stt));
+             return kq;
+         }
+-        private static Dictionary<string, BanGhiChiMuc> DocChiMuc()
++        /// <summary>
++        /// Đọc chỉ mục. deGhi = true (đọc để sửa rồi GHI LẠI): không đọc được tệp (đang bị khóa, mạng chập chờn) thì ném lỗi
++        /// thay vì trả bản rỗng, vì ghi bản rỗng sẽ xóa sạch tên gốc / máy nạp / mã băm của mọi quyết định cũ.
++        /// Tệp hỏng nội dung: giữ lại một bản sao ".hong-..." rồi mới cho ghi đè.
++        /// </summary>
++        private static Dictionary<string, BanGhiChiMuc> DocChiMuc(bool deGhi = false)
+         {
+             var kq = new Dictionary<string, BanGhiChiMuc>(StringComparer.OrdinalIgnoreCase);
++            string tep = Path.Combine(ThuMucGoc, TenChiMuc);
+             try
+             {
+-                string tep = Path.Combine(ThuMucGoc, TenChiMuc);
+                 if (!File.Exists(tep)) return kq;
+                 var ds = JsonSerializer.Deserialize<List<BanGhiChiMuc>>(File.ReadAllText(tep, Encoding.UTF8));
+                 if (ds != null) foreach (var b in ds) if (!string.IsNullOrEmpty(b.Tep)) kq[b.Tep] = b;
+             }
+-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
++            catch (JsonException ex)
+             {
+                 System.Diagnostics.Debug.WriteLine("[Module_QuyetDinhThiDua.DocChiMuc] " + ex.Message);   // chỉ mục hỏng: vẫn dựng cây từ tên tệp
++                if (deGhi) GiuBanChiMucHong(tep);
++            }
++            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
++            {
++                System.Diagnostics.Debug.WriteLine("[Module_QuyetDinhThiDua.DocChiMuc] " + ex.Message);
++                if (deGhi) throw;   // KHÔNG ghi đè chỉ mục bằng bản rỗng
+             }
+             return kq;
+         }
++        private static void GiuBanChiMucHong(string tep)
++        {
++            try { File.Copy(tep, tep + ".hong-" + DateTime.Now.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture), overwrite: true); }
++            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
++            {
++                System.Diagnostics.Debug.WriteLine("[Module_QuyetDinhThiDua.GiuBanChiMucHong] " + ex.Message);
++            }
++        }
+         /// <summary>Ghi chỉ mục: ghi tệp tạm cùng thư mục rồi đổi tên, không để lại tệp dở dang khi mất điện.</summary>
+         private static void GhiChiMuc(Dictionary<string, BanGhiChiMuc> chiMuc)
+         {
+             Directory.CreateDirectory(ThuMucGoc);
+             string dich = Path.Combine(ThuMucGoc, TenChiMuc);
+-            string tam = dich + ".tmp";
+-            File.WriteAllText(tam, JsonSerializer.Serialize(chiMuc.Values.OrderBy(b => b.Tep, StringComparer.OrdinalIgnoreCase).ToList()), new UTF8Encoding(false));
+-            File.Move(tam, dich, overwrite: true);
++            // Tên tạm riêng mỗi lượt: hai máy cùng ghi vào thư mục dùng chung không giẫm lên tệp tạm của nhau
++            string tam = dich + "." + Guid.NewGuid().ToString("N") + ".tmp";
 +            try
 +            {
-+                comboBox_ChiHuyD.DataSource = chiHuyItems;
-+                comboBox_ChiHuyD.DisplayMember = "Text";
-+                comboBox_ChiHuyD.ValueMember = "ID";
-+                string savedChiHuy = dl.ChiHuyD.Trim();
-+                var match = chiHuyItems.FirstOrDefault(x => string.Equals(x.Text, savedChiHuy, StringComparison.OrdinalIgnoreCase));
-+                if (match != null) comboBox_ChiHuyD.SelectedValue = match.ID;
-+                else if (chiHuyItems.Count > 0) comboBox_ChiHuyD.SelectedIndex = 0;
++                File.WriteAllText(tam, JsonSerializer.Serialize(chiMuc.Values.OrderBy(b => b.Tep, StringComparer.OrdinalIgnoreCase).ToList()), new UTF8Encoding(false));
++                File.Move(tam, dich, overwrite: true);
 +            }
 +            finally
 +            {
-+                comboBox_ChiHuyD.EndUpdate();   // gốc: không EndUpdate nếu có exception giữa chừng
++                try { if (File.Exists(tam)) File.Delete(tam); } catch { }
 +            }
-+            com_DeNghi.Text = dl.LoaiDeNghi;
-+            string chex = dl.Chex.ToUpper();
-+            Check_MoThuMuc.Checked = (chex == "TRUE");
-+            Check_MoThuMuc.ForeColor = Check_MoThuMuc.Checked ? Color.Green : Color.Red;
-+            if (!checkBox1_TuDongChonNgayThang.Checked)
-+            {
-+                comboBox_Ngay.Text = dl.Ngay;
-+                comboBox_Thang.Text = dl.Thang;
-+                comboBox_Nam.Text = dl.Nam;
-+            }
-+            string diaDiemDaLuu = dl.DiaDiem.Trim();
-+            if (!string.IsNullOrWhiteSpace(diaDiemDaLuu))
-+            {
-+                if (!comboBox_DiaDiem.Items.Contains(diaDiemDaLuu)) comboBox_DiaDiem.Items.Add(diaDiemDaLuu);
-+                comboBox_DiaDiem.Text = diaDiemDaLuu;
-+            }
-+            if (dl.CoThuMucLuu)
-+            {
-+                label11.Text = dl.DuongDanLuu;
-+                label11.ForeColor = Color.DarkGreen;
-+            }
-+            else
-+            {
-+                label11.Text = "Chưa chọn đường dẫn xuất tệp";
-+                label11.ForeColor = Color.Gray;
-+            }
-+        }
-+        /// <summary>Chạy trên luồng nền (không chạm control). null = ThongTin chưa có dòng ID = 1 (giữ nguyên giao diện như trước).</summary>
-+        private CauHinhTongHop? DocCauHinhTongHop(string tableChiHuy)
-+        {
-             var chiHuyItems = new List<ComboItem>();
-             using var conn = TaoKetNoiCSDL2(true);
--            await conn.OpenAsync();
-+            conn.Open();
-             // 1. Đọc Chỉ Huy
-             using (var cmdCH = new SqliteCommand($"SELECT ID, HoVaTen FROM [{tableChiHuy}] WHERE HoVaTen IS NOT NULL ORDER BY ID ASC", conn))
--            using (var rdCH = await cmdCH.ExecuteReaderAsync())
-+            using (var rdCH = cmdCH.ExecuteReader())
-             {
--                while (await rdCH.ReadAsync())
-+                while (rdCH.Read())
+         }
+         // ===================== KIỂM TRA TỆP =====================
+         /// <summary>Trả về thông báo lỗi tiếng Việt, hoặc null nếu tệp dùng được.</summary>
+@@ -157,8 +184,17 @@ namespace PhanMemThiDua2026
+                     if (!Form7_5_CongCu_HuongDanPDF.DamBaoPdfium()) return null;   // không có PDFium: bỏ qua bước này, đã kiểm tra tiêu đề/đuôi
+                     try
+                     {
+-                        using var doc = PdfDocument.Load(duongDan);
+-                        return doc.PageCount > 0 ? null : "Tệp PDF không có trang nào.";
++                        // Tự mở luồng (cho phép xóa/đổi tên song song) và tự đóng khi mở thử hỏng:
++                        // PdfDocument.Load(đường dẫn) mở bằng File.OpenRead và không đóng lại khi tệp hỏng => khóa tệp nguồn.
++                        var luong = new FileStream(duongDan, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 65536, FileOptions.RandomAccess);
++                        PdfDocument doc;
++                        try { doc = PdfDocument.Load(luong); }
++                        catch { luong.Dispose(); throw; }
++                        using (doc) return doc.PageCount > 0 ? null : "Tệp PDF không có trang nào.";
++                    }
++                    catch (PdfException ex) when (ex.Error == PdfError.PasswordProtected)
++                    {
++                        return "Tệp PDF có đặt mật khẩu: hãy nạp bản không đặt mật khẩu để xem được trong phần mềm.";
+                     }
+                     catch (Exception ex)
+                     {
+@@ -205,22 +241,31 @@ namespace PhanMemThiDua2026
+                 string ten, dich;
+                 lock (_khoa)   // cấp STT + mã số và ghi chỉ mục trong một khóa: hai lượt nạp không trùng STT
                  {
-                     int id = rdCH.GetInt32(0);
-                     string hoTen = SafeDecrypt(rdCH["HoVaTen"]);
-@@ -3308,55 +3361,15 @@ WHERE ID = 1", conn);
-                Ngay, Thang, Nam, DiaDiem, ChonDuongDanXuatTep
-         FROM ThongTin
-         WHERE ID = 1 LIMIT 1";
--            using (var cmdTT = new SqliteCommand(sqlThongTin, conn))
--            using (var rdTT = await cmdTT.ExecuteReaderAsync())
--            {
--                if (await rdTT.ReadAsync())
--                {
--                    comboBox_ChiHuyD.BeginUpdate();
--                    try
--                    {
--                        comboBox_ChiHuyD.DataSource = chiHuyItems;
--                        comboBox_ChiHuyD.DisplayMember = "Text";
--                        comboBox_ChiHuyD.ValueMember = "ID";
--                        string savedChiHuy = SafeDecrypt(rdTT["ChiHuyD"]).Trim();
--                        var match = chiHuyItems.FirstOrDefault(x => string.Equals(x.Text, savedChiHuy, StringComparison.OrdinalIgnoreCase));
--                        if (match != null) comboBox_ChiHuyD.SelectedValue = match.ID;
--                        else if (chiHuyItems.Count > 0) comboBox_ChiHuyD.SelectedIndex = 0;
--                    }
--                    finally
--                    {
--                        comboBox_ChiHuyD.EndUpdate();   // gốc: không EndUpdate nếu có exception giữa chừng
--                    }
--                    com_DeNghi.Text = SafeDecrypt(rdTT["LoaiDeNghi"]);
--                    string chex = SafeDecrypt(rdTT["Chex_MoiThuMucXuat"]).ToUpper();
--                    Check_MoThuMuc.Checked = (chex == "TRUE");
--                    Check_MoThuMuc.ForeColor = Check_MoThuMuc.Checked ? Color.Green : Color.Red;
--                    if (!checkBox1_TuDongChonNgayThang.Checked)
--                    {
--                        comboBox_Ngay.Text = SafeDecrypt(rdTT["Ngay"]);
--                        comboBox_Thang.Text = SafeDecrypt(rdTT["Thang"]);
--                        comboBox_Nam.Text = SafeDecrypt(rdTT["Nam"]);
--                    }
--                    string diaDiemDaLuu = SafeDecrypt(rdTT["DiaDiem"]).Trim();
--                    if (!string.IsNullOrWhiteSpace(diaDiemDaLuu))
--                    {
--                        if (!comboBox_DiaDiem.Items.Contains(diaDiemDaLuu)) comboBox_DiaDiem.Items.Add(diaDiemDaLuu);
--                        comboBox_DiaDiem.Text = diaDiemDaLuu;
--                    }
--                    string duongDanLuu = SafeDecrypt(rdTT["ChonDuongDanXuatTep"]);
--                    if (!string.IsNullOrWhiteSpace(duongDanLuu) && Directory.Exists(duongDanLuu))
--                    {
--                        label11.Text = duongDanLuu;
--                        label11.ForeColor = Color.DarkGreen;
--                    }
--                    else
--                    {
--                        label11.Text = "Chưa chọn đường dẫn xuất tệp";
--                        label11.ForeColor = Color.Gray;
--                    }
--                }
--            }
-+            using var cmdTT = new SqliteCommand(sqlThongTin, conn);
-+            using var rdTT = cmdTT.ExecuteReader();
-+            if (!rdTT.Read()) return null;
-+            string duongDanLuu = SafeDecrypt(rdTT["ChonDuongDanXuatTep"]);
-+            bool coThuMuc = !string.IsNullOrWhiteSpace(duongDanLuu) && Directory.Exists(duongDanLuu);
-+            return new CauHinhTongHop(chiHuyItems,
-+                SafeDecrypt(rdTT["ChiHuyD"]), SafeDecrypt(rdTT["LoaiDeNghi"]), SafeDecrypt(rdTT["Chex_MoiThuMucXuat"]),
-+                SafeDecrypt(rdTT["Ngay"]), SafeDecrypt(rdTT["Thang"]), SafeDecrypt(rdTT["Nam"]),
-+                SafeDecrypt(rdTT["DiaDiem"]), duongDanLuu, coThuMuc);
-         }
-         private async void kryptonButton1_TomTatThanhTich_Click(object sender, EventArgs e)
-         {
-diff --git a/Form_Loading.cs b/Form_Loading.cs
-index 103ae54..1ca1d52 100644
---- a/Form_Loading.cs
-+++ b/Form_Loading.cs
-@@ -157,7 +157,7 @@ namespace PhanMemThiDua2026
-             ShowInTaskbar = false;
-             TopMost = true;
-             CapNhatKichThuocForm(_message);
--            _timer = new System.Windows.Forms.Timer { Interval = 16 }; // ~60 FPS
-+            _timer = new System.Windows.Forms.Timer { Interval = Module_CauHinhMay.NhipKhungHinhMs }; // 15: ~64 khung/giây (16 thực tế chỉ ~32)
-             _timer.Tick += OnTick;
-             FormClosing += (s, e) => _timer.Stop();
-         }
-diff --git a/Module_HeThong.cs b/Module_HeThong.cs
-index 18d4c61..dcc2f01 100644
---- a/Module_HeThong.cs
-+++ b/Module_HeThong.cs
-@@ -985,7 +985,7 @@ namespace PhanMemThiDua2026
-                 private readonly RectangleF _rcTitle, _rcMsg;
-                 private readonly Bitmap _shadow, _canvas;
-                 private readonly Graphics _g;
--                private readonly System.Windows.Forms.Timer _timer = new System.Windows.Forms.Timer { Interval = 16 };
-+                private readonly System.Windows.Forms.Timer _timer = new System.Windows.Forms.Timer { Interval = Module_CauHinhMay.NhipKhungHinhMs };
-                 private readonly Stopwatch _sw = new Stopwatch();
-                 private long _lastMs;
-                 private double _elapsed;            // ms đã đếm ngược (không tính lúc rê chuột vào)
-diff --git a/Module_HieuNangGiaoDien.cs b/Module_HieuNangGiaoDien.cs
-index b31b383..00e6609 100644
---- a/Module_HieuNangGiaoDien.cs
-+++ b/Module_HieuNangGiaoDien.cs
-@@ -540,6 +540,12 @@ namespace PhanMemThiDua2026
-         private const int SoLuongCpuToiThieu = 2;                        // 1-2 luồng CPU: máy yếu
-         private const long RamToiThieu = 4608L * 1024 * 1024;           // máy 4 GB (Windows báo ~3,8 GB) trở xuống: máy yếu
-         public static bool MayYeu { get; } = XacDinh();
-+        /// <summary>
-+        /// Chu kỳ Timer cho hiệu ứng tính theo thời gian thật. Đồng hồ hệ thống Windows mặc định nhảy 15,6 ms nên
-+        /// Interval = 16 thường bị làm tròn lên 2 nhịp (~31 ms, ~32 khung/giây); 15 => ~15,6 ms (~64 khung/giây) như các hiệu ứng khác.
-+        /// Máy yếu giữ 16 (như cũ) để không tranh CPU với việc thật đang chạy.
-+        /// </summary>
-+        public static int NhipKhungHinhMs { get; } = MayYeu ? 16 : 15;
-         private static bool XacDinh()
-         {
-             try
-diff --git a/Module_HopThoaiXanhLa.cs b/Module_HopThoaiXanhLa.cs
-index bd6466c..242b45c 100644
---- a/Module_HopThoaiXanhLa.cs
-+++ b/Module_HopThoaiXanhLa.cs
-@@ -739,10 +739,14 @@ namespace PhanMemThiDua2026
-     [DesignerCategory("Code")]
-     internal sealed class ThanhTienTrinh3D : Control
-     {
--        private readonly System.Windows.Forms.Timer _nhip = new() { Interval = 16 };
-+        private readonly System.Windows.Forms.Timer _nhip = new() { Interval = Module_CauHinhMay.NhipKhungHinhMs };
-         private readonly Font _font = new(Module_HeThong.TenFontHeThongDam, 9.5F);
-         private float _hien;
-         private int _mucTieu;
-+        private long _mocNhip;   // Stopwatch timestamp của nhịp trước
-+
-+        /// <summary>Bước cũ tính cho mỗi nhịp ~31,25 ms (Interval 16 bị làm tròn 2 nhịp đồng hồ hệ thống): giữ nguyên tốc độ cảm nhận.</summary>
-+        private const float NhipChuanMs = 31.25f;
- 
-         public ThanhTienTrinh3D()
-         {
-@@ -751,7 +755,13 @@ namespace PhanMemThiDua2026
-             _nhip.Tick += (_, _) =>
+-                    int stt = 1 + LayTatCaStt(thuMuc);
+-                    string ma = TaoMaSo(thuMuc);
+-                    ten = $"{stt}. QuyetDinh_ThiDua_{nam:D4}_{ma}_{bayGio:yyyyMMdd}{DuoiLuu}";
+-                    dich = Path.Combine(thuMuc, ten);
+-                    File.Move(tam, dich);
+-                    var chiMuc = DocChiMuc();
+-                    chiMuc[ten] = new BanGhiChiMuc
++                    // Khóa chỉ có tác dụng trong một tiến trình: máy khác nạp cùng lúc vào thư mục dùng chung có thể chiếm STT này
++                    // => File.Move ném IOException vì tệp đích đã có: cấp lại STT/mã số và thử lại (tối đa 5 lần)
++                    for (int lan = 0; ; lan++)
+                     {
+-                        Tep = ten,
+-                        TenGoc = Path.GetFileName(nguon),
+-                        MayNap = mayNap,
+-                        TaiKhoanNap = taiKhoanNap,
+-                        GioNap = bayGio.ToString("dd/MM/yyyy HH:mm:ss", CultureInfo.InvariantCulture),
+-                        Bam = bam
+-                    };
+-                    try { GhiChiMuc(chiMuc); }
++                        int stt = 1 + LayTatCaStt(thuMuc);
++                        string ma = TaoMaSo(thuMuc);
++                        ten = $"{stt}. QuyetDinh_ThiDua_{nam:D4}_{ma}_{bayGio:yyyyMMdd}{DuoiLuu}";
++                        dich = Path.Combine(thuMuc, ten);
++                        try { File.Move(tam, dich); break; }
++                        catch (IOException) when (lan < 4 && File.Exists(dich)) { }
++                    }
++                    try
++                    {
++                        var chiMuc = DocChiMuc(deGhi: true);
++                        chiMuc[ten] = new BanGhiChiMuc
++                        {
++                            Tep = ten,
++                            TenGoc = Path.GetFileName(nguon),
++                            MayNap = mayNap,
++                            TaiKhoanNap = taiKhoanNap,
++                            GioNap = bayGio.ToString("dd/MM/yyyy HH:mm:ss", CultureInfo.InvariantCulture),
++                            Bam = bam
++                        };
++                        GhiChiMuc(chiMuc);
++                    }
+                     catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                     {
+                         System.Diagnostics.Debug.WriteLine("[NapAsync.GhiChiMuc] " + ex.Message);   // tệp đã vào đúng chỗ; chỉ thiếu thông tin phụ
+@@ -360,7 +405,7 @@ namespace PhanMemThiDua2026
+             lock (_khoa)
              {
-                 if (_hien >= _mucTieu) { _nhip.Stop(); return; }
--                _hien = Math.Min(_mucTieu, _hien + Math.Max(0.35f, (_mucTieu - _hien) * 0.08f));
-+                // Tính theo thời gian thật (không theo số nhịp): nhịp nhanh/chậm hay UI bận thì tốc độ thanh vẫn như nhau
-+                long bay = System.Diagnostics.Stopwatch.GetTimestamp();
-+                float dt = Math.Clamp((float)((bay - _mocNhip) * 1000.0 / System.Diagnostics.Stopwatch.Frequency), 1f, 100f);
-+                _mocNhip = bay;
-+                float k = dt / NhipChuanMs;
-+                float buoc = Math.Max(0.35f * k, (_mucTieu - _hien) * (1f - MathF.Pow(0.92f, k)));
-+                _hien = Math.Min(_mucTieu, _hien + buoc);
-                 Invalidate();
-             };
-         }
-@@ -760,7 +770,11 @@ namespace PhanMemThiDua2026
-         public void DatMucTieu(int phanTram)
-         {
-             _mucTieu = Math.Max(_mucTieu, Math.Clamp(phanTram, 0, 100));
--            if (!_nhip.Enabled) _nhip.Start();
-+            if (!_nhip.Enabled)
-+            {
-+                _mocNhip = System.Diagnostics.Stopwatch.GetTimestamp();
-+                _nhip.Start();
-+            }
-         }
- 
-         /// <summary>Chờ tới khi thanh vẽ xong tới 100%.</summary>
-diff --git a/Module_ThanhTienTrinh.cs b/Module_ThanhTienTrinh.cs
-index e5cd87e..805b133 100644
---- a/Module_ThanhTienTrinh.cs
-+++ b/Module_ThanhTienTrinh.cs
-@@ -106,7 +106,7 @@ namespace PhanMemThiDua2026
-             {
-                 if (_nhip == null)
+                 string ten = Path.GetFileName(qd.DuongDan);
+-                var chiMuc = DocChiMuc();
++                var chiMuc = DocChiMuc(deGhi: true);   // không đọc được chỉ mục => báo lỗi cho người dùng, không ghi đè bản rỗng
+                 if (!chiMuc.TryGetValue(ten, out BanGhiChiMuc? b))
+                     chiMuc[ten] = b = new BanGhiChiMuc { Tep = ten, MayNap = qd.MayNap, TaiKhoanNap = qd.TaiKhoanNap, GioNap = qd.GioNap, Bam = qd.Bam };
+                 b.TenGoc = tenMoi;
+@@ -383,16 +428,20 @@ namespace PhanMemThiDua2026
+                 string tenMoi = $"{stt}. QuyetDinh_ThiDua_{namMoi:D4}_{qd.MaSo}_{qd.NgayNap}{DuoiLuu}";
+                 dich = Path.Combine(thuMucMoi, tenMoi);
+                 DiChuyenCoThuLai(tep, dich);
+-                var chiMuc = DocChiMuc();
+-                string tenCu = Path.GetFileName(tep);
+-                chiMuc.TryGetValue(tenCu, out BanGhiChiMuc? b);
+-                chiMuc.Remove(tenCu);
+-                chiMuc[tenMoi] = new BanGhiChiMuc
++                try
                  {
--                    _nhip = new System.Windows.Forms.Timer { Interval = 16 };
-+                    _nhip = new System.Windows.Forms.Timer { Interval = Module_CauHinhMay.NhipKhungHinhMs };
-                     _nhip.Tick += (_, _) => Buoc();
-                 }
-                 if (!_nhip.Enabled)
-diff --git a/Module_ThongBao.cs b/Module_ThongBao.cs
-index ae8cb4a..a59eb0f 100644
---- a/Module_ThongBao.cs
-+++ b/Module_ThongBao.cs
-@@ -191,6 +191,66 @@ namespace PhanMemThiDua2026
-                 XoaTatCa();
-             };
-         }
-+        /// <summary>Chạy trên luồng nền (không chạm control): 4 dòng ghim thông tin mặc định, đã giải mã.</summary>
-+        private static List<DongThongBao> DocThongTinMacDinh(string csdlPath)
-+        {
-+            var ds = new List<DongThongBao>(4);
-+            // TỐI ƯU 1: Dùng Pooling=True và Mode=ReadOnly để đọc file SQLite cực nhanh
-+            string connectionString = Module_KetNoiCSDL.ChuoiKetNoi(csdlPath, chiDoc: true);
-+            using var conn = new SqliteConnection(connectionString);
-+            conn.Open();
-+            // AN TOÀN 1: Kết nối CHỈ ĐỌC nên KHÔNG chạy CREATE TABLE (bảng thiếu => "attempt to write a readonly database",
-+            // cả khối thông tin bị thay bằng dòng lỗi đỏ). Kiểm tra bảng; chưa có thì bỏ LEFT JOIN, chế độ rơi về "Tháng" như cũ.
-+            bool coBangCheDo;
-+            using (var cmdKiemTra = new SqliteCommand(
-+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name=$ten COLLATE NOCASE LIMIT 1", conn))
-+            {
-+                cmdKiemTra.Parameters.AddWithValue("$ten", Module_CheDoDoiTuong.CBCS_CheDoXetNam);
-+                coBangCheDo = cmdKiemTra.ExecuteScalar() != null;
-+            }
-+            // TỐI ƯU 3: Lấy toàn bộ thông tin chỉ qua 1 câu truy vấn LEFT JOIN duy nhất
-+            string query = coBangCheDo
-+                ? $@"
-+                SELECT 
-+                    t.DiaDiem, t.Ngay, t.Thang, t.Nam, t.ChiHuyD, t.LoaiDeNghi,
-+                    c.ChoPhepCheDoXetThiDuaNam
-+                FROM ThongTin t
-+                LEFT JOIN {Module_CheDoDoiTuong.CBCS_CheDoXetNam} c ON c.ID = 1
-+                WHERE t.ID = 1 LIMIT 1"
-+                : @"
-+                SELECT 
-+                    t.DiaDiem, t.Ngay, t.Thang, t.Nam, t.ChiHuyD, t.LoaiDeNghi,
-+                    NULL AS ChoPhepCheDoXetThiDuaNam
-+                FROM ThongTin t
-+                WHERE t.ID = 1 LIMIT 1";
-+            using var cmd = new SqliteCommand(query, conn);
-+            using var reader = cmd.ExecuteReader();
-+            if (reader.Read())
-+            {
-+                // AN TOÀN 2: Giải mã bảo vệ Null-safe
-+                string diaDiem = Dep(Module_BaoMatAES.GiaiMa(reader["DiaDiem"]?.ToString() ?? ""));
-+                string ngay = Dep(Module_BaoMatAES.GiaiMa(reader["Ngay"]?.ToString() ?? ""));
-+                string thang = Dep(Module_BaoMatAES.GiaiMa(reader["Thang"]?.ToString() ?? ""));
-+                string nam = Dep(Module_BaoMatAES.GiaiMa(reader["Nam"]?.ToString() ?? ""));
-+                string chiHuyD = Dep(Module_BaoMatAES.GiaiMa(reader["ChiHuyD"]?.ToString() ?? ""));
-+                string deNghi = Dep(Module_BaoMatAES.GiaiMa(reader["LoaiDeNghi"]?.ToString() ?? ""));
-+                // Chế độ xét thi đua lưu text thuần, Fallback về "Tháng" nếu chưa có dữ liệu
-+                string? cheDoThiDua = reader["ChoPhepCheDoXetThiDuaNam"]?.ToString();
-+                if (string.IsNullOrWhiteSpace(cheDoThiDua))
-+                {
-+                    cheDoThiDua = "Tháng";
+-                    Tep = tenMoi, TenGoc = b?.TenGoc ?? qd.TenGoc, MayNap = b?.MayNap ?? qd.MayNap,
+-                    TaiKhoanNap = b?.TaiKhoanNap ?? qd.TaiKhoanNap, GioNap = b?.GioNap ?? qd.GioNap, Bam = b?.Bam ?? qd.Bam
+-                };
+-                try { GhiChiMuc(chiMuc); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
++                    var chiMuc = DocChiMuc(deGhi: true);   // không đọc được => giữ nguyên chỉ mục cũ (tệp đã chuyển đúng chỗ)
++                    string tenCu = Path.GetFileName(tep);
++                    chiMuc.TryGetValue(tenCu, out BanGhiChiMuc? b);
++                    chiMuc.Remove(tenCu);
++                    chiMuc[tenMoi] = new BanGhiChiMuc
++                    {
++                        Tep = tenMoi, TenGoc = b?.TenGoc ?? qd.TenGoc, MayNap = b?.MayNap ?? qd.MayNap,
++                        TaiKhoanNap = b?.TaiKhoanNap ?? qd.TaiKhoanNap, GioNap = b?.GioNap ?? qd.GioNap, Bam = b?.Bam ?? qd.Bam
++                    };
++                    GhiChiMuc(chiMuc);
 +                }
-+                // Kiểm tra logic chế độ để đổi tiêu đề tương ứng
-+                bool isCheDoNam = cheDoThiDua.Equals("Năm", StringComparison.OrdinalIgnoreCase);
-+                string nhanPhanLoai = isCheDoNam ? "Danh hiệu thi đua tập thể" : "Kết quả phân loại tập thể";
-+                // Nạp vào danh sách ghim
-+                ds.Add(new DongThongBao($"  Địa điểm: {diaDiem}, ngày {ngay} tháng {thang} năm {nam}", Color.MediumPurple, true));
-+                ds.Add(new DongThongBao($"  Chỉ huy duyệt: {chiHuyD}", Color.MediumPurple, true));
-+                ds.Add(new DongThongBao($"  Chế độ xét thi đua: {cheDoThiDua}", Color.MediumPurple, true));
-+                ds.Add(new DongThongBao($"  {nhanPhanLoai}: {deNghi}", Color.MediumPurple, true));
-+            }
-+            return ds;
-+        }
-         private static async Task HienThongTinMacDinhAsync()
-         {
-             if (_listBox == null || _listBox.IsDisposed) return;
-@@ -203,56 +263,9 @@ namespace PhanMemThiDua2026
++                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+                 try
                  {
-                     return;
-                 }
--                // TỐI ƯU 1: Dùng Pooling=True và Mode=ReadOnly để đọc file SQLite cực nhanh
--                string connectionString = Module_KetNoiCSDL.ChuoiKetNoi(csdlPath, chiDoc: true);
--                using (var conn = new SqliteConnection(connectionString))
--                {
--                    // TỐI ƯU 2: Dùng OpenAsync để không gây đơ/khựng giao diện (UI Thread)
--                    await conn.OpenAsync();
--                    // AN TOÀN 1: Tạo bảng CheDo_XetThiDuaNam_CBCS nếu chưa có để tránh văng Exception "no such table"
--                    using (var cmdInit = new SqliteCommand($@"
--                CREATE TABLE IF NOT EXISTS {Module_CheDoDoiTuong.CBCS_CheDoXetNam} (
--                    ID INTEGER NOT NULL PRIMARY KEY,
--                    ChoPhepCheDoXetThiDuaNam TEXT
--                );", conn))
--                    {
--                        await cmdInit.ExecuteNonQueryAsync();
--                    }
--                    // TỐI ƯU 3: Lấy toàn bộ thông tin chỉ qua 1 câu truy vấn LEFT JOIN duy nhất
--                    string query = $@"
--                SELECT 
--                    t.DiaDiem, t.Ngay, t.Thang, t.Nam, t.ChiHuyD, t.LoaiDeNghi,
--                    c.ChoPhepCheDoXetThiDuaNam
--                FROM ThongTin t
--                LEFT JOIN {Module_CheDoDoiTuong.CBCS_CheDoXetNam} c ON c.ID = 1
--                WHERE t.ID = 1 LIMIT 1";
--                    using var cmd = new SqliteCommand(query, conn);
--                    using var reader = await cmd.ExecuteReaderAsync();
--                    if (await reader.ReadAsync())
--                    {
--                        // AN TOÀN 2: Giải mã bảo vệ Null-safe
--                        string diaDiem = Dep(Module_BaoMatAES.GiaiMa(reader["DiaDiem"]?.ToString() ?? ""));
--                        string ngay = Dep(Module_BaoMatAES.GiaiMa(reader["Ngay"]?.ToString() ?? ""));
--                        string thang = Dep(Module_BaoMatAES.GiaiMa(reader["Thang"]?.ToString() ?? ""));
--                        string nam = Dep(Module_BaoMatAES.GiaiMa(reader["Nam"]?.ToString() ?? ""));
--                        string chiHuyD = Dep(Module_BaoMatAES.GiaiMa(reader["ChiHuyD"]?.ToString() ?? ""));
--                        string deNghi = Dep(Module_BaoMatAES.GiaiMa(reader["LoaiDeNghi"]?.ToString() ?? ""));
--                        // Chế độ xét thi đua lưu text thuần, Fallback về "Tháng" nếu chưa có dữ liệu
--                        string? cheDoThiDua = reader["ChoPhepCheDoXetThiDuaNam"]?.ToString();
--                        if (string.IsNullOrWhiteSpace(cheDoThiDua))
--                        {
--                            cheDoThiDua = "Tháng";
--                        }
--                        // Kiểm tra logic chế độ để đổi tiêu đề tương ứng
--                        bool isCheDoNam = cheDoThiDua.Equals("Năm", StringComparison.OrdinalIgnoreCase);
--                        string nhanPhanLoai = isCheDoNam ? "Danh hiệu thi đua tập thể" : "Kết quả phân loại tập thể";
--                        // Nạp vào danh sách ghim
--                        dsGhimMoi.Add(new DongThongBao($"  Địa điểm: {diaDiem}, ngày {ngay} tháng {thang} năm {nam}", Color.MediumPurple, true));
--                        dsGhimMoi.Add(new DongThongBao($"  Chỉ huy duyệt: {chiHuyD}", Color.MediumPurple, true));
--                        dsGhimMoi.Add(new DongThongBao($"  Chế độ xét thi đua: {cheDoThiDua}", Color.MediumPurple, true));
--                        dsGhimMoi.Add(new DongThongBao($"  {nhanPhanLoai}: {deNghi}", Color.MediumPurple, true));
--                    }
--                }
-+                // Đọc SQLite + giải mã AES trên luồng nền: OpenAsync/ExecuteReaderAsync của Microsoft.Data.Sqlite
-+                // chạy ĐỒNG BỘ trên luồng gọi, nên await thẳng ở đây vẫn khóa luồng giao diện lúc vừa đăng nhập.
-+                dsGhimMoi.AddRange(await Task.Run(() => DocThongTinMacDinh(csdlPath)));
-             }
-             catch (Exception ex)
-             {
-@@ -261,7 +274,8 @@ namespace PhanMemThiDua2026
-             }
-             dsGhimMoi.Add(new DongThongBao($"  Thời gian đăng nhập: {now:HH:mm:ss dd/MM/yyyy}", Color.Gray, true));
-             dsGhimMoi.Add(new DongThongBao(new string('-', 40), Color.Silver, true));
--            // CẬP NHẬT GIAO DIỆN LẠI TRÊN UI THREAD
-+            // CẬP NHẬT GIAO DIỆN LẠI TRÊN UI THREAD (listbox có thể đã hủy trong lúc chờ đọc nền)
-+            if (_listBox == null || _listBox.IsDisposed) return;
-             _listBox.BeginUpdate();
-             try
-             {
+                     string thuMucCu = Path.GetDirectoryName(tep)!;
+diff --git a/ThuVien/PdfiumViewer/PdfFile.cs b/ThuVien/PdfiumViewer/PdfFile.cs
+index 541180a..3a55317 100644
+--- a/ThuVien/PdfiumViewer/PdfFile.cs
++++ b/ThuVien/PdfiumViewer/PdfFile.cs
+@@ -33,7 +33,12 @@ namespace PdfiumViewer
+ 
+             var document = NativeMethods.FPDF_LoadCustomDocument(stream, password, _id);
+             if (document == IntPtr.Zero)
++            {
++                // Mở hỏng (tệp hỏng / có mật khẩu): bỏ đăng ký ngay. Không có finalizer nên nếu để lại, StreamManager (tĩnh)
++                // giữ luồng mãi => tệp nguồn bị khóa tới khi tắt phần mềm, không xóa/đổi tên được.
++                StreamManager.Unregister(_id);
+                 throw new PdfException((PdfError)NativeMethods.FPDF_GetLastError());
++            }
+ 
+             LoadDocument(document);
+         }
+
+
+         Rà soát đường ĐỌC / TẠO / XEM / MỞ tệp PDF (vòng 19)
+
+Mã nguồn: nhánh chính tại d03e2a0 (chưa có commit mới sau vòng 18). Bản vá: ban-va/0008-PDF_LienKet_ChiMuc_MatKhau.patch, 3 tệp .cs. Đã build thử: 0 lỗi, 73 cảnh báo, tập cảnh báo y hệt bản gốc. git apply --check trên d03e2a0: OK. Không đụng tới 0007 (khác tệp), áp theo thứ tự nào cũng được.
+
+Ràng buộc giữ nguyên: không đổi mã hóa, không đổi CSDL, không đổi tên hàm/biến công khai, không thêm thư viện.
+
+0. Tóm tắt
+#	Vấn đề	Mức	Trong 0008
+1	Bấm liên kết trong PDF quyết định có thể chạy thẳng tệp .exe / đường mạng; liên kết web thì không mở được	P1 (bảo mật)	Có
+2	Đọc ChiMuc.json lỗi (đang bị khóa / mạng chập chờn) → ghi đè bằng bản rỗng, mất thông tin mọi quyết định cũ	P1 (mất dữ liệu)	Có
+3	Mở thử PDF hỏng / có mật khẩu → tệp nguồn bị khóa tới khi tắt phần mềm	P2	Có
+4	Hai máy cùng nạp vào thư mục dùng chung: trùng STT → nạp lỗi; tệp tạm chỉ mục trùng tên	P2	Có
+5	Xóa / chuyển năm quyết định chạy trên luồng giao diện, có Thread.Sleep thử lại	P2	Chưa (hướng dẫn bên dưới)
+6	PDF đặt trên ổ mạng: trang được đọc dần từ tệp khi vẽ → khựng khi cuộn	P2	Chưa (đánh đổi RAM)
+7	Tệp có mật khẩu chỉ báo chung "hỏng hoặc có mật khẩu"	P3	Có
+8	Trang quản lý quyết định bật MessageBox "File PDF không tồn tại" khi tệp vừa bị xóa ở máy khác	P3	Có
+9	Xoay trang: lỗi giữa chừng làm rò tài liệu và lệch góc xoay	P3	Có
+10	Kiểm tra tồn tại tệp chạy trên luồng giao diện	P3	Chưa (nhẹ)
+
+Đường tạo / xuất / in PDF (Module_XuatPdfOffice, XemTruocKhiIn) đã làm tốt, không cần sửa: xem mục 11.
+
+1. [P1] Liên kết trong PDF chạy thẳng tệp, liên kết web không mở được
+
+Vị trí: ThuVien/PdfiumViewer/PdfRenderer.cs:782–804 (HandleLinkClick), dùng từ Form7_5_CongCu_HuongDanPDF (xem Hướng dẫn và xem quyết định nhúng trong Form3_14).
+
+Hiện tại: thư viện gọi Process.Start(e.Link.Uri). Trên .NET 10, Process.Start(string) có UseShellExecute = false:
+
+https://...: không mở được (lỗi bị nuốt im lặng).
+C:\...\x.exe, \\may\chiase\x.exe hoặc tên lệnh: chạy thẳng bằng CreateProcess, không hỏi.
+
+Tệp quyết định do người dùng nạp từ ngoài (mail, USB), nên một PDF có liên kết độc chỉ cần một cú bấm.
+
+Sửa (trong 0008, không sửa thư viện): Form7_5 tự xử lý sự kiện LinkClick (thư viện gọi sự kiện này trước, e.Handled = true thì nó bỏ qua phần tự mở):
+
+csharp
+// trong constructor, sau Controls.Add(pdfViewer);
+pdfViewer.LinkClick += PdfViewer_LinkClick;
+
+private void PdfViewer_LinkClick(object sender, LinkClickEventArgs e)
+{
+    string? chuoi = e.Link?.Uri;
+    if (string.IsNullOrWhiteSpace(chuoi)) return;   // liên kết nội bộ (TargetPage): thư viện tự chuyển trang
+    e.Handled = true;                                 // không bao giờ để thư viện tự gọi Process.Start
+    if (!Uri.TryCreate(chuoi.Trim(), UriKind.Absolute, out Uri? dich) ||
+        (dich.Scheme != Uri.UriSchemeHttp && dich.Scheme != Uri.UriSchemeHttps && dich.Scheme != Uri.UriSchemeMailto))
+    {
+        MessageBox.Show(this, "Liên kết trong tài liệu không phải địa chỉ web nên đã bị chặn để bảo vệ máy tính.",
+            Module_HeThong.TieuDe_Loi, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        return;
+    }
+    string hien = dich.AbsoluteUri.Length > 300 ? dich.AbsoluteUri[..300] + "..." : dich.AbsoluteUri;
+    if (MessageBox.Show(this, "Tài liệu muốn mở liên kết ngoài:\n\n" + hien + "\n\nChỉ mở nếu bạn tin nguồn của tài liệu này. Mở liên kết?",
+            "Mở liên kết", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
+        return;
+    try { Process.Start(new ProcessStartInfo(dich.AbsoluteUri) { UseShellExecute = true }); }
+    catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+    {
+        MessageBox.Show(this, "Không mở được liên kết: " + ex.Message, Module_HeThong.TieuDe_Loi, MessageBoxButtons.OK, MessageBoxIcon.Error);
+    }
+}
+
+Rủi ro: thấp. Mục lục và liên kết "tới trang X" vẫn do thư viện xử lý như cũ. Liên kết file: hoặc đường mạng trong PDF hướng dẫn (nếu có) sẽ bị chặn: kiểm tra HuongDan.pdf không dùng loại này.
+
+Kiểm thử:
+
+Tạo PDF (Word → Lưu PDF) có 3 liên kết: https://example.com, file:///C:/Windows/System32/notepad.exe, và một liên kết tới trang 3.
+Nạp làm quyết định rồi bấm từng liên kết.
+Kết quả mong đợi:
+Liên kết web: hỏi, chọn Có thì mở trình duyệt.
+Liên kết notepad: bị chặn, Notepad không chạy.
+Liên kết trang 3: nhảy trang.
+2. [P1] Ghi đè ChiMuc.json bằng bản rỗng khi đọc lỗi
+
+Vị trí: Module_QuyetDinhThiDua.cs:90–105 (DocChiMuc). Ba chỗ đọc rồi ghi lại: NapAsync:213, DoiTen:363, ChuyenNamLoi:386.
+
+Hiện tại: DocChiMuc gặp IOException, UnauthorizedAccessException hoặc JsonException thì trả từ điển rỗng. Các hàm trên thêm hoặc sửa 1 mục rồi GhiChiMuc, nên tệp chỉ mục chỉ còn đúng 1 mục.
+
+Khi nào xảy ra:
+
+máy khác đang ghi tệp;
+phần mềm diệt virus đang quét;
+ổ mạng chập chờn.
+
+Hậu quả là mất tên gốc, máy nạp, tài khoản nạp, giờ nạp và mã băm của mọi quyết định mọi năm. Cây thư mục vẫn dựng lại được từ tên tệp, nhưng phần thông tin này mất hẳn.
+
+(Xoa và LuuBamBoSung không bị: gặp bản rỗng thì chúng không ghi.)
+
+Sửa (0008):
+
+csharp
+private static Dictionary<string, BanGhiChiMuc> DocChiMuc(bool deGhi = false)
+{
+    var kq = new Dictionary<string, BanGhiChiMuc>(StringComparer.OrdinalIgnoreCase);
+    string tep = Path.Combine(ThuMucGoc, TenChiMuc);
+    try
+    {
+        if (!File.Exists(tep)) return kq;
+        var ds = JsonSerializer.Deserialize<List<BanGhiChiMuc>>(File.ReadAllText(tep, Encoding.UTF8));
+        if (ds != null) foreach (var b in ds) if (!string.IsNullOrEmpty(b.Tep)) kq[b.Tep] = b;
+    }
+    catch (JsonException ex)
+    {
+        System.Diagnostics.Debug.WriteLine("[Module_QuyetDinhThiDua.DocChiMuc] " + ex.Message);
+        if (deGhi) GiuBanChiMucHong(tep);          // tệp hỏng nội dung: giữ bản sao .hong-<giờ> rồi mới cho ghi đè
+    }
+    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+    {
+        System.Diagnostics.Debug.WriteLine("[Module_QuyetDinhThiDua.DocChiMuc] " + ex.Message);
+        if (deGhi) throw;                          // KHÔNG ghi đè chỉ mục bằng bản rỗng
+    }
+    return kq;
+}
+private static void GiuBanChiMucHong(string tep)
+{
+    try { File.Copy(tep, tep + ".hong-" + DateTime.Now.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture), overwrite: true); }
+    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+    {
+        System.Diagnostics.Debug.WriteLine("[Module_QuyetDinhThiDua.GiuBanChiMucHong] " + ex.Message);
+    }
+}
+
+Nơi gọi:
+
+NapAsync, ChuyenNamLoi: gọi DocChiMuc(deGhi: true) bên trong khối try … catch (IOException/UnauthorizedAccessException) đã có. Tệp PDF vẫn vào đúng chỗ; chỉ bỏ qua lượt cập nhật chỉ mục, giữ nguyên chỉ mục cũ.
+DoiTen: gọi DocChiMuc(deGhi: true). Lỗi được đẩy lên Form3_14, nơi đã có BaoLoi("Không đổi được tên", ex), để người dùng thử lại.
+LietKe (chỉ đọc): giữ nguyên hành vi cũ, vẫn dựng cây khi chỉ mục hỏng.
+
+Rủi ro: thấp.
+
+Khi chỉ mục bị khóa, lượt nạp hoặc chuyển năm đó không ghi tên gốc vào chỉ mục. Cây vẫn hiện từ tên tệp. Đổi tên báo lỗi thay vì "thành công nhưng xóa sạch".
+Sẽ có tệp ChiMuc.json.hong-* trong thư mục gốc khi chỉ mục hỏng. Không có code nào liệt kê tệp ở thư mục gốc nên không ảnh hưởng cây.
+
+Kiểm thử:
+
+Nạp 3 quyết định.
+Mở ChiMuc.json bằng một chương trình giữ khóa ghi, ví dụ PowerShell: $f=[IO.File]::Open('...\ChiMuc.json','Open','Read','None').
+Nạp quyết định thứ 4: nạp được.
+Đóng khóa ($f.Close()): chỉ mục vẫn đủ 3 mục cũ (bản gốc: chỉ còn 1).
+Đổi tên khi đang khóa: báo lỗi, chỉ mục không đổi.
+Sửa tay ChiMuc.json thành { rồi đổi tên một quyết định: có ChiMuc.json.hong-….
+3. [P2] Mở thử PDF hỏng hoặc có mật khẩu: tệp nguồn bị khóa tới khi tắt phần mềm
+
+Vị trí:
+
+ThuVien/PdfiumViewer/PdfFile.cs:24–38 (constructor);
+PdfDocument.cs:37–42 (Load(path) = File.OpenRead);
+gọi từ Module_QuyetDinhThiDua.KiemTraMoThuAsync:160 (hộp thoại nạp Form3_15).
+
+Nguyên nhân:
+
+PdfFile đăng ký luồng vào StreamManager (từ điển tĩnh) trước khi mở. Mở hỏng thì ném lỗi mà không bỏ đăng ký.
+PdfFile không có finalizer.
+Kết quả: luồng File.OpenRead bị giữ mãi, GC cũng không thu.
+Người dùng chọn một PDF hỏng hoặc có mật khẩu → báo lỗi → sang Explorer xóa, đổi tên hoặc thay tệp đó thì bị "tệp đang được dùng" cho tới khi tắt phần mềm. Mỗi lần thử lại rò thêm 1 handle.
+
+Sửa (0008), 2 chỗ:
+
+csharp
+// PdfFile.cs (thư viện trong repo, đã được vá trước đó)
+var document = NativeMethods.FPDF_LoadCustomDocument(stream, password, _id);
+if (document == IntPtr.Zero)
+{
+    StreamManager.Unregister(_id);
+    throw new PdfException((PdfError)NativeMethods.FPDF_GetLastError());
+}
+csharp
+// Module_QuyetDinhThiDua.KiemTraMoThuAsync: tự mở luồng, tự đóng khi mở hỏng, cho phép xóa/đổi tên song song
+var luong = new FileStream(duongDan, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 65536, FileOptions.RandomAccess);
+PdfDocument doc;
+try { doc = PdfDocument.Load(luong); }
+catch { luong.Dispose(); throw; }
+using (doc) return doc.PageCount > 0 ? null : "Tệp PDF không có trang nào.";
+
+Rủi ro: rất thấp. Tệp mở tốt vẫn đi đúng đường cũ, và Dispose vẫn bỏ đăng ký như trước.
+
+Kiểm thử:
+
+Tạo PDF có mật khẩu (Word → Lưu PDF → Mã hóa).
+Nạp: bị từ chối.
+Trong Explorer, đổi tên tệp đó ngay: bản gốc báo "đang được dùng", bản vá đổi được.
+Lặp 20 lần: số handle trong Task Manager không tăng dần.
+4. [P2] Hai máy nạp cùng lúc vào thư mục dùng chung
+
+Vị trí: Module_QuyetDinhThiDua.cs:205–212 (cấp STT + File.Move), GhiChiMuc:107–115.
+
+Hiện tại:
+
+lock (_khoa) chỉ chặn trong một tiến trình. Hai máy cùng tính STT = max + 1; máy sau gặp IOException ở File.Move (đích đã có), nên lượt nạp báo lỗi dù tệp hợp lệ.
+GhiChiMuc luôn ghi ChiMuc.json.tmp: hai máy cùng ghi thì giẫm tệp tạm của nhau và một bên lỗi. Tệp .tmp lỗi còn để lại rác.
+
+Sửa (0008):
+
+csharp
+for (int lan = 0; ; lan++)
+{
+    int stt = 1 + LayTatCaStt(thuMuc);
+    string ma = TaoMaSo(thuMuc);
+    ten = $"{stt}. QuyetDinh_ThiDua_{nam:D4}_{ma}_{bayGio:yyyyMMdd}{DuoiLuu}";
+    dich = Path.Combine(thuMuc, ten);
+    try { File.Move(tam, dich); break; }
+    catch (IOException) when (lan < 4 && File.Exists(dich)) { }
+}
+csharp
+string tam = dich + "." + Guid.NewGuid().ToString("N") + ".tmp";
+try
+{
+    File.WriteAllText(tam, JsonSerializer.Serialize(...), new UTF8Encoding(false));
+    File.Move(tam, dich, overwrite: true);
+}
+finally { try { if (File.Exists(tam)) File.Delete(tam); } catch { } }
+
+Còn lại (chưa sửa, ghi nhận): hai máy cùng ghi chỉ mục vẫn theo kiểu "ai ghi sau thắng", nên có thể mất thông tin của 1 lượt nạp. Muốn chặn hẳn phải có khóa tệp dùng chung (ChiMuc.lock mở FileShare.None). Chỉ nên làm nếu thực tế cơ quan để thư mục dữ liệu trên ổ mạng cho nhiều máy cùng nạp.
+
+Rủi ro: thấp. Lặp tối đa 5 lần, chỉ khi tệp đích thực sự đã tồn tại.
+
+Kiểm thử: dùng 2 máy (hoặc 2 phiên bản phần mềm) trỏ cùng thư mục dữ liệu và bấm nạp cùng lúc. Cả hai vào được, STT khác nhau, không còn ChiMuc.json.*.tmp.
+
+5. [P2] Xóa / chuyển năm chạy trên luồng giao diện (chưa sửa)
+
+Vị trí:
+
+Form3_14_ThiDua_QuanLyQuyetDinh.cs:575 (ChuyenNam), :588 (DoiNamCaThuMuc), :602 (XoaCaNam), :654 (Xoa);
+gọi XoaTepCoThuLai / DiChuyenCoThuLai (Module_QuyetDinhThiDua.cs:238–260) với Thread.Sleep(150) × tối đa 5.
+
+Vấn đề: xóa cả năm (nhiều tệp) trên ổ mạng, hoặc tệp đang bị diệt virus giữ, làm giao diện đứng vài giây mỗi tệp.
+
+Hướng sửa (giữ nguyên Module, chỉ đổi cách gọi ở Form3_14):
+
+csharp
+// ví dụ XoaCaNam: đóng trình xem trước như hiện tại (DisposePdf), rồi:
+UseWaitCursor = true; Enabled = false;
+try { await Task.Run(() => Module_QuyetDinhThiDua.XoaCaNam(nam, TaiKhoan)); }
+finally { Enabled = true; UseWaitCursor = false; }
+
+Cần đổi các hàm xử lý sự kiện tương ứng sang async void. Không đưa vào 0008 vì cần thử giao diện (khóa nút trong lúc chạy).
+
+Rủi ro: trung bình (đổi luồng ở form). Đo: xóa cả năm 30 tệp trên ổ mạng, so thời gian giao diện không phản hồi trước và sau.
+
+6. [P2] PDF trên ổ mạng: khựng khi cuộn (chưa sửa, đánh đổi RAM)
+
+Vị trí: Form7_5_CongCu_HuongDanPDF.cs:681 (new FileStream(..., FileOptions.RandomAccess) → PdfDocument.Load(luong)). Ngoài ra PdfFile.cs:216: FPDF_GetBlock cấp new byte[length] mỗi lần đọc.
+
+Vấn đề: PDFium đọc tệp dần theo trang khi vẽ, trên luồng giao diện. Tệp trên ổ mạng thì mỗi trang mới là một lượt đọc mạng nên bị khựng. Nếu mạng rớt khi đang xem, trang hiện trống hoặc báo lỗi.
+
+Hướng: nếu tệp nằm trên ổ mạng (new DriveInfo(...).DriveType == DriveType.Network hoặc đường \\) và dưới 30 MB, đọc trọn vào MemoryStream ở luồng nền trước khi Load. Cái giá là RAM bằng đúng cỡ tệp. Theo nguyên tắc "không đổi ổn định lấy hiệu ứng", chỉ làm nếu cơ quan thật sự để quyết định trên ổ mạng. Máy cục bộ thì giữ như hiện tại (tiết kiệm RAM).
+
+7–9. [P3] Đã sửa trong 0008
+7. Báo đúng tệp có mật khẩu.
+Module_QuyetDinhThiDua.KiemTraMoThuAsync bắt PdfException với Error == PdfError.PasswordProtected và trả câu "Tệp PDF có đặt mật khẩu…".
+Form7_5.NapAsync (nhãn nhúng, :693) cũng phân biệt như vậy.
+Kiểm thử: nạp PDF có mật khẩu và đọc thông báo.
+8. Không bật MessageBox khi nhúng.
+Form7_5.LoadPdfAsync:631–635: nếu NhungTrongTrang thì hiện nhãn "Tệp PDF không còn tồn tại… Hãy bấm Làm mới."
+Kiểm thử: máy A mở trang quản lý quyết định, máy B xóa tệp, máy A bấm vào quyết định đó.
+9. Xoay trang an toàn (Form7_5.XoayTrang:496–521).
+Lỗi khi Save / Load thì giải phóng MemoryStream và tài liệu mới.
+Trả góc cũ cho tài liệu đang xem, và chỉ ghi _gocXoay khi thành công.
+Kiểm thử: xoay liên tục 20 lần trên PDF 100 trang và xem RAM có tăng dần không.
+10. [P3] Chưa sửa
+Form7_5.LoadPdfAsync:630–638 gọi File.Exists + FileInfo trên luồng giao diện. Trên ổ mạng chậm, mỗi lần chọn quyết định chờ thêm một lượt hỏi mạng. Nhẹ, để nguyên.
+Form7_5.LuuBanSaoTaiLieu:450 gọi doc.Save(dlg.FileName) trên luồng giao diện. Tài liệu lớn thì đứng 1–2 giây. Nhẹ, để nguyên.
+11. Đường TẠO / XUẤT / IN PDF: đã ổn, không sửa
+Module_XuatPdfOffice (Module_GiaoDien_7_4_CongCu_XuatTepPdf.cs:689 trở đi):
+Có thư mục làm việc riêng PMTD_Xuat_<guid>, xóa trong finally. Chép nguồn với FileShare.ReadWrite | Delete.
+Kiểm tra trước khi xuất: quyền ghi, độ dài đường dẫn < 250, tệp đích đang mở.
+COM chạy trên luồng STA có giám sát 90 giây và chỉ diệt tiến trình do chính nó mở; AutomationSecurity = 3; mở sổ chỉ đọc.
+LibreOffice dùng ArgumentList và hồ sơ riêng, có hạn 120 giây/sheet.
+HoanTatTep:1069 từ chối PDF 0 byte.
+XemTruocKhiIn → PDF (Module_GiaoDien_7_7…:980 XuatPdf, GhiPdf:1341):
+Ghi tep.dangghi rồi đổi tên; hủy hoặc lỗi thì xóa tệp tạm.
+Luồng nền và luồng vẽ màn hình dùng chung khóa _khoaVe (:679), nên không tranh chấp GDI+.
+Phông chỉ nhúng ký tự đã dùng; chỉ mục phông dựng một lần, có khóa.
+Lỗi tệp đích đang mở báo rõ (Form7_7:355–362).
+In (Form7_7:229–273): kiểm tra có máy in, khoảng trang, lề cứng. Ổn.
+Mở thư mục / tệp kết quả: MoVaChonTepTrongExplorer dùng SHOpenFolderAndSelectItems, dự phòng explorer /select với UseShellExecute = false và đường dẫn trong ngoặc kép. Các Process.Start còn lại đều UseShellExecute = true với đường dẫn do phần mềm tạo. Ổn.
+
+Ghi nhận nhỏ (không sửa): ChiMucPhong dựng một lần nên phông cài thêm trong lúc phần mềm đang chạy sẽ không được nhúng (chữ thành nét vẽ) cho tới lần mở sau.
+
+12. Trạng thái thư viện PDFium
+Bản vá NativeMethods đã áp: NativeMethods.Pdfium.cs:21–40 (FPDF_InitLibrary + cờ _daKhoiTaoThuVien, FPDF_Release không làm gì) và :343–344 (FPDFDest_GetDestPageIndex). PdfiumViewer chạy được với cả DLL cũ lẫn DLL mới.
+Kiểm tra ghép đôi: Form7_5.PdfiumViewerHopVoiDll:612–617 dùng reflection để nhận biết bản vá, hoặc tìm hàm FPDF_AddRef trong DLL. Ghép sai thì chặn, không để tiến trình sập.
+Chưa có kiểm tra mã băm SHA-256 cho pdfium-x64.dll. Thư mục HuongDanSuDung có quyền ghi thì một DLL bị thay sẽ được nạp vào tiến trình. Mã băm bản bblanchon 161.0.8206 đã ghi ở TongHop_RaSoat_6Nhom_va_PDFium.md. Nên áp đề xuất kiểm băm ở báo cáo đó (không gộp vào 0008 vì cần biết chắc DLL nào đang phát hành).
+DLL đang phát hành: không có trong repo, nên không xác định được là bản 2018 (có V8/XFA) hay bản mới. Cách tự kiểm: chạy lệnh PowerShell Get-FileHash ...\HuongDanSuDung\pdfium-x64.dll -Algorithm SHA256 rồi so với mã băm trong báo cáo trên.
+Sai kiến trúc / thiếu DLL: DamBaoPdfium:560–610 bắt được, báo bằng _loiPdfium. Khi nhúng thì hiện nhãn, khi xem Hướng dẫn thì mở bằng ứng dụng PDF mặc định. Ổn.
+13. Cách áp
+git apply ban-va/0008-PDF_LienKet_ChiMuc_MatKhau.patch
+
+Tệp đổi:
+
+Form7_5_CongCu_HuongDanPDF.cs
+Module_QuyetDinhThiDua.cs
+ThuVien/PdfiumViewer/PdfFile.cs
+
+Không đổi CSDL, mã hóa, khóa hay tên hàm công khai. 

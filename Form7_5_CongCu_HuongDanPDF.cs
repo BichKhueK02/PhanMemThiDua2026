@@ -97,6 +97,7 @@ namespace PhanMemThiDua2026
                 ZoomMode = PdfViewerZoomMode.FitBest    // mở ra là "Vừa trang": thấy trọn một trang
             };
             Controls.Add(pdfViewer);
+            pdfViewer.LinkClick += PdfViewer_LinkClick;   // tự xử lý liên kết: thư viện gốc gọi Process.Start(chuỗi) => chạy thẳng tệp .exe / đường mạng
             _chanConTro = new ChanConTroKhiKhongCoTaiLieu(pdfViewer);
             // Nhãn "Đang tải..." phủ lên viewer trong lúc PDF nạp ở luồng nền -> form hiện ra NGAY, không khựng
             _lblDangTai = new Label
@@ -500,22 +501,37 @@ namespace PhanMemThiDua2026
                 var doc = pdfViewer.Document;
                 if (doc == null) return;
                 int trang = pdfViewer.Renderer.Page;
-                _gocXoay.TryGetValue(trang, out int goc);
-                goc = ((goc + buoc) % 360 + 360) % 360;
+                _gocXoay.TryGetValue(trang, out int gocCu);
+                int goc = ((gocCu + buoc) % 360 + 360) % 360;
                 doc.RotatePage(trang, (PdfRotation)(goc / 90));
                 // PdfiumViewer lưu sẵn kích thước trang nên xoay 90° sẽ sai khung: ghi tài liệu đã xoay vào bộ nhớ rồi mở lại (tệp gốc không đổi)
-                var dem = new MemoryStream();
-                doc.Save(dem);
-                dem.Position = 0;
-                var moi = PdfDocument.Load(dem);
-                _gocXoay[trang] = goc;
-                var cu = pdfViewer.Document;
-                var cheDo = pdfViewer.ZoomMode;
-                pdfViewer.Document = moi;
-                try { cu?.Dispose(); } catch { }
-                pdfViewer.ZoomMode = cheDo;
-                pdfViewer.Renderer.Zoom = 1;
-                pdfViewer.Renderer.Page = trang;
+                PdfDocument? moi = null;
+                try
+                {
+                    var dem = new MemoryStream();
+                    try
+                    {
+                        doc.Save(dem);
+                        dem.Position = 0;
+                        moi = PdfDocument.Load(dem);   // từ đây tài liệu mới giữ và tự giải phóng 'dem'
+                    }
+                    catch { dem.Dispose(); throw; }
+                    var cheDo = pdfViewer.ZoomMode;
+                    pdfViewer.Document = moi;
+                    moi = null;                        // viewer đã nhận => không giải phóng ở finally
+                    _gocXoay[trang] = goc;
+                    try { doc.Dispose(); } catch { }
+                    pdfViewer.ZoomMode = cheDo;
+                    pdfViewer.Renderer.Zoom = 1;
+                    pdfViewer.Renderer.Page = trang;
+                }
+                catch
+                {
+                    // Lỗi giữa chừng: trả góc cũ cho tài liệu đang xem để nút xoay lần sau tính đúng
+                    if (ReferenceEquals(pdfViewer.Document, doc)) { try { doc.RotatePage(trang, (PdfRotation)(gocCu / 90)); } catch { } }
+                    throw;
+                }
+                finally { moi?.Dispose(); }
             }
             catch (Exception ex) { Debug.WriteLine("[XoayTrang] " + ex.Message); }
         }
@@ -630,6 +646,14 @@ namespace PhanMemThiDua2026
             if (IsDisposed) return false;
             if (!File.Exists(path))
             {
+                if (NhungTrongTrang)
+                {
+                    // Nhúng trong trang quản lý quyết định: tệp vừa bị xóa/chuyển ở máy khác => báo tại chỗ, không bật hộp thoại chặn
+                    _lblDangTai.Text = "Tệp PDF không còn tồn tại (có thể đã bị xóa hoặc chuyển). Hãy bấm Làm mới.";
+                    _lblDangTai.Visible = true;
+                    _lblDangTai.BringToFront();
+                    return false;
+                }
                 MessageBox.Show("File PDF không tồn tại.", Module_HeThong.TieuDe_Loi, MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return false;
             }
@@ -690,7 +714,9 @@ namespace PhanMemThiDua2026
                 _lblDangTai.Visible = false;
                 if (NhungTrongTrang)
                 {
-                    _lblDangTai.Text = "Không mở được tệp PDF này (tệp hỏng hoặc thiếu thư viện PDFium).";
+                    _lblDangTai.Text = ex is PdfException { Error: PdfError.PasswordProtected }
+                        ? "Tệp PDF này có đặt mật khẩu nên không xem trực tiếp được. Hãy nạp bản không đặt mật khẩu."
+                        : "Không mở được tệp PDF này (tệp hỏng hoặc thiếu thư viện PDFium).";
                     _lblDangTai.Visible = true;
                     return false;
                 }
@@ -730,6 +756,32 @@ namespace PhanMemThiDua2026
             CapNhatThanhTrangThai();
             return true;
         }
+        /// <summary>
+        /// Liên kết trong PDF (tệp quyết định do người dùng nạp có thể từ nguồn ngoài): chuyển trang trong tài liệu thì để thư viện làm;
+        /// liên kết ra ngoài chỉ nhận http/https/mailto, hỏi trước khi mở bằng trình duyệt/ứng dụng mặc định. Mọi kiểu khác (file:, \\máy\chia sẻ, .exe...) bị chặn.
+        /// </summary>
+        private void PdfViewer_LinkClick(object sender, LinkClickEventArgs e)
+        {
+            string? chuoi = e.Link?.Uri;
+            if (string.IsNullOrWhiteSpace(chuoi)) return;   // liên kết nội bộ (TargetPage): thư viện tự chuyển trang
+            e.Handled = true;                                 // không bao giờ để thư viện tự gọi Process.Start
+            if (!Uri.TryCreate(chuoi.Trim(), UriKind.Absolute, out Uri? dich) ||
+                (dich.Scheme != Uri.UriSchemeHttp && dich.Scheme != Uri.UriSchemeHttps && dich.Scheme != Uri.UriSchemeMailto))
+            {
+                Module_HopThoaiXanhLa.Hien(this, "Mở liên kết", "Đã chặn liên kết", "Liên kết không phải địa chỉ web",
+                    "Liên kết trong tài liệu không phải địa chỉ web (http, https, mailto) nên đã bị chặn để bảo vệ máy tính.\n\n" + RutGon(chuoi), lamNoi: true);
+                return;
+            }
+            if (!Module_HopThoaiXanhLa.HoiDongY(this, "Mở liên kết", "Mở liên kết ngoài?", "Tài liệu muốn mở một địa chỉ bên ngoài",
+                    RutGon(dich.AbsoluteUri) + "\n\nChỉ mở nếu bạn tin nguồn của tài liệu này.", chuDongY: "Mở liên kết", chuHuy: "Không mở"))
+                return;
+            try { Process.Start(new ProcessStartInfo(dich.AbsoluteUri) { UseShellExecute = true }); }
+            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+            {
+                Module_HopThoaiXanhLa.HienLoi(this, "Không mở được liên kết", ex.Message);
+            }
+        }
+        private static string RutGon(string s) => s.Length > 300 ? s[..300] + "..." : s;
         private void TaTimThayEm_OpenPdfExternally(string path)
         {
             try
