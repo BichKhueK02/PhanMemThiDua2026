@@ -92,6 +92,7 @@ namespace PhanMemThiDua2026
         /// Máy trung bình dựng Trang chủ từ đầu mất ~0,6–1,2 s (nhật ký đo); quá hạn thì Form1_5_HeThong_KhungChinh_Load tự nạp nốt Trang chủ.
         /// </summary>
         private const int ToiDaChoTrangChuMs = 2500;
+        private const int ToiDaChoDocNenMs = 1500;   // quá hạn: ApDungPhienDangNhap tự đọc đồng bộ như cũ
         public Form1_1_HeThong_DangNhap()
         {
             _cs1Doc = TaoChuoiKetNoi(_csdl1Path, "ReadOnly", 10);
@@ -666,6 +667,9 @@ namespace PhanMemThiDua2026
                     // Form1_5_HeThong_KhungChinh nạp tiếp chúng ở nền sau khi hiện; bấm trang chưa nạp thì trang đó được dựng ngay khi bấm.
                     // Trang chủ đã nạp sẵn lúc người dùng còn gõ mật khẩu -> trả về tức thì.
                     await Module_GiaoDien_1_5_HeThong_KhungChinh.DamBaoTrangChuAsync(ToiDaChoTrangChuMs);
+                    if (IsDisposed) return;
+                    // Chờ (không chặn giao diện) phần đọc CSDL nền xong: đăng nhập lại thì ApDungPhienDangNhap khỏi đọc trên luồng giao diện
+                    await Form1_5_HeThong_KhungChinh.ChoThongTinKhoiDongAsync(ToiDaChoDocNenMs);
                     if (IsDisposed) return;
                     Debug.WriteLine($"[DangNhap] Trang chủ sẵn sàng sau {_swDangNhap?.ElapsedMilliseconds} ms");
                     Module_DoHieuNang.Moc("Hết chờ Trang chủ -> hiện Form1_5_HeThong_KhungChinh");

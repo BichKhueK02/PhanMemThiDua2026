@@ -1,504 +1,72 @@
-Muốn cả phần mềm nhanh gấp 3 thì tinh chỉnh thêm không đạt được nữa, riêng ô tìm kiếm thì nhanh được khoảng 3 đến 4 lần (ước lượng).
+tìm điểm nghẽn dữ liệu, hoặc các lỗi về hiệu năng, load dữ liệu vv, chỉ mục đã dùng đúng chưa, index qua SoHieu đã dùng hợp lý chưa
+Đã chuyển sang Rà repo tìm tàn dư NET8 và điểm tối ưu NET10. Mình rà từng chỉ mục so với truy vấn thật, xem riêng chỉ mục SoHieu có được dùng không, và chạy thử kế hoạch truy vấn trên CSDL mẫu nếu dựng được.
+Chỉ mục ở bản d3abbc6 đang dùng đúng, và không đặt chỉ mục trên SoHieu là hợp lý.
 
-Bản 7f395ee đã có gần đủ cách làm nhanh: giữ form và dựng sẵn lúc rảnh, lưới ảo, giải mã song song có bộ đệm. Phần còn lại chỉ tính bằng mili giây.
+STT: cả ba bảng danh sách đều có idx_STT. Mình chạy thử kế hoạch truy vấn trên CSDL 10.000 dòng, mọi truy vấn theo STT đều dùng chỉ mục này.
+SoHieu: mã hóa AES-GCM với nonce ngẫu nhiên, cùng số hiệu ra bản mã khác nhau, nên chỉ mục hay UNIQUE trên cột này không bao giờ khớp. Bạn xóa các chỉ mục cũ ở Module_DamBaoCauTruc.cs:64–70 là đúng.
+Tra SoHieu: đi qua chỉ mục trong RAM hoặc đọc một lượt rồi giải mã, không có truy vấn lặp từng dòng.
 
-Ô tìm kiếm ở 10 trang: hiện chờ 150 đến 300 ms sau phím cuối mới lọc, dù lọc chỉ mất vài ms. Bản vá tự chỉnh thời gian chờ theo tốc độ máy, gõ tới đâu lưới lọc tới đó.
-Bộ đo hiệu năng: đang luôn bật, bản vá chỉ bật khi có tệp BAT_DO_HIEU_NANG.txt hoặc ở bản Debug.
-Trượt menu: rút ngắn hiệu ứng, tùy bạn có áp hay không.
+Còn hai chỗ nhỏ, sửa khi tiện, có SQL thay thế trong báo cáo ở Rà repo tìm tàn dư NET8 và điểm tối ưu NET10:
 
-Bản vá 0003 build được 0 lỗi, chưa chạy thử trên Windows. Chi tiết ở Rà repo tìm tàn dư NET8 và điểm tối ưu NET10.
+Form2_3:1847 và 2174: đánh lại số thứ tự bằng UPDATE FROM như Form2_2, mỗi lần thêm nhanh hơn khoảng 10 ms.
+Form3_12:41–45: gộp ba lần COUNT thành một lượt quét.
 
-Muốn nhanh thêm ở khởi động và chuyển trang, mình cần tệp hieunang-*.log trong Database\NhatKyNhaPhatTrien từ máy cơ quan yếu nhất.
+Module_DoHieuNang.cs:30 vẫn để BatBoDo = true nên bộ đo vẫn chạy ở bản phát hành, và bản vá tăng tốc đăng nhập 0004 chưa được áp.
 
-Tăng tốc phản hồi: có đạt gấp 3 không?
+Rà chỉ mục, SoHieu và điểm nghẽn dữ liệu (bản d3abbc6)
+Kết luận nhanh
+Chỉ mục đang dùng đúng. Ứng dụng chỉ tạo một loại chỉ mục: idx_STT_{bảng} (Module_CheDoDoiTuong.cs:231–236, DdlDanhSach), có trên DanhSach_CBCS, DanhSach_TanBinh, DanhSach_HocVien. Mọi truy vấn theo STT đều dùng nó (đã chạy EXPLAIN QUERY PLAN).
+Không đặt chỉ mục trên SoHieu là đúng. SoHieu lưu bằng AES-GCM với nonce ngẫu nhiên: cùng một số hiệu ra bản mã khác nhau mỗi lần ghi, nên WHERE SoHieu = ? và mọi chỉ mục/UNIQUE trên cột này không bao giờ khớp. Module_DamBaoCauTruc.cs:64–70 cố ý xóa các chỉ mục cũ (idx_SoHieu_ThiDua, idx_SoHieu_DanhSach, idx_DonVi_Ten, IDX_NhatKy_*, …) vì lý do này. Giữ nguyên.
+Không có N+1. Không có câu SQL nào tra theo SoHieu mã hóa. Tra SoHieu đi qua chỉ mục RAM (Module_TraCuuGanDay: SoHieu→rowid), tập _soHieuGocCache (Form2_3:443), hoặc đọc một lượt + giải mã song song.
+Không có điểm nghẽn SQL đáng kể. Chi phí thật nằm ở đọc toàn bảng + giải mã (đã xử lý ở các vòng trước), không ở chỉ mục.
+Vòng này không sửa code, nên không có bản vá và không cần build. Hai mục nhỏ ở dưới có SQL thay thế nếu muốn.
+Kết quả EXPLAIN QUERY PLAN (CSDL thử, 10.000 dòng, đúng lược đồ DdlDanhSach)
+Truy vấn (file:dòng)	Kế hoạch	Đánh giá
+SELECT SoHieu … WHERE STT=@STT (Form2_2:2781)	SEARCH USING INDEX idx_STT	Tốt
+DELETE … WHERE STT=@STT (Form2_2:1440)	SEARCH USING INDEX idx_STT	Tốt
+… WHERE STT IN (…) (Form2_2:2339)	SEARCH USING INDEX idx_STT	Tốt
+UPDATE … WHERE STT >= … (Form2_3:2143)	SEARCH USING INDEX (STT>?)	Tốt
+ROW_NUMBER() OVER (ORDER BY STT) (Form2_2:2476)	SCAN USING COVERING INDEX idx_STT	Tốt, không sắp tạm
+Nhật ký theo ID (Module_NhatKy:435–513)	SEARCH USING INTEGER PRIMARY KEY	Tốt
+WHERE SoHieu = ? (giả định)	SCAN toàn bảng	Đúng là không dùng được, app cũng không dùng
+DanhSach_Nhap WHERE TRIM(SoHieu)=TRIM($SoHieu) COLLATE NOCASE (Form2_3:2093)	SCAN	Xem mục 1
+BaNhat/SoVang/KhenThuongTapThe ORDER BY STT, ID (Form5_2:538, Form5_3:290, Form4_3:220, Module_BaNhat:126…)	SCAN + TEMP B-TREE	Xem mục 2
+Các mục nhỏ (ưu tiên thấp)
+Form2_3:2093, kiểm trùng trong DanhSach_Nhap. TRIM() làm chỉ mục thường không dùng được. Chỉ mục biểu thức ON DanhSach_Nhap(TRIM(SoHieu) COLLATE NOCASE) thì dùng được (đã thử), nhưng bảng nháp chỉ vài trăm đến vài nghìn dòng, chạy một lần mỗi lần bấm Thêm: quét mất dưới 1 ms. Không nên thêm (thêm chi phí ghi, trái nguyên tắc của tác giả ở Module_DamBaoCauTruc:65).
+ORDER BY STT trên BaNhat/SoVang/KhenThuongTapThe. Đo thử: 500 dòng 0,55 ms không chỉ mục, 0,51 ms có chỉ mục; 2.000 dòng 2,40 ms và 2,23 ms. Lợi gần bằng 0. Không nên thêm.
+Đánh lại STT bằng CTE + truy vấn con tương quan (Form2_3:1847–1854 trên bảng gốc, Form2_3:2174–2181 trên DanhSach_Nhap). SQLite tự tạo chỉ mục tạm nên không bị O(N²), nhưng vẫn ghi lại mọi dòng. Form2_2:2474 đã dùng cách nhanh hơn (UPDATE FROM, chỉ ghi dòng đổi). Đo: thêm 1 dòng vào bảng 10.000 dòng, cách cũ 22 ms và ghi 132 KB WAL, cách mới 10 ms và ghi 20 KB, kết quả STT giống hệt. SQLite đi kèm Microsoft.Data.Sqlite 10 hỗ trợ UPDATE FROM. Nếu muốn đồng bộ với Form2_2, thay chuỗi SQL ở Form2_3:1847:
+sql
+UPDATE {BangGoc}
+SET STT = o.NewSTT, ThuTuSapXep = o.NewSTT
+FROM (SELECT ID AS rid, ROW_NUMBER() OVER (ORDER BY STT ASC, ID ASC) AS NewSTT FROM {BangGoc}) AS o
+WHERE {BangGoc}.ID = o.rid AND ({BangGoc}.STT IS NOT o.NewSTT OR {BangGoc}.ThuTuSapXep IS NOT o.NewSTT);
 
-Rà commit 7f395ee (14/12/2026). Tệp vá: ban-va/0003-TangToc_PhanHoi.patch (13 tệp, +86/−25), áp được lên 7f395ee. Build thử bằng .NET SDK 10.0.116: 0 lỗi, cảnh báo giống hệt bản gốc 7f395ee (73). Chưa chạy trên Windows. Mọi con số "trước/sau" dưới đây là ước lượng tính từ thời gian chờ ghi trong mã, chưa đo trên máy thật.
+và ở Form2_3:2174:
 
-0. Kết luận
+sql
+UPDATE DanhSach_Nhap
+SET STT = o.NewSTT, ThuTuSapXep = o.NewSTT
+FROM (SELECT ROWID AS rid, ROW_NUMBER() OVER (ORDER BY STT ASC) AS NewSTT FROM DanhSach_Nhap) AS o
+WHERE DanhSach_Nhap.ROWID = o.rid AND (DanhSach_Nhap.STT IS NOT o.NewSTT OR DanhSach_Nhap.ThuTuSapXep IS NOT o.NewSTT);
 
-Gấp 3 cho toàn bộ phần mềm: không khả thi bằng tinh chỉnh nữa. Dự án đã áp gần hết kỹ thuật làm nhanh giao diện:
+Lợi: khoảng 10 ms mỗi lần thêm/nạp, người dùng gần như không thấy. Chỉ nên sửa khi tiện tay.
 
-Form con dựng một lần rồi giữ lại (Form1_5:732 _forms), có kho dựng sẵn lúc rảnh, chuyển trang chỉ đổi cha cửa sổ.
-Chuyển trang phủ ảnh trang cũ rồi mờ 60–80 ms (Form1_5:624–625), tắt vẽ trong lúc dàn trang.
-Lưới lớn dùng chế độ ảo, lọc bằng chỉ mục đã chuẩn hóa sẵn ở luồng nền (Form2_2, Form3_2, Form4_2).
-Giải mã song song có bộ đệm (Module_DataLoader, Module_BaoMatAES.GiaiMa), làm nóng AES và BCrypt lúc khởi động.
-JIT đa nhân (Program.cs:57), ReadyToRun khi publish có RID, TieredPGO.
-
-Phần còn lại tính bằng mili giây trên mỗi thao tác. Muốn nhanh gấp 3 ở một thao tác thì phải biết thao tác đó đang mất bao lâu và vì sao. Phần mềm đã có sẵn bộ đo cho việc này (mục 4).
-
-Chỗ đạt được khoảng gấp 3 ngay: ô tìm kiếm khi gõ (mục 1). Đây là độ trễ người dùng cảm nhận rõ nhất còn sót: lọc chỉ mất vài ms, nhưng phần mềm cố ý chờ 150–300 ms sau phím cuối mới lọc.
-
-#	Việc	Thao tác	Trước → sau (ước lượng)
-1	Hẹn lọc tự chỉnh theo tốc độ máy	Gõ tìm kiếm ở 10 trang	~210–320 ms → ~70–80 ms (≈3–4 lần)
-2	Tắt bộ đo hiệu năng ở bản phát hành	Mỗi lần chuyển trang	Nhỏ, chưa đo; bỏ việc thừa và ghi đĩa
-3	Rút ngắn hiệu ứng trượt menu	Mở/thu menu	~260–370 ms → ~180–250 ms (≈1,4 lần)
-4	Đo bằng bộ đo có sẵn	Khởi động, chuyển trang	Cần số đo thật để chọn việc tiếp
-1. Hẹn lọc khi gõ tự chỉnh theo tốc độ máy (lợi lớn nhất)
-
-Hiện trạng (thời gian chờ sau phím cuối):
-
-Tệp:dòng	Chờ
-Form2_2_PhanLoai_DanhSach.cs:100	200 ms (chú thích tự ghi "lọc giờ chỉ mất vài ms")
-Form3_2_ThiDua_CaNhan.cs:313	200 ms
-Form3_4_ThiDua_CaNhanNamCu.cs:85	200 ms
-Form4_2_KhenThuong_CaNhan.cs:560	200 ms
-Form4_4_KhenThuong_CaNhanNamCu.cs:256	200 ms
-Form2_3_PhanLoai_NhapCBCS.cs:803	150 ms
-Form5_2_BaNhat_QuanLy.cs:994	150 ms
-Form5_3_BaNhat_SoVang.cs:585	150 ms
-Form2_9_PhanLoai_TrungTen.cs:44	250 ms
-Form2_10_PhanLoai_CBCSTrongDienQuanLy.cs:473	300 ms
-
-Người gõ cách nhau khoảng 100–250 ms mỗi phím, nên lưới chỉ đổi khi đã ngừng gõ rồi chờ thêm 150–300 ms. Trên web, ô tìm kiếm tốt lọc theo từng phím.
-
-Sửa: một module nhỏ đo thời gian lọc thật và tự đặt thời gian chờ: thời gian lọc × 3 + 50 ms, giới hạn 60–250 ms.
-
-Máy nhanh, lưới ảo (vài ms): chờ 60 ms, gõ tới đâu lưới lọc tới đó.
-Máy yếu hoặc dữ liệu lớn (ví dụ lọc mất 70 ms): chờ dài dần tới 250 ms, không lọc lại sau mỗi phím. Không bao giờ chậm hơn bản cũ.
-Kết quả lọc không đổi. Tên hàm lọc, tên timer giữ nguyên.
-
-Tệp mới Module_HenLocThichUng.cs:
-
+Form3_12:41–45, ba lần COUNT quét cùng bảng. Gộp thành một lượt:
 csharp
-///Phiên bản 1 – Hẹn lọc khi gõ ô tìm kiếm, tự chỉnh thời gian chờ theo tốc độ lọc thật trên máy
-///
-namespace PhanMemThiDua2026
-{
-    internal static class Module_HenLocThichUng
-    {
-        /// <summary>Thời gian chờ lần gõ đầu tiên (chưa đo được lần lọc nào).</summary>
-        internal const int ChoBanDauMs = 60;
-        private const int ChoToiThieuMs = 60;    // chừa chỗ cho lần vẽ lại lưới sau khi lọc (không nằm trong thời gian đo)
-        private const int ChoToiDaMs = 250;      // không chậm hơn bản cũ (150–300 ms)
+using (var cmd = new SqliteCommand($"SELECT COUNT(*), COALESCE(SUM(TinhTrang = 'Đang công tác'),0), COALESCE(SUM(TinhTrang = 'Chuyển công tác'),0) FROM {tenBang}", conn))
+using (var rd = cmd.ExecuteReader())
+    if (rd.Read()) { tong = rd.GetInt32(0); dangCongTac = rd.GetInt32(1); chuyenCongTac = rd.GetInt32(2); }
 
-        /// <summary>Chạy hàm lọc đồng bộ, đo thời gian rồi đặt thời gian chờ cho lần gõ sau.</summary>
-        internal static void Chay(System.Windows.Forms.Timer? hen, Action loc)
-        {
-            long batDau = System.Diagnostics.Stopwatch.GetTimestamp();
-            try { loc(); }
-            finally { DatCho(hen, batDau); }
-        }
+Lợi nhỏ (một lần quét thay vì ba), chỉ khi mở form xóa thống kê.
 
-        /// <summary>Bản cho hàm lọc bất đồng bộ (lọc ở luồng nền rồi về lưới).</summary>
-        internal static async Task ChayAsync(System.Windows.Forms.Timer? hen, Func<Task> loc)
-        {
-            long batDau = System.Diagnostics.Stopwatch.GetTimestamp();
-            try { await loc(); }
-            finally { DatCho(hen, batDau); }
-        }
+Về "chỉ mục mù" (blind index) cho SoHieu
 
-        private static void DatCho(System.Windows.Forms.Timer? hen, long batDau)
-        {
-            if (hen == null) return;
-            double ms = System.Diagnostics.Stopwatch.GetElapsedTime(batDau).TotalMilliseconds;
-            int cho = (int)Math.Clamp(ms * 3 + 50, ChoToiThieuMs, ChoToiDaMs);
-            // Đổi Interval lúc timer đang chạy sẽ đếm lại từ đầu: chỉ đổi khi đã dừng (người dùng chưa gõ tiếp) và lệch đáng kể
-            if (!hen.Enabled && Math.Abs(hen.Interval - cho) >= 10) hen.Interval = cho;
-        }
-    }
-}
+Có thể thêm cột HMAC(SoHieu) xác định để tra bằng SQL và đặt UNIQUE. Không làm, vì: phải đổi lược đồ và ghi thêm dữ liệu cho mọi dòng cũ (trái yêu cầu không chuyển đổi dữ liệu), máy chạy bản cũ không ghi cột này nên sẽ lệch, và lộ việc hai dòng có cùng số hiệu. Cách hiện tại (kiểm trùng trong C# sau giải mã, chỉ mục RAM) là đúng với ràng buộc.
 
-Sửa ở từng trang (chỉ đổi 2 chỗ: giá trị Interval và lời gọi lọc trong Tick):
+Thay đổi trạng thái so với các vòng trước
+Bản vá 0003: phần hẹn lọc thích ứng (Module_HenLocThichUng) đã áp dụng khắp các form. Phần tắt bộ đo chưa: Module_DoHieuNang.cs:30 vẫn BatBoDo = true (bộ đo chạy ở bản phát hành).
+Bản vá 0004 (tăng tốc đăng nhập): chưa áp dụng.
+Mới thêm ảnh chụp trang (PhuAnhChuyenTrang, LayAnhKho/LuuAnhKho): không đụng CSDL.
+Cách kiểm
 
-csharp
-// Form2_2:100
-Interval = Module_HenLocThichUng.ChoBanDauMs // tự chỉnh theo thời gian lọc thật (60–250 ms)
-// Form2_2 TimerLocDuLieu_Tick
-timerLocDuLieu?.Stop();
-Module_HenLocThichUng.Chay(timerLocDuLieu, ApplyFilter);
-
-// Form3_2:313 (lọc DataMax chạy nền nên dùng bản Async)
-_timKiemTimer.Interval = Module_HenLocThichUng.ChoBanDauMs;
-_timKiemTimer.Tick += (s, ev) =>
-{
-    _timKiemTimer?.Stop();
-    _ = Module_HenLocThichUng.ChayAsync(_timKiemTimer, LocLaiAsync);
-};
-
-// Form3_4:85
-_timKiemTimer.Interval = Module_HenLocThichUng.ChoBanDauMs;
-// ... trong Tick: _timKiemTimer.Stop(); Module_HenLocThichUng.Chay(_timKiemTimer, ApplyFilter);
-
-// Form4_2:560 và Form4_4:256
-timKiemTimer = new System.Windows.Forms.Timer { Interval = Module_HenLocThichUng.ChoBanDauMs };
-// TimKiemTimer_Tick: timKiemTimer.Stop(); Module_HenLocThichUng.Chay(timKiemTimer, ApDungBoLoc);
-
-// Form2_3:803
-_timerLoc = new System.Windows.Forms.Timer { Interval = Module_HenLocThichUng.ChoBanDauMs };
-_timerLoc.Tick += (s, ev) => Module_HenLocThichUng.Chay(_timerLoc, ApDungBoLoc);
-
-// Form5_2:994
-_timerLoc = new System.Windows.Forms.Timer { Interval = Module_HenLocThichUng.ChoBanDauMs };
-_timerLoc.Tick += (s, ev) => Module_HenLocThichUng.Chay(_timerLoc, () => ThucHienLocDuLieu()); // ThucHienLocDuLieu tự dừng timer
-
-// Form5_3:585
-_timerLoc = new System.Windows.Forms.Timer { Interval = Module_HenLocThichUng.ChoBanDauMs };
-_timerLoc.Tick += (s, ev) => Module_HenLocThichUng.Chay(_timerLoc, LocDuLieu);   // LocDuLieu tự dừng timer
-
-// Form2_9:44 và :90
-private readonly System.Windows.Forms.Timer _searchTimer = new() { Interval = Module_HenLocThichUng.ChoBanDauMs };
-_searchTimer.Tick += (_, _) => { _searchTimer.Stop(); Module_HenLocThichUng.Chay(_searchTimer, ApDungBoLoc); };
-
-// Form2_10:473 và SearchTimer_Tick
-_searchTimer = new System.Windows.Forms.Timer { Interval = Module_HenLocThichUng.ChoBanDauMs };
-// SearchTimer_Tick: _searchTimer?.Stop(); Module_HenLocThichUng.Chay(_searchTimer, ApplyFilter_Virtual);
-
-Đủ cả 10 trang có trong tệp vá 0003.
-
-Lưu ý: Form5_2 và Form5_3 lọc bằng DataView.RowFilter (chậm hơn lưới ảo). Module tự kéo dài thời gian chờ nếu lọc ở đây lâu, nên không bị giật khi gõ nhanh.
-
-Cách đo: mở Form2_2 với danh sách thật, gõ một tên 5–6 chữ. Bản cũ: lưới đứng yên tới khi ngừng gõ. Bản mới: lưới đổi theo từng chữ. Muốn có số: quay màn hình 60 khung/giây và đếm khung từ phím cuối tới lúc lưới đổi (mỗi khung khoảng 16,7 ms).
-
-2. Bộ đo hiệu năng luôn bật ở bản phát hành
-
-Hiện trạng: Module_DoHieuNang.cs:30 private const bool BatBoDo = true;. Hệ quả trên máy người dùng:
-
-Mỗi lần chuyển trang (Form1_5:789) mở một phiên đo 3 giây: tạo một luồng mới, cứ 20 ms gửi một thông điệp vào luồng giao diện đúng lúc trang đang dựng, kết thúc thì ghi một báo cáo vào Database\NhatKyNhaPhatTrien.
-Khởi động và đăng nhập cũng có phiên đo (tới 90 giây).
-Bộ lọc thông điệp được cài vĩnh viễn sau phiên đầu tiên.
-
-Lợi khi tắt: nhỏ, tôi chưa đo được. Chủ yếu bớt việc thừa và bớt ghi đĩa mỗi lần chuyển trang, rõ hơn trên máy yếu hoặc ổ cứng chậm.
-
-Sửa (giữ toàn bộ bộ đo, chỉ đổi cách bật):
-
-csharp
-/// <summary>
-/// Bật bộ đo khi: bản Debug; hoặc biến môi trường PMTD_DO_HIEU_NANG=1; hoặc có tệp Database\NhatKyNhaPhatTrien\BAT_DO_HIEU_NANG.txt.
-/// Bản phát hành mặc định TẮT: không chạy luồng canh gác, không gửi tiếng gõ vào luồng UI mỗi 20 ms, không ghi tệp mỗi lần chuyển trang.
-/// Muốn đo trên máy người dùng: tạo tệp rỗng BAT_DO_HIEU_NANG.txt rồi mở lại phần mềm.
-/// </summary>
-private static readonly bool BatBoDo = CoBatBoDo();
-private static bool CoBatBoDo()
-{
-#if DEBUG
-    return true;
-#else
-    try
-    {
-        if (Environment.GetEnvironmentVariable("PMTD_DO_HIEU_NANG") == "1") return true;
-        return File.Exists(Path.Combine(Module_NhatKyNhaPhatTrien.ThuMuc, "BAT_DO_HIEU_NANG.txt"));
-    }
-    catch { return false; }
-#endif
-}
-3. Hiệu ứng trượt menu (tùy bạn, đổi cảm giác)
-
-Module_GiaoDien_1_5_HeThong_KhungChinh.cs:250–251: trượt 260 ms + hòa ảnh 110 ms. Ứng dụng web thường trượt ngăn menu khoảng 150–200 ms.
-
-csharp
-private const int ThoiGianTruotMs = 180;   // trước: 260 ms
-private const int ThoiGianHoaMs = 70;    // trước: 110 ms. Hòa từ ảnh ghép tạm sang ảnh SAU khi ảnh sau về tới
-
-Nếu thấy quá nhanh, đặt 200/80.
-
-4. Đo trước khi làm tiếp (khởi động, chuyển trang, mở trang lần đầu)
-
-Bản 7f395ee đang bật bộ đo, nên trên máy đã dùng đã có sẵn tệp Database\NhatKyNhaPhatTrien\hieunang-yyyyMMdd.log. Theo mô tả trong mã, tệp này chỉ ghi tên bước và thời gian, không ghi tài khoản hay dữ liệu.
-
-Nên lấy log trước khi áp mục 2. Hoặc sau khi áp, tạo tệp rỗng BAT_DO_HIEU_NANG.txt trong thư mục đó rồi mở lại phần mềm. Thử trên máy cơ quan yếu nhất:
-
-Mở phần mềm, đăng nhập (phiên "Khởi động" và "Bấm Đăng nhập").
-Lần lượt bấm Trang chủ, Phân loại, Thi đua, Khen thưởng, Ba nhất, Cài đặt (mỗi lần một phiên "Chuyển trang").
-Gửi tôi tệp log. Mỗi phiên ghi số lần giao diện đứng ≥ 80 ms, bước nào gây đứng, thời gian GC và JIT. Từ đó tôi chỉ ra đúng bước nào cần sửa, kèm code.
-5. Mục đã báo, trạng thái ở 7f395ee
-Đã áp (đúng như đề xuất, có thêm chú thích): vá PdfiumViewer, ảnh đại diện Form1_2, nhập Excel Form3_2 đọc 1 lần, font Form_TaskManagerMini.
-Chưa áp: kiểm băm pdfium-x64.dll và e_sqlite3.dll, ổ mạng/WAL, S1, S2, M1–M3 (có sẵn trong tệp vá 0002, đã build được).
-ReadyToRun chỉ có tác dụng khi publish kèm -r win-x64 (đã báo ở DanhSach_DiemToiUu_NET10.md mục 1). Repo vẫn chưa có hồ sơ publish nên tôi chưa biết bạn phát hành theo cách nào. Đây là việc ảnh hưởng nhiều nhất tới lần mở đầu mỗi trang.
-
-
-diff --git a/Form2_10_PhanLoai_CBCSTrongDienQuanLy.cs b/Form2_10_PhanLoai_CBCSTrongDienQuanLy.cs
-index 843d856..a43de00 100644
---- a/Form2_10_PhanLoai_CBCSTrongDienQuanLy.cs
-+++ b/Form2_10_PhanLoai_CBCSTrongDienQuanLy.cs
-@@ -470,13 +470,13 @@ namespace PhanMemThiDua2026
-         {
-             if (_searchTimer != null)
-                 return;
--            _searchTimer = new System.Windows.Forms.Timer { Interval = 300 };
-+            _searchTimer = new System.Windows.Forms.Timer { Interval = Module_HenLocThichUng.ChoBanDauMs };
-             _searchTimer.Tick += SearchTimer_Tick;
-         }
-         private void SearchTimer_Tick(object? sender, EventArgs e)
-         {
-             _searchTimer?.Stop();
--            ApplyFilter_Virtual();
-+            Module_HenLocThichUng.Chay(_searchTimer, ApplyFilter_Virtual);
-         }
-         // Ô tìm kiếm: gõ -> đợi 300ms rồi lọc; Enter -> lọc ngay. (Chữ gợi ý "Nhập tìm kiếm" do module giao diện vẽ.)
-         private void InitTimKiem()
-diff --git a/Form2_2_PhanLoai_DanhSach.cs b/Form2_2_PhanLoai_DanhSach.cs
-index d49a965..b57e749 100644
---- a/Form2_2_PhanLoai_DanhSach.cs
-+++ b/Form2_2_PhanLoai_DanhSach.cs
-@@ -97,7 +97,7 @@ namespace PhanMemThiDua2026
-             // 2. KHỞI TẠO BIẾN / TIMER
-             timerLocDuLieu = new System.Windows.Forms.Timer
-             {
--                Interval = 200 // Delay 0.2s sau khi ngừng gõ (lọc giờ chỉ mất vài ms nên có thể phản hồi nhanh hơn)
-+                Interval = Module_HenLocThichUng.ChoBanDauMs // tự chỉnh theo thời gian lọc thật (60–250 ms), xem Module_HenLocThichUng
-             };
-             // 3. ĐĂNG KÝ SỰ KIỆN (EVENTS)
-             // Form events
-@@ -176,7 +176,7 @@ namespace PhanMemThiDua2026
-         private void TimerLocDuLieu_Tick(object? sender, EventArgs e)
-         {
-             timerLocDuLieu?.Stop();
--            ApplyFilter(); // Chạy bộ lọc
-+            Module_HenLocThichUng.Chay(timerLocDuLieu, ApplyFilter); // Chạy bộ lọc + chỉnh thời gian chờ lần gõ sau
-         }
-         private bool _daHienLanDau = false;
-         private Task? _tacVuNapDau;
-diff --git a/Form2_3_PhanLoai_NhapCBCS.cs b/Form2_3_PhanLoai_NhapCBCS.cs
-index af7ac53..b514796 100644
---- a/Form2_3_PhanLoai_NhapCBCS.cs
-+++ b/Form2_3_PhanLoai_NhapCBCS.cs
-@@ -800,8 +800,8 @@ namespace PhanMemThiDua2026
-             // Ô gõ tìm kiếm: debounce 150ms để không lọc/vẽ lại lưới theo từng phím
-             if (_timerLoc == null)
-             {
--                _timerLoc = new System.Windows.Forms.Timer { Interval = 150 };
--                _timerLoc.Tick += (s, ev) => ApDungBoLoc();
-+                _timerLoc = new System.Windows.Forms.Timer { Interval = Module_HenLocThichUng.ChoBanDauMs };
-+                _timerLoc.Tick += (s, ev) => Module_HenLocThichUng.Chay(_timerLoc, ApDungBoLoc);
-             }
-             textBox_TimKiemTheoTen.TextChanged -= KhoiDongLocTre;
-             textBox_TimKiemTheoTen.TextChanged += KhoiDongLocTre;
-diff --git a/Form2_9_PhanLoai_TrungTen.cs b/Form2_9_PhanLoai_TrungTen.cs
-index 17f463a..a2bad5e 100644
---- a/Form2_9_PhanLoai_TrungTen.cs
-+++ b/Form2_9_PhanLoai_TrungTen.cs
-@@ -41,7 +41,7 @@ namespace PhanMemThiDua2026
-         private string _donViDuocChon = "";
-         private CancellationTokenSource? _loadCts;
-         private CancellationTokenSource? _detailCts;
--        private readonly System.Windows.Forms.Timer _searchTimer = new() { Interval = 250 };
-+        private readonly System.Windows.Forms.Timer _searchTimer = new() { Interval = Module_HenLocThichUng.ChoBanDauMs };
-         private readonly System.Windows.Forms.Timer _selectTimer = new() { Interval = 120 };
-         private readonly List<Font> _ownedFonts = new();
-         // --- Controls ---
-@@ -87,7 +87,7 @@ namespace PhanMemThiDua2026
-             StartPosition = FormStartPosition.CenterScreen;
-             MaximizeBox = false;
-             AcceptButton = _btnTimKiem;
--            _searchTimer.Tick += (_, _) => { _searchTimer.Stop(); ApDungBoLoc(); };
-+            _searchTimer.Tick += (_, _) => { _searchTimer.Stop(); Module_HenLocThichUng.Chay(_searchTimer, ApDungBoLoc); };
-             _selectTimer.Tick += (_, _) => { _selectTimer.Stop(); TaiChiTietAsync(); };
-             Load += Form2_9_PhanLoai_TrungTen_Load;
-         }
-diff --git a/Form3_2_ThiDua_CaNhan.cs b/Form3_2_ThiDua_CaNhan.cs
-index 59f376b..ba7ff80 100644
---- a/Form3_2_ThiDua_CaNhan.cs
-+++ b/Form3_2_ThiDua_CaNhan.cs
-@@ -310,11 +310,11 @@ namespace PhanMemThiDua2026
-                     InitPlaceholderTimKiem();
-             };
-             _timKiemTimer = new System.Windows.Forms.Timer();
--            _timKiemTimer.Interval = 200; // Trễ 200ms: gõ xong mới lọc
-+            _timKiemTimer.Interval = Module_HenLocThichUng.ChoBanDauMs; // tự chỉnh theo thời gian lọc thật (60–250 ms)
-             _timKiemTimer.Tick += (s, ev) =>
-             {
-                 _timKiemTimer?.Stop();
--                ApplyFilter();
-+                _ = Module_HenLocThichUng.ChayAsync(_timKiemTimer, LocLaiAsync);
-             };
-             CapNhatPhienBanPhanMem();
-         }
-diff --git a/Form3_4_ThiDua_CaNhanNamCu.cs b/Form3_4_ThiDua_CaNhanNamCu.cs
-index 48612fc..62771ba 100644
---- a/Form3_4_ThiDua_CaNhanNamCu.cs
-+++ b/Form3_4_ThiDua_CaNhanNamCu.cs
-@@ -82,11 +82,11 @@ namespace PhanMemThiDua2026
-             textBox_TimKiemTheoTen.Leave += TextBox_TimKiemTheoTen_Leave;
-             // 3. ⏱️ THIẾT LẬP TIMER TRỄ 300MS CHUẨN UX (Gõ xong mới lọc - Tránh đơ giao diện)
-             _timKiemTimer = new System.Windows.Forms.Timer();
--            _timKiemTimer.Interval = 200;
-+            _timKiemTimer.Interval = Module_HenLocThichUng.ChoBanDauMs;
-             _timKiemTimer.Tick += (s, ev) =>
-             {
-                 _timKiemTimer.Stop();
--                ApplyFilter();
-+                Module_HenLocThichUng.Chay(_timKiemTimer, ApplyFilter);
-             };
-             InitToolTips();
-             _isInitialized = true;
-diff --git a/Form4_2_KhenThuong_CaNhan.cs b/Form4_2_KhenThuong_CaNhan.cs
-index a505fc2..99a57b2 100644
---- a/Form4_2_KhenThuong_CaNhan.cs
-+++ b/Form4_2_KhenThuong_CaNhan.cs
-@@ -557,7 +557,7 @@ namespace PhanMemThiDua2026
-         }
-         private void KhoiTaoTimerTimKiem()
-         {
--            timKiemTimer = new System.Windows.Forms.Timer { Interval = 200 };
-+            timKiemTimer = new System.Windows.Forms.Timer { Interval = Module_HenLocThichUng.ChoBanDauMs };
-             timKiemTimer.Tick += TimKiemTimer_Tick;
-         }
-         // Trong Dispose(bool disposing) của Form, nhớ giải phóng Timer để tránh rò rỉ handle:
-@@ -575,7 +575,7 @@ namespace PhanMemThiDua2026
-         private void TimKiemTimer_Tick(object? sender, EventArgs e)
-         {
-             timKiemTimer.Stop();
--            ApDungBoLoc();
-+            Module_HenLocThichUng.Chay(timKiemTimer, ApDungBoLoc);
-         }
-         // PHẦN 3 — LOAD FORM / TIMER DEBOUNCE
-         private async void Form4_2_KhenThuong_CaNhan_Load(object? sender, EventArgs e)
-diff --git a/Form4_4_KhenThuong_CaNhanNamCu.cs b/Form4_4_KhenThuong_CaNhanNamCu.cs
-index 0107901..68c97f1 100644
---- a/Form4_4_KhenThuong_CaNhanNamCu.cs
-+++ b/Form4_4_KhenThuong_CaNhanNamCu.cs
-@@ -253,7 +253,7 @@ namespace PhanMemThiDua2026
-         }
-         private void KhoiTaoTimerTimKiem()
-         {
--            timKiemTimer = new System.Windows.Forms.Timer { Interval = 200 };
-+            timKiemTimer = new System.Windows.Forms.Timer { Interval = Module_HenLocThichUng.ChoBanDauMs };
-             timKiemTimer.Tick += TimKiemTimer_Tick;
-         }
-         // Trong Dispose(bool disposing) của Form, nhớ giải phóng Timer để tránh rò rỉ handle:
-@@ -271,7 +271,7 @@ namespace PhanMemThiDua2026
-         private void TimKiemTimer_Tick(object? sender, EventArgs e)
-         {
-             timKiemTimer.Stop();
--            ApDungBoLoc();
-+            Module_HenLocThichUng.Chay(timKiemTimer, ApDungBoLoc);
-         }
-         // PHẦN 3 — LOAD FORM / TIMER DEBOUNCE
-         private async void Form4_4_KhenThuong_CaNhanNamCu_Load(object? sender, EventArgs e)
-diff --git a/Form5_2_BaNhat_QuanLy.cs b/Form5_2_BaNhat_QuanLy.cs
-index e2ec422..2b6a012 100644
---- a/Form5_2_BaNhat_QuanLy.cs
-+++ b/Form5_2_BaNhat_QuanLy.cs
-@@ -991,8 +991,8 @@ CapBac=@p4,ChucVu=@p5,DonVi=@p6,PhanLoai=@p7,GhiChu=@p8 WHERE ID=@id";
-             if (_dangNapBoLoc || IsDisposed) return;
-             if (_timerLoc == null)
-             {
--                _timerLoc = new System.Windows.Forms.Timer { Interval = 150 };
--                _timerLoc.Tick += (s, ev) => ThucHienLocDuLieu(); // ThucHienLocDuLieu tự dừng timer
-+                _timerLoc = new System.Windows.Forms.Timer { Interval = Module_HenLocThichUng.ChoBanDauMs };
-+                _timerLoc.Tick += (s, ev) => Module_HenLocThichUng.Chay(_timerLoc, () => ThucHienLocDuLieu()); // ThucHienLocDuLieu tự dừng timer
-             }
-             _timerLoc.Stop();
-             _timerLoc.Start();
-diff --git a/Form5_3_BaNhat_SoVang.cs b/Form5_3_BaNhat_SoVang.cs
-index 063e229..bf973b4 100644
---- a/Form5_3_BaNhat_SoVang.cs
-+++ b/Form5_3_BaNhat_SoVang.cs
-@@ -582,8 +582,8 @@ namespace PhanMemThiDua2026
-             if (_dangDatLaiLoc || IsDisposed) return;
-             if (_timerLoc == null)
-             {
--                _timerLoc = new System.Windows.Forms.Timer { Interval = 150 };
--                _timerLoc.Tick += (s, ev) => LocDuLieu();   // LocDuLieu tự dừng timer
-+                _timerLoc = new System.Windows.Forms.Timer { Interval = Module_HenLocThichUng.ChoBanDauMs };
-+                _timerLoc.Tick += (s, ev) => Module_HenLocThichUng.Chay(_timerLoc, LocDuLieu);   // LocDuLieu tự dừng timer
-             }
-             _timerLoc.Stop();
-             _timerLoc.Start();
-diff --git a/Module_DoHieuNang.cs b/Module_DoHieuNang.cs
-index 95348ad..9b8a441 100644
---- a/Module_DoHieuNang.cs
-+++ b/Module_DoHieuNang.cs
-@@ -1,4 +1,4 @@
--///Phiên bản 1 – Bộ đo hiệu năng khởi động / đăng nhập (chạy được trên máy người dùng, bản Release, không cần Visual Studio)
-+﻿///Phiên bản 1 – Bộ đo hiệu năng khởi động / đăng nhập (chạy được trên máy người dùng, bản Release, không cần Visual Studio)
- ///
- using System.Collections.Concurrent;
- using System.Diagnostics;
-@@ -27,7 +27,25 @@ namespace PhanMemThiDua2026
-     internal static class Module_DoHieuNang
-     {
-         /// <summary>Tắt hẳn bộ đo: đặt false (mọi lời gọi thành rỗng).</summary>
--        private const bool BatBoDo = true;
-+        /// <summary>
-+        /// Bật bộ đo khi: bản Debug; hoặc biến môi trường PMTD_DO_HIEU_NANG=1; hoặc có tệp Database\NhatKyNhaPhatTrien\BAT_DO_HIEU_NANG.txt.
-+        /// Bản phát hành mặc định TẮT: không chạy luồng canh gác, không gửi tiếng gõ vào luồng UI mỗi 20 ms, không ghi tệp mỗi lần chuyển trang.
-+        /// Muốn đo trên máy người dùng: tạo tệp rỗng BAT_DO_HIEU_NANG.txt rồi mở lại phần mềm.
-+        /// </summary>
-+        private static readonly bool BatBoDo = CoBatBoDo();
-+        private static bool CoBatBoDo()
-+        {
-+#if DEBUG
-+            return true;
-+#else
-+            try
-+            {
-+                if (Environment.GetEnvironmentVariable("PMTD_DO_HIEU_NANG") == "1") return true;
-+                return File.Exists(Path.Combine(Module_NhatKyNhaPhatTrien.ThuMuc, "BAT_DO_HIEU_NANG.txt"));
-+            }
-+            catch { return false; }
-+#endif
-+        }
-         private const int ThoiGianToiDaMacDinhMs = 90_000;
-         private const int NguongKetMs = 80;          // luồng UI không trả lời quá ngần này = người dùng cảm nhận được khựng
-         private const int NguongGhiDoanMs = 15;      // Doan/Khoang ngắn hơn thì bỏ qua (giảm nhiễu)
-diff --git a/Module_GiaoDien_1_5_HeThong_KhungChinh.cs b/Module_GiaoDien_1_5_HeThong_KhungChinh.cs
-index 767a5a9..20c7a3d 100644
---- a/Module_GiaoDien_1_5_HeThong_KhungChinh.cs
-+++ b/Module_GiaoDien_1_5_HeThong_KhungChinh.cs
-@@ -1,4 +1,4 @@
--using System.Diagnostics;
-+﻿using System.Diagnostics;
- using Microsoft.Data.Sqlite;
- using System.Runtime.InteropServices;
- using System.Drawing.Imaging;
-@@ -247,8 +247,8 @@ namespace PhanMemThiDua2026
-     /// </summary>
-     internal sealed class LopTruotMenu : Form
-     {
--        private const int ThoiGianTruotMs = 260;
--        private const int ThoiGianHoaMs = 110;   // hòa từ ảnh ghép tạm sang ảnh SAU khi ảnh sau về tới
-+        private const int ThoiGianTruotMs = 180;   // trước: 260 ms
-+        private const int ThoiGianHoaMs = 70;    // trước: 110 ms. Hòa từ ảnh ghép tạm sang ảnh SAU khi ảnh sau về tới
-         private const int ThoiGianMoMs = 50;
-         private const int ToiDaMs = 1500;   // chốt chặn: không bao giờ che giao diện lâu hơn
-         /// <summary>Đang có hiệu ứng chạy (Form1_5_HeThong_KhungChinh bỏ qua bấm Thu gọn/Mở rộng liên tiếp trong lúc này).</summary>
-diff --git a/Module_HenLocThichUng.cs b/Module_HenLocThichUng.cs
-new file mode 100644
-index 0000000..4da4547
---- /dev/null
-+++ b/Module_HenLocThichUng.cs
-@@ -0,0 +1,43 @@
-+﻿///Phiên bản 1 – Hẹn lọc khi gõ ô tìm kiếm, tự chỉnh thời gian chờ theo tốc độ lọc thật trên máy
-+///
-+namespace PhanMemThiDua2026
-+{
-+    /// <summary>
-+    /// Hẹn lọc khi gõ ô tìm kiếm. Thời gian chờ tự chỉnh theo thời gian lọc lần trước:
-+    ///   • Lọc nhanh (lưới ảo, vài ms) => chờ 60 ms: gõ tới đâu lưới lọc tới đó, giống ô tìm kiếm trên web.
-+    ///   • Lọc chậm (máy yếu, dữ liệu lớn) => chờ dài dần, tối đa 250 ms, để không lọc lại sau mỗi phím.
-+    /// Không đổi kết quả lọc, chỉ đổi lúc gọi. Mọi hàm chạy trên luồng giao diện (Tick của System.Windows.Forms.Timer).
-+    /// </summary>
-+    internal static class Module_HenLocThichUng
-+    {
-+        /// <summary>Thời gian chờ lần gõ đầu tiên (chưa đo được lần lọc nào).</summary>
-+        internal const int ChoBanDauMs = 60;
-+        private const int ChoToiThieuMs = 60;    // chừa chỗ cho lần vẽ lại lưới sau khi lọc (không nằm trong thời gian đo)
-+        private const int ChoToiDaMs = 250;      // không chậm hơn bản cũ (150–300 ms)
-+
-+        /// <summary>Chạy hàm lọc đồng bộ, đo thời gian rồi đặt thời gian chờ cho lần gõ sau.</summary>
-+        internal static void Chay(System.Windows.Forms.Timer? hen, Action loc)
-+        {
-+            long batDau = System.Diagnostics.Stopwatch.GetTimestamp();
-+            try { loc(); }
-+            finally { DatCho(hen, batDau); }
-+        }
-+
-+        /// <summary>Bản cho hàm lọc bất đồng bộ (lọc ở luồng nền rồi về lưới).</summary>
-+        internal static async Task ChayAsync(System.Windows.Forms.Timer? hen, Func<Task> loc)
-+        {
-+            long batDau = System.Diagnostics.Stopwatch.GetTimestamp();
-+            try { await loc(); }
-+            finally { DatCho(hen, batDau); }
-+        }
-+
-+        private static void DatCho(System.Windows.Forms.Timer? hen, long batDau)
-+        {
-+            if (hen == null) return;
-+            double ms = System.Diagnostics.Stopwatch.GetElapsedTime(batDau).TotalMilliseconds;
-+            int cho = (int)Math.Clamp(ms * 3 + 50, ChoToiThieuMs, ChoToiDaMs);
-+            // Đổi Interval lúc timer đang chạy sẽ đếm lại từ đầu: chỉ đổi khi đã dừng (người dùng chưa gõ tiếp) và lệch đáng kể
-+            if (!hen.Enabled && Math.Abs(hen.Interval - cho) >= 10) hen.Interval = cho;
-+        }
-+    }
-+}
+CSDL thử dựng bằng Python sqlite3 3.45, dữ liệu giả, đúng lược đồ DdlDanhSach/DanhSach_Nhap/BaNhat. Thời gian đo trên máy chủ, không phải máy cơ quan; con số tương đối.

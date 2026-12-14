@@ -313,12 +313,23 @@ namespace PhanMemThiDua2026
         /// </summary>
         internal static void BatDauDocThongTinKhoiDong()
         {
-            // Đăng nhập lại khi Form1_5_HeThong_KhungChinh đã Load (Form1_5_HeThong_KhungChinh_Load không chạy nữa) -> bản đọc trước bị bỏ dở; bản cũ quá 15 giây thì đọc lại
-            if (_tacVuThongTinKhoiDong != null && Environment.TickCount64 - _tickThongTinKhoiDong < 15000) return;
+            // Mỗi lần đăng nhập thành công đọc MỚI (không dùng lại bản của lần đăng nhập trước, dù chưa quá 15 giây: giữa hai lần
+            // đăng nhập có thể vừa đổi tên tài khoản / năm hiện tại). Gọi đúng 1 lần mỗi lần bấm Đăng nhập nên không đọc thừa.
             _tickThongTinKhoiDong = Environment.TickCount64;
             _tacVuThongTinKhoiDong = Task.Run(DocThongTinKhoiDongNen);
         }
         private static long _tickThongTinKhoiDong;
+        /// <summary>
+        /// Form1_1_HeThong_DangNhap chờ (KHÔNG chặn luồng giao diện) phần đọc CSDL nền xong, tối đa <paramref name="toiDaMs"/>, trước khi gọi
+        /// <see cref="ApDungPhienDangNhap"/>. Lần đăng nhập đầu: Form1_5_HeThong_KhungChinh_Load vốn cũng chờ đúng tác vụ này nên không chậm thêm.
+        /// </summary>
+        internal static async Task ChoThongTinKhoiDongAsync(int toiDaMs)
+        {
+            var t = _tacVuThongTinKhoiDong;
+            if (t == null || t.IsCompleted) return;
+            try { await Task.WhenAny(t, Task.Delay(toiDaMs)); }
+            catch (Exception ex) { Debug.WriteLine("[ChoThongTinKhoiDong] " + ex.Message); }
+        }
         /// <summary>Chạy ở luồng nền: các lần đọc CSDL mà Form1_5_HeThong_KhungChinh_Load cần (mỗi hàm tự mở/đóng kết nối riêng, an toàn đa luồng).</summary>
         private static (int Nam, string PhienBan) DocThongTinKhoiDongNen()
         {
@@ -1673,6 +1684,12 @@ namespace PhanMemThiDua2026
                 // Đang bấm Đăng nhập -> đứng chờ, nhường hết cho đăng nhập. NGOẠI TRỪ chế độ tăng tốc: lúc đó chính đăng nhập
                 // đang CHỜ kho nạp xong Trang chủ (DamBaoTrangChuTrongKhoAsync) -> không được đứng chờ đèn đỏ của chính mình.
                 if (!Module_NhuongUI.TangToc) await Module_UuTienDangNhap.NhuongAsync();
+                // Trước đăng nhập, SAU Trang chủ (Phân loại, Cài đặt, Thống kê...): khối new T() 150–450 ms KHÔNG chia lát được.
+                // Trước đây chờ rảnh 120 ms / tối đa 450 ms rồi ép chạy => khoảng nghỉ giữa 2 phím gõ cũng đủ 120 ms, phím gõ / cú
+                // bấm Đăng nhập phải chờ trọn khối ("khựng"). Nay chỉ dựng khi người dùng ngừng tay >= 400 ms, không ép; bấm Đăng nhập
+                // thì lượt này tự dừng (Het / tăng tốc), trang chưa kịp nạp được NapTruocTrangConSauKhiHienAsync làm nốt sau khi vào.
+                if (truocDangNhap && _daNapKho.Contains(typeof(Form1_6_HeThong_TrangChu)))
+                    return await Module_NhuongUI.ChoRanhAsync(Dung, ranhMs: 400, toiDaMs: int.MaxValue);
                 // Sau đăng nhập các trang chính không còn được nạp sẵn trước khi vào, nên phải kịp xong trước khi người dùng
                 // bấm tới: chờ rảnh tay ngắn (120 ms) và mỗi bước chờ tối đa 600 ms (trước: 180 ms / 2 s), mỗi bước vẫn chia lát.
                 return truocDangNhap
@@ -1888,8 +1905,15 @@ namespace PhanMemThiDua2026
             _ = Module_HeThong.BaoNamVuaTuChuyenAsync(this);
             Module_ManifestCSDL.HienThongBaoSauDangNhap(this);   // chờ trang chính hiện xong rồi mới báo
             if (!_loadExecuted) return;
+            // Đăng nhập LẠI (Đăng xuất -> đăng nhập): Form1_5_HeThong_KhungChinh_Load không chạy nữa. Phần đọc CSDL nền do Form1_1_HeThong_DangNhap
+            // khởi động (BatDauDocThongTinKhoiDong) đã nạp tài khoản + làm mới bộ đệm năm => dùng luôn, không mở SQLite + giải mã AES
+            // trên luồng giao diện. Chưa xong / lỗi / bản cũ (> 15 giây, vd. đi lối Quên mật khẩu không đọc trước) thì đọc đồng bộ như cũ.
+            // Luôn lấy ra khỏi ô chứa: bản chưa dùng không được nằm lại cho một lần đăng nhập sau (có thể đã đổi tài khoản).
+            var tacVuDoc = Interlocked.Exchange(ref _tacVuThongTinKhoiDong, null);
+            bool daNapTaiKhoan = tacVuDoc is { IsCompletedSuccessfully: true } &&
+                Environment.TickCount64 - _tickThongTinKhoiDong < 15000;
             int rongMenuTruoc = sidebarWidth;
-            KhoiTaoDuLieuNguoiDung();
+            KhoiTaoDuLieuNguoiDung(daNapTaiKhoan);
             if (!sidebarExpanded && rongMenuTruoc > 0) sidebarWidth = rongMenuTruoc; // tránh ghi đè bằng 0 khi menu đang ẩn
             Btn_Trangchu_Click(kryptonButton1_Trangchu, EventArgs.Empty);
         }
