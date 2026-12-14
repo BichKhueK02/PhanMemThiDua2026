@@ -288,7 +288,7 @@ namespace PhanMemThiDua2026
             DangKySuKienTuDongAnMenu();
             if (checkBox1_TuDongAnMenu.Checked) ThuGonNgayKhiMo();   // đã lưu "Tự động thu gọn" => mở lên là menu đã thu gọn sẵn
             _ = Task.Run(EnsureSuKienThoatTonTai);   // CREATE TABLE + INSERT: không cần chặn luồng UI lúc mở form
-            FormClosed += (s, ev) => Module_KhoGiaoDien.Huy();   // dọn kho giao diện (các trang chưa từng mở) khi thoát
+            FormClosed += (s, ev) => { XoaAnhNhoTrang(); Module_KhoGiaoDien.Huy(); };   // dọn ảnh nhớ + kho giao diện (các trang chưa từng mở) khi thoát hẳn (Đăng xuất chỉ ẩn form, không qua FormClosed)
             // 6. CẬP NHẬT UI BAN ĐẦU
             CapNhatMuiTenGiaoDien();
             // 7. ĐÁNH DẤU KHỞI TẠO HOÀN TẤT -> lớp "cloak" được gỡ ngay, form đăng nhập nhường chỗ.
@@ -618,6 +618,30 @@ namespace PhanMemThiDua2026
         // Ảnh chỉ dùng khi cùng kích thước vùng nội dung (đổi cỡ cửa sổ / thu gọn menu => tự bỏ qua, dùng ảnh trang cũ).
         private readonly Dictionary<Type, Bitmap> _anhNhoTrang = new();
         private const int SoAnhNhoToiDa = 8;   // ~6 MB/ảnh ở 1920x1080 => tối đa ~50 MB
+        // Ngân sách RAM cho ảnh nhớ (màn 2K/4K: 1 ảnh 15–33 MB => 8 ảnh có thể 120–260 MB). Máy yếu giữ ít hơn.
+        private const long NganSachAnhNho = 96L * 1024 * 1024;
+        private const long NganSachAnhNhoMayYeu = 32L * 1024 * 1024;
+        private readonly List<Type> _thuTuAnhNho = new();   // thứ tự dùng gần nhất (cuối = mới nhất) => bỏ ảnh lâu không dùng trước
+        private void ChamAnhNho(Type t)
+        {
+            _thuTuAnhNho.Remove(t);
+            _thuTuAnhNho.Add(t);
+        }
+        private static long CoAnh(Bitmap a) => (long)a.Width * a.Height * 4;
+        /// <summary>Giữ số ảnh ≤ SoAnhNhoToiDa và tổng dung lượng ≤ ngân sách; không bỏ ảnh trang vừa rời / trang đang hiện.</summary>
+        private void GioiHanAnhNho(Type giu1, Type giu2)
+        {
+            long tong = 0;
+            foreach (var a in _anhNhoTrang.Values) tong += CoAnh(a);
+            long nganSach = Module_CauHinhMay.MayYeu ? NganSachAnhNhoMayYeu : NganSachAnhNho;
+            for (int i = 0; i < _thuTuAnhNho.Count && (_anhNhoTrang.Count > SoAnhNhoToiDa || tong > nganSach);)
+            {
+                var k = _thuTuAnhNho[i];
+                if (k == giu1 || k == giu2) { i++; continue; }
+                _thuTuAnhNho.RemoveAt(i);
+                if (_anhNhoTrang.Remove(k, out var a)) { tong -= CoAnh(a); a.Dispose(); }
+            }
+        }
         private LopChuyenTrang? PhuAnhChuyenTrang(Type trangCu, Type trangDich)
         {
             if (!LopChuyenTrang.TinhVung(PanelContainer, out var vung)) return null;
@@ -628,6 +652,7 @@ namespace PhanMemThiDua2026
             LopChuyenTrang? lop = null;
             if (_anhNhoTrang.TryGetValue(trangDich, out var anhDich) && anhDich.Size == vung.Size)
             {
+                ChamAnhNho(trangDich);
                 lop = LopChuyenTrang.BatDau(this, anhDich, vung, thoiGianMoMs: 60);
                 if (lop != null) Module_DoHieuNang.Moc("  Ảnh trang đích đã hiện (ảnh nhớ)");
             }
@@ -647,9 +672,8 @@ namespace PhanMemThiDua2026
             {
                 if (_anhNhoTrang.TryGetValue(trangCu, out var cu)) cu.Dispose();
                 _anhNhoTrang[trangCu] = anhCu;
-                if (_anhNhoTrang.Count > SoAnhNhoToiDa)
-                    foreach (var k in _anhNhoTrang.Keys.Where(k => k != trangCu && k != trangDich).Take(_anhNhoTrang.Count - SoAnhNhoToiDa).ToList())
-                    { _anhNhoTrang[k].Dispose(); _anhNhoTrang.Remove(k); }
+                ChamAnhNho(trangCu);
+                GioiHanAnhNho(trangCu, trangDich);
             }
             if (lop != null || anhCu == null) return lop;
             // 3. Chưa có ảnh trang đích: giữ hình trang cũ (che cảnh vẽ dở)
@@ -661,6 +685,7 @@ namespace PhanMemThiDua2026
         {
             foreach (var a in _anhNhoTrang.Values) a.Dispose();
             _anhNhoTrang.Clear();
+            _thuTuAnhNho.Clear();
             Module_KhoGiaoDien.XoaAnhKho();
         }
         /// <summary>Form6_1_CaiDat_TrangChinh gọi sau khi lưu "Chọn màu sắc menu hệ thống": kiểu Hiện đại tô lại thanh menu trái NGAY (Cổ điển: không đổi).</summary>

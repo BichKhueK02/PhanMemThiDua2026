@@ -343,11 +343,14 @@ namespace PhanMemThiDua2026
             Control? vo = cb.Parent != chaCu ? cb.Parent                                  // ô bo tròn bọc combo
                         : chaCu?.Controls.Cast<Control>().FirstOrDefault(c => !truoc.Contains(c));   // hoặc ô bo tròn thêm cạnh combo
             if (vo == null || vo == cb) { Debug.WriteLine("[Module_GiaoDien_3_4_ThiDua_CaNhanNamCu] Không tìm thấy ô bo tròn của " + cb.Name); return; }
-            var rong = new Region(Rectangle.Empty);
+            // Setter Control.Region tự Dispose Region cũ => KHÔNG dùng lại một Region cố định (ẩn -> hiện -> ẩn sẽ gán Region đã hủy,
+            // GDI+ báo ArgumentException trong VisibleChanged). Mỗi lần ẩn tạo Region rỗng mới; đang đúng Region của mình thì giữ nguyên.
+            Region? rong = null;
             void DongBo()
             {
                 bool hien = cb.Visible;                    // Visible hiệu dụng: cũng false khi cả form đang ẩn -> tự phục hồi khi hiện lại
-                vo.Region = hien ? null : rong;
+                if (hien) { vo.Region = null; rong = null; }   // setter hủy Region rỗng cũ
+                else if (rong == null || !ReferenceEquals(vo.Region, rong)) vo.Region = rong = new Region(Rectangle.Empty);
                 vo.Enabled = hien;
             }
             cb.VisibleChanged += (_, _) => DongBo();

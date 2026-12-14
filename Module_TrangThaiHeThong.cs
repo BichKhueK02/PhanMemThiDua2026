@@ -586,7 +586,8 @@ namespace PhanMemThiDua2026
             {
                 if (!_cuon.Visible) return;
                 int an = _dong.Count - SoDongHien;
-                if (i < _cuon.Value) _cuon.Value = Math.Clamp(i, 0, an);
+                int tren = i > 0 && _dong[i - 1].LaNhom ? i - 1 : i;   // cuộn lên: hiện luôn dòng tên nhóm ngay trên
+                if (tren < _cuon.Value) _cuon.Value = Math.Clamp(tren, 0, an);
                 else if (i >= _cuon.Value + SoDongHien) _cuon.Value = Math.Clamp(i - SoDongHien + 1, 0, an);
             }
             protected override void OnMouseDown(MouseEventArgs e)
@@ -1498,7 +1499,9 @@ namespace PhanMemThiDua2026
                     Dock = DockStyle.Fill,
                     Orientation = Orientation.Vertical,
                     SplitterWidth = 7,
-                    FixedPanel = FixedPanel.Panel1,
+                    // None: đổi cỡ thì SplitContainer tự giữ TỶ LỆ 2 cột (đúng ~52% mà DatKhoangChiaAnToan cần) => lần đặt lại
+                    // SplitterDistance sau đó không đổi gì, không phải dàn lại cả 2 cột thêm 1 lượt (Panel1: đo 36 -> 28 ms/lần đổi cỡ).
+                    FixedPanel = FixedPanel.None,
                     IsSplitterFixed = false,
                     Panel1MinSize = 0,
                     Panel2MinSize = 0,
