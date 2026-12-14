@@ -159,10 +159,6 @@ namespace PhanMemThiDua2026
                 g.DrawPath(vien, duongThe);
             }
         }
-        // Ẩn thanh cuộn ngang của ListView (cột đã được co vừa khung nên không cần)
-        [DllImport("user32.dll")]
-        private static extern bool ShowScrollBar(IntPtr hWnd, int wBar, bool bShow);
-        private const int SB_HORZ = 0;
         public static string LayUUIDMayTinh()
         {
             try
@@ -435,14 +431,234 @@ namespace PhanMemThiDua2026
                     true);
             }
         }
-        private sealed class SmoothListView : ListView
+        // 🌟 BẢNG CẤU HÌNH TỰ VẼ (thay ListView).
+        //    ListView gốc của Windows vẽ lại TOÀN BỘ mỗi lần đổi bề rộng cột (đo: 20–30 ms/cột) => mỗi lần trang đổi cỡ
+        //    (kéo cửa sổ, menu trái thu/mở có hiệu ứng trượt) mất ~45 ms chỉ để canh 2 cột. Bảng này chỉ vẽ ~30 dòng chữ (vài ms),
+        //    cột tự co theo bề rộng ngay trong lúc vẽ, không có thông điệp đặt cột nào.
+        private sealed class BangThongTin : Control
         {
-            public SmoothListView()
+            public sealed record Dong(string Ten, string GiaTri, bool LaNhom);
+            private const TextFormatFlags CoDo = TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.NoPadding;
+            private const TextFormatFlags CoChu = TextFormatFlags.Left | TextFormatFlags.VerticalCenter |
+                TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine;
+            private static readonly Color MauNenTieuDe = Color.FromArgb(248, 250, 252);
+            private static readonly Color MauNenNhom = Color.FromArgb(243, 245, 255);
+            private static readonly Color MauNenChon = Color.FromArgb(238, 242, 255);
+            private static readonly Color MauKeDong = Color.FromArgb(241, 245, 249);
+            private static readonly Color MauChuNhom = Color.FromArgb(30, 41, 59);
+            private readonly VScrollBar _cuon;
+            private readonly ToolTip _goiY = new() { InitialDelay = 400, AutoPopDelay = 15000, ReshowDelay = 100 };
+            private IReadOnlyList<Dong> _dong = Array.Empty<Dong>();
+            private int _chon = -1;
+            private int _rongCot1Do;        // bề rộng chữ "Thành phần" dài nhất + lề (px thiết bị); 0 = chưa đo
+            private int _dongGoiY = -2;
+            [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+            public Font? FontDam { get; set; }
+            [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+            public string TieuDeCot1 { get; set; } = "Thành phần";
+            [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+            public string TieuDeCot2 { get; set; } = "Thông tin chi tiết";
+            public IReadOnlyList<Dong> DanhSach => _dong;
+            public BangThongTin()
             {
-                // Chỉ bật DoubleBuffered (WinForms tự map sang LVS_EX_DOUBLEBUFFER).
-                // KHÔNG SetStyle(AllPaintingInWmPaint/UserPaint...) cho ListView: control gốc Win32
-                // sẽ bỏ qua bước vẽ nền/dòng -> dữ liệu bị ẩn, chỉ hiện khi người dùng bấm vào.
-                DoubleBuffered = true;
+                SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
+                         ControlStyles.ResizeRedraw | ControlStyles.Selectable, true);
+                TabStop = true;
+                _cuon = new VScrollBar { Dock = DockStyle.Right, Visible = false, Minimum = 0, SmallChange = 1 };
+                _cuon.ValueChanged += (s, e) => { _dongGoiY = -2; Invalidate(); };
+                Controls.Add(_cuon);
+            }
+            protected override void Dispose(bool disposing)
+            {
+                if (disposing) _goiY.Dispose();
+                base.Dispose(disposing);
+            }
+            public void DatDuLieu(IReadOnlyList<Dong> dong)
+            {
+                _dong = dong ?? Array.Empty<Dong>();
+                _chon = -1;
+                _rongCot1Do = 0;
+                _dongGoiY = -2;
+                CapNhatCuon();
+                Invalidate();
+            }
+            private int CaoDong => LogicalToDeviceUnits(23);
+            private int CaoTieuDe => LogicalToDeviceUnits(26);
+            private int SoDongHien => Math.Max(1, (ClientSize.Height - CaoTieuDe) / CaoDong);
+            private int DongDau => _cuon.Visible ? _cuon.Value : 0;
+            private int RongNoiDung => Math.Max(0, ClientSize.Width - (_cuon.Visible ? _cuon.Width : 0));
+            // Thanh cuộn theo đơn vị dòng; chỉ hiện khi có dòng bị khuất
+            private void CapNhatCuon()
+            {
+                int an = _dong.Count - SoDongHien;
+                bool can = an > 0;
+                if (can)
+                {
+                    _cuon.LargeChange = SoDongHien;
+                    _cuon.Maximum = _dong.Count - 1;          // giá trị lớn nhất đạt được = Maximum - LargeChange + 1 = an
+                    if (_cuon.Value > an) _cuon.Value = an;
+                }
+                else if (_cuon.Value != 0) _cuon.Value = 0;
+                if (_cuon.Visible != can) _cuon.Visible = can;
+            }
+            protected override void OnResize(EventArgs e)
+            {
+                base.OnResize(e);
+                CapNhatCuon();
+            }
+            protected override void OnFontChanged(EventArgs e)
+            {
+                _rongCot1Do = 0;
+                base.OnFontChanged(e);
+            }
+            protected override void OnDpiChangedAfterParent(EventArgs e)
+            {
+                _rongCot1Do = 0;
+                base.OnDpiChangedAfterParent(e);
+                CapNhatCuon();
+            }
+            // Cột "Thành phần" rộng theo chữ dài nhất (đo 1 lần), không quá 45% bề ngang
+            private int RongCot1(int tong)
+            {
+                if (_rongCot1Do == 0)
+                {
+                    int max = 0;
+                    foreach (var d in _dong)
+                        if (!d.LaNhom) max = Math.Max(max, TextRenderer.MeasureText(d.Ten, Font, Size.Empty, CoDo).Width);
+                    _rongCot1Do = max > 0 ? max + LogicalToDeviceUnits(30) : LogicalToDeviceUnits(200);
+                }
+                return Math.Max(LogicalToDeviceUnits(120), Math.Min(_rongCot1Do, (int)(tong * 0.45f)));
+            }
+            protected override void OnPaint(PaintEventArgs e)
+            {
+                var g = e.Graphics;
+                int rong = RongNoiDung, cao = ClientSize.Height;
+                using (var nen = new SolidBrush(BackColor))
+                    g.FillRectangle(nen, 0, 0, rong, cao);
+                if (rong <= 0) return;
+                int cot1 = RongCot1(rong);
+                int hTd = CaoTieuDe, hDong = CaoDong;
+                int leChu = LogicalToDeviceUnits(14), bot = LogicalToDeviceUnits(18);
+                Font fDam = FontDam ?? Font;
+                // Tiêu đề cột (cố định, không cuộn)
+                using (var br = new SolidBrush(MauNenTieuDe))
+                    g.FillRectangle(br, 0, 0, rong, hTd);
+                using (var pen = new Pen(MauVien))
+                    g.DrawLine(pen, 0, hTd - 1, rong, hTd - 1);
+                TextRenderer.DrawText(g, TieuDeCot1, fDam, new Rectangle(leChu, 0, Math.Max(0, cot1 - bot), hTd), MauPhu, CoChu);
+                TextRenderer.DrawText(g, TieuDeCot2, fDam, new Rectangle(cot1 + leChu, 0, Math.Max(0, rong - cot1 - bot), hTd), MauPhu, CoChu);
+                // Các dòng
+                using var penKe = new Pen(MauKeDong);
+                using var brNhom = new SolidBrush(MauNenNhom);
+                using var brChon = new SolidBrush(MauNenChon);
+                using var brThanh = new SolidBrush(MauXanh);
+                g.SetClip(new Rectangle(0, hTd, rong, Math.Max(0, cao - hTd)));
+                for (int i = DongDau, y = hTd; i < _dong.Count && y < cao; i++, y += hDong)
+                {
+                    var r = new Rectangle(0, y, rong, hDong);
+                    if (!e.ClipRectangle.IntersectsWith(r)) continue;
+                    Dong d = _dong[i];
+                    if (d.LaNhom) g.FillRectangle(brNhom, r);
+                    else if (i == _chon) g.FillRectangle(brChon, r);
+                    if (d.LaNhom)
+                        g.FillRectangle(brThanh, 0, y + LogicalToDeviceUnits(5), Math.Max(2, LogicalToDeviceUnits(3)), Math.Max(2, hDong - LogicalToDeviceUnits(10)));
+                    g.DrawLine(penKe, 0, r.Bottom - 1, rong, r.Bottom - 1);
+                    if (d.LaNhom)
+                    {
+                        int x = LogicalToDeviceUnits(16);
+                        TextRenderer.DrawText(g, d.Ten, fDam, new Rectangle(x, y, Math.Max(0, rong - x - LogicalToDeviceUnits(8)), hDong - 1), MauChuNhom, CoChu);
+                    }
+                    else
+                    {
+                        TextRenderer.DrawText(g, d.Ten, Font, new Rectangle(leChu, y, Math.Max(0, cot1 - bot), hDong - 1), MauPhu, CoChu);
+                        TextRenderer.DrawText(g, d.GiaTri, Font, new Rectangle(cot1 + leChu, y, Math.Max(0, rong - cot1 - bot), hDong - 1), MauChu, CoChu);
+                    }
+                }
+                g.ResetClip();
+            }
+            private int DongTai(int y)
+            {
+                if (y < CaoTieuDe) return -1;
+                int i = DongDau + (y - CaoTieuDe) / CaoDong;
+                return i < _dong.Count ? i : -1;
+            }
+            private void CuonToi(int i)
+            {
+                if (!_cuon.Visible) return;
+                int an = _dong.Count - SoDongHien;
+                if (i < _cuon.Value) _cuon.Value = Math.Clamp(i, 0, an);
+                else if (i >= _cuon.Value + SoDongHien) _cuon.Value = Math.Clamp(i - SoDongHien + 1, 0, an);
+            }
+            protected override void OnMouseDown(MouseEventArgs e)
+            {
+                base.OnMouseDown(e);
+                if (CanFocus) Focus();
+                int i = DongTai(e.Y);
+                if (i >= 0 && !_dong[i].LaNhom && i != _chon)
+                {
+                    _chon = i;
+                    Invalidate();
+                }
+            }
+            protected override void OnMouseWheel(MouseEventArgs e)
+            {
+                base.OnMouseWheel(e);
+                if (!_cuon.Visible) return;
+                int an = _dong.Count - SoDongHien;
+                _cuon.Value = Math.Clamp(_cuon.Value - Math.Sign(e.Delta) * Math.Max(1, SystemInformation.MouseWheelScrollLines), 0, an);
+                if (e is HandledMouseEventArgs h) h.Handled = true;
+            }
+            // Chữ bị cắt "..." (vd. tên CPU dài): rê chuột vào dòng để xem đầy đủ
+            protected override void OnMouseMove(MouseEventArgs e)
+            {
+                base.OnMouseMove(e);
+                int i = DongTai(e.Y);
+                if (i == _dongGoiY) return;
+                _dongGoiY = i;
+                string tip = string.Empty;
+                if (i >= 0 && !_dong[i].LaNhom)
+                {
+                    int rong = RongNoiDung, cot1 = RongCot1(rong), bot = LogicalToDeviceUnits(18);
+                    Dong d = _dong[i];
+                    if (TextRenderer.MeasureText(d.Ten, Font, Size.Empty, CoDo).Width > cot1 - bot ||
+                        TextRenderer.MeasureText(d.GiaTri, Font, Size.Empty, CoDo).Width > rong - cot1 - bot)
+                        tip = $"{d.Ten}: {d.GiaTri}";
+                }
+                _goiY.SetToolTip(this, tip);
+            }
+            protected override void OnMouseLeave(EventArgs e)
+            {
+                base.OnMouseLeave(e);
+                _dongGoiY = -2;
+                _goiY.SetToolTip(this, string.Empty);
+            }
+            protected override bool IsInputKey(Keys keyData) =>
+                (keyData & Keys.KeyCode) is Keys.Up or Keys.Down or Keys.PageUp or Keys.PageDown or Keys.Home or Keys.End
+                || base.IsInputKey(keyData);
+            // Phím lên/xuống/trang/đầu/cuối: chuyển dòng chọn (bỏ qua dòng nhóm), cuộn theo
+            protected override void OnKeyDown(KeyEventArgs e)
+            {
+                base.OnKeyDown(e);
+                if (_dong.Count == 0) return;
+                int buoc = e.KeyCode switch
+                {
+                    Keys.Up => -1, Keys.Down => 1, Keys.PageUp => -SoDongHien, Keys.PageDown => SoDongHien,
+                    Keys.Home => -_dong.Count, Keys.End => _dong.Count, _ => 0
+                };
+                if (buoc == 0) return;
+                int i = Math.Clamp((_chon < 0 ? (buoc > 0 ? -1 : _dong.Count) : _chon) + buoc, 0, _dong.Count - 1);
+                int huong = buoc > 0 ? 1 : -1;
+                while (i >= 0 && i < _dong.Count && _dong[i].LaNhom) i += huong;
+                if (i < 0 || i >= _dong.Count)
+                {
+                    i = Math.Clamp(i, 0, _dong.Count - 1);
+                    while (i >= 0 && i < _dong.Count && _dong[i].LaNhom) i -= huong;
+                    if (i < 0 || i >= _dong.Count) return;
+                }
+                _chon = i;
+                CuonToi(i);
+                Invalidate();
+                e.Handled = true;
             }
         }
         // 🌟 BIỂU ĐỒ TRÒN 3D NHIỀU PHẦN (RAM / bộ nhớ ổ đĩa)
@@ -464,6 +680,16 @@ namespace PhanMemThiDua2026
             private const float BuocGoc = 2f;        // độ mịn của đa giác (độ)
             // Phần đầu tiên (thường rất nhỏ: phần mềm này) bắt đầu ở phía phải-trên, nhãn của nó nằm gọn bên phải
             private const float GocBatDau = -25f;
+            // Phần khác 0 nhưng quá nhỏ (vd. phần mềm này 0,2% RAM, thư mục phần mềm 0,0% ổ đĩa) vẫn vẽ tối thiểu 2° để thấy được
+            // miếng bánh mà nhãn chỉ vào; phần lớn nhất bù lại. Nhãn và chú thích vẫn ghi % thật.
+            private const float QuetToiThieu = 2f;
+            private const float QuetNhanTrongMat = 28f;   // miếng >= 28° ghi % trên mặt bánh, nhỏ hơn thì ghi ngoài có đường dẫn
+            // Ảnh đã vẽ: chỉ vẽ lại khi số liệu / kích thước / DPI đổi (vẽ 1 lần ~12 ms; các lần vẽ lại khác chỉ chép ảnh)
+            private Bitmap? _anhVe;
+            private string _khoaAnh = string.Empty;
+            // Chú thích (chữ GDI/TextRenderer) KHÔNG vẽ vào ảnh: chữ GDI trên ảnh mất ClearType, trông đậm và nhòe.
+            // Lúc dựng ảnh chỉ chốt bố cục, mỗi lần vẽ ghi chú thích thẳng lên màn hình (chỉ vài dòng chữ, rất nhẹ).
+            private Action<Graphics>? _veChuThich;
             private PhanManh[] _phan = Array.Empty<PhanManh>();
             private Font? _fontSo;
             private Font? _fontChuThich;
@@ -495,6 +721,8 @@ namespace PhanMemThiDua2026
                     _fontSo = null;
                     _fontChuThich?.Dispose();
                     _fontChuThich = null;
+                    _anhVe?.Dispose();
+                    _anhVe = null;
                 }
                 base.Dispose(disposing);
             }
@@ -560,14 +788,61 @@ namespace PhanMemThiDua2026
                 }
                 return p;
             }
+            // Góc quét (độ) dùng để VẼ từng phần: tỷ lệ thật, riêng phần quá nhỏ được nâng lên QuetToiThieu
+            private static float[] TinhGocVe(PhanManh[] phan, double tong)
+            {
+                var q = new float[phan.Length];
+                if (tong <= 0) return q;
+                float thieu = 0f;
+                int lon = -1;
+                for (int i = 0; i < phan.Length; i++)
+                {
+                    q[i] = phan[i].GiaTri > 0 ? (float)(phan[i].GiaTri / tong * 360d) : 0f;
+                    if (q[i] > 0f && q[i] < QuetToiThieu) { thieu += QuetToiThieu - q[i]; q[i] = QuetToiThieu; }
+                    if (lon < 0 || q[i] > q[lon]) lon = i;
+                }
+                if (thieu > 0f && lon >= 0) q[lon] = Math.Max(QuetToiThieu, q[lon] - thieu);
+                return q;
+            }
+            private static string ChuPhanTram(double pt) =>
+                pt < 0.1 ? "<0,1%" : pt < 10 ? pt.ToString("0.0") + "%" : pt.ToString("0") + "%";
+            protected override void OnPaintBackground(PaintEventArgs e)
+            {
+                // Ảnh trong OnPaint phủ kín control: bỏ bước tô nền riêng (đỡ 1 lượt tô + không chớp)
+            }
             protected override void OnPaint(PaintEventArgs e)
             {
+                int w = ClientSize.Width, h = ClientSize.Height;
+                if (w <= 0 || h <= 0) return;
+                string khoa = $"{w}x{h}@{DeviceDpi}|{BackColor.ToArgb()}|{_chuKy}";
+                if (_anhVe == null || khoa != _khoaAnh)
+                {
+                    _anhVe?.Dispose();
+                    _anhVe = null;
+                    // 32bppRgb (không kênh alpha): chữ GDI (TextRenderer) vẽ lên ảnh không bị thủng nền
+                    var anh = new Bitmap(w, h, PixelFormat.Format32bppRgb);
+                    try
+                    {
+                        using (var g = Graphics.FromImage(anh))
+                            VeNoiDung(g, w, h);
+                    }
+                    catch
+                    {
+                        anh.Dispose();
+                        throw;
+                    }
+                    _anhVe = anh;
+                    _khoaAnh = khoa;
+                }
+                e.Graphics.DrawImageUnscaled(_anhVe, 0, 0);
+                _veChuThich?.Invoke(e.Graphics);
                 base.OnPaint(e);
-                var g = e.Graphics;
+            }
+            private void VeNoiDung(Graphics g, int w, int h)
+            {
+                _veChuThich = null;
                 using (var nen = new SolidBrush(BackColor))
-                    g.FillRectangle(nen, ClientRectangle);
-                int w = ClientSize.Width;
-                int h = ClientSize.Height;
+                    g.FillRectangle(nen, 0, 0, w, h);
                 if (w < 80 || h < 80) return;
                 g.SmoothingMode = SmoothingMode.AntiAlias;
                 g.PixelOffsetMode = PixelOffsetMode.HighQuality;
@@ -583,25 +858,55 @@ namespace PhanMemThiDua2026
                 const float heSoCao = 2f * DoNghieng + TiLeDay;
                 float rongCtB = DoRongChuThichPhai(g, phan, tong, fCt, s, false);
                 float rongCtC = DoRongChuThichPhai(g, phan, tong, fCt, s, true);
-                float leNgang = 0f, rongBieuDo = w, caoBieuDo = h, rx = 0f, caoCtB = 0f, caoCtC = 0f;
+                float leTrai = 0f, lePhai = 0f, rongBieuDo = w, caoBieuDo = h, rx = 0f, caoCtB = 0f, caoCtC = 0f;
                 int kieu = -1;
                 bool coChuThich = phan.Length > 0;
                 bool nhanTrenBanh = true;
+                // Góc từng phần (không phụ thuộc kích thước) + nhãn nào phải ghi ngoài, ở bên nào => chỉ chừa lề đúng bên cần
+                float[] quetVe = TinhGocVe(phan, tong);
+                var gocDau = new float[phan.Length];
+                var gocCuoi = new float[phan.Length];
+                {
+                    float a = GocBatDau;
+                    for (int i = 0; i < phan.Length; i++)
+                    {
+                        gocDau[i] = a;
+                        gocCuoi[i] = a + quetVe[i];
+                        a += quetVe[i];
+                    }
+                    if (phan.Length > 0) gocCuoi[phan.Length - 1] = GocBatDau + 360f;   // khép kín vòng, tránh hở do làm tròn
+                }
+                float rongNgoaiTrai = 0f, rongNgoaiPhai = 0f;
+                if (tong > 0)
+                {
+                    // Đo bằng cỡ chữ lớn nhất có thể (bánh nhỏ thì chữ nhỏ hơn => luôn đủ chỗ)
+                    using var fDo = new Font(FontUI, Math.Max(11f, 20f * s), FontStyle.Bold, GraphicsUnit.Pixel);
+                    for (int i = 0; i < phan.Length; i++)
+                    {
+                        if (phan[i].GiaTri <= 0 || quetVe[i] >= QuetNhanTrongMat) continue;
+                        float giua = gocDau[i] + quetVe[i] / 2f;
+                        float can = 12f * s + 8f * s + 3f * s + g.MeasureString(ChuPhanTram(phan[i].GiaTri / tong * 100d), fDo).Width;
+                        if (Math.Cos(giua * Math.PI / 180.0) >= 0) rongNgoaiPhai = Math.Max(rongNgoaiPhai, can);
+                        else rongNgoaiTrai = Math.Max(rongNgoaiTrai, can);
+                    }
+                }
                 // Lượt 1: chừa 2 bên cho nhãn % ngoài mép. Bánh vẫn nhỏ (thẻ thấp/hẹp) => lượt 2 bỏ nhãn trên bánh
                 // (chú thích đã có %) để bánh to, nhãn không chen chúc.
                 for (int luot = 0; luot < 2; luot++)
                 {
                     nhanTrenBanh = luot == 0;
-                    leNgang = nhanTrenBanh ? 44f * s : 6f * s;
+                    leTrai = Math.Max(6f * s, nhanTrenBanh ? rongNgoaiTrai : 0f);
+                    lePhai = Math.Max(6f * s, nhanTrenBanh ? rongNgoaiPhai : 0f);
+                    float leNgang2 = leTrai + lePhai;
                     // A) Dưới: mỗi mục 1 dòng
                     float caoCtA = phan.Length * dongCt + 6f * s;
-                    float rxA = Math.Min((w - 2f * leNgang) / 2f, (h - caoCtA - 2f * le) / heSoCao);
+                    float rxA = Math.Min((w - leNgang2) / 2f, (h - caoCtA - 2f * le) / heSoCao);
                     // B) Phải: mỗi mục 2 dòng (tên / dung lượng · %), cột chú thích rộng theo chữ dài nhất
                     caoCtB = phan.Length * (2f * caoChu + 8f * s);
-                    float rxB = Math.Min((w - rongCtB - 2f * leNgang) / 2f, (h - 2f * le) / heSoCao);
+                    float rxB = Math.Min((w - rongCtB - leNgang2) / 2f, (h - 2f * le) / heSoCao);
                     // C) Phải, gọn: mỗi mục 1 dòng (tên  dung lượng · %) — dùng khi thẻ thấp (màn hình nhỏ / tỷ lệ lớn)
                     caoCtC = phan.Length * dongCt;
-                    float rxC = Math.Min((w - rongCtC - 2f * leNgang) / 2f, (h - 2f * le) / heSoCao);
+                    float rxC = Math.Min((w - rongCtC - leNgang2) / 2f, (h - 2f * le) / heSoCao);
                     float rxToiThieu = 26f * s;
                     bool vuaA = rxA >= rxToiThieu;
                     bool vuaB = caoCtB <= h && rxB >= rxToiThieu;
@@ -616,14 +921,14 @@ namespace PhanMemThiDua2026
                     if (!coChuThich) kieu = -1;
                     rongBieuDo = kieu == 1 ? w - rongCtB : kieu == 2 ? w - rongCtC : w;
                     caoBieuDo = kieu == 0 ? h - caoCtA : h;
-                    rx = Math.Min((rongBieuDo - 2f * leNgang) / 2f, (caoBieuDo - 2f * le) / heSoCao);
+                    rx = Math.Min((rongBieuDo - leNgang2) / 2f, (caoBieuDo - 2f * le) / heSoCao);
                     if (rx >= 52f * s || !coChuThich) break;
                 }
                 // ---- Hình học khối bánh ----
                 rx = Math.Max(24f, rx);
                 float ry = rx * DoNghieng;
                 float day = rx * TiLeDay;
-                float cx = rongBieuDo / 2f;
+                float cx = leTrai + (rongBieuDo - leTrai - lePhai) / 2f;
                 float cy = (caoBieuDo - (2f * ry + day)) / 2f + ry;
                 if (tong <= 0)
                 {
@@ -631,18 +936,7 @@ namespace PhanMemThiDua2026
                 }
                 else
                 {
-                    // Chạy theo chiều kim đồng hồ từ GocBatDau
-                    var gocDau = new float[phan.Length];
-                    var gocCuoi = new float[phan.Length];
-                    float a = GocBatDau;
-                    for (int i = 0; i < phan.Length; i++)
-                    {
-                        float quet = phan[i].GiaTri > 0 ? (float)(phan[i].GiaTri / tong * 360d) : 0f;
-                        gocDau[i] = a;
-                        gocCuoi[i] = a + quet;
-                        a += quet;
-                    }
-                    gocCuoi[phan.Length - 1] = GocBatDau + 360f;   // khép kín vòng, tránh hở do làm tròn
+                    // (gocDau / gocCuoi đã tính ở trên, chạy theo chiều kim đồng hồ từ GocBatDau)
                     VeBong(g, cx, cy, rx, ry, day);
                     // 1) Thành trước: chỉ nửa trước (góc 0..180) mới nhìn thấy
                     using (var hop = new GraphicsPath(FillMode.Winding))
@@ -714,16 +1008,20 @@ namespace PhanMemThiDua2026
                     }
                     // 3) Nhãn % trên mặt bánh (phần nhỏ thì đặt ra ngoài mép)
                     if (nhanTrenBanh)
-                        VeNhanPhanTram(g, phan, tong, gocDau, gocCuoi, cx, cy, rx, ry, day, s, (int)rongBieuDo);
+                        VeNhanPhanTram(g, phan, tong, gocDau, gocCuoi, cx, cy, rx, ry, s, rongBieuDo, h);
                 }
                 if (coChuThich)
                 {
-                    if (kieu == 1)
-                        VeChuThichPhai(g, phan, tong, fCt, caoChu, rongBieuDo, w, h, caoCtB, s, false);
-                    else if (kieu == 2)
-                        VeChuThichPhai(g, phan, tong, fCt, caoChu, rongBieuDo, w, h, caoCtC, s, true);
-                    else
-                        VeChuThich(g, phan, tong, fCt, dongCt, caoBieuDo, w, s);
+                    float x0 = rongBieuDo, cB = caoCtB, cC = caoCtC, yA = caoBieuDo;
+                    int k = kieu;
+                    _veChuThich = gm =>
+                    {
+                        gm.SmoothingMode = SmoothingMode.AntiAlias;   // ô màu bo góc
+                        Font fc = _fontChuThich ?? fCt;
+                        if (k == 1) VeChuThichPhai(gm, phan, tong, fc, caoChu, x0, w, h, cB, s, false);
+                        else if (k == 2) VeChuThichPhai(gm, phan, tong, fc, caoChu, x0, w, h, cC, s, true);
+                        else VeChuThich(gm, phan, tong, fc, dongCt, yA, w, s);
+                    };
                 }
             }
             private static void VeBong(Graphics g, float cx, float cy, float rx, float ry, float day)
@@ -745,48 +1043,58 @@ namespace PhanMemThiDua2026
                 using (var pen = new Pen(Color.FromArgb(226, 232, 240), Math.Max(1f, s)))
                     g.DrawEllipse(pen, cx - rx, cy - ry, 2f * rx, 2f * ry);
             }
+            // Nhãn %: miếng đủ lớn ghi giữa mặt bánh (chữ trắng có bóng); miếng nhỏ ghi ngoài kiểu chú dẫn:
+            // chấm neo trên mép bánh -> đoạn xiên ra ngoài -> đoạn ngang -> chữ. Mỗi bên xếp từ trên xuống, không đè nhau.
             private void VeNhanPhanTram(Graphics g, PhanManh[] phan, double tong, float[] gocDau, float[] gocCuoi,
-                float cx, float cy, float rx, float ry, float day, float s, int w)
+                float cx, float cy, float rx, float ry, float s, float xMax, int h)
             {
                 Font f = LayFont(ref _fontSo, ref _coSo, Math.Max(11f, Math.Min(20f * s, rx * 0.16f)), FontStyle.Bold);
-                float yTruoc = float.MinValue;   // tránh 2 nhãn ngoài mép đè nhau
+                var ngoai = new List<(int I, float Giua, bool Phai, float YNeo)>();
                 for (int i = 0; i < phan.Length; i++)
                 {
                     float quet = gocCuoi[i] - gocDau[i];
                     if (quet < 0.05f || phan[i].GiaTri <= 0) continue;
-                    double pt = phan[i].GiaTri / tong * 100d;
-                    string chu = pt < 0.1 ? "<0,1%" : pt < 10 ? pt.ToString("0.0") + "%" : pt.ToString("0") + "%";
                     float giua = gocDau[i] + quet / 2f;
+                    if (quet < QuetNhanTrongMat)
+                    {
+                        ngoai.Add((i, giua, Math.Cos(giua * Math.PI / 180.0) >= 0, Diem(cx, cy, rx, ry, giua).Y));
+                        continue;
+                    }
+                    string chu = ChuPhanTram(phan[i].GiaTri / tong * 100d);
                     SizeF sz = g.MeasureString(chu, f);
-                    // Đủ chỗ: ghi trong mặt bánh, chữ trắng có bóng
-                    bool trongMat = quet >= 28f;
-                    if (trongMat)
+                    PointF p = Diem(cx, cy, rx * 0.62f, ry * 0.62f, giua);
+                    float x = p.X - sz.Width / 2f, y = p.Y - sz.Height / 2f;
+                    using (var bong = new SolidBrush(Color.FromArgb(90, 0, 0, 0)))
+                        g.DrawString(chu, f, bong, x + 1f, y + 1.2f);
+                    using (var trang = new SolidBrush(Color.White))
+                        g.DrawString(chu, f, trang, x, y);
+                }
+                float dayPhai = float.MinValue, dayTrai = float.MinValue;   // mép dưới nhãn vừa đặt ở mỗi bên
+                float banKinhCham = Math.Max(2f, 2.4f * s);
+                foreach (var n in ngoai.OrderBy(t => t.YNeo))
+                {
+                    string chu = ChuPhanTram(phan[n.I].GiaTri / tong * 100d);
+                    SizeF sz = g.MeasureString(chu, f);
+                    PointF neo = Diem(cx, cy, rx, ry, n.Giua);
+                    PointF khuyu = Diem(cx, cy, rx + 12f * s, ry + 12f * s, n.Giua);
+                    ref float dayTruoc = ref (n.Phai ? ref dayPhai : ref dayTrai);
+                    float yGiua = khuyu.Y;
+                    if (yGiua - sz.Height / 2f < dayTruoc) yGiua = dayTruoc + sz.Height / 2f;
+                    yGiua = Math.Clamp(yGiua, sz.Height / 2f, Math.Max(sz.Height / 2f, h - sz.Height / 2f));
+                    dayTruoc = yGiua + sz.Height / 2f;
+                    float xNgang = n.Phai ? khuyu.X + 8f * s : khuyu.X - 8f * s;
+                    float xChu = n.Phai ? xNgang + 3f * s : xNgang - 3f * s - sz.Width;
+                    xChu = Math.Clamp(xChu, 0f, Math.Max(0f, xMax - sz.Width));
+                    Color dam = PhaMau(phan[n.I].Mau, Color.Black, 0.35f);
+                    using (var pen = new Pen(dam, Math.Max(1f, 1.2f * s)) { LineJoin = LineJoin.Round })
+                        g.DrawLines(pen, new[] { neo, new PointF(khuyu.X, yGiua), new PointF(xNgang, yGiua) });
+                    using (var br = new SolidBrush(dam))
                     {
-                        PointF p = Diem(cx, cy, rx * 0.62f, ry * 0.62f, giua);
-                        float x = p.X - sz.Width / 2f, y = p.Y - sz.Height / 2f;
-                        using (var bong = new SolidBrush(Color.FromArgb(90, 0, 0, 0)))
-                            g.DrawString(chu, f, bong, x + 1f, y + 1.2f);
-                        using (var trang = new SolidBrush(Color.White))
-                            g.DrawString(chu, f, trang, x, y);
+                        g.FillEllipse(br, neo.X - banKinhCham, neo.Y - banKinhCham, 2f * banKinhCham, 2f * banKinhCham);
+                        g.DrawString(chu, f, br, xChu, yGiua - sz.Height / 2f);
                     }
-                    else
-                    {
-                        // Phần nhỏ: đường dẫn từ mép ra ngoài, chữ màu đậm của phần đó
-                        bool truoc = giua > 0f && giua < 180f;
-                        PointF mep = Diem(cx, cy + (truoc ? day : 0f), rx, ry, giua);
-                        PointF ngoai = Diem(cx, cy + (truoc ? day : 0f), rx + 14f * s, ry + 12f * s, giua);
-                        bool benPhai = Math.Cos(giua * Math.PI / 180.0) >= 0;
-                        float x = benPhai ? ngoai.X + 3f * s : ngoai.X - sz.Width - 3f * s;
-                        x = Math.Clamp(x, 0f, Math.Max(0f, w - sz.Width));
-                        float y = ngoai.Y - sz.Height / 2f;
-                        if (y < yTruoc + sz.Height) y = yTruoc + sz.Height;
-                        yTruoc = y;
-                        Color dam = PhaMau(phan[i].Mau, Color.Black, 0.35f);
-                        using (var pen = new Pen(dam, Math.Max(1f, s)))
-                            g.DrawLine(pen, mep, new PointF(ngoai.X, y + sz.Height / 2f));
-                        using (var br = new SolidBrush(dam))
-                            g.DrawString(chu, f, br, x, y);
-                    }
+                    using (var vienCham = new Pen(Color.White, Math.Max(1f, s)))
+                        g.DrawEllipse(vienCham, neo.X - banKinhCham, neo.Y - banKinhCham, 2f * banKinhCham, 2f * banKinhCham);
                 }
             }
             private static string ChuGiaTriVaPhanTram(PhanManh p, double tong)
@@ -1054,11 +1362,10 @@ namespace PhanMemThiDua2026
             private SmoothLabel lblRamDetail = null!;
             private SmoothLabel lblODiaDetail = null!;
             private Label lblSystemStatus = null!;
-            private SmoothListView lvInfo = null!;
+            private BangThongTin lvInfo = null!;
             private SplitContainer split = null!;
             private Button btnExport = null!;
             private Font? _fontDam;
-            private Font? _fontTieuDe;
             // Font gán cho control: Control.Dispose KHÔNG giải phóng Font được gán => tự giữ sổ, giải phóng trong Dispose
             private readonly List<Font> _fontTaoRieng = new(12);
             private Font TaoFontRieng(float co, FontStyle kieu = FontStyle.Regular)
@@ -1067,9 +1374,6 @@ namespace PhanMemThiDua2026
                 _fontTaoRieng.Add(f);
                 return f;
             }
-            private ImageList? _anhChieuCaoDong;
-            private bool _dangCanCot;
-            private int _rongCot1CanThiet;
             public Form_TaskManagerMini()
             {
                 SetStyle(
@@ -1266,37 +1570,14 @@ namespace PhanMemThiDua2026
                 };
                 infoCard.Paint += (s, e) => VeTheWeb(e.Graphics, infoCard.Width, infoCard.Height);
                 _fontDam = new Font(FontUI, 9F, FontStyle.Bold);
-                _fontTieuDe = new Font(FontUI, 9F, FontStyle.Bold);
-                // Ảnh 1 x N chỉ để nới chiều cao dòng của ListView (dòng thoáng như bảng trên web)
-                _anhChieuCaoDong = new ImageList
-                {
-                    ImageSize = new Size(1, LogicalToDeviceUnits(22)),
-                    ColorDepth = ColorDepth.Depth32Bit
-                };
-                lvInfo = new SmoothListView
+                lvInfo = new BangThongTin
                 {
                     Dock = DockStyle.Fill,
-                    View = View.Details,
-                    FullRowSelect = true,
-                    GridLines = false,
-                    HeaderStyle = ColumnHeaderStyle.Nonclickable,
-                    BorderStyle = BorderStyle.None,
                     Font = TaoFontRieng(9F),
+                    FontDam = _fontDam,
                     BackColor = MauThe,
-                    ForeColor = MauChu,
-                    HideSelection = false,
-                    MultiSelect = false,
-                    UseCompatibleStateImageBehavior = false,
-                    OwnerDraw = true,
-                    SmallImageList = _anhChieuCaoDong
+                    ForeColor = MauChu
                 };
-                lvInfo.Columns.Add("Thành phần", 220);
-                lvInfo.Columns.Add("Thông tin chi tiết", 440);
-                lvInfo.DrawColumnHeader += LvInfo_DrawColumnHeader;
-                lvInfo.DrawItem += LvInfo_DrawItem;
-                lvInfo.DrawSubItem += LvInfo_DrawSubItem;
-                lvInfo.Resize += (s, e) => CanChinhCot();
-                lvInfo.ClientSizeChanged += (s, e) => CanChinhCot();
                 infoCard.Controls.Add(lvInfo);
                 right.Controls.Add(lblInfoTitle, 0, 0);
                 right.Controls.Add(infoCard, 0, 1);
@@ -1351,98 +1632,6 @@ namespace PhanMemThiDua2026
                 Shown += (s, e) => DatKhoangChiaAnToan();
                 SizeChanged += (s, e) => DatKhoangChiaAnToan();
                 ResumeLayout(true);
-            }
-            // ---- Lưới cấu hình kiểu bảng web: tiêu đề nhạt, dòng thoáng, đường kẻ ngang mảnh, không kẻ dọc ----
-            private void LvInfo_DrawColumnHeader(object? sender, DrawListViewColumnHeaderEventArgs e)
-            {
-                var g = e.Graphics;
-                using (var nen = new SolidBrush(Color.FromArgb(248, 250, 252)))
-                    g.FillRectangle(nen, e.Bounds);
-                using (var pen = new Pen(MauVien))
-                    g.DrawLine(pen, e.Bounds.Left, e.Bounds.Bottom - 1, e.Bounds.Right, e.Bounds.Bottom - 1);
-                var vung = new Rectangle(e.Bounds.X + 14, e.Bounds.Y, Math.Max(0, e.Bounds.Width - 18), e.Bounds.Height);
-                TextRenderer.DrawText(
-                    g, e.Header?.Text ?? string.Empty, _fontTieuDe ?? lvInfo.Font, vung, MauPhu,
-                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter |
-                    TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
-            }
-            // Nền cả dòng: dòng nhóm có thanh nhấn màu xanh bên trái; dòng thường có đường kẻ mảnh; dòng chọn nền xanh nhạt
-            private void LvInfo_DrawItem(object? sender, DrawListViewItemEventArgs e)
-            {
-                if (e.Item == null) return;
-                bool laNhom = e.Item.Tag is bool b && b;
-                Rectangle r = e.Bounds;
-                Color nen = laNhom ? Color.FromArgb(243, 245, 255)
-                          : e.Item.Selected ? Color.FromArgb(238, 242, 255)
-                          : MauThe;
-                using (var br = new SolidBrush(nen))
-                    e.Graphics.FillRectangle(br, r);
-                if (laNhom)
-                {
-                    using (var thanh = new SolidBrush(MauXanh))
-                        e.Graphics.FillRectangle(thanh, r.X, r.Y + 6, 3, Math.Max(2, r.Height - 12));
-                }
-                using (var pen = new Pen(Color.FromArgb(241, 245, 249)))
-                    e.Graphics.DrawLine(pen, r.Left, r.Bottom - 1, r.Right, r.Bottom - 1);
-                // Vẽ luôn chữ của cả dòng tại đây (không phụ thuộc DrawSubItem): Windows có lúc chỉ gọi
-                // DrawItem (đổi chọn, hover, cuộn) -> nếu chữ vẽ ở DrawSubItem sẽ bị nền đè mất.
-                const TextFormatFlags co = TextFormatFlags.Left | TextFormatFlags.VerticalCenter |
-                    TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix |
-                    TextFormatFlags.NoPadding | TextFormatFlags.SingleLine;
-                if (laNhom)
-                {
-                    int x = r.X + 16;
-                    var vung = new Rectangle(x, r.Y, Math.Max(0, r.Right - x - 8), r.Height - 1);
-                    TextRenderer.DrawText(e.Graphics, e.Item.Text, _fontDam ?? lvInfo.Font,
-                        vung, Color.FromArgb(30, 41, 59), co);
-                }
-                else
-                {
-                    int left = r.X;
-                    for (int i = 0; i < lvInfo.Columns.Count && i < e.Item.SubItems.Count; i++)
-                    {
-                        int w = lvInfo.Columns[i].Width;
-                        var vung = new Rectangle(left + 14, r.Y, Math.Max(0, w - 18), r.Height - 1);
-                        TextRenderer.DrawText(e.Graphics, e.Item.SubItems[i].Text, lvInfo.Font,
-                            vung, i == 0 ? MauPhu : MauChu, co);
-                        left += w;
-                    }
-                }
-                e.DrawDefault = false;
-            }
-            // Mọi thứ đã vẽ ở DrawItem; vẫn phải gắn handler để ListView không tự vẽ mặc định đè lên
-            private void LvInfo_DrawSubItem(object? sender, DrawListViewSubItemEventArgs e)
-            {
-                e.DrawDefault = false;
-            }
-            // Co 2 cột vừa khít khung (không để lộ thanh cuộn ngang khi thanh cuộn dọc xuất hiện)
-            private void CanChinhCot()
-            {
-                if (_dangCanCot || lvInfo == null || lvInfo.IsDisposed || lvInfo.Columns.Count < 2)
-                    return;
-                int tong = lvInfo.ClientSize.Width;
-                if (tong <= 0) return;
-                _dangCanCot = true;
-                try
-                {
-                    // Cột "Thành phần" rộng theo chữ dài nhất (đo thật, đúng mọi DPI), không quá 45% khung
-                    float tl = lvInfo.DeviceDpi / 96f;
-                    int canThiet = _rongCot1CanThiet > 0 ? _rongCot1CanThiet : (int)(200 * tl);
-                    int cot1 = Math.Max((int)(120 * tl), Math.Min(canThiet, (int)(tong * 0.45f)));
-                    int cot2 = Math.Max(80, tong - cot1 - 1);
-                    if (lvInfo.Columns[0].Width != cot1) lvInfo.Columns[0].Width = cot1;
-                    if (lvInfo.Columns[1].Width != cot2) lvInfo.Columns[1].Width = cot2;
-                    if (lvInfo.IsHandleCreated)
-                        ShowScrollBar(lvInfo.Handle, SB_HORZ, false);
-                }
-                catch (Exception ex)
-                {
-                    Debug.WriteLine($"CanChinhCot: {ex.Message}");
-                }
-                finally
-                {
-                    _dangCanCot = false;
-                }
             }
             private Panel TaoTheBieuDo(
                 string title,
@@ -1514,21 +1703,13 @@ namespace PhanMemThiDua2026
             }
             private async Task LoadListViewDataAsync()
             {
-                lvInfo.Items.Clear();
+                lvInfo.DatDuLieu(Array.Empty<BangThongTin.Dong>());
                 var listItems = await Task.Run(() =>
                 {
-                    var items = new System.Collections.Generic.List<ListViewItem>();
-                    void AddGroupHeader(string groupName)
-                    {
-                        var lvi = new ListViewItem(groupName) { Tag = true };
-                        items.Add(lvi);
-                    }
-                    void AddRow(string title, string value)
-                    {
-                        var lvi = new ListViewItem(title) { Tag = false };
-                        lvi.SubItems.Add(string.IsNullOrWhiteSpace(value) ? "Không xác định" : value);
-                        items.Add(lvi);
-                    }
+                    var items = new List<BangThongTin.Dong>();
+                    void AddGroupHeader(string groupName) => items.Add(new BangThongTin.Dong(groupName, string.Empty, true));
+                    void AddRow(string title, string value) =>
+                        items.Add(new BangThongTin.Dong(title, string.IsNullOrWhiteSpace(value) ? "Không xác định" : value, false));
                     // 1. Môi trường Windows
                     AddGroupHeader("Môi trường Windows");
                     AddRow("Hệ điều hành", LayWindowsVersionChiTiet());
@@ -1593,22 +1774,7 @@ namespace PhanMemThiDua2026
                     return items;
                 });
                 if (IsDisposed || !IsHandleCreated) return;
-                lvInfo.BeginUpdate();
-                lvInfo.Items.AddRange(listItems.ToArray());
-                lvInfo.EndUpdate();
-                try
-                {
-                    int max = 0;
-                    foreach (ListViewItem it in lvInfo.Items)
-                    {
-                        if (it.Tag is bool nhom && nhom) continue;
-                        max = Math.Max(max, TextRenderer.MeasureText(it.Text, lvInfo.Font).Width);
-                    }
-                    _rongCot1CanThiet = max + LogicalToDeviceUnits(30);   // lề trái 14 + phải 16
-                }
-                catch { }
-                CanChinhCot();   // thêm dòng có thể làm hiện thanh cuộn dọc -> co lại cột cho vừa khung
-                lvInfo.Invalidate();   // vẽ lại ngay, không đợi người dùng bấm/hover
+                lvInfo.DatDuLieu(listItems);
             }
             private void HardwareSafePollingLoop(CancellationToken token)
             {
@@ -1824,18 +1990,16 @@ namespace PhanMemThiDua2026
                         sb.AppendLine($"  - Còn trống        : {DinhDangDungLuong(d.ConTrong)} ({PhanTram(d.ConTrong, d.Tong):0.0}%)");
                     }
                     sb.AppendLine(new string('-', 60));
-                    foreach (ListViewItem item in lvInfo.Items)
+                    foreach (var dong in lvInfo.DanhSach)
                     {
-                        bool isHeader = item.Tag is bool b && b;
-                        if (isHeader)
+                        if (dong.LaNhom)
                         {
                             sb.AppendLine();
-                            sb.AppendLine($"[{item.Text}]");
+                            sb.AppendLine($"[{dong.Ten}]");
                         }
                         else
                         {
-                            string val = item.SubItems.Count > 1 ? item.SubItems[1].Text : "";
-                            sb.AppendLine($"  {item.Text,-25}: {val}");
+                            sb.AppendLine($"  {dong.Ten,-25}: {dong.GiaTri}");
                         }
                     }
                     File.WriteAllText(sfd.FileName, sb.ToString(), new UTF8Encoding(true));
@@ -1859,15 +2023,11 @@ namespace PhanMemThiDua2026
             }
             protected override void Dispose(bool disposing)
             {
-                base.Dispose(disposing);   // giải phóng ListView trước rồi mới giải phóng font/ImageList nó đang dùng
+                base.Dispose(disposing);   // giải phóng bảng trước rồi mới giải phóng font nó đang dùng
                 if (disposing)
                 {
                     _fontDam?.Dispose();
                     _fontDam = null;
-                    _fontTieuDe?.Dispose();
-                    _fontTieuDe = null;
-                    _anhChieuCaoDong?.Dispose();
-                    _anhChieuCaoDong = null;
                     foreach (var f in _fontTaoRieng) f.Dispose();
                     _fontTaoRieng.Clear();
                 }

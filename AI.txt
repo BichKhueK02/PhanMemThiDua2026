@@ -1,141 +1,227 @@
-Đã chuyển sang Rà repo tìm tàn dư NET8 và điểm tối ưu NET10. Mình kiểm từng chỗ bạn vừa sửa trước, rồi rà SQL sai, điểm nghẽn dữ liệu và code cũ chưa dùng kỹ thuật mới.
-Các chỗ bạn sửa ở bản c66ea30 đều đúng, và còn 3 chỗ mới sẽ lỗi khi gặp ô NULL.
+Đã chuyển sang Rà repo tìm tàn dư NET8 và điểm tối ưu NET10. Mình soi kỹ rò rỉ GDI (Font, Bitmap, Brush, ảnh, sự kiện giữ form), các bộ đệm có phình không giới hạn không, lỗi dữ liệu, kèm cách bạn tự đo GDI và RAM trên máy cơ quan.
 
-Bạn sửa đúng: UPDATE FROM ở Form2_3, gộp COUNT ở Form3_12, chờ đọc nền ở Form1_1 và Form1_5. Việc bỏ điều kiện dùng lại kết quả trong 15 giây còn tốt hơn bản vá của mình.
-SQL: không có câu thiếu tham số hay chèn giá trị người dùng vào SQL, các lệnh ghi nhiều dòng đều có transaction, không thấy điểm nghẽn mới.
-Lỗi NULL, bản vá 0005 sửa cả ba:
-Form6_2:347, 348, 400: thêm và sửa đơn vị lỗi mãi.
-Module_DonVi.cs:249: danh sách chức vụ bị cụt mà không báo.
-Form1_3:267–268: Quên mật khẩu báo lỗi hệ thống thay vì báo không khớp.
+Có 1 lỗi GDI thật và 1 chỗ RAM chưa có giới hạn, bản vá 0006 sửa cả hai, build được 0 lỗi nhưng chưa chạy thử trên Windows.
 
-Bản vá 0005 build được 0 lỗi trên c66ea30, chưa chạy thử trên Windows. C# 14 chỉ còn vài chỗ lợi rất nhỏ. Chi tiết ở Rà repo tìm tàn dư NET8 và điểm tối ưu NET10.
+Lỗi Region, mức cao (Module_GiaoDien_3_4_ThiDua_CaNhanNamCu.cs:346): dùng lại một Region mà WinForms đã tự hủy khi gán Region mới, nên chuyển trang đi rồi quay lại có thể báo lỗi "Parameter is not valid".
+Ảnh chuyển trang, mức trung bình (Form1_5:619): chỉ giới hạn 8 ảnh, không giới hạn dung lượng, màn 4K có thể chiếm khoảng 240 MB. Bản vá thêm trần 96 MB (máy yếu 32 MB), bỏ ảnh lâu không dùng trước và dọn khi đăng xuất. Máy 1080p chạy như cũ.
 
-Trước khi phát hành, bạn đổi BatBoDo ở Module_DoHieuNang.cs:30 thành false. Ba lỗi bảo mật mức cao trong bản vá 0002 vẫn chưa áp.
-Đối chiếu bản bạn sửa (c66ea30) và rà SQL, điểm nghẽn
+Font, icon, HBITMAP, HICON và sự kiện dùng chung đều đã được dọn hoặc có giới hạn, không thấy lỗi dữ liệu mới sau 0005. Báo cáo có các hạn chế và cách tự đo GDI, RAM bằng Task Manager và dotnet-counters, ở Rà repo tìm tàn dư NET8 và điểm tối ưu NET10.
 
-Ngày 14/12/2026. Bản trên GitHub: c66ea30 (sau d3abbc6 có 2 lần "Cập nhật"). Không đẩy gì lên GitHub.
+BatBoDo vẫn đang là true, bạn đổi trước khi phát hành.
 
-1. Các chỗ bạn vừa sửa: đều đúng
-Chỗ sửa	Đánh giá
-Form2_3:1846–1861 và 2179–2193, ChayLenhNhanhHoacCu (UPDATE … FROM, lỗi cú pháp thì chạy câu cũ)	Đúng. Kết quả STT giống câu cũ (đã thử trên CSDL giả). Lỗi khác mã 1 vẫn ném ra như trước. Câu lỗi lúc chuẩn bị không làm hỏng transaction.
-Form3_12:37–46, gộp 3 lần COUNT	Đúng. Bảng rỗng ra 0 nhờ COALESCE; TinhTrang NULL không được đếm, giống bản cũ.
-Form1_1:95 và 671–673, chờ đọc nền tối đa 1,5 giây	Đúng (mục K2 của 0004). Lần đăng nhập đầu không chậm thêm vì Form1_5_Load cũng chờ đúng tác vụ đó.
-Form1_5:1687–1692, chỉ dựng trang con khi người dùng ngừng tay ≥ 400 ms	Đúng (mục K1 của 0004).
-Form1_5:314–319, bỏ điều kiện "dùng lại bản đọc chưa quá 15 giây"	Đúng, còn tốt hơn bản vá của tôi: mỗi lần đăng nhập đều đọc mới, không lẫn tài khoản cũ.
-Form1_5:1908–1916, Interlocked.Exchange lấy kết quả đọc nền	Đúng. Lần đầu (_loadExecuted = false) hàm thoát trước dòng này nên không lấy mất phần của Form1_5_Load.
 
-Không còn sót gì của 0004. Build c66ea30: 0 lỗi, 73 cảnh báo (như cũ).
+Đã chuyển sang Rà repo tìm tàn dư NET8 và điểm tối ưu NET10. Mình soi kỹ rò rỉ GDI (Font, Bitmap, Brush, ảnh, sự kiện giữ form), các bộ đệm có phình không giới hạn không, lỗi dữ liệu, kèm cách bạn tự đo GDI và RAM trên máy cơ quan.
 
-2. Trạng thái các bản vá trước (chỉ ghi chỗ đổi)
-0003: phần hẹn lọc đã áp dụng. Còn sót Module_DoHieuNang.cs:30 BatBoDo = true: bộ đo vẫn chạy ở bản phát hành. Giữ true nếu bạn còn muốn gửi tôi nhật ký đo; trước khi phát hành thì đổi thành false.
-0002 (bảo mật, build vòng 12): đã có PdfiumViewer, ảnh đại diện (Form1_2), giải phóng font (Module_TrangThaiHeThong). Chưa áp dụng: S1 (Form1_1, tài khoản admin cao nhất), S2 (khóa Quên mật khẩu sau 3 lần sai), M1 (xác minh admin trước khi nạp gói / khôi phục), M2, M3 (chặn bom zip), không bật WAL trên ổ mạng, kiểm băm e_sqlite3.dll và pdfium. Các mục này cần bạn quyết định (một số cần điền băm trước khi phát hành, xem KetQua_Build_BanVa.md mục 4).
-3. Rà câu lệnh SQL
+Rà rò rỉ GDI, RAM, lỗi dữ liệu và hạn chế (bản 7e27b88)
 
-Đã quét bằng script toàn bộ câu SQL trong mã nguồn (không tính Tests, ThuVien).
+Bản 7e27b88 đã áp đủ 0005. Lượt này tìm được 1 lỗi thật (Region dùng lại) và 1 điểm RAM nên giới hạn (ảnh nhớ trang). Cả hai nằm trong ban-va/0006-Region_AnhNhoTrang.patch: build 0 lỗi, 73 cảnh báo như bản gốc, git apply --check trên 7e27b88 đạt. Chưa chạy trên Windows.
 
-Thiếu tham số: không có. Script báo 8 chỗ nhưng đều do tham số được thêm trước câu lệnh, qua hàm phụ (ThemThamSoKhenThuong) hoặc trong vòng lặp @p{i}. Đã kiểm tay từng chỗ.
-Chèn chuỗi vào SQL: chỉ chèn tên bảng/cột là hằng nội bộ, và đường dẫn ATTACH đã thay ' thành ''. Không có giá trị người dùng nào được chèn thẳng.
-MAX/MIN trên bảng rỗng (NULL): cả 6 chỗ đều đã kiểm DBNull hoặc dùng COALESCE/IFNULL.
-Ép kiểu (long)ExecuteScalar(): 4 chỗ, đều là COUNT nên luôn ra số, an toàn.
-Transaction: các vòng ghi nhiều dòng (Module_NhatKy:443, Module_NapKetQuaTuDonVi:296, Form5_2:745–790, Module_HoTroLuuDataTheoNamCu) đều có transaction.
-So sánh ngày dạng chuỗi trong SQL: không có.
-Lỗi mới tìm thấy: đọc ô NULL bằng GetString (mới, mức thấp đến trung bình)
+1. Lỗi thật
+1.1 Region rỗng bị dùng lại sau khi đã hủy (CAO)
 
-GetString gặp ô NULL thì ném InvalidCastException. Các bảng này cho phép NULL. CSDL cũ, CSDL nạp từ đơn vị khác hoặc sửa tay có thể có ô NULL.
+Module_GiaoDien_3_4_ThiDua_CaNhanNamCu.cs:346–350
 
-#	Tệp:dòng	Hậu quả khi gặp một ô NULL	Mức
-N1	Form6_2_CaiDat_DanhSachDonVi.cs:347–348 (ThemDb) và 400 (SuaDb)	Thêm và sửa đơn vị luôn lỗi (lọt ra bộ bắt lỗi chung), không thêm được đơn vị nào nữa	Trung bình
-N2	Module_DonVi.cs:249 (Module_ChucVu.GetDanhSachChucVu)	Lỗi bị nuốt, danh sách chức vụ bị cụt từ dòng NULL trở đi mà không báo	Trung bình
-N3	Form1_3_HeThong_QuenMatKhau.cs:267–268	Quên mật khẩu báo lỗi hệ thống thay vì "không khớp"	Thấp
+Code tạo một Region rong duy nhất rồi gán đi gán lại cho vo.Region.
+Setter Control.Region của WinForms tự Dispose Region cũ (mã nguồn dotnet/winforms, Control.cs, oldRegion?.Dispose()).
+Chuỗi ẩn → hiện → ẩn: lần hiện gán null làm rong bị hủy; lần ẩn sau gán lại rong đã hủy → GDI+ ném ArgumentException ngay trong VisibleChanged.
+Xảy ra khi chuyển trang đi rồi quay lại (VisibleChanged chạy theo form cha) hoặc khi combo đổi ẩn/hiện.
 
-Đã sửa trong ban-va/0005-DocNULL_AnToan.patch (3 tệp, +9/−6):
+Thay thế:
 
 csharp
-// Form6_2:347–348 (TryGiaiMa nhận object, đã xử lý DBNull)
-if (_loai.CungTen(TryGiaiMa(reader.GetValue(1)), ten))
-    return (reader.GetInt32(0), TryGiaiMa(reader.GetValue(2)));
-// Form6_2:400
-if (_loai.CungTen(TryGiaiMa(reader.GetValue(1)), tenMoi))
-// Module_DonVi.cs:249
-if (!rd.IsDBNull(0)) list.Add(rd.GetString(0));
-// Form1_3:267–268 (GiaiMa_CSDL1("") trả "", câu đó coi như không khớp)
-string cauHoiDB_Enc = reader.IsDBNull(1) ? "" : reader.GetString(1);
-string cauTraLoiDB_Enc = reader.IsDBNull(2) ? "" : reader.GetString(2);
+            // Setter Control.Region tự Dispose Region cũ => KHÔNG dùng lại một Region cố định
+            Region? rong = null;
+            void DongBo()
+            {
+                bool hien = cb.Visible;
+                if (hien) { vo.Region = null; rong = null; }   // setter hủy Region rỗng cũ
+                else if (rong == null || !ReferenceEquals(vo.Region, rong)) vo.Region = rong = new Region(Rectangle.Empty);
+                vo.Enabled = hien;
+            }
 
-Không đổi lược đồ, dữ liệu hay mã hóa. Build c66ea30 + 0005: 0 lỗi, 73 cảnh báo, giống hệt bản gốc. git apply --check trên c66ea30: áp được. Chưa chạy trên Windows.
+Các chỗ Region khác đã đúng: FormWelcome:97, Module_HopThoaiXanhLa:97, Module_GiaoDienChung:309 (hủy 2 lần, vô hại), Module_GiaoDienBoTron:359.
 
-4. Điểm nghẽn dữ liệu
+2. RAM
+2.1 Ảnh nhớ trang chỉ giới hạn theo số ảnh, không theo dung lượng (TRUNG BÌNH)
 
-Không thấy điểm nghẽn mới (vòng trước đã đo chỉ mục bằng EXPLAIN QUERY PLAN, xem ChiMuc_DiemNghenDuLieu.md):
+Form1_5_HeThong_KhungChinh.cs:619–663 (_anhNhoTrang, SoAnhNhoToiDa = 8)
 
-Không có vòng lặp DataRow lồng nhau (O(N²)), không có DataTable.Select trong vòng lặp.
-Các vòng lặp có mở kết nối hoặc tạo lệnh chủ yếu chạy 3–10 lượt (cài đặt tỷ lệ, chỉ huy ký duyệt). Riêng Module_NhatKy:450 (tối đa 500 dòng) và Module_NapKetQuaTuDonVi:310 tạo lệnh mới mỗi lượt, nhưng đã nằm trong transaction. Tạo lại lệnh tốn cỡ vài chục micro giây mỗi lượt (ước tính, chưa đo), tổng chưa tới 20 ms. Không cần sửa.
-Chi phí chính vẫn là đọc toàn bảng rồi giải mã, đã xử lý ở các vòng trước.
-5. Kỹ thuật C# 14 / .NET 10 còn sót
+Màn hình	1 ảnh vùng nội dung (ước tính)	8 ảnh
+1366×768	~3,5 MB	~28 MB
+1920×1080	~6–7 MB	~50 MB
+2560×1440	~13 MB	~105 MB
+3840×2160	~30 MB	~240 MB
+Bỏ ảnh theo thứ tự khóa của Dictionary, không phải ảnh lâu không dùng nhất; sau khi xóa, Dictionary dùng lại ô trống nên thứ tự gần như ngẫu nhiên.
+Ảnh không được hủy khi đóng/đăng xuất khung chính (chờ finalizer).
 
-Còn rất ít:
+Bản vá 0006:
 
-Form2_3:497 private readonly object _theBangNhap = new(); là chỗ duy nhất còn dùng object làm khóa (32 chỗ khác đã dùng System.Threading.Lock). Đổi thành private readonly Lock _theBangNhap = new();. Lợi rất nhỏ, chỉ để đồng bộ phong cách.
-7 chỗ Regex.Replace/Match/IsMatch tĩnh (Module_XuatBienBan:164,188,190,219; Module_XuatPhieu:113; Form4_4:1312; Module_HuongDanSuDung:464) và new Regex ở Module_XuatPhieu:336 (mẫu động, phải giữ). Đều chạy lúc xuất biên bản/phiếu, không nằm trên đường nóng. .NET đã có bộ nhớ đệm cho Regex tĩnh. Đổi sang [GeneratedRegex] được, nhưng lợi gần như không thấy.
-Thread.Sleep (20 chỗ): đều nằm trên luồng nền hoặc là vòng thử lại khi tệp bị khóa. Không chặn giao diện.
-6. Việc của bạn
-Áp 0005 (3 tệp nhỏ), chạy thử: thêm/sửa đơn vị, mở danh sách chức vụ, Quên mật khẩu.
-Trước khi phát hành: BatBoDo = false.
-Quyết định các mục bảo mật của 0002 còn chưa áp dụng.
+Thêm ngân sách 96 MB (máy yếu 32 MB) bên cạnh giới hạn 8 ảnh.
+Bỏ ảnh lâu không dùng nhất trước (LRU bằng List<Type> ≤ 9 phần tử).
+Hủy ảnh trong FormClosed.
+Máy 1080p thường: hành vi giữ nguyên (8 ảnh ~50 MB < 96 MB).
+2.2 Ảnh kho chụp sẵn _anhKho (THẤP, chỉ ghi nhận)
 
-diff --git a/Form1_3_HeThong_QuenMatKhau.cs b/Form1_3_HeThong_QuenMatKhau.cs
-index 4bdca00..b89cc69 100644
---- a/Form1_3_HeThong_QuenMatKhau.cs
-+++ b/Form1_3_HeThong_QuenMatKhau.cs
-@@ -264,8 +264,9 @@ namespace PhanMemThiDua2026
-                     while (reader.Read())
-                     {
-                         int id = reader.GetInt32(0);
--                        string cauHoiDB_Enc = reader.GetString(1);
--                        string cauTraLoiDB_Enc = reader.GetString(2);
-+                        // Ô NULL => "" (giải mã ra rỗng => câu đó không khớp), không ném lỗi làm hỏng cả lần kiểm tra
-+                        string cauHoiDB_Enc = reader.IsDBNull(1) ? "" : reader.GetString(1);
-+                        string cauTraLoiDB_Enc = reader.IsDBNull(2) ? "" : reader.GetString(2);
-                         // ⭐ SỬA LỖI LOGIC: Phải Giải Mã CSDL rồi mới so sánh (Giống hệt cách Form1_1_HeThong_DangNhap làm)
-                         string cauHoiGiaiMa = Module_BaoMatAES.GiaiMa_CSDL1(cauHoiDB_Enc, OCSDL1.CauHoi).Trim();
-                         string cauTraLoiGiaiMa = Module_BaoMatAES.GiaiMa_CSDL1(cauTraLoiDB_Enc, OCSDL1.CauTraLoi).Trim();
-diff --git a/Form6_2_CaiDat_DanhSachDonVi.cs b/Form6_2_CaiDat_DanhSachDonVi.cs
-index 1c7fd8a..86fbbec 100644
---- a/Form6_2_CaiDat_DanhSachDonVi.cs
-+++ b/Form6_2_CaiDat_DanhSachDonVi.cs
-@@ -344,8 +344,9 @@ namespace PhanMemThiDua2026
-                 check.CommandText = $"SELECT ID, {_loai.CotTen}, ThoiGian FROM {tenBang}";
-                 using var reader = check.ExecuteReader();
-                 while (reader.Read())
--                    if (_loai.CungTen(TryGiaiMa(reader.GetString(1)), ten))
--                        return (reader.GetInt32(0), TryGiaiMa(reader.GetString(2)));
-+                    // GetValue: ô NULL (dữ liệu cũ / nhập ngoài) => TryGiaiMa trả "" thay vì GetString ném InvalidCastException làm hỏng cả lần Thêm
-+                    if (_loai.CungTen(TryGiaiMa(reader.GetValue(1)), ten))
-+                        return (reader.GetInt32(0), TryGiaiMa(reader.GetValue(2)));
+Module_HieuNangGiaoDien.cs:106–208
+
+Mỗi trang nạp sẵn có 1 ảnh, dùng 1 lần rồi hủy (Form1_5:636, :831). Tối đa 4 trang (Phân loại, Cài đặt, Thống kê, Khen thưởng; máy yếu bỏ Khen thưởng), tức ~25 MB ở 1080p.
+Ảnh của trang không bao giờ mở nằm suốt phiên. Chấp nhận được.
+LuuAnhKho cấp thêm 1 ảnh toàn vùng tạm (~6 MB, đã using) mỗi lần chụp → tăng LOH lúc nạp kho, rồi trả lại.
+2.3 Hộp thoại giữ sẵn sau lần mở đầu (THẤP–TRUNG BÌNH)
+Chỗ giữ	Hộp thoại	Ghi chú
+Form3_4:1642 _cachedXemTapTheNamCu	Form3_6	giữ cả dữ liệu năm cũ đã giải mã
+Form6_1:1748 static _cachedQuenMatKhau	Form1_3	static nên sống cả sau đăng xuất; Form1_3 đã xóa ô nhập khi đóng (459–466)
+Form1_6:3260 _form48	Form7_4	
+Mỗi hộp thoại giữ ~vài trăm đến ~1.000 đối tượng USER/GDI (ước tính, chưa đo).
+Không phải rò rỉ vì số lượng không tăng, nhưng tốn RAM cả phiên.
+Đề xuất nếu muốn gọn: với Form3_6, xóa DataSource lưới trong FormClosing (bản rõ năm cũ không nằm lại RAM); với Form1_3, hủy khi Form6_1 bị hủy (Disposed += (_, _) => { _cachedQuenMatKhau?.Dispose(); _cachedQuenMatKhau = null; };). Chưa đưa vào bản vá vì đổi hành vi mở nhanh lần 2.
+2.4 Bộ đo hiệu năng vẫn bật (THẤP, đã nêu ở 0003)
+
+Module_DoHieuNang.cs:30 BatBoDo = true: bản phát hành vẫn chạy canh gác, lọc thông điệp và bọc SynchronizationContext. Nên đặt false khi phát hành.
+
+2.5 Bộ đệm đã kiểm, có giới hạn (không cần sửa)
+Font: Form3_8:245, Module_GiaoDien_7_1:33, FontNut tĩnh 6_10 (khóa theo cỡ, vài chục font, không hủy có chủ ý).
+Icon: Module_BieuTuong:1412 _kho (khóa = loại × cỡ 8–128px), HICON tại :370 theo loại.
+Bóng menu: Module_MenuChuotPhai:542 (≤ 4 ảnh, có LRU).
+HBITMAP/HICON: đều DeleteObject/DestroyIcon (1_5:582/846, MenuChuotPhai:674, HeThong:175/304/1210).
+CreateGraphics duy nhất (TrangThaiHeThong:1551) nằm trong using.
+Sự kiện static (LichThayDoi, KhoNamCuThayDoi, OnThoiGianChanged, SystemEvents…): đều gỡ trong Disposed. Không giữ form sống.
+Module_HoSoThiDua xóa mục khi form Disposed.
+KiemThuKhung chỉ dùng khi kiểm thử, bản chạy là null.
+2.6 Ghi nhận nhỏ
+
+Module_BieuTuong TuCoGianBieuTuong.VeLai gán ảnh mới khi đổi cỡ mà không hủy ảnh cũ. Ảnh cũ có thể đang dùng chung (anhBanDau, _anhGocNutMayTinh), nên không hủy là an toàn. Ảnh nhỏ, GDI+ tự thu hồi. Để nguyên.
+
+3. Lỗi dữ liệu
+
+Không thấy lỗi mới sau 0005.
+
+Không còn GetString trên ô NULL.
+COUNT(*) ép (long) an toàn.
+Không có DateTime.Parse/double.Parse phụ thuộc văn hóa máy.
+Không có ép kiểu trực tiếp (int)reader[...].
+4. Hạn chế hiện tại
+Mã hóa AES-GCM nonce ngẫu nhiên → không chỉ mục/UNIQUE/tìm kiếm SQL được trên cột mã hóa. Mọi lọc theo SoHieu, họ tên… phải giải mã toàn bảng trong RAM. Đây là cái giá của giữ tương thích V1–V6; dữ liệu lớn (vài chục nghìn dòng) sẽ chậm tuyến tính.
+Bản rõ nằm trong RAM theo chuỗi .NET (bất biến, không xóa được), sống tới lần GC sau. Chỉ ảnh hưởng nếu máy bị dump bộ nhớ; không sửa được triệt để trong WinForms + DataTable.
+Form giữ sẵn (kho + _forms): đổi lấy tốc độ "bấm là hiện". Mỗi trang lớn ước tính 30–80 MB working set và 1.500–4.000 đối tượng USER+GDI khi đã dựng (chưa đo). Máy 4 GB mở đủ trang có thể chạm 600–900 MB.
+Giới hạn Windows 10.000 GDI / 10.000 USER mỗi tiến trình. Lưới Krypton nhiều cột + nhiều trang giữ sẵn là nguồn tốn chính. Hiện còn xa giới hạn nhưng nên đo (mục 5).
+Ảnh chụp trang tốn RAM theo độ phân giải màn hình (đã giới hạn bằng 0006).
+SQLite trên ổ mạng: WAL không an toàn trên SMB (đã nêu ở 0002, chưa áp).
+5. Cách tự đo trên máy cơ quan
+
+Task Manager
+
+Mở Task Manager → tab Details.
+Chuột phải tiêu đề cột → Select columns → tích GDI objects, USER objects, Memory (private working set).
+Đăng nhập, ghi số. Mở/đóng (hoặc chuyển qua lại) mỗi trang 10 lần, ghi số sau mỗi 10 lần.
+Số tăng rồi đứng yên = bình thường (bộ đệm). Số tăng đều mỗi vòng = rò rỉ: ghi lại trang đó.
+Riêng lỗi 1.1: trước bản vá, vào trang Thi đua cá nhân năm cũ, chuyển sang trang khác rồi quay lại 2 lần; nếu hiện hộp lỗi "Parameter is not valid" là đúng lỗi này.
+
+dotnet-counters (máy có .NET SDK)
+
+dotnet tool install -g dotnet-counters
+dotnet-counters monitor -n PhanMemThiDua2026 --counters System.Runtime
+
+Theo dõi gc-heap-size, working-set, gen-2-gc-count, loh-size. LOH tăng vọt khi chuyển trang là ảnh chụp trang; không giảm sau đăng xuất là có vật giữ lại.
+
+GDIView (NirSoft, tùy chọn): xem từng loại handle (Font, Bitmap, Region…) của tiến trình.
+
+6. Áp bản vá
+git apply ban-va/0006-Region_AnhNhoTrang.patch
+
+Sửa 2 file: Module_GiaoDien_3_4_ThiDua_CaNhanNamCu.cs, Form1_5_HeThong_KhungChinh.cs. Không đổi CSDL, mã hóa hay khóa.
+
+
+diff --git a/Form1_5_HeThong_KhungChinh.cs b/Form1_5_HeThong_KhungChinh.cs
+index 7557712..920a31e 100644
+--- a/Form1_5_HeThong_KhungChinh.cs
++++ b/Form1_5_HeThong_KhungChinh.cs
+@@ -288,7 +288,7 @@ namespace PhanMemThiDua2026
+             DangKySuKienTuDongAnMenu();
+             if (checkBox1_TuDongAnMenu.Checked) ThuGonNgayKhiMo();   // đã lưu "Tự động thu gọn" => mở lên là menu đã thu gọn sẵn
+             _ = Task.Run(EnsureSuKienThoatTonTai);   // CREATE TABLE + INSERT: không cần chặn luồng UI lúc mở form
+-            FormClosed += (s, ev) => Module_KhoGiaoDien.Huy();   // dọn kho giao diện (các trang chưa từng mở) khi thoát
++            FormClosed += (s, ev) => { XoaAnhNhoTrang(); Module_KhoGiaoDien.Huy(); };   // dọn ảnh nhớ + kho giao diện (các trang chưa từng mở) khi thoát/đăng xuất
+             // 6. CẬP NHẬT UI BAN ĐẦU
+             CapNhatMuiTenGiaoDien();
+             // 7. ĐÁNH DẤU KHỞI TẠO HOÀN TẤT -> lớp "cloak" được gỡ ngay, form đăng nhập nhường chỗ.
+@@ -618,6 +618,30 @@ namespace PhanMemThiDua2026
+         // Ảnh chỉ dùng khi cùng kích thước vùng nội dung (đổi cỡ cửa sổ / thu gọn menu => tự bỏ qua, dùng ảnh trang cũ).
+         private readonly Dictionary<Type, Bitmap> _anhNhoTrang = new();
+         private const int SoAnhNhoToiDa = 8;   // ~6 MB/ảnh ở 1920x1080 => tối đa ~50 MB
++        // Ngân sách RAM cho ảnh nhớ (màn 2K/4K: 1 ảnh 15–33 MB => 8 ảnh có thể 120–260 MB). Máy yếu giữ ít hơn.
++        private const long NganSachAnhNho = 96L * 1024 * 1024;
++        private const long NganSachAnhNhoMayYeu = 32L * 1024 * 1024;
++        private readonly List<Type> _thuTuAnhNho = new();   // thứ tự dùng gần nhất (cuối = mới nhất) => bỏ ảnh lâu không dùng trước
++        private void ChamAnhNho(Type t)
++        {
++            _thuTuAnhNho.Remove(t);
++            _thuTuAnhNho.Add(t);
++        }
++        private static long CoAnh(Bitmap a) => (long)a.Width * a.Height * 4;
++        /// <summary>Giữ số ảnh ≤ SoAnhNhoToiDa và tổng dung lượng ≤ ngân sách; không bỏ ảnh trang vừa rời / trang đang hiện.</summary>
++        private void GioiHanAnhNho(Type giu1, Type giu2)
++        {
++            long tong = 0;
++            foreach (var a in _anhNhoTrang.Values) tong += CoAnh(a);
++            long nganSach = Module_CauHinhMay.MayYeu ? NganSachAnhNhoMayYeu : NganSachAnhNho;
++            for (int i = 0; i < _thuTuAnhNho.Count && (_anhNhoTrang.Count > SoAnhNhoToiDa || tong > nganSach);)
++            {
++                var k = _thuTuAnhNho[i];
++                if (k == giu1 || k == giu2) { i++; continue; }
++                _thuTuAnhNho.RemoveAt(i);
++                if (_anhNhoTrang.Remove(k, out var a)) { tong -= CoAnh(a); a.Dispose(); }
++            }
++        }
+         private LopChuyenTrang? PhuAnhChuyenTrang(Type trangCu, Type trangDich)
+         {
+             if (!LopChuyenTrang.TinhVung(PanelContainer, out var vung)) return null;
+@@ -628,6 +652,7 @@ namespace PhanMemThiDua2026
+             LopChuyenTrang? lop = null;
+             if (_anhNhoTrang.TryGetValue(trangDich, out var anhDich) && anhDich.Size == vung.Size)
+             {
++                ChamAnhNho(trangDich);
+                 lop = LopChuyenTrang.BatDau(this, anhDich, vung, thoiGianMoMs: 60);
+                 if (lop != null) Module_DoHieuNang.Moc("  Ảnh trang đích đã hiện (ảnh nhớ)");
              }
-             using var cmd = cn.CreateCommand();
-             cmd.CommandText = $"INSERT INTO {tenBang} ({_loai.CotTen}, ThoiGian) VALUES (@ten, @time)";
-@@ -397,7 +398,7 @@ namespace PhanMemThiDua2026
-                 check.Parameters.AddWithValue("@id", id);
-                 using var reader = check.ExecuteReader();
-                 while (reader.Read())
--                    if (_loai.CungTen(TryGiaiMa(reader.GetString(1)), tenMoi))
-+                    if (_loai.CungTen(TryGiaiMa(reader.GetValue(1)), tenMoi))   // ô NULL không làm hỏng lần Sửa
-                         return reader.GetInt32(0);
+@@ -647,9 +672,8 @@ namespace PhanMemThiDua2026
+             {
+                 if (_anhNhoTrang.TryGetValue(trangCu, out var cu)) cu.Dispose();
+                 _anhNhoTrang[trangCu] = anhCu;
+-                if (_anhNhoTrang.Count > SoAnhNhoToiDa)
+-                    foreach (var k in _anhNhoTrang.Keys.Where(k => k != trangCu && k != trangDich).Take(_anhNhoTrang.Count - SoAnhNhoToiDa).ToList())
+-                    { _anhNhoTrang[k].Dispose(); _anhNhoTrang.Remove(k); }
++                ChamAnhNho(trangCu);
++                GioiHanAnhNho(trangCu, trangDich);
              }
-             using var cmd = cn.CreateCommand();
-diff --git a/Module_DonVi.cs b/Module_DonVi.cs
-index af8cbe5..a925d11 100644
---- a/Module_DonVi.cs
-+++ b/Module_DonVi.cs
-@@ -246,7 +246,8 @@ namespace PhanMemThiDua2026
-                 using var rd = cmd.ExecuteReader();
-                 while (rd.Read())
-                 {
--                    list.Add(rd.GetString(0));
-+                    // Ô NULL: bỏ qua. Trước đây GetString ném lỗi => catch => mất toàn bộ chức vụ phía sau dòng NULL mà không báo
-+                    if (!rd.IsDBNull(0)) list.Add(rd.GetString(0));
-                 }
+             if (lop != null || anhCu == null) return lop;
+             // 3. Chưa có ảnh trang đích: giữ hình trang cũ (che cảnh vẽ dở)
+@@ -661,6 +685,7 @@ namespace PhanMemThiDua2026
+         {
+             foreach (var a in _anhNhoTrang.Values) a.Dispose();
+             _anhNhoTrang.Clear();
++            _thuTuAnhNho.Clear();
+             Module_KhoGiaoDien.XoaAnhKho();
+         }
+         /// <summary>Form6_1_CaiDat_TrangChinh gọi sau khi lưu "Chọn màu sắc menu hệ thống": kiểu Hiện đại tô lại thanh menu trái NGAY (Cổ điển: không đổi).</summary>
+diff --git a/Module_GiaoDien_3_4_ThiDua_CaNhanNamCu.cs b/Module_GiaoDien_3_4_ThiDua_CaNhanNamCu.cs
+index b08ed4a..2545a91 100644
+--- a/Module_GiaoDien_3_4_ThiDua_CaNhanNamCu.cs
++++ b/Module_GiaoDien_3_4_ThiDua_CaNhanNamCu.cs
+@@ -343,11 +343,14 @@ namespace PhanMemThiDua2026
+             Control? vo = cb.Parent != chaCu ? cb.Parent                                  // ô bo tròn bọc combo
+                         : chaCu?.Controls.Cast<Control>().FirstOrDefault(c => !truoc.Contains(c));   // hoặc ô bo tròn thêm cạnh combo
+             if (vo == null || vo == cb) { Debug.WriteLine("[Module_GiaoDien_3_4_ThiDua_CaNhanNamCu] Không tìm thấy ô bo tròn của " + cb.Name); return; }
+-            var rong = new Region(Rectangle.Empty);
++            // Setter Control.Region tự Dispose Region cũ => KHÔNG dùng lại một Region cố định (ẩn -> hiện -> ẩn sẽ gán Region đã hủy,
++            // GDI+ báo ArgumentException trong VisibleChanged). Mỗi lần ẩn tạo Region rỗng mới; đang đúng Region của mình thì giữ nguyên.
++            Region? rong = null;
+             void DongBo()
+             {
+                 bool hien = cb.Visible;                    // Visible hiệu dụng: cũng false khi cả form đang ẩn -> tự phục hồi khi hiện lại
+-                vo.Region = hien ? null : rong;
++                if (hien) { vo.Region = null; rong = null; }   // setter hủy Region rỗng cũ
++                else if (rong == null || !ReferenceEquals(vo.Region, rong)) vo.Region = rong = new Region(Rectangle.Empty);
+                 vo.Enabled = hien;
              }
-             catch (Exception ex)
-đọc 
+             cb.VisibleChanged += (_, _) => DongBo();
