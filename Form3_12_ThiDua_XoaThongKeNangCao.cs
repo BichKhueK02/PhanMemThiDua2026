@@ -34,15 +34,16 @@ namespace PhanMemThiDua2026
                 using (var conn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(_csdl4Path)))
                 {
                     conn.Open();
-                    // Đếm tổng
-                    using (var cmd = new SqliteCommand($"SELECT COUNT(*) FROM {tenBang}", conn))
-                        tong = Convert.ToInt32(cmd.ExecuteScalar());
-                    // Đếm Đang công tác
-                    using (var cmd = new SqliteCommand($"SELECT COUNT(*) FROM {tenBang} WHERE TinhTrang = 'Đang công tác'", conn))
-                        dangCongTac = Convert.ToInt32(cmd.ExecuteScalar());
-                    // Đếm Chuyển công tác
-                    using (var cmd = new SqliteCommand($"SELECT COUNT(*) FROM {tenBang} WHERE TinhTrang = 'Chuyển công tác'", conn))
-                        chuyenCongTac = Convert.ToInt32(cmd.ExecuteScalar());
+                    // Tổng / Đang công tác / Chuyển công tác: 1 lượt quét thay vì 3 (TinhTrang lưu chữ rõ, đã kiểm CSDL)
+                    using (var cmd = new SqliteCommand($"SELECT COUNT(*), COALESCE(SUM(TinhTrang = 'Đang công tác'), 0), " +
+                                                       $"COALESCE(SUM(TinhTrang = 'Chuyển công tác'), 0) FROM {tenBang}", conn))
+                    using (var rd = cmd.ExecuteReader())
+                        if (rd.Read())
+                        {
+                            tong = Convert.ToInt32(rd.GetInt64(0));
+                            dangCongTac = Convert.ToInt32(rd.GetInt64(1));
+                            chuyenCongTac = Convert.ToInt32(rd.GetInt64(2));
+                        }
                 }
             }
             catch (Exception ex)

@@ -1843,7 +1843,13 @@ WHERE ID = $ID;";
                         cmdInsert.ExecuteNonQuery();
                     }
                 }
-                // ★ Đánh lại STT liên tục trong CÙNG transaction (an toàn nếu còn dòng lệch/trùng STT từ trước)
+                // ★ Đánh lại STT liên tục trong CÙNG transaction (an toàn nếu còn dòng lệch/trùng STT từ trước).
+                //   UPDATE ... FROM chỉ ghi dòng có số đổi (như Form2_2_PhanLoai_DanhSach.DanhLaiSoThuTu); SQLite quá cũ thì dùng câu cũ.
+                string chuanHoaSttNhanh = $@"
+UPDATE {BangGoc}
+SET STT = o.NewSTT, ThuTuSapXep = o.NewSTT
+FROM (SELECT ID AS rid, ROW_NUMBER() OVER (ORDER BY STT ASC, ID ASC) AS NewSTT FROM {BangGoc}) AS o
+WHERE {BangGoc}.ID = o.rid AND ({BangGoc}.STT IS NOT o.NewSTT OR {BangGoc}.ThuTuSapXep IS NOT o.NewSTT);";
                 string chuanHoaSttSql = $@"
 WITH Ranked AS (
     SELECT ID, ROW_NUMBER() OVER (ORDER BY STT ASC, ID ASC) AS NewSTT
@@ -1852,8 +1858,7 @@ WITH Ranked AS (
 UPDATE {BangGoc}
 SET STT = (SELECT NewSTT FROM Ranked WHERE Ranked.ID = {BangGoc}.ID),
     ThuTuSapXep = (SELECT NewSTT FROM Ranked WHERE Ranked.ID = {BangGoc}.ID);";
-                using (var cmdChuanHoa = new SqliteCommand(chuanHoaSttSql, conn, transaction))
-                    cmdChuanHoa.ExecuteNonQuery();
+                ChayLenhNhanhHoacCu(conn, transaction, chuanHoaSttNhanh, chuanHoaSttSql);
                 transaction.Commit();
                 //_ketQuaDongBo = $"Đã nạp {dtNhap.Rows.Count} CBCS từ DanhSach_Nhap vào DanhSach";
                 return true;
@@ -2171,6 +2176,11 @@ SET STT = (SELECT NewSTT FROM Ranked WHERE Ranked.ID = {BangGoc}.ID),
                 cmd.Parameters.AddWithValue("$ThoiGianTao", DateTime.Now.ToString(Module_HeThong.DinhDang_NgayGio_CSDL));
                 cmd.ExecuteNonQuery();
             }
+            const string reindexSttNhanh = @"
+            UPDATE DanhSach_Nhap
+            SET STT = o.NewSTT, ThuTuSapXep = o.NewSTT
+            FROM (SELECT ROWID AS rid, ROW_NUMBER() OVER (ORDER BY STT ASC) AS NewSTT FROM DanhSach_Nhap) AS o
+            WHERE DanhSach_Nhap.ROWID = o.rid AND (DanhSach_Nhap.STT IS NOT o.NewSTT OR DanhSach_Nhap.ThuTuSapXep IS NOT o.NewSTT);";
             const string reindexSttQuery = @"
             WITH Ranked AS (
                 SELECT ROWID, ROW_NUMBER() OVER (ORDER BY STT ASC) AS NewSTT 
@@ -2179,12 +2189,23 @@ SET STT = (SELECT NewSTT FROM Ranked WHERE Ranked.ID = {BangGoc}.ID),
             UPDATE DanhSach_Nhap 
             SET STT = (SELECT NewSTT FROM Ranked WHERE Ranked.ROWID = DanhSach_Nhap.ROWID), 
                 ThuTuSapXep = (SELECT NewSTT FROM Ranked WHERE Ranked.ROWID = DanhSach_Nhap.ROWID);";
-            using (var reindexCmd = new SqliteCommand(reindexSttQuery, conn, transaction))
-            {
-                reindexCmd.ExecuteNonQuery();
-            }
+            ChayLenhNhanhHoacCu(conn, transaction, reindexSttNhanh, reindexSttQuery);
             transaction.Commit();
             return new KetQuaThem();
+        }
+        /// <summary>Chạy câu UPDATE ... FROM (SQLite >= 3.33); SQLite cũ báo lỗi cú pháp thì chạy câu cũ cho cùng kết quả.</summary>
+        private static void ChayLenhNhanhHoacCu(SqliteConnection conn, SqliteTransaction transaction, string sqlNhanh, string sqlCu)
+        {
+            try
+            {
+                using var cmd = new SqliteCommand(sqlNhanh, conn, transaction);
+                cmd.ExecuteNonQuery();
+            }
+            catch (SqliteException ex) when (ex.SqliteErrorCode == 1)   // SQLITE_ERROR: cú pháp không được hỗ trợ
+            {
+                using var cmd = new SqliteCommand(sqlCu, conn, transaction);
+                cmd.ExecuteNonQuery();
+            }
         }
         // [3] HÀM MỚI (thêm vào class Form2_3_PhanLoai_NhapCBCS): tìm đúng Form2_2_PhanLoai_DanhSach đang dùng
         // -------------------------------------------------------------------------------------
