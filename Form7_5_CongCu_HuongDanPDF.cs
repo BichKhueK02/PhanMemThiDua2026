@@ -575,6 +575,13 @@ namespace PhanMemThiDua2026
                     }
                     // Nạp DLL ngay (nặng nhất) rồi mới đăng ký resolver trả về chính handle này
                     daNap = NativeLibrary.Load(pdfPath);
+                    if (!PdfiumViewerHopVoiDll(daNap))
+                    {
+                        NativeLibrary.Free(daNap);
+                        _loiPdfium = "Thư viện PdfiumViewer.dll cạnh phần mềm là bản cũ, không dùng được với pdfium-x64.dll hiện tại.\n\n" +
+                                     "Vui lòng cài lại phần mềm (hoặc build lại bản Release).";
+                        return false;
+                    }
                     IntPtr handle = daNap;
                     NativeLibrary.SetDllImportResolver(
                         typeof(PdfDocument).Assembly,
@@ -596,6 +603,17 @@ namespace PhanMemThiDua2026
                     return false;
                 }
             }
+        }
+        /// <summary>
+        /// PdfiumViewer gốc 2.13 gọi FPDF_AddRef/FPDF_Release (chỉ có ở pdfium bản 2018). Bản vá (ThuVien, 14/12/2026) dùng FPDF_InitLibrary
+        /// nên chạy với cả DLL cũ lẫn mới. Ghép PdfiumViewer CHƯA vá với pdfium mới thì finalizer PdfLibrary ném EntryPointNotFound
+        /// => tiến trình sập. Chặn trước: nhận biết bản vá qua trường _daKhoiTaoThuVien, nhận biết DLL qua hàm xuất FPDF_AddRef.
+        /// </summary>
+        private static bool PdfiumViewerHopVoiDll(IntPtr dll)
+        {
+            var kieu = typeof(PdfDocument).Assembly.GetType("PdfiumViewer.NativeMethods");
+            bool daVa = kieu?.GetField("_daKhoiTaoThuVien", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic) != null;
+            return daVa || NativeLibrary.TryGetExport(dll, "FPDF_AddRef", out _);
         }
         /// <summary>Nạp sẵn PDFium ở nền, im lặng (Form1_5_HeThong_KhungChinh gọi bằng Task.Run sau khi form chính nạp xong).</summary>
         public static void NapTruocThuVien()

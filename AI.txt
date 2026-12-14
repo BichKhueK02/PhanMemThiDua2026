@@ -1,3438 +1,504 @@
-nHẬN XÉT 1
+Muốn cả phần mềm nhanh gấp 3 thì tinh chỉnh thêm không đạt được nữa, riêng ô tìm kiếm thì nhanh được khoảng 3 đến 4 lần (ước lượng).
 
-Tôi đã đọc tiếp mã nguồn trên GitHub, lần này tập trung vào sáu nhóm kỹ thuật bạn yêu cầu, có đối chiếu giữa các module dùng chung, Form nghiệp vụ, cấu hình dự án và các đường xử lý dữ liệu.
+Bản 7f395ee đã có gần đủ cách làm nhanh: giữ form và dựng sẵn lúc rảnh, lưới ảo, giải mã song song có bộ đệm. Phần còn lại chỉ tính bằng mili giây.
 
-**Điểm quan trọng:** repository hiện tại đã có nhiều kỹ thuật tối ưu khá tốt. Tôi không đánh giá dự án theo tiêu chí cứ dùng API mới là tốt. Tôi ưu tiên tốc độ phản hồi, độ ổn định, RAM, an toàn dữ liệu và khả năng chạy trên máy tính cơ quan cấu hình thấp.
+Ô tìm kiếm ở 10 trang: hiện chờ 150 đến 300 ms sau phím cuối mới lọc, dù lọc chỉ mất vài ms. Bản vá tự chỉnh thời gian chờ theo tốc độ máy, gõ tới đâu lưới lọc tới đó.
+Bộ đo hiệu năng: đang luôn bật, bản vá chỉ bật khi có tệp BAT_DO_HIEU_NANG.txt hoặc ở bản Debug.
+Trượt menu: rút ngắn hiệu ứng, tùy bạn có áp hay không.
 
-## **1. Phiên bản mã nguồn được kiểm tra**
+Bản vá 0003 build được 0 lỗi, chưa chạy thử trên Windows. Chi tiết ở Rà repo tìm tàn dư NET8 và điểm tối ưu NET10.
 
-**PhanMemThiDua2026**
+Muốn nhanh thêm ở khởi động và chuyển trang, mình cần tệp hieunang-*.log trong Database\NhatKyNhaPhatTrien từ máy cơ quan yếu nhất.
 
-NET 10
+Tăng tốc phản hồi: có đạt gấp 3 không?
 
-# **1.3.381.0**
+Rà commit 7f395ee (14/12/2026). Tệp vá: ban-va/0003-TangToc_PhanHoi.patch (13 tệp, +86/−25), áp được lên 7f395ee. Build thử bằng .NET SDK 10.0.116: 0 lỗi, cảnh báo giống hệt bản gốc 7f395ee (73). Chưa chạy trên Windows. Mọi con số "trước/sau" dưới đây là ước lượng tính từ thời gian chờ ghi trong mã, chưa đo trên máy thật.
 
-Commit c18514ba0a488a7d0830c44c54d25fc0d57a08ab · nhánh master
+0. Kết luận
 
-- Ứng dụng chính: .NET 10 Windows Forms.
-- C# mặc định theo SDK .NET 10.
-- ClosedXML 0.105.1.
-- Microsoft.Data.Sqlite 10.0.16.
-- Krypton.Toolkit 105.26.4.110.
-- Có bộ kiểm thử xUnit riêng.
+Gấp 3 cho toàn bộ phần mềm: không khả thi bằng tinh chỉnh nữa. Dự án đã áp gần hết kỹ thuật làm nhanh giao diện:
 
-  Nguồn: [Project file](https://github.com/BichKhueK02/PhanMemThiDua2026/blob/master/PhanMemThiDua2026.csproj?utm_source=chatgpt.com)
+Form con dựng một lần rồi giữ lại (Form1_5:732 _forms), có kho dựng sẵn lúc rảnh, chuyển trang chỉ đổi cha cửa sổ.
+Chuyển trang phủ ảnh trang cũ rồi mờ 60–80 ms (Form1_5:624–625), tắt vẽ trong lúc dàn trang.
+Lưới lớn dùng chế độ ảo, lọc bằng chỉ mục đã chuẩn hóa sẵn ở luồng nền (Form2_2, Form3_2, Form4_2).
+Giải mã song song có bộ đệm (Module_DataLoader, Module_BaoMatAES.GiaiMa), làm nóng AES và BCrypt lúc khởi động.
+JIT đa nhân (Program.cs:57), ReadyToRun khi publish có RID, TieredPGO.
 
-Tôi chia đánh giá thành ba loại:
+Phần còn lại tính bằng mili giây trên mỗi thao tác. Muốn nhanh gấp 3 ở một thao tác thì phải biết thao tác đó đang mất bao lâu và vì sao. Phần mềm đã có sẵn bộ đo cho việc này (mục 4).
 
-- Đã triển khai tốt: nên giữ.
-- Có thể tối ưu: đáng nghiên cứu và đo đạc.
-- Có rủi ro: cần kiểm tra trước khi thay đổi.
+Chỗ đạt được khoảng gấp 3 ngay: ô tìm kiếm khi gõ (mục 1). Đây là độ trễ người dùng cảm nhận rõ nhất còn sót: lọc chỉ mất vài ms, nhưng phần mềm cố ý chờ 150–300 ms sau phím cuối mới lọc.
 
-# **2. C# 14 – Hiện đại hóa mã nguồn**
+#	Việc	Thao tác	Trước → sau (ước lượng)
+1	Hẹn lọc tự chỉnh theo tốc độ máy	Gõ tìm kiếm ở 10 trang	~210–320 ms → ~70–80 ms (≈3–4 lần)
+2	Tắt bộ đo hiệu năng ở bản phát hành	Mỗi lần chuyển trang	Nhỏ, chưa đo; bỏ việc thừa và ghi đĩa
+3	Rút ngắn hiệu ứng trượt menu	Mở/thu menu	~260–370 ms → ~180–250 ms (≈1,4 lần)
+4	Đo bằng bộ đo có sẵn	Khởi động, chuyển trang	Cần số đo thật để chọn việc tiếp
+1. Hẹn lọc khi gõ tự chỉnh theo tốc độ máy (lợi lớn nhất)
 
-Nền tảng tốt
+Hiện trạng (thời gian chờ sau phím cuối):
 
-### **Những gì đã có**
+Tệp:dòng	Chờ
+Form2_2_PhanLoai_DanhSach.cs:100	200 ms (chú thích tự ghi "lọc giờ chỉ mất vài ms")
+Form3_2_ThiDua_CaNhan.cs:313	200 ms
+Form3_4_ThiDua_CaNhanNamCu.cs:85	200 ms
+Form4_2_KhenThuong_CaNhan.cs:560	200 ms
+Form4_4_KhenThuong_CaNhanNamCu.cs:256	200 ms
+Form2_3_PhanLoai_NhapCBCS.cs:803	150 ms
+Form5_2_BaNhat_QuanLy.cs:994	150 ms
+Form5_3_BaNhat_SoVang.cs:585	150 ms
+Form2_9_PhanLoai_TrungTen.cs:44	250 ms
+Form2_10_PhanLoai_CBCSTrongDienQuanLy.cs:473	300 ms
 
-Tôi thấy dự án đang sử dụng một số kỹ thuật hiện đại:
+Người gõ cách nhau khoảng 100–250 ms mỗi phím, nên lưới chỉ đổi khi đã ngừng gõ rồi chờ thêm 150–300 ms. Trên web, ô tìm kiếm tốt lọc theo từng phím.
 
-| Kỹ thuật                                  | Ví dụ trong dự án             |
-| ----------------------------------------- | ----------------------------- |
-| Collection expressions / pattern matching | Có một số cú pháp C# hiện đại |
-| `Lock`                                    | Khóa đồng bộ kiểu mới         |
-| `record struct`                           | `TaiNguyenCSDL`               |
-| Nullable Reference Types                  | Enable                        |
-| `Span` / `Memory`                         | Xử lý mã hóa                  |
-| `Interlocked` / `Volatile`                | Đồng bộ đa luồng              |
-| `ParallelOptions`                         | Giải mã song song             |
-| `using var`                               | Quản lý tài nguyên            |
+Sửa: một module nhỏ đo thời gian lọc thật và tự đặt thời gian chờ: thời gian lọc × 3 + 50 ms, giới hạn 60–250 ms.
 
-Đặc biệt, việc sử dụng `System.Threading.Lock` thay cho `lock` với đối tượng `object` ở nhiều module là một bước hiện đại hóa đáng ghi nhận.
+Máy nhanh, lưới ảo (vài ms): chờ 60 ms, gõ tới đâu lưới lọc tới đó.
+Máy yếu hoặc dữ liệu lớn (ví dụ lọc mất 70 ms): chờ dài dần tới 250 ms, không lọc lại sau mỗi phím. Không bao giờ chậm hơn bản cũ.
+Kết quả lọc không đổi. Tên hàm lọc, tên timer giữ nguyên.
 
-### **Những điểm tôi đề xuất**
+Tệp mới Module_HenLocThichUng.cs:
 
-**A. Không nên chuyển toàn bộ mã cũ sang cú pháp C# 14.**
-
-C# 14 có những cải tiến về cú pháp và khả năng diễn đạt mã, nhưng không tự động làm cho vòng lặp, truy vấn SQLite hay giao diện chạy nhanh hơn.
-
-Nên ưu tiên những đoạn:
-
-- Tạo nhiều đối tượng trung gian.
-- LINQ lặp đi lặp lại trên cùng tập dữ liệu.
-- Chuyển đổi kiểu dữ liệu không cần thiết.
-- Sao chép chuỗi, mảng và bộ đệm nhiều lần.
-
-**B. Kiểm tra tính nhất quán của&#x20;**`Lock`**.**
-
-Dự án đã sử dụng `Lock` nhưng vẫn còn một số `SemaphoreSlim` và cơ chế khóa khác.
-
-Không nên thay chúng đồng loạt: `SemaphoreSlim` vẫn cần thiết khi phải chờ bất đồng bộ hoặc giới hạn số tác vụ đồng thời.
-
-**C. Nâng chất lượng phân tích mã nguồn.**
-
-Tệp `.editorconfig` đã có nhiều quy tắc hiện đại như:
-
-- `csharp_prefer_primary_constructors`
-- `csharp_prefer_system_threading_lock`
-- `dotnet_style_prefer_collection_expression`
-
-Tuy nhiên, các quy tắc này phần lớn là gợi ý phong cách, chưa phải bảo đảm rằng toàn bộ dự án đã áp dụng.
-
-Tôi đề xuất bổ sung kiểm tra analyzer có chọn lọc, tránh bật hàng loạt cảnh báo gây nhiễu.
-
-**Kết luận C# 14:** Không cần một đợt viết lại mã nguồn. Chỉ nên hiện đại hóa những đoạn có lợi ích đo được.
-
-# **3. WinForms – Đây là nhóm tôi muốn ưu tiên nhất**
-
-Có điểm cần xem xét kỹ
-
-Tôi tìm thấy nhiều kỹ thuật tối ưu đã được triển khai:
-
-- `VirtualMode` cho DataGridView.
-- `CellValueNeeded` để cấp dữ liệu theo ô.
-- `SuspendLayout()` / `ResumeLayout()`.
-- Double buffering.
-- Chia nhỏ công việc khởi tạo Form.
-- Tách xử lý dữ liệu khỏi giao diện.
-- Đo thời gian UI bị nghẽn.
-
-Đây là những hướng đi đúng.
-
-### **A. DataGridView**
-
-Tôi đặc biệt chú ý đến:
-
-- `Form3_2_ThiDua_CaNhan`
-- `Form2_2_PhanLoai_DanhSach`
-- `Form4_2_KhenThuong_CaNhan`
-- `Form1_9_HeThong_NhatKy`
-
-Form3_2 đã sử dụng VirtualMode, mảng ánh xạ chỉ số cột và cache dữ liệu để tránh tìm tên cột trong từng lần gọi `CellValueNeeded`.
-
-Đây là cách làm hợp lý cho danh sách hàng nghìn người.
-
-Tuy nhiên, còn một điểm cần kiểm tra:
-
-`Form4_6_KhenThuong_ChiTiet` có cấu hình:
-
-```
-grid.DefaultCellStyle.WrapMode =
-    DataGridViewTriState.True;
-
-grid.AutoSizeRowsMode =
-    DataGridViewAutoSizeRowsMode.AllCells;
-```
-
-Khi lưới có nhiều dòng và nội dung xuống hàng, `AllCells` có thể khiến WinForms phải tính lại chiều cao rất nhiều ô.
-
-Đề xuất:
-
-- Dùng `AutoSizeRowsMode.None` nếu nghiệp vụ cho phép.
-- Chiều cao dòng mặc định cố định.
-- Chỉ tính lại những dòng thực sự cần xuống hàng.
-- Tooltip để xem nội dung dài.
-
-Không nên áp dụng cứng nhắc nếu biểu mẫu chi tiết cần hiển thị toàn bộ nội dung.
-
-### **B. Khởi tạo Form – Có một vấn đề đáng chú ý**
-
-Tôi tìm thấy `Module_HieuNangGiaoDien.cs` với kiến trúc:
-
-**Kho giao diện trong RAM.**
-
-Ứng dụng dựng sẵn các trang như Trang chủ, Phân loại, Thống kê, Khen thưởng, Nhật ký và Cài đặt trong một cửa sổ ẩn.
-
-Khi người dùng mở trang, phần mềm chỉ chuyển Form từ kho sang cửa sổ chính.
-
-Ý tưởng này giúp giảm thời gian mở trang lần đầu.
-
-Nhưng có một sự đánh đổi:
-
-- Form được dựng sớm.
-- Control được tạo sớm.
-- Dữ liệu có thể được nạp sớm.
-- Bộ nhớ của nhiều trang cùng tồn tại.
-- Handle và các tài nguyên giao diện được giữ lâu hơn.
-
-Đặc biệt, tôi thấy mã dùng Reflection gọi phương thức nội bộ:
-
-```
-typeof(Control).GetMethod(
-    "CreateControl",
-    BindingFlags.Instance |
-    BindingFlags.NonPublic,
-    null,
-    new[] { typeof(bool) },
-    null);
-```
-
-Đây là điểm cần chú ý vì đang phụ thuộc vào API nội bộ WinForms, không phải API công khai có cam kết tương thích ổn định.
-
-Tôi không đề xuất xóa ngay, vì kiến trúc này đã được xây dựng có chủ đích. Nhưng phải kiểm tra kỹ sau mỗi lần cập nhật runtime và WinForms.
-
-**Một điều nữa:** cách nạp trước nhiều Form này cần được đối chiếu với định hướng trước đây của bạn là không muốn tải ngầm các Form nặng trước đăng nhập.
-
-Tôi nghiêng về kiến trúc lai:
-
-1. Form đăng nhập chỉ tải thành phần thiết yếu.
-2. Sau đăng nhập, tải nền những dữ liệu và thành phần dùng chung.
-3. Trang nào sắp được mở thì chuẩn bị trước trang đó.
-4. Những trang rất nặng chỉ khởi tạo khi người dùng thực sự truy cập.
-5. Sau khi đóng hoặc chuyển chế độ, giải phóng những tài nguyên không còn cần thiết.
-
-Cách này cân bằng giữa tốc độ mở trang và RAM.
-
-### **C. Cơ chế vẽ giao diện**
-
-`Module_HieuNangGiaoDien` còn sử dụng:
-
-- `WM_SETREDRAW`.
-- `RedrawWindow`.
-- `WS_EX_COMPOSITED`.
-- DWM Cloak.
-- P/Invoke Windows API.
-
-Những kỹ thuật này có thể giảm nhấp nháy khi chuyển trang, nhưng cũng có thể tạo thêm chi phí vẽ hoặc vấn đề tương thích trên máy cũ.
-
-Tôi đề xuất kiểm tra riêng ba tình huống:
-
-| Tình huống        | Điều cần đo                   |
-| ----------------- | ----------------------------- |
-| Mở Form lần đầu   | Thời gian từ bấm đến hiển thị |
-| Chuyển Form       | Thời gian vẽ hoàn chỉnh       |
-| Resize / thay DPI | Số lần layout và vẽ lại       |
-
-Không nên mặc định rằng bật DoubleBuffer hoặc `WS_EX_COMPOSITED` ở mọi nơi đều nhanh hơn.
-
-# **4. RAM và Garbage Collector**
-
-Có cơ hội tối ưu đáng kể
-
-Đây là nhóm tôi đánh giá có tiềm năng cải thiện rõ nhất sau WinForms.
-
-### **A. Bộ đệm dữ liệu**
-
-Trong `Module_DataLoader.cs`:
-
-```
-private static DataTable? _cacheDanhSach;
-private static readonly Lock _lock = new();
-```
-
-Dự án giữ DataTable trong RAM để các trang sử dụng lại thay vì đọc SQLite liên tục.
-
-Đây là lựa chọn hợp lý.
-
-Ngoài ra, `Module_BaoMatAES.cs` có:
-
-```
-private const int MAX_CACHE_SIZE = 300000;
-```
-
-Bộ đệm giải mã có giới hạn nhằm tránh giải mã đi giải mã lại cùng một chuỗi.
-
-Ưu điểm:
-
-- Giảm CPU.
-- Giảm số lần thực hiện AES.
-- Tăng tốc hiển thị danh sách.
-- Có cơ chế xóa cache khi đổi dữ liệu.
-
-Nhưng cần lưu ý: cache có thể giữ nhiều chuỗi và đối tượng trong thời gian dài. Giới hạn 300.000 mục không có nghĩa RAM luôn được sử dụng ở mức thấp.
-
-Tôi đề xuất kiểm tra ba chỉ số:
-
-1. Số mục thực tế trong cache.
-2. Kích thước RAM của cache.
-3. Thời gian giải mã khi cache hit và cache miss.
-
-Có thể cần điều chỉnh giới hạn theo dung lượng RAM máy, thay vì chỉ đặt một con số cố định.
-
-### **B. Garbage Collector**
-
-Tôi tìm thấy cơ chế thu gom GC thế hệ 2 chạy nền trong `Module_HieuNangGiaoDien`.
-
-Đồng thời có một số chỗ sử dụng:
-
-```
-GC.Collect();
-GC.WaitForPendingFinalizers();
-```
-
-Ví dụ khi thử xóa tệp cũ trong Form3_2.
-
-Ý kiến:
-
-- GC nền theo ngưỡng có thể hữu ích trong tình huống phù hợp.
-- Không nên gọi GC cưỡng bức theo chu kỳ cố định.
-- Không nên dùng `WaitForPendingFinalizers()` để xử lý một lỗi khóa tệp thông thường.
-- Nếu tệp bị giữ bởi SQLite connection, Stream hoặc handle chưa Dispose, phải giải phóng đúng tài nguyên thay vì trông chờ GC.
-
-Đặc biệt, việc gọi GC cưỡng bức có thể làm tăng độ trễ của những thao tác tiếp theo.
-
-### **C. Những tài nguyên cần kiểm toán**
-
-Tôi đề nghị rà soát:
-
-| Đối tượng               | Rủi ro cần kiểm tra                |
-| ----------------------- | ---------------------------------- |
-| Bitmap / Image          | Không Dispose khi thay ảnh         |
-| Font / Brush / Pen      | Tạo liên tục trong sự kiện vẽ      |
-| Timer                   | Form đóng nhưng Timer còn chạy     |
-| CancellationTokenSource | Không Dispose sau khi hoàn tất     |
-| SQLiteConnection        | Giữ handle tệp quá lâu             |
-| DataTable               | Cache giữ tham chiếu ngoài dự kiến |
-| Event handler           | Đăng ký nhưng không hủy            |
-| Form                    | Form ẩn vẫn giữ toàn bộ control    |
-
-Điểm cuối đặc biệt quan trọng đối với kiến trúc kho giao diện.
-
-### **D. Đề xuất kỹ thuật**
-
-Tôi muốn bổ sung một cơ chế giám sát RAM theo phiên:
-
-- Working Set.
-- GC Heap Size.
-- Gen 0, Gen 1, Gen 2.
-- LOH.
-- Số lượng Form đang sống.
-- Số lượng handle GDI.
-- Số lượng handle USER.
-- Số lượng connection đang hoạt động.
-
-Đo trước và sau khi mở/đóng một Form nhiều lần.
-
-Mục tiêu là xác định chính xác Form nào làm RAM tăng, Form nào giải phóng không hết tài nguyên.
-
-# **5. SQLite 10 – Đã làm khá tốt, nhưng phải kiểm tra sâu**
-
-Kiến trúc tương đối tốt
-
-### **A. Kết nối SQLite**
-
-`Module_KetNoiCSDL.cs` có một lớp tạo connection string dùng chung.
-
-Điểm tôi đánh giá tốt:
-
-- Sử dụng `SqliteConnectionStringBuilder`.
-- Có tùy chọn ReadOnly.
-- Có tùy chọn không tự tạo CSDL.
-- Có tùy chọn Pooling.
-- Có thời gian chờ.
-- Có hỗ trợ Shared Cache khi cần.
-
-Đặc biệt, dự án đã nhận ra một vấn đề thực tế: connection pooling có thể giữ tệp SQLite mở sau khi Dispose connection.
-
-Vì vậy, những thao tác sao lưu, khôi phục, di chuyển hoặc xóa CSDL có thể dùng `Pooling=false`.
-
-Đây là quyết định có cơ sở, không phải cứ tắt pooling là tốt.
-
-### **B. Transaction**
-
-Tôi tìm thấy nhiều nơi dùng:
-
-```
-using var tx = cn.BeginTransaction();
-```
-
-Và trường hợp:
-
-```
-using (var tx = cn.BeginTransaction(deferred: false))
-```
-
-Việc gom nhiều thao tác ghi vào một transaction là rất quan trọng.
-
-Đề xuất kiểm tra:
-
-- Không mở transaction quá sớm.
-- Không giữ transaction trong lúc người dùng nhập liệu.
-- Chuẩn bị dữ liệu trước khi bắt đầu transaction.
-- Dùng prepared command và tái sử dụng tham số.
-- Commit đúng thời điểm.
-- Không để một transaction lớn khóa CSDL quá lâu.
-
-### **C. Chỉ mục SQLite**
-
-Tôi đặc biệt chú ý đến `Module_DamBaoCauTruc.cs`.
-
-Dự án đã có danh sách chỉ mục cũ cần loại bỏ, ví dụ:
-
-- `idx_DonVi_Ten`
-- `IDX_NhatKy_ThoiGian`
-- `IDX_NhatKy_TaiKhoan`
-- Một số index của các bảng cũ trong csdl4.
-
-Đây là hướng làm đúng.
-
-Không nên tạo index cho các cột mã hóa AES bằng IV ngẫu nhiên rồi kỳ vọng truy vấn theo giá trị bản rõ vẫn sử dụng được index đó.
-
-Tôi đồng ý với nguyên tắc trong mã nguồn: chỉ tạo index khi có truy vấn thực tế cần nó và phải kiểm tra bằng `EXPLAIN QUERY PLAN`.
-
-Tuy nhiên, tôi chưa xác nhận toàn bộ câu truy vấn nghiệp vụ đã có chỉ mục phù hợp. Cần kiểm toán riêng từng bảng và từng truy vấn thực tế.
-
-### **D. Điểm cần cải thiện: PRAGMA chưa thật sự tập trung**
-
-Tôi thấy cấu hình SQLite đang được đặt ở nhiều nơi:
-
-- `Form6_1_CaiDat_TrangChinh`
-- `Form1_6_HeThong_TrangChu`
-- `Form1_9_HeThong_NhatKy`
-- `Module_NhatKy`
-- `Module_HoTroLuuDataTheoNamCu`
-
-Có các thiết lập:
-
-```
-PRAGMA journal_mode=WAL;
-PRAGMA synchronous=NORMAL;
-PRAGMA foreign_keys=ON;
-PRAGMA temp_store=MEMORY;
-PRAGMA busy_timeout=15000;
-```
-
-Vấn đề không phải các giá trị này sai, mà là chúng được thiết lập ở nhiều vị trí và có thể khác nhau giữa các nhóm CSDL.
-
-Ví dụ, có nơi dùng timeout 5 giây, có nơi 15 giây, còn mặc định connection là 30 giây.
-
-Tôi đề xuất xây dựng cấu hình theo vai trò:
-
-| Loại kết nối        | Chính sách                 |
-| ------------------- | -------------------------- |
-| Đọc dữ liệu         | ReadOnly khi phù hợp       |
-| Ghi dữ liệu         | Transaction rõ ràng        |
-| Nhật ký             | Chính sách riêng           |
-| Sao lưu / khôi phục | Nhả connection khi cần     |
-| Bảo trì             | Timeout và quyền ghi riêng |
-
-Không nên ép toàn bộ CSDL dùng chung một cấu hình PRAGMA.
-
-**Một lưu ý:** Microsoft.Data.Sqlite cung cấp các API bất đồng bộ nhưng thao tác SQLite thông thường vẫn thực thi đồng bộ. Việc đặt `ExecuteReaderAsync()` trực tiếp trong UI không đảm bảo giải phóng luồng giao diện. Dự án đã có một số chỗ nhận thức đúng vấn đề này, cần tiếp tục duy trì quy tắc đó.
-
-# **6. ClosedXML – Có nhiều tối ưu tốt, còn một số điểm nghẽn**
-
-Ưu tiên kiểm toán sâu
-
-Tôi đánh giá `Module_ExcelAnToan.cs` là một trong những module đáng chú ý nhất của dự án.
-
-### **A. Những tối ưu đã triển khai**
-
-| Kỹ thuật               | Đánh giá                              |
-| ---------------------- | ------------------------------------- |
-| `InsertData()`         | Tốt                                   |
-| Nạp dữ liệu theo luồng | Tốt                                   |
-| `DatDoRongCot()`       | Tốt                                   |
-| `TuCoDongNhanh()`      | Có ý tưởng tối ưu tốt                 |
-| Áp kiểu theo khối      | Tốt, nhưng phụ thuộc nội bộ ClosedXML |
-| Lưu qua tệp tạm        | Tốt về an toàn                        |
-| Kiểm tra cấu trúc XLSX | Tốt                                   |
-| Làm nóng đường lưu     | Có thể giảm độ trễ lần đầu            |
-
-Đặc biệt, `Module_XuatNhapDuLieuThiDua.cs` có cách làm:
-
-SQLite → SqliteDataReader → giải mã → IEnumerable → InsertData.
-
-Không tạo thêm một danh sách trung gian chứa toàn bộ dữ liệu.
-
-Đây là hướng rất đáng giữ.
-
-### **B. Vấn đề số 1: vẫn còn AdjustToContents**
-
-Tôi tìm thấy:
-
-- `Form3_3_ThiDua_TapThe.cs`
-- `Form3_5_ThiDua_TapTheNamCu.cs`
-- `Form3_6_ThiDua_XemTapTheNamCu.cs`
-- `Module_SaoLuuKhoiPhucKhenThuong.cs` ở sheet thông tin.
-
-Đáng chú ý nhất là:
-
-```
-ws.Columns($"A:{cotCuoi}").AdjustToContents();
-```
-
-Trong Form3_3, đây là đoạn cần ưu tiên thay thế hoặc giới hạn.
-
-Vì `AdjustToContents()` có thể phải đo nội dung của rất nhiều ô, gây tăng thời gian xuất và tiêu thụ tài nguyên.
-
-Giải pháp:
-
-- Dùng độ rộng cố định cho cột có nội dung xác định.
-- Dùng `DatDoRongCot()` với dữ liệu nguồn còn sẵn trong RAM.
-- Chỉ đo một số dòng đại diện khi dữ liệu rất lớn.
-- Giới hạn độ rộng tối đa cho cột ghi chú.
-
-### **C. Vấn đề số 2: lưu Excel qua MemoryStream**
-
-Trong `Module_ExcelAnToan.LuuAnToan()`:
-
-1. ClosedXML ghi workbook vào MemoryStream.
-2. Sao chép MemoryStream sang FileStream.
-3. Flush xuống ổ đĩa.
-4. Kiểm tra cấu trúc XLSX.
-5. Thay thế tệp đích.
-
-Đây là thiết kế ưu tiên an toàn, nhưng có chi phí bộ nhớ:
-
-- Workbook đã chiếm RAM.
-- MemoryStream giữ nội dung XLSX.
-- FileStream nhận thêm một lượt dữ liệu.
-- Khi xuất lớn, đỉnh RAM có thể tăng đáng kể.
-
-Tôi không đề xuất bỏ quy trình này ngay vì nó có lý do bảo vệ dữ liệu.
-
-Nên thử nghiệm phương án ghi vào tệp tạm trực tiếp, xác minh rồi thay thế, nhưng phải kiểm tra hành vi lưu nhiều lần của ClosedXML trước khi thay đổi.
-
-### **D. Vấn đề số 3: xuất Excel trên UI**
-
-Một số Form có quy trình xuất còn thực hiện đồng bộ.
-
-Ví dụ Form3_3 có đoạn xuất Excel và gọi `AdjustToContents()` ngay trong xử lý nút.
-
-Đề xuất chuẩn hóa:
-
-```
-UI:
-  Kiểm tra lựa chọn
-  Chọn đường dẫn
-  Khóa nút xuất
-  Hiển thị tiến trình
-
-Background:
-  Đọc dữ liệu
-  Tạo workbook
-  InsertData
-  Định dạng
-  Lưu và xác minh
-
-UI:
-  Báo hoàn tất
-  Mở tệp
-  Mở lại nút xuất
-```
-
-Có thể dùng `Task.Run()` cho công việc đồng bộ nặng, nhưng phải bảo đảm không truy cập WinForms Control từ luồng nền.
-
-### **E. Vấn đề số 4: giới hạn bộ nhớ**
-
-Đối với mục tiêu 10.000 người, tôi đề xuất đo ba quy mô:
-
-| Quy mô     | Mục tiêu thử |
-| ---------- | ------------ |
-| Nhỏ        | 500 người    |
-| Trung bình | 5.000 người  |
-| Lớn        | 10.000 người |
-
-Đo:
-
-- Thời gian đọc CSDL.
-- Thời gian giải mã.
-- Thời gian tạo workbook.
-- Thời gian InsertData.
-- Thời gian định dạng.
-- Thời gian SaveAs.
-- RAM đỉnh.
-- Kích thước tệp.
-
-Chỉ khi có số đo mới quyết định có cần thay đổi sâu hơn hay không.
-
-# **7. Bảo mật và thư viện phụ thuộc**
-
-Có nền tảng bảo mật tốt
-
-### **A. Mã hóa**
-
-Tôi thấy dự án đã có:
-
-- AES-GCM v5 cho dữ liệu ô.
-- Đọc tương thích định dạng cũ.
-- HMAC/HKDF cho khóa phụ.
-- `CryptographicOperations.ZeroMemory()`.
-- CSPRNG sinh nonce.
-- PBKDF2 trong quy trình cấp và kiểm tra khóa.
-- Khóa riêng theo máy.
-- Không sử dụng khóa dự phòng cứng khi thiếu key hợp lệ.
-
-Đây là những điểm đáng giữ.
-
-Tuy nhiên, cần kiểm toán sâu hơn việc xử lý dữ liệu nhạy cảm trong RAM. `ZeroMemory()` trên mảng byte không xóa được các bản sao chuỗi đã được tạo ra khi giải mã.
-
-Vì vậy, không nên hiểu rằng mã hóa AES-GCM đồng nghĩa mọi dữ liệu đã an toàn tuyệt đối trong bộ nhớ.
-
-### **B. Mã máy**
-
-`Module_MaMay.cs` sử dụng:
-
-- `Environment.MachineName`.
-- Số sê-ri volume của ổ Windows.
-- PBKDF2 để tạo dấu vân tay.
-
-Ưu điểm là không cần WMI, không cần quyền quản trị và ít gây nghi ngờ cho phần mềm diệt virus.
-
-Nhưng đây là nhận dạng máy ở mức ứng dụng, không phải định danh phần cứng chống giả mạo tuyệt đối. Người có quyền kiểm soát máy có thể giả lập một số thành phần nhận dạng này.
-
-Tôi đề xuất giữ cơ chế hiện tại nếu mục tiêu là chống sao chép key thông thường, nhưng không nên xem nó là một ranh giới bảo mật duy nhất.
-
-### **C. Xử lý tệp**
-
-Tôi đánh giá cao việc `Module_KhoiTaoCSDL` có kiểm tra đường dẫn an toàn trước khi xóa, trong đó có kiểm tra junction/symlink.
-
-Đây là việc rất quan trọng với phần mềm portable.
-
-Cần tiếp tục kiểm tra:
-
-- Reparse point.
-- Đường dẫn có ký tự đặc biệt.
-- Tệp bị thay thế giữa lúc kiểm tra và lúc thao tác.
-- Tệp khóa trên USB.
-- Tệp đang được Excel hoặc chương trình khác giữ.
-- Thao tác thay thế dữ liệu khi mất điện.
-
-### **D. Thư viện phụ thuộc**
-
-Các thư viện chính hiện tại không có dấu hiệu đang khóa về phiên bản .NET 8.
-
-Tôi đề nghị duy trì kiểm tra:
-
-- NuGet vulnerability audit.
-- Gói phụ thuộc bắc cầu.
-- DLL native.
-- Chữ ký và nguồn tải thư viện.
-- Kiến trúc x64.
-- Khả năng hoạt động trên Windows cơ quan.
-
-Đặc biệt với PdfiumViewer, cần quản lý cả `pdfium-x64.dll`, không chỉ DLL managed.
-
-GitHub Actions đã có bước kiểm tra lỗ hổng NuGet và Build/Test thành công. Tuy nhiên, muốn kết luận không còn lỗ hổng phải xem cả nội dung cảnh báo của bước audit, không chỉ trạng thái Success.
-
-# **8. Bảng tổng hợp mức độ ưu tiên**
-
-Đây là thứ tự tôi đề xuất thực hiện, không phải thứ tự viết lại mã nguồn.
-
-| Nhóm      | Đánh giá                            | Ưu tiên |
-| --------- | ----------------------------------- | ------- |
-| C# 14     | Đã có nhiều kỹ thuật mới            | Thấp    |
-| WinForms  | Có thể giảm độ trễ và RAM           | Rất cao |
-| RAM / GC  | Cần đo và kiểm soát cache           | Rất cao |
-| SQLite    | Kiến trúc tốt, cần rà soát truy vấn | Cao     |
-| ClosedXML | Còn điểm nghẽn xuất Excel           | Rất cao |
-| Bảo mật   | Nền tảng tốt, cần kiểm toán sâu     | Cao     |
-
-## **9. Những tệp tôi muốn tiếp tục kiểm toán**
-
-Đây là các điểm xuất phát quan trọng để không sửa lan man:
-
-**Nhóm WinForms và RAM**
-
-- [Module_HieuNangGiaoDien.cs](https://github.com/BichKhueK02/PhanMemThiDua2026/blob/master/Module_HieuNangGiaoDien.cs?utm_source=chatgpt.com)
-- [Module_DataLoader.cs](https://github.com/BichKhueK02/PhanMemThiDua2026/blob/master/Module_DataLoader.cs?utm_source=chatgpt.com)
-- [Module_DoHieuNang.cs](https://github.com/BichKhueK02/PhanMemThiDua2026/blob/master/Module_DoHieuNang.cs?utm_source=chatgpt.com)
-- [Form3_2_ThiDua_CaNhan.cs](https://github.com/BichKhueK02/PhanMemThiDua2026/blob/master/Form3_2_ThiDua_CaNhan.cs?utm_source=chatgpt.com)
-
-  **Nhóm SQLite**
-- [Module_KetNoiCSDL.cs](https://github.com/BichKhueK02/PhanMemThiDua2026/blob/master/Module_KetNoiCSDL.cs?utm_source=chatgpt.com)
-- [Module_DamBaoCauTruc.cs](https://github.com/BichKhueK02/PhanMemThiDua2026/blob/master/Module_DamBaoCauTruc.cs?utm_source=chatgpt.com)
-- [Module_BaoVeDuLieu.cs](https://github.com/BichKhueK02/PhanMemThiDua2026/blob/master/Module_BaoVeDuLieu.cs?utm_source=chatgpt.com)
-
-  **Nhóm Excel**
-- [Module_ExcelAnToan.cs](https://github.com/BichKhueK02/PhanMemThiDua2026/blob/master/Module_ExcelAnToan.cs?utm_source=chatgpt.com)
-- [Module_XuatNhapDuLieuThiDua.cs](https://github.com/BichKhueK02/PhanMemThiDua2026/blob/master/Module_XuatNhapDuLieuThiDua.cs?utm_source=chatgpt.com)
-- [Module_XuatPhieu.cs](https://github.com/BichKhueK02/PhanMemThiDua2026/blob/master/Module_XuatPhieu.cs?utm_source=chatgpt.com)
-
-  **Nhóm bảo mật**
-- [Module_BaoMatAES.cs](https://github.com/BichKhueK02/PhanMemThiDua2026/blob/master/Module_BaoMatAES.cs?utm_source=chatgpt.com)
-- [Module_TepKhoa.cs](https://github.com/BichKhueK02/PhanMemThiDua2026/blob/master/Module_TepKhoa.cs?utm_source=chatgpt.com)
-- [Module_DinhDangKhoa.cs](https://github.com/BichKhueK02/PhanMemThiDua2026/blob/master/Module_DinhDangKhoa.cs?utm_source=chatgpt.com)
-
-## **10. Quan điểm cuối cùng của tôi**
-
-Tôi không muốn biến dự án đang chạy ổn định thành một dự án thử nghiệm công nghệ.
-
-Mục tiêu thực sự nên là:
-
-# **PhanMemThiDua2026 – NET 10**
-
-**Bấm là hiện – thao tác không khựng – xử lý nhanh – ít RAM – dữ liệu an toàn.**
-
-**Phản hồi nhanh**
-
-Giảm công việc đồng bộ trên UI.
-
-**RAM hợp lý**
-
-Không giữ Form và cache không cần thiết.
-
-**SQLite tối ưu**
-
-Truy vấn và transaction đúng mục đích.
-
-**An toàn**
-
-Không đánh đổi dữ liệu để lấy tốc độ.
-
-**Tôi đề nghị thực hiện đợt kiểm toán tiếp theo theo thứ tự sau:**
-
-1. Kiểm toán toàn bộ cơ chế khởi tạo Form, kho giao diện và DataGridView.
-2. Kiểm toán RAM, GC, cache AES và rò rỉ tài nguyên.
-3. Kiểm toán xuất Excel toàn bộ các biểu mẫu.
-4. Kiểm toán SQL, index và transaction trên cả bốn CSDL.
-5. Kiểm toán bảo mật, tệp và thư viện phụ thuộc.
-
-Một giới hạn cần nói rõ: lần này tôi đã đọc và đối chiếu các module trọng điểm, tìm kiếm trên toàn bộ cây mã nguồn, nhưng chưa thực hiện kiểm toán thủ công từng dòng của cả 481 mục trong repository. Vì vậy, những nhận xét trên là kết quả rà soát có căn cứ, chưa phải chứng nhận sạch toàn bộ dự án.
-
-**Ưu tiên số một của tôi là làm cho phần mềm đạt cảm giác phản hồi gần như ứng dụng web, nhưng vẫn giữ nguyên WinForms portable, SQLite offline và cấu trúc nghiệp vụ hiện tại.** Không đổi tên bảng, cột, Form hoặc phá vỡ dữ liệu cũ.
-
-Nhận xét 2
-Tôi sẽ rà soát theo đúng 6 nhóm bạn đưa ra, với mục tiêu chính không phải là làm mã nguồn trông hiện đại hơn, mà là **tăng tốc độ phản hồi, giảm RAM, giảm độ trễ WinForms, tối ưu SQLite và ClosedXML, đồng thời không đánh đổi tính ổn định và bảo mật**.
-
-Tôi sẽ giữ nguyên nguyên tắc đánh giá:
-
-- Không đề xuất nâng cấp chỉ vì C# có cú pháp mới.
-- Không thay thế công nghệ đang hoạt động tốt nếu lợi ích không rõ ràng.
-- Không tự ý thay đổi tên Form, Module, bảng, cột và cấu trúc nghiệp vụ.
-- Phân biệt rõ lỗi thực tế, điểm có nguy cơ và cơ hội tối ưu.
-- Mỗi đề xuất cần chỉ ra vị trí mã nguồn, nguyên nhân, lợi ích dự kiến và cách kiểm chứng.
-
-## **1. Xác nhận phiên bản và cấu hình thực tế trên GitHub**
-
-Đã xác nhận mã nguồn nhánh master
-
-Repository: [PhanMemThiDua2026 – GitHub](https://github.com/BichKhueK02/PhanMemThiDua2026?utm_source=chatgpt.com)
-
-Tôi đã mở và đọc trực tiếp một số tệp mã nguồn quan trọng, không chỉ dựa vào README.
-
-**Thông tin trong&#x20;**`PhanMemThiDua2026.csproj`**:**
-
-| Thành phần            | Phiên bản thực tế                |
-| --------------------- | -------------------------------- |
-| Framework             | .NET 10 (`net10.0-windows`)      |
-| C#                    | Mặc định theo SDK .NET 10, C# 14 |
-| Nullable              | Enabled                          |
-| WinForms              | Enabled                          |
-| Krypton Toolkit       | 105.26.4.110                     |
-| Microsoft.Data.Sqlite | 10.0.15                          |
-| ClosedXML             | 0.105.1                          |
-| ExcelDataReader       | 3.9.0                            |
-| BCrypt.Net-Next       | 4.2.0                            |
-
-Đặc biệt, dự án đã có:
-
-- ReadyToRun khi Publish có RuntimeIdentifier.
-- TieredCompilation.
-- TieredPGO.
-- DPI PerMonitorV2.
-- Kiểm thử xUnit riêng.
-- PdfiumViewer được biên dịch lại cho .NET 10.
-
-[image](https://www.google.com/s2/favicons?domain=https://raw.githubusercontent.com\&sz=32)
-
-GitHub
-
-**Nhận xét:** Nền tảng đã được chuyển đổi khá nghiêm túc. Giai đoạn tiếp theo không nên tập trung vào việc thay đổi TargetFramework nữa, mà cần tìm những nút thắt còn tồn tại trong mã nghiệp vụ.
-
-## **2. C# 14 – Hiện đại hóa mã nguồn có chọn lọc**
-
-Tệp đã kiểm tra:
-
-- `PhanMemThiDua2026.csproj`
-- `.editorconfig`
-- `Module_KetNoiCSDL.cs`
-- `Module_BaoMatAES.cs`
-- `Form2_2_PhanLoai_DanhSach.cs`
-- `Form3_10_ThiDua_XuatExcelTinhToan.cs`
-
-### **Những điểm đã làm tốt**
-
-**1. Nullable Reference Types**
-
-Đã bật Nullable và có sử dụng kiểu nullable tương đối rõ ràng:
-
-```
-private DataView? _dvHienThi;
-private CancellationTokenSource? _cts;
-```
-
-**2. Record và kiểu dữ liệu bất biến**
-
-Trong `Form3_10_ThiDua_XuatExcelTinhToan.cs`:
-
-```
-private sealed record DongXuat(...);
-private sealed record YeuCauXuat(...);
-```
-
-Đây là cách phù hợp để chụp dữ liệu từ giao diện trước khi đưa công việc sang luồng nền.
-
-**3. Static lambda, collection expressions và các cú pháp hiện đại**
-
-`.editorconfig` đã định hướng sử dụng nhiều quy tắc C# mới, bao gồm collection expressions, static anonymous functions, pattern matching và readonly fields.
-
-Tuy nhiên, cấu hình khuyến nghị không đồng nghĩa với việc toàn bộ dự án đã áp dụng.
-
-[image](https://www.google.com/s2/favicons?domain=https://raw.githubusercontent.com\&sz=32)
-
-GitHub+1
-
-### **Những việc cần rà soát tiếp**
-
-| Kỹ thuật                      | Đánh giá lợi ích                               |
-| ----------------------------- | ---------------------------------------------- |
-| `Span<T>` / `ReadOnlySpan<T>` | Cao với xử lý chuỗi, byte và mã hóa            |
-| `stackalloc`                  | Có lợi với bộ đệm nhỏ, lặp nhiều               |
-| `ArrayPool<T>`                | Có lợi khi xử lý dữ liệu lớn                   |
-| `FrozenDictionary`            | Có thể hữu ích với bảng tra cứu bất biến       |
-| `CollectionsMarshal`          | Chỉ áp dụng khi đo được lợi ích                |
-| `Lock` thay `Monitor`         | Không phải cứ đổi là nhanh hơn                 |
-| C# 14 extension members       | Không nên chuyển đổi đại trà                   |
-| Primary constructors          | Chủ yếu giảm mã viết, không phải tối ưu tốc độ |
-| `field` keyword               | Không phải ưu tiên hiệu năng                   |
-
-**Đề xuất:** Không chạy một đợt chuyển đổi cú pháp toàn bộ 119 Module. Nên dùng Roslyn Analyzer để phát hiện, sau đó chỉ sửa những vị trí thực sự giảm cấp phát hoặc giảm chi phí thực thi.
-
-
-
-Ưu tiên vừa
-
-&#x20;C# 14 là công cụ hỗ trợ; nút thắt lớn hơn có thể nằm ở WinForms, SQLite và xử lý dữ liệu.
-
-
-
-## **3. WinForms – Độ trễ Form và DataGridView**
-
-Đây là nhóm tôi muốn ưu tiên cao.
-
-Tôi đã đọc trực tiếp `Form2_2_PhanLoai_DanhSach.cs`, một Form lớn của dự án.
-
-### **Những kỹ thuật đã được áp dụng**
-
-**A. Khởi tạo giao diện trước khi hiển thị**
-
-Đoạn mã có:
-
-```
-internal void ChuanBiHienLanDau(Rectangle vungChua)
+csharp
+///Phiên bản 1 – Hẹn lọc khi gõ ô tìm kiếm, tự chỉnh thời gian chờ theo tốc độ lọc thật trên máy
+///
+namespace PhanMemThiDua2026
 {
-    if (_daHienLanDau || IsDisposed) return;
+    internal static class Module_HenLocThichUng
+    {
+        /// <summary>Thời gian chờ lần gõ đầu tiên (chưa đo được lần lọc nào).</summary>
+        internal const int ChoBanDauMs = 60;
+        private const int ChoToiThieuMs = 60;    // chừa chỗ cho lần vẽ lại lưới sau khi lọc (không nằm trong thời gian đo)
+        private const int ChoToiDaMs = 250;      // không chậm hơn bản cũ (150–300 ms)
 
-    if (vungChua.Width > 0 && vungChua.Height > 0)
-        Bounds = vungChua;
+        /// <summary>Chạy hàm lọc đồng bộ, đo thời gian rồi đặt thời gian chờ cho lần gõ sau.</summary>
+        internal static void Chay(System.Windows.Forms.Timer? hen, Action loc)
+        {
+            long batDau = System.Diagnostics.Stopwatch.GetTimestamp();
+            try { loc(); }
+            finally { DatCho(hen, batDau); }
+        }
 
-    TaoHandleDeQuy(this);
+        /// <summary>Bản cho hàm lọc bất đồng bộ (lọc ở luồng nền rồi về lưới).</summary>
+        internal static async Task ChayAsync(System.Windows.Forms.Timer? hen, Func<Task> loc)
+        {
+            long batDau = System.Diagnostics.Stopwatch.GetTimestamp();
+            try { await loc(); }
+            finally { DatCho(hen, batDau); }
+        }
+
+        private static void DatCho(System.Windows.Forms.Timer? hen, long batDau)
+        {
+            if (hen == null) return;
+            double ms = System.Diagnostics.Stopwatch.GetElapsedTime(batDau).TotalMilliseconds;
+            int cho = (int)Math.Clamp(ms * 3 + 50, ChoToiThieuMs, ChoToiDaMs);
+            // Đổi Interval lúc timer đang chạy sẽ đếm lại từ đầu: chỉ đổi khi đã dừng (người dùng chưa gõ tiếp) và lệch đáng kể
+            if (!hen.Enabled && Math.Abs(hen.Interval - cho) >= 10) hen.Interval = cho;
+        }
+    }
 }
-```
 
-Mục đích là tạo Handle trước khi hiển thị để tránh việc Form phải tạo hàng loạt cửa sổ con ngay trong thời điểm người dùng bấm mở.
+Sửa ở từng trang (chỉ đổi 2 chỗ: giá trị Interval và lời gọi lọc trong Tick):
 
-Trong chú thích mã nguồn, tác giả ghi nhận:
+csharp
+// Form2_2:100
+Interval = Module_HenLocThichUng.ChoBanDauMs // tự chỉnh theo thời gian lọc thật (60–250 ms)
+// Form2_2 TimerLocDuLieu_Tick
+timerLocDuLieu?.Stop();
+Module_HenLocThichUng.Chay(timerLocDuLieu, ApplyFilter);
 
-- Mở lần đầu: khoảng 580 ms.
-- Chuẩn bị trước: khoảng 310 ms.
-
-Đây là một hướng tối ưu có cơ sở, nhưng cần đo lại bằng cùng thiết bị, cùng dữ liệu và cùng trạng thái cache.&#x20;
-
-[image](https://www.google.com/s2/favicons?domain=https://raw.githubusercontent.com\&sz=32)
-
-GitHub
-
-
-
-**B. Chống nhấp nháy DataGridView**
-
-Đã áp dụng:
-
-```
-kryptonDataGridView1.EnableDoubleBuffered(true);
-```
-
-Đồng thời có `BatDoubleBufferDeQuy(this)` để giảm hiện tượng nhấp nháy khi bố cục thay đổi.
-
-**C. Trì hoãn tìm kiếm**
-
-```
-timerLocDuLieu = new System.Windows.Forms.Timer
+// Form3_2:313 (lọc DataMax chạy nền nên dùng bản Async)
+_timKiemTimer.Interval = Module_HenLocThichUng.ChoBanDauMs;
+_timKiemTimer.Tick += (s, ev) =>
 {
-    Interval = 200
+    _timKiemTimer?.Stop();
+    _ = Module_HenLocThichUng.ChayAsync(_timKiemTimer, LocLaiAsync);
 };
-```
 
-Giảm việc lọc liên tục khi người dùng đang gõ.
+// Form3_4:85
+_timKiemTimer.Interval = Module_HenLocThichUng.ChoBanDauMs;
+// ... trong Tick: _timKiemTimer.Stop(); Module_HenLocThichUng.Chay(_timKiemTimer, ApplyFilter);
 
-**D. Không nạp lại dữ liệu vô ích**
+// Form4_2:560 và Form4_4:256
+timKiemTimer = new System.Windows.Forms.Timer { Interval = Module_HenLocThichUng.ChoBanDauMs };
+// TimKiemTimer_Tick: timKiemTimer.Stop(); Module_HenLocThichUng.Chay(timKiemTimer, ApDungBoLoc);
 
-Form có `_daHienLanDau`, `_tacVuNapDau` và `NapTruocDuLieuAsync()` để tránh nạp dữ liệu trùng lặp.
+// Form2_3:803
+_timerLoc = new System.Windows.Forms.Timer { Interval = Module_HenLocThichUng.ChoBanDauMs };
+_timerLoc.Tick += (s, ev) => Module_HenLocThichUng.Chay(_timerLoc, ApDungBoLoc);
 
-[image](https://www.google.com/s2/favicons?domain=https://raw.githubusercontent.com\&sz=32)
+// Form5_2:994
+_timerLoc = new System.Windows.Forms.Timer { Interval = Module_HenLocThichUng.ChoBanDauMs };
+_timerLoc.Tick += (s, ev) => Module_HenLocThichUng.Chay(_timerLoc, () => ThucHienLocDuLieu()); // ThucHienLocDuLieu tự dừng timer
 
-GitHub+1
+// Form5_3:585
+_timerLoc = new System.Windows.Forms.Timer { Interval = Module_HenLocThichUng.ChoBanDauMs };
+_timerLoc.Tick += (s, ev) => Module_HenLocThichUng.Chay(_timerLoc, LocDuLieu);   // LocDuLieu tự dừng timer
 
-### **Những điểm tôi muốn kiểm tra sâu hơn**
+// Form2_9:44 và :90
+private readonly System.Windows.Forms.Timer _searchTimer = new() { Interval = Module_HenLocThichUng.ChoBanDauMs };
+_searchTimer.Tick += (_, _) => { _searchTimer.Stop(); Module_HenLocThichUng.Chay(_searchTimer, ApDungBoLoc); };
 
-Cần kiểm toán tiếp
+// Form2_10:473 và SearchTimer_Tick
+_searchTimer = new System.Windows.Forms.Timer { Interval = Module_HenLocThichUng.ChoBanDauMs };
+// SearchTimer_Tick: _searchTimer?.Stop(); Module_HenLocThichUng.Chay(_searchTimer, ApplyFilter_Virtual);
 
-1. `DinhDangDataGridFrom6()` và `DinhDangDataGridViewHienDai()`: có thao tác nào khiến lưới tính toán lại quá nhiều lần?
-2. `ReloadDuLieu()`: có đọc toàn bộ dữ liệu, giải mã toàn bộ cột và tạo nhiều bản sao DataTable không?
-3. `ApplyFilter()`: có quét lại toàn bộ DataView sau mỗi lần thay đổi điều kiện không?
-4. `CellPainting` và `RowPostPaint`: có cấp phát đối tượng GDI, Font, Brush, Pen liên tục không?
-5. Có tận dụng `BeginUpdate`/`EndUpdate` hoặc cơ chế giảm redraw đúng thời điểm không?
-6. Có thể sử dụng DataGridView VirtualMode ở những lưới dữ liệu lớn hay không?
+Đủ cả 10 trang có trong tệp vá 0003.
 
-**Điểm quan trọng:** DoubleBuffer chỉ giảm nhấp nháy, không tự làm cho truy vấn, lọc hay dựng dữ liệu nhanh hơn.
+Lưu ý: Form5_2 và Form5_3 lọc bằng DataView.RowFilter (chậm hơn lưới ảo). Module tự kéo dài thời gian chờ nếu lọc ở đây lâu, nên không bị giật khi gõ nhanh.
 
-Tôi không khuyến nghị bật VirtualMode đại trà. Với DataTable hiện tại, cần đo trước vì thay đổi này có thể ảnh hưởng nhiều thao tác nghiệp vụ.
+Cách đo: mở Form2_2 với danh sách thật, gõ một tên 5–6 chữ. Bản cũ: lưới đứng yên tới khi ngừng gõ. Bản mới: lưới đổi theo từng chữ. Muốn có số: quay màn hình 60 khung/giây và đếm khung từ phím cuối tới lúc lưới đổi (mỗi khung khoảng 16,7 ms).
 
-## **4. RAM và GC – Có một số điểm đáng chú ý**
+2. Bộ đo hiệu năng luôn bật ở bản phát hành
 
-Tôi đã đọc `Module_BaoMatAES.cs` và các đoạn liên quan đến bộ nhớ.
+Hiện trạng: Module_DoHieuNang.cs:30 private const bool BatBoDo = true;. Hệ quả trên máy người dùng:
 
-### **A. Bộ nhớ đệm giải mã AES**
+Mỗi lần chuyển trang (Form1_5:789) mở một phiên đo 3 giây: tạo một luồng mới, cứ 20 ms gửi một thông điệp vào luồng giao diện đúng lúc trang đang dựng, kết thúc thì ghi một báo cáo vào Database\NhatKyNhaPhatTrien.
+Khởi động và đăng nhập cũng có phiên đo (tới 90 giây).
+Bộ lọc thông điệp được cài vĩnh viễn sau phiên đầu tiên.
 
-Mã hiện tại:
+Lợi khi tắt: nhỏ, tôi chưa đo được. Chủ yếu bớt việc thừa và bớt ghi đĩa mỗi lần chuyển trang, rõ hơn trên máy yếu hoặc ổ cứng chậm.
 
-```
-private const int MAX_CACHE_SIZE = 300000;
+Sửa (giữ toàn bộ bộ đo, chỉ đổi cách bật):
 
-private static readonly ConcurrentDictionary<string, string>
-    _giaiMaCache = new(
-        Math.Max(Environment.ProcessorCount, 4),
-        CACHE_DUNG_LUONG_BAN_DAU,
-        StringComparer.Ordinal);
-```
-
-Dự án đang có bộ đệm giải mã quy mô lớn, phù hợp với mục tiêu 10.000 người.
-
-Ưu điểm:
-
-- Không phải giải mã lại dữ liệu đã có trong cache.
-- Có ConcurrentDictionary hỗ trợ nhiều luồng.
-- Có cơ chế giới hạn và dọn cache.
-- Có giải mã theo lô.
-- Có ArrayPool và Span trong xử lý dữ liệu.
-
-[image](https://www.google.com/s2/favicons?domain=https://raw.githubusercontent.com\&sz=32)
-
-GitHub
-
-### **B. Rủi ro cần kiểm tra**
-
-**1. Bộ nhớ cache có thể trở thành nguồn tiêu thụ RAM lớn.**
-
-300.000 phần tử là giới hạn số lượng, không phải giới hạn chính xác số byte.
-
-Cần đo:
-
-- Số lượng mục thực tế.
-- Tổng dung lượng chuỗi khóa và giá trị.
-- Thời gian dọn cache.
-- Số lần cache miss sau khi dọn.
-- RAM trước và sau khi chuyển năm, khôi phục dữ liệu.
-
-**2. ThreadLocal và tài nguyên mã hóa**
-
-Dự án có hai ThreadLocal chứa các đối tượng AES và động cơ AES.
-
-Đây là tối ưu có chủ đích, nhưng cần kiểm tra vòng đời luồng và xử lý Dispose khi ứng dụng kết thúc.
-
-**3. DataTable và bản sao dữ liệu**
-
-Trong Form xuất Excel, dữ liệu được chụp thành `DongXuat[]` trước khi xử lý nền. Cách làm này đúng về an toàn đa luồng, nhưng sẽ tạo thêm một bản sao dữ liệu.
-
-Với 10.000 người, cần đo tổng chi phí của:
-
-- DataTable.
-- DataView.
-- DongXuat[].
-- Dictionary ghi chú.
-- Workbook ClosedXML.
-
-Không nên mặc định rằng từng cấu trúc riêng lẻ nhỏ thì tổng RAM cũng nhỏ.
-
-**Khuyến nghị:** Không gọi `GC.Collect()` sau mỗi lần xuất Excel hoặc đóng Form. Cần xử lý vòng đời đối tượng và tài nguyên trước, để GC hoạt động theo cơ chế của nó.
-
-## **5. SQLite 10 – Nhóm cần kiểm toán kỹ nhất**
-
-Tôi đã đọc `Module_KetNoiCSDL.cs`.
-
-Điểm tốt là dự án đã sử dụng:
-
-```
-var sb = new SqliteConnectionStringBuilder
+csharp
+/// <summary>
+/// Bật bộ đo khi: bản Debug; hoặc biến môi trường PMTD_DO_HIEU_NANG=1; hoặc có tệp Database\NhatKyNhaPhatTrien\BAT_DO_HIEU_NANG.txt.
+/// Bản phát hành mặc định TẮT: không chạy luồng canh gác, không gửi tiếng gõ vào luồng UI mỗi 20 ms, không ghi tệp mỗi lần chuyển trang.
+/// Muốn đo trên máy người dùng: tạo tệp rỗng BAT_DO_HIEU_NANG.txt rồi mở lại phần mềm.
+/// </summary>
+private static readonly bool BatBoDo = CoBatBoDo();
+private static bool CoBatBoDo()
 {
-    DataSource = duongDan ?? string.Empty
-};
-```
-
-Không ghép chuỗi kết nối thủ công. Có kiểm soát:
-
-- ReadOnly.
-- ReadWrite.
-- Pooling.
-- DefaultTimeout.
-- Cache mode.
-
-Đặc biệt, có xử lý Dispose khi mở kết nối thất bại.&#x20;
-
-[image](https://www.google.com/s2/favicons?domain=https://raw.githubusercontent.com\&sz=32)
-
-GitHub
-
-
-
-### **Phát hiện cần chú ý: Shared Cache**
-
-Trong một số đoạn mã, dự án gọi:
-
-```
-Module_KetNoiCSDL.ChuoiKetNoi(
-    dbPath,
-    chiDoc: true,
-    cacheChung: true,
-    thoiGianCho: 15);
-```
-
-Ví dụ tại `Form3_10_ThiDua_XuatExcelTinhToan.cs`.
-
-Microsoft khuyến cáo không nên kết hợp Shared Cache với Write-Ahead Logging vì có thể làm giảm hiệu quả đồng thời.
-
-Do đó, tôi đề nghị kiểm tra tất cả nơi gọi `cacheChung: true`, đối chiếu với cấu hình journal mode thực tế của từng CSDL. Không nên đổi đồng loạt trước khi kiểm tra.
-
-[image](https://www.google.com/s2/favicons?domain=https://raw.githubusercontent.com\&sz=32)
-
-GitHub+1
-
-### **Phát hiện thứ hai: Truy vấn ghi chú khi xuất Excel**
-
-Trong `Form3_10_ThiDua_XuatExcelTinhToan.cs`:
-
-```
-SELECT SoHieu, GhiChu
-FROM DanhSach
-WHERE LENGTH(TRIM(IFNULL(GhiChu, ''))) > 0
-```
-
-Sau đó chương trình mới giải mã `SoHieu` rồi kiểm tra xem người đó có thuộc danh sách cần xuất hay không.
-
-Đây là một ứng viên tối ưu đáng chú ý.
-
-Vấn đề:
-
-- Có thể quét nhiều bản ghi không cần thiết.
-- Phải giải mã cả những bản ghi không nằm trong danh sách xuất.
-- Biểu thức `LENGTH(TRIM(IFNULL(...)))` thường không tận dụng được chỉ mục B-tree thông thường.
-
-Tuy nhiên, vì `SoHieu` được giải mã sau khi đọc nên phải kiểm tra cách lưu thực tế trước khi thay đổi truy vấn. Nếu dữ liệu mã hóa thì không thể đơn giản chuyển sang `WHERE SoHieu IN (...)` với mã định danh nguyên bản.
-
-[image](https://www.google.com/s2/favicons?domain=https://raw.githubusercontent.com\&sz=32)
-
-GitHub
-
-### **Những nội dung cần kiểm toán toàn diện**
-
-| Hạng mục             | Mục tiêu                                     |
-| -------------------- | -------------------------------------------- |
-| Connection pooling   | Tái sử dụng kết nối hiệu quả                 |
-| WAL                  | Tối ưu đọc/ghi và tránh khóa không cần thiết |
-| Transaction          | Gộp nhiều lệnh ghi trong một transaction     |
-| Prepared statements  | Giảm chi phí chuẩn bị SQL lặp lại            |
-| Parameter binding    | Tránh SQL Injection                          |
-| Index                | Chỉ mục đúng truy vấn thực tế                |
-| `EXPLAIN QUERY PLAN` | Xác định có sử dụng chỉ mục hay không        |
-| Busy timeout         | Tránh lỗi khi nhiều thao tác đồng thời       |
-| Checkpoint           | Kiểm soát kích thước WAL                     |
-| Backup API           | Đảm bảo sao lưu khi đang sử dụng             |
-
-**Một lưu ý:** Không nên thêm chỉ mục cho mọi cột. Với dữ liệu mã hóa, cần xác định cột nào có thể tìm kiếm bằng chỉ mục thực sự.
-
-## **6. ClosedXML – Đã có nhiều tối ưu đáng ghi nhận, nhưng vẫn còn dư địa**
-
-Tôi đã đọc trực tiếp:
-
-- `Form3_10_ThiDua_XuatExcelTinhToan.cs`
-- `Module_ExcelAnToan.cs`
-
-### **A. Những kỹ thuật đã triển khai**
-
-Khá tốt
-
-**1. Không dựng Excel trên luồng giao diện**
-
-```
-await Task.Run(() => XuatExcel(yc, token), token);
-```
-
-Dữ liệu được chụp từ DataView trên UI thread, sau đó mới chuyển sang luồng nền.
-
-Đây là cách tổ chức đúng.
-
-**2. Nạp dữ liệu bằng InsertData**
-
-```
-Module_ExcelAnToan.NapDongLuoi(
-    ws, 5, 1, ChieuDong());
-```
-
-Không gán từng ô một cách thủ công.
-
-**3. Hạn chế AdjustToContents**
-
-Dự án đã có:
-
-- `DatDoRongCot()`
-- `TuCoDongNhanh()`
-- `ApKieuKhoi()`
-- `NapDongLuoi()`
-
-Đặc biệt, `ApKieuKhoi()` tận dụng việc các ô có thể chia sẻ kiểu gốc để tránh tính toán kiểu lặp lại.
-
-**4. Lưu Excel an toàn**
-
-Có:
-
-- Tệp tạm.
-- Kiểm tra cấu trúc XLSX.
-- Flush xuống đĩa.
-- Thay thế tệp đích.
-- Giữ lại tệp cũ khi quá trình xuất thất bại.
-
-Đây là ưu điểm đáng giữ lại.&#x20;
-
-[image](https://www.google.com/s2/favicons?domain=https://raw.githubusercontent.com\&sz=32)
-
-GitHub+2
-
-
-
-### **B. Phát hiện đáng ưu tiên: MemoryStream**
-
-Trong `Module_ExcelAnToan.LuuAnToan()`:
-
-```
-var bo = new MemoryStream();
-wb.SaveAs(bo);
-
-using (var fs = new FileStream(tam,
-    FileMode.CreateNew,
-    FileAccess.Write,
-    FileShare.None,
-    1 << 16))
-{
-    bo.Position = 0;
-    bo.CopyTo(fs);
-    fs.Flush(true);
+#if DEBUG
+    return true;
+#else
+    try
+    {
+        if (Environment.GetEnvironmentVariable("PMTD_DO_HIEU_NANG") == "1") return true;
+        return File.Exists(Path.Combine(Module_NhatKyNhaPhatTrien.ThuMuc, "BAT_DO_HIEU_NANG.txt"));
+    }
+    catch { return false; }
+#endif
 }
-```
+3. Hiệu ứng trượt menu (tùy bạn, đổi cảm giác)
 
-Có một vấn đề cần đánh giá:
-
-- ClosedXML dựng workbook trong RAM.
-- SaveAs tiếp tục tạo dữ liệu trong MemoryStream.
-- Sau đó lại sao chép nội dung sang FileStream.
-
-Như vậy, trong thời gian lưu, RAM có thể phải giữ workbook và một bản XLSX đã nén.
-
-Đối với tệp lớn, đây là điểm có khả năng tạo đỉnh RAM đáng kể.
-
-Tôi không đề nghị xóa MemoryStream ngay vì mã nguồn có giải thích lý do liên quan đến việc ClosedXML giữ tham chiếu đến đích lưu. Cần thử nghiệm một phương án lưu trực tiếp vào tệp tạm, xác minh khả năng tương thích với phiên bản 0.105.1 và cơ chế lưu an toàn hiện có.
-
-[image](https://www.google.com/s2/favicons?domain=https://raw.githubusercontent.com\&sz=32)
-
-GitHub
-
-### **C. Một số đề xuất tiếp theo**
-
-| Đề xuất                                         | Mức ưu tiên |
-| ----------------------------------------------- | ----------- |
-| Đo đỉnh RAM khi SaveAs                          | Rất cao     |
-| Thử lưu trực tiếp vào tệp tạm                   | Cao         |
-| Giảm số lần tạo mảng trung gian                 | Cao         |
-| Kiểm tra việc dùng `InsertData` với dữ liệu lớn | Cao         |
-| Tái sử dụng style                               | Cao         |
-| Hạn chế tạo nhiều vùng Range chồng lặp          | Trung bình  |
-| Kiểm tra công thức và tính toán tự động         | Trung bình  |
-| Benchmark xuất 1.000, 5.000, 10.000 người       | Rất cao     |
-
-Một điều cần tránh: không nên chuyển sang thư viện OpenXML cấp thấp hoặc tự viết XLSX chỉ vì nghĩ rằng nó nhanh hơn ClosedXML. Chi phí bảo trì và nguy cơ sai định dạng có thể lớn hơn lợi ích.
-
-## **7. Bảo mật – Có nền tảng tốt, nhưng phải kiểm tra cả chuỗi triển khai**
-
-### **A. Mã hóa**
-
-`Module_BaoMatAES.cs` hiện có:
-
-- AES-GCM cho dữ liệu mới.
-- Khả năng đọc định dạng cũ.
-- Xác thực Tag.
-- Phân tách khóa theo mục đích.
-- ZeroMemory cho một số bộ đệm khóa.
-- ArrayPool.
-- Kiểm tra cấu trúc dữ liệu mã hóa.
-
-Đây là hướng thiết kế tốt hơn việc chỉ mã hóa AES-CBC mà không có xác thực toàn vẹn.
-
-Tuy nhiên, tôi muốn kiểm tra sâu thêm ba điểm:
-
-1. Việc sinh nonce có bảo đảm không trùng trong cùng một khóa hay không?
-2. Việc quản lý và phân tách khóa có thực sự nhất quán giữa các phiên bản?
-3. Các trường hợp lỗi giải mã có phân biệt dữ liệu bị sửa, thiếu khóa và dữ liệu sai định dạng hay không?
-
-Không nên thay đổi định dạng mã hóa hiện hành nếu chưa có bộ kiểm thử tương thích dữ liệu cũ.&#x20;
-
-[image](https://www.google.com/s2/favicons?domain=https://raw.githubusercontent.com\&sz=32)
-
-GitHub
-
-
-
-### **B. Xử lý tệp Excel**
-
-`Module_ExcelAnToan` có kiểm tra:
-
-- Định dạng ZIP.
-- `workbook.xml`.
-- Dung lượng giải nén tối đa 250 MB.
-- Tệp đích đang bị khóa.
-- Thay thế tệp an toàn.
-
-Đây là các biện pháp thực tế để chống tệp lỗi và giảm nguy cơ tiêu thụ RAM quá mức.
-
-Nhưng cần kiểm tra thêm:
-
-- ZIP bomb với số lượng entry quá lớn.
-- Tỷ lệ nén bất thường.
-- Tệp đầu vào có nhiều worksheet hoặc dữ liệu bất thường.
-- Đường dẫn có reparse point, junction hoặc symbolic link.
-- Tình huống thay đổi tệp giữa lúc kiểm tra và lúc xử lý.
-- Quyền truy cập thư mục dữ liệu.
-
-[image](https://www.google.com/s2/favicons?domain=https://raw.githubusercontent.com\&sz=32)
-
-GitHub
-
-### **C. Thư viện phụ thuộc và máy tính cơ quan**
-
-Các thành phần cần kiểm tra:
-
-| Thành phần            | Nội dung kiểm toán                    |
-| --------------------- | ------------------------------------- |
-| Krypton Toolkit       | DLL, dependency, khả năng tương thích |
-| ClosedXML             | Phụ thuộc OpenXML và thư viện đồ họa  |
-| Microsoft.Data.Sqlite | Native SQLite DLL, kiến trúc x64      |
-| BCrypt.Net            | Tương thích runtime                   |
-| PdfiumViewer          | Native PDFium, DLL x64                |
-| ExcelDataReader       | Khả năng xử lý tệp lỗi                |
-
-Đặc biệt, tôi không chỉ muốn biết NuGet có bản mới hay không. Phải xem phiên bản mới có gây:
-
-- Tăng dung lượng ứng dụng.
-- Tăng thời gian khởi động.
-- Thêm native dependency.
-- Tăng false positive của phần mềm diệt virus.
-- Lỗi trên Windows cơ quan.
-
-hay không.
-
-## **8. Bảng tổng hợp đánh giá sơ bộ**
-
-Đây là đánh giá các phần đã đọc được, không phải điểm số của toàn bộ repository.
-
-| Nhóm      | Hiện trạng                | Việc cần ưu tiên                       |
-| --------- | ------------------------- | -------------------------------------- |
-| C# 14     | Khá hiện đại              | Rà soát cú pháp và allocation          |
-| WinForms  | Đã tối ưu một số điểm     | Đo thời gian dựng Form và DataGridView |
-| RAM/GC    | Có cache và ArrayPool     | Đo bộ nhớ toàn vòng đời                |
-| SQLite 10 | Có lớp kết nối dùng chung | Kiểm tra Shared Cache, WAL, index      |
-| ClosedXML | Có tối ưu chuyên biệt     | Giảm đỉnh RAM khi lưu                  |
-| Bảo mật   | Có nhiều lớp bảo vệ       | Kiểm tra nonce, tệp và dependency      |
-
-## **9. Thứ tự ưu tiên tôi đề nghị triển khai**
-
-Tôi không muốn bạn mất thời gian sửa hàng trăm vị trí mà hiệu quả không đáng kể. Tôi đề nghị chia thành 3 đợt.
-
-**Đợt 1 – Hiệu năng thực tế**
-
-Ưu tiên cao nhất
-
-1. Kiểm tra `ReloadDuLieu()` và `ApplyFilter()`.
-2. Kiểm tra thời gian dựng các Form lớn.
-3. Kiểm tra DataGridView và các sự kiện vẽ.
-4. Kiểm tra RAM khi mở, đóng, chuyển Form.
-5. Kiểm tra SQLite WAL, Shared Cache, truy vấn và chỉ mục.
-6. Kiểm tra MemoryStream trong xuất Excel.
-
-   **Đợt 2 – Tối ưu sâu**
-
-   Ưu tiên cao
-7. C# 14 và Roslyn Analyzer.
-8. Span, ArrayPool và giảm allocation.
-9. Tối ưu các truy vấn SQLite lặp.
-10. Tối ưu cách dựng Excel và áp dụng Style.
-11. Kiểm soát vòng đời tài nguyên.
-
-    **Đợt 3 – An toàn và tương thích**
-
-    Ưu tiên cao
-12. Kiểm toán toàn bộ thư viện NuGet.
-13. Kiểm tra DLL native x64.
-14. Kiểm tra xử lý file và đường dẫn.
-15. Kiểm thử AES và tương thích dữ liệu cũ.
-16. Kiểm tra khả năng hoạt động trên máy cấu hình thấp.
-17. Kiểm tra khả năng bị phần mềm diệt virus cảnh báo.
-
-## **10. Bộ tiêu chí đo lường bắt buộc**
-
-Tôi đề nghị không chấp nhận một thay đổi chỉ vì AI nói rằng nó nhanh hơn.
-
-Phải đo trước và sau khi sửa.
-
-| Chỉ tiêu                   | Cách đo                             |
-| -------------------------- | ----------------------------------- |
-| Thời gian mở Form          | Stopwatch                           |
-| Thời gian nạp DataGridView | Stopwatch                           |
-| Thời gian tìm kiếm         | Stopwatch                           |
-| Thời gian truy vấn SQLite  | Stopwatch                           |
-| Số lần GC Gen 0/1/2        | Runtime counters                    |
-| Allocation                 | Memory profiler                     |
-| RAM đỉnh                   | Process Working Set + Private Bytes |
-| Xuất Excel                 | Tổng thời gian và RAM đỉnh          |
-| Tính ổn định               | Kiểm thử lặp và kiểm tra dữ liệu    |
-
-Đặc biệt phải thử với ba quy mô:
-
-- 1.000 người.
-- 5.000 người.
-- 10.000 người.
-
-Và trên ít nhất hai nhóm máy: máy tương đối mạnh và máy cấu hình thấp của cơ quan.
-
-## **11. Kết luận của tôi**
-
-Có một điều khá rõ sau khi xem các tệp nguồn:
-
-**Dự án không thiếu kỹ thuật tối ưu hiện đại.** Thậm chí một số phần như AES, ClosedXML và khởi tạo Form đã có những giải pháp khá chuyên sâu.
-
-Nhưng có ba hướng tôi muốn đào sâu hơn cả:
-
-1. **SQLite:** Đặc biệt là truy vấn, chỉ mục, Shared Cache và cách đọc dữ liệu mã hóa.
-2. **WinForms:** Đặc biệt là khởi tạo Form, DataGridView, lọc dữ liệu và chi phí dựng giao diện.
-3. **RAM + ClosedXML:** Đặc biệt là tổng bộ nhớ của cả quy trình xuất Excel, không chỉ riêng workbook.
-
-Một giới hạn cần nói rõ: lần này tôi đã đọc trực tiếp các tệp quan trọng nêu trên, nhưng chưa thể xác nhận đã kiểm toán toàn bộ 119 Module, 63 Form và các ứng dụng phụ. Vì vậy, những điểm chưa kiểm tra không được coi là đã đạt hoặc đã có lỗi.
-
-**Tôi đề nghị bước tiếp theo là thực hiện một cuộc kiểm toán mã nguồn 32 lượt**, mỗi lượt chỉ tập trung vào một chủ đề, không đọc lướt, không lặp nhận xét chung chung.
-
-Mỗi phát hiện phải có cấu trúc:
-
-| Nội dung   | Yêu cầu                            |
-| ---------- | ---------------------------------- |
-| Vị trí     | Tệp / Class / Method               |
-| Hiện trạng | Đang thực hiện thế nào             |
-| Hạn chế    | Vấn đề thực tế hoặc nguy cơ        |
-| Giải pháp  | Cách sửa cụ thể                    |
-| Lợi ích    | Tốc độ, RAM, độ ổn định            |
-| Rủi ro     | Ảnh hưởng nghiệp vụ và tương thích |
-| Kiểm thử   | Cách chứng minh hiệu quả           |
-
-Mục tiêu cuối cùng không phải là có mã nguồn C# hiện đại nhất trên giấy, mà là phần mềm **bấm phản hồi nhanh, mở Form gần như tức thì, xuất Excel nhanh, chạy ổn định với 10.000 người và không ngốn tài nguyên trên máy tính cơ quan**.
-
-Nhận xét 3
-Đề xuất pdfium đúng về rủi ro, nhưng thay thẳng DLL bblanchon vào thì phần mềm sẽ lỗi ngay lần đầu mở PDF.
-
-Thiếu hàm: bản bblanchon không có 3 hàm mà PdfiumViewer gọi. Báo cáo trong Rà repo tìm tàn dư NET8 và điểm tối ưu NET10 có code vá NativeMethods.Pdfium.cs, chạy được với cả DLL cũ lẫn DLL mới, nên bạn phát hành bản vá trước rồi mới đổi DLL.
-Khi thay DLL: đổi tên tệp thành pdfium-x64.dll, thay ở cả Database\HuongDanSuDung và Database Backup\HuongDanSuDung, và kiểm SHA-256 trước khi nạp.
-6 nhóm rà soát: mục mới đáng làm nhất là nhập Excel ở Form3_2, tệp đang bị đọc 2 lần, sửa xong thời gian nạp giảm khoảng một nửa. Thêm chỉ mục SQLite không có lợi vì các cột tìm kiếm đều đã mã hóa. Ba lỗi bảo mật mức cao vẫn chưa sửa ở commit c18514b.
-
-Mình chỉ kiểm được bản DLL lưu trong git, nên bạn so SHA-256 với tệp đang cài trên các máy.
-
-Mình cài .NET 10 SDK trên máy rà của mình để build thử các bản vá nhé? Việc này không đụng repo hay máy cơ quan.
-
-Tổng hợp rà soát: 6 nhóm (C# 14, WinForms, RAM/GC, SQLite, ClosedXML, bảo mật) + kiểm tra lại đề xuất PDFium
-Bản rà: master = c18514b (14/12/2026 01:35), sau c3e75ba. Phiên bản 1.3.381.0.
-Giữ nguyên kiến trúc, tên biến, tên hàm, nghiệp vụ; giữ mã hóa V1–V6 và khóa cũ; không chuyển đổi dữ liệu.
-MỚI = mục chưa có trong các báo cáo trước ở /ra-soat-net10/. Mục cũ chỉ nhắc khi đổi trạng thái hoặc vẫn còn.
-Chưa build: máy rà chưa có .NET 10 SDK. Mọi code dưới đây là đề xuất, cần build và chạy thử.
-Không chép khóa, mật khẩu hay giá trị bí mật nào vào báo cáo.
-0. Tóm tắt ưu tiên
-#	Mục	Mức	Lợi ích thực tế
-P1	MỚI pdfium-x64.dll 2018 có V8 + XFA, mở cả PDF người dùng nạp	Cao	Có. Đóng nhiều lỗ hổng đọc PDF đã công bố; DLL nhẹ hơn một nửa, nạp nhanh hơn
-P2	MỚI Thay thẳng bằng DLL bblanchon sẽ hỏng (thiếu 3 hàm)	Chặn	Phải vá PdfiumViewer trước (3 chỗ nhỏ), vá này chạy được với cả DLL cũ lẫn mới
-1	S1–S3 bảo mật (admin cao nhất, khôi phục mật khẩu, mật khẩu AES)	Cao	Vẫn chưa sửa ở c18514b
-2	MỚI Nhập Excel Form3_2 đọc tệp bằng ClosedXML 2 lần	Trung bình	Có: thời gian nạp giảm khoảng một nửa
-3	MỚI Chạy từ ổ mạng/UNC + WAL dễ hỏng CSDL	Trung bình (có điều kiện)	Có nếu có máy chạy từ thư mục mạng
-4	MỚI Khôi phục e_sqlite3.dll từ data9 không kiểm tra	Trung bình-thấp	Có: chặn nạp DLL SQLite cũ hoặc bị cài
-5	MỚI Ảnh đại diện giải mã toàn bộ trước khi kiểm kích thước	Thấp	Có: tránh tràn RAM với ảnh bom
-6	MỚI Không có packages.lock.json	Thấp	Có: build lặp lại được, chống đổi gói ngầm
-7	MỚI Font không giải phóng trong Form_TaskManagerMini	Thấp	Nhỏ
-8	C# 14 (x?.P =, field, collection expression)	Thông tin	Chủ yếu dễ đọc, không nhanh hơn
-9	SQLite: thêm chỉ mục	Thông tin	Không: cột tìm kiếm đã mã hóa nonce ngẫu nhiên
-P. Kiểm tra lại đề xuất thay pdfium-x64.dll (mục 6)
-P.1 Đã kiểm thế nào
-DLL không còn trong repo hiện tại. Tôi lấy bản có trong lịch sử git: thêm ở commit 1eb691c (21/06/2026), gỡ khỏi git ở 64eb7ab (13/07/2026), đường dẫn HuongDanSuDung/pdfium-x64.dll.
-Kích thước 15.807.488 byte. SHA-256: 2a5657754571dcffe5490908f46d5898c34aae0aa926b2ff7cf7a248f980a1e6.
-Bạn cần so SHA-256 này với tệp đang cài trên các máy (Get-FileHash "...\Database\HuongDanSuDung\pdfium-x64.dll"). Nếu khác, kết luận dưới đây chỉ đúng cho bản trong git.
-Đọc phần đầu PE, bảng export và chuỗi trong tệp (không chạy DLL). Đọc mã PdfiumViewer trong ThuVien/PdfiumViewer.
-Bản bblanchon: tải gói NuGet chính thức bblanchon.PDFium.Win32 161.0.8206 (phát hành khoảng 09/12/2026) vào máy rà để đọc export. Không đưa vào repo.
-P.2 Đối chiếu từng câu trong đề xuất cũ
-Câu trong đề xuất	Kết luận	Bằng chứng
-Dựng ngày 08/04/2018	Đúng	Dấu thời gian PE và mục debug đều 08/04/2018 02:08 UTC; đường dẫn PDB C:\Build\PdfiumBuild\... = bản tự dựng của tác giả PdfiumViewer (dự án PdfiumBuild), không phải của Google
-Kèm V8	Đúng	Có các chuỗi v8::Context, v8::Persistent, cờ harmony, "V8 binary version"
-Kèm XFA	Đúng	Export FPDF_LoadXFA; lớp XFAWidget, XFAObject, XFAScriptObject
-Mở cả PDF quyết định người dùng nạp	Đúng	Module_QuyetDinhThiDua.cs:160 mở thử mọi tệp nạp vào (KiemTraMoThuAsync); Form7_5:664 mở để xem
-Hơn 8 năm không vá, nhiều lỗ hổng đọc tệp	Đúng về bản chất	PDFium được Chrome vá liên tục từ 2018 đến nay (font, ảnh JBIG2/JPX, phân tích cấu trúc). Tôi không liệt kê CVE cụ thể vì DLL tự dựng không có số phiên bản Chrome để đối chiếu chính xác
-Công cụ NuGet không soi được DLL native	Đúng	dotnet list package --vulnerable chỉ xét gói NuGet
-JS "nhiều khả năng không chạy"	Đúng, nói chắc hơn được	FPDF_FORMFILLINFO.m_pJsPlatform (NativeMethods.Pdfium.cs:843) không bao giờ được gán (=0) và không có FPDF_InitLibraryWithConfig khởi tạo V8, nên PDFium dùng bộ chạy JS rỗng. Dù PdfFile.cs:176-177 có gọi FORM_DoDocumentJSAction/OpenAction, mã JS gần như chắc không chạy. Chưa thử trên Windows
-XFA	Bổ sung	PdfiumViewer không gọi FPDF_LoadXFA nên biểu mẫu XFA không được nạp. Phần mã XFA và V8 vẫn nằm trong tiến trình
-Lỗi khi phân tích và vẽ trang vẫn còn	Đúng, đây là rủi ro chính	Lỗi này xảy ra ngay trong tiến trình phần mềm, nơi đang giữ khóa CSDL đã giải mã trong RAM
-"Thay vào bin\Release và Database Backup"	Chưa đủ chính xác	Xem P.4: phải thay ở cả Database\HuongDanSuDung và Database Backup\HuongDanSuDung vì hai nơi đồng bộ 2 chiều
-Thay DLL rồi thử mở, xoay, phóng to, in	Sai ở điểm quan trọng nhất: sẽ lỗi ngay	Xem P.3
-P.3 Tương thích ABI: thay thẳng sẽ hỏng
-
-PdfiumViewer nạp 67 hàm. So với bản bblanchon 161, thiếu 4:
-
-Hàm PdfiumViewer gọi	Bản 2018	bblanchon 161	Hậu quả nếu thay thẳng
-FPDF_AddRef (PdfLibrary.cs:26)	Có (hàm riêng của PdfiumBuild)	Không	EntryPointNotFoundException ngay lần mở PDF đầu tiên
-FPDF_Release (PdfLibrary.cs:45)	Có	Không	Lỗi khi giải phóng thư viện
-FPDFDest_GetPageIndex (PdfFile.cs:94, 230)	Có	Không (đổi tên thành FPDFDest_GetDestPageIndex, trả int)	Lỗi khi mở PDF có mục lục (bookmark) hoặc liên kết trong trang
-FPDFPageObj_NewImgeObj (gõ sai tên gốc)	Không	Không	Vô hại: không nơi nào gọi
-
-Tin tốt: bản 2018 cũng có FPDF_InitLibrary và FPDFDest_GetDestPageIndex. Vậy vá PdfiumViewer trước thì chạy được với cả DLL cũ lẫn DLL mới. Có thể phát hành bản vá mã trước, đổi DLL sau, rút lui dễ.
-
-Các mặt khác đã đối chiếu:
-
-Tên tệp: bblanchon gọi là pdfium.dll. Phần mềm nạp Database\HuongDanSuDung\pdfium-x64.dll (Form7_5:569) rồi map tên pdfium.dll (Form7_5:582). Chỉ cần đổi tên tệp thành pdfium-x64.dll, không sửa code nạp.
-x64: đúng PE32+ x86-64. Có sẵn bản x86 và arm64 trong cùng gói nếu sau này cần.
-Phụ thuộc: chỉ KERNEL32, ADVAPI32, GDI32, USER32. Không cần cài VC++ Redistributable.
-Hệ điều hành tối thiểu: Windows 10 (giống yêu cầu của .NET 10). Bản 2018 ghi tối thiểu 5.2 nhưng .NET 10 đã không chạy dưới Windows 10, nên không mất máy nào.
-Không V8: không có chuỗi v8::. Kích thước 8.073.216 byte, khoảng một nửa bản cũ, nên lần nạp đầu nhanh hơn và tốn ít RAM hơn.
-Cấu trúc FPDF_FORMFILLINFO: vòng thử version 1 rồi 2 (PdfFile.cs:164) vẫn chạy: bản không XFA nhận version 1.
-SHA-256 tệp runtimes/win-x64/native/pdfium.dll trong gói 161.0.8206 tôi tải: 6cf559f7cfc9b780802a2416494b3b3043f67be8e09b08037a3b35e6a7002f8b. Bạn tự tính lại sau khi tải, phải khớp.
-P.4 Code vá PdfiumViewer (thay trực tiếp, giữ tên hàm)
-
-ThuVien/PdfiumViewer/NativeMethods.Pdfium.cs: thay 2 wrapper FPDF_AddRef / FPDF_Release (dòng 21–35). PdfLibrary.cs giữ nguyên.
+Module_GiaoDien_1_5_HeThong_KhungChinh.cs:250–251: trượt 260 ms + hòa ảnh 110 ms. Ứng dụng web thường trượt ngăn menu khoảng 150–200 ms.
 
 csharp
-        // PDFium chuẩn (Google/bblanchon) không có FPDF_AddRef/FPDF_Release (hàm riêng của PdfiumBuild 2018).
-        // Dùng FPDF_InitLibrary: có ở cả bản 2018 lẫn bản mới, nên một bản PdfiumViewer chạy được với cả 2 DLL.
-        private static bool _daKhoiTaoThuVien;
+private const int ThoiGianTruotMs = 180;   // trước: 260 ms
+private const int ThoiGianHoaMs = 70;    // trước: 110 ms. Hòa từ ảnh ghép tạm sang ảnh SAU khi ảnh sau về tới
 
-        public static void FPDF_AddRef()
-        {
-            lock (LockString)
-            {
-                if (_daKhoiTaoThuVien) return;
-                Imports.FPDF_InitLibrary();
-                _daKhoiTaoThuVien = true;
-            }
-        }
+Nếu thấy quá nhanh, đặt 200/80.
 
-        public static void FPDF_Release()
-        {
-            // Cố ý không gọi FPDF_DestroyLibrary: PdfLibrary chỉ hủy lúc thoát phần mềm (finalizer),
-            // khi đó tài liệu khác có thể chưa đóng xong -> hủy thư viện sớm dễ lỗi truy cập bộ nhớ.
-            // Hệ điều hành tự thu hồi bộ nhớ của DLL khi tiến trình kết thúc.
-        }
+4. Đo trước khi làm tiếp (khởi động, chuyển trang, mở trang lần đầu)
 
-Cùng tệp, thay wrapper FPDFDest_GetPageIndex (dòng 333–339):
+Bản 7f395ee đang bật bộ đo, nên trên máy đã dùng đã có sẵn tệp Database\NhatKyNhaPhatTrien\hieunang-yyyyMMdd.log. Theo mô tả trong mã, tệp này chỉ ghi tên bước và thời gian, không ghi tài khoản hay dữ liệu.
 
-csharp
-        public static uint FPDFDest_GetPageIndex(IntPtr document, IntPtr dest)
-        {
-            lock (LockString)
-            {
-                // Bản mới trả -1 khi lỗi; giữ hành vi cũ: lỗi -> trang 0
-                int i = Imports.FPDFDest_GetDestPageIndex(document, dest);
-                return i < 0 ? 0u : (uint)i;
-            }
-        }
+Nên lấy log trước khi áp mục 2. Hoặc sau khi áp, tạo tệp rỗng BAT_DO_HIEU_NANG.txt trong thư mục đó rồi mở lại phần mềm. Thử trên máy cơ quan yếu nhất:
 
-Trong class Imports, thay 3 khai báo (dòng 594–598, 715, 788):
+Mở phần mềm, đăng nhập (phiên "Khởi động" và "Bấm Đăng nhập").
+Lần lượt bấm Trang chủ, Phân loại, Thi đua, Khen thưởng, Ba nhất, Cài đặt (mỗi lần một phiên "Chuyển trang").
+Gửi tôi tệp log. Mỗi phiên ghi số lần giao diện đứng ≥ 80 ms, bước nào gây đứng, thời gian GC và JIT. Từ đó tôi chỉ ra đúng bước nào cần sửa, kèm code.
+5. Mục đã báo, trạng thái ở 7f395ee
+Đã áp (đúng như đề xuất, có thêm chú thích): vá PdfiumViewer, ảnh đại diện Form1_2, nhập Excel Form3_2 đọc 1 lần, font Form_TaskManagerMini.
+Chưa áp: kiểm băm pdfium-x64.dll và e_sqlite3.dll, ổ mạng/WAL, S1, S2, M1–M3 (có sẵn trong tệp vá 0002, đã build được).
+ReadyToRun chỉ có tác dụng khi publish kèm -r win-x64 (đã báo ở DanhSach_DiemToiUu_NET10.md mục 1). Repo vẫn chưa có hồ sơ publish nên tôi chưa biết bạn phát hành theo cách nào. Đây là việc ảnh hưởng nhiều nhất tới lần mở đầu mỗi trang.
 
-csharp
-            [DllImport("pdfium.dll")]
-            public static extern void FPDF_InitLibrary();
 
-            [DllImport("pdfium.dll")]
-            public static extern int FPDFDest_GetDestPageIndex(IntPtr document, IntPtr dest);
-
-            [DllImport("pdfium.dll")]
-            public static extern IntPtr FPDFPageObj_NewImageObj(IntPtr document);   // sửa tên gõ sai (Imge -> Image)
-
-Nếu có wrapper gọi Imports.FPDFPageObj_NewImgeObj thì đổi theo tên mới; hiện không nơi nào gọi.
-
-P.5 Kiểm tra SHA-256 trước khi nạp DLL (MỚI, gắn với L3 cũ)
-
-DLL nằm trong Database\HuongDanSuDung và được đồng bộ 2 chiều với Database Backup (Module_KhoiTaoCSDL.cs:902 DongBoThuMucHeThong, quy tắc "tệp mới hơn thắng"). Ai đặt được một pdfium-x64.dll mới hơn vào một trong hai nơi thì phần mềm sẽ nạp nó. Thêm kiểm băm trong Form7_5_CongCu_HuongDanPDF.DamBaoPdfium() ngay trước NativeLibrary.Load(pdfPath) (dòng 577):
-
-csharp
-        // SHA-256 của pdfium-x64.dll phát hành kèm phần mềm (cập nhật mỗi lần đổi DLL)
-        private static readonly byte[] PDFIUM_SHA256 = Convert.FromHexString(
-            "6cf559f7cfc9b780802a2416494b3b3043f67be8e09b08037a3b35e6a7002f8b");
-
-        private static bool DungBanPdfium(string duongDan)
-        {
-            using var fs = new FileStream(duongDan, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, FileOptions.SequentialScan);
-            Span<byte> bam = stackalloc byte[32];
-            System.Security.Cryptography.SHA256.HashData(fs, bam);
-            return System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(bam, PDFIUM_SHA256);
-        }
-csharp
-                    if (!DungBanPdfium(pdfPath))
-                    {
-                        _loiPdfium = "Thư viện PDFium không đúng bản phát hành (tệp bị thay hoặc hỏng).\n\n" +
-                                     "Vui lòng cài lại phần mềm.";
-                        return false;
-                    }
-                    daNap = NativeLibrary.Load(pdfPath);
-
-Chi phí: băm 8 MB khoảng 10–20 ms, một lần mỗi phiên, trên luồng nền (NapTruocThuVien). Khi DamBaoPdfium trả false, Module_QuyetDinhThiDua:157 đã bỏ qua bước mở thử, không chặn nghiệp vụ.
-
-P.6 Nguồn bblanchon/pdfium-binaries
-Dựng tự động bằng GitHub Actions công khai từ mã nguồn PDFium của Google, cập nhật theo nhánh Chrome (bản 161 = Chrome 161). Rất nhiều dự án .NET dùng qua NuGet bblanchon.PDFium.Win32.
-Là bên thứ ba, như đề xuất cũ đã nói. Nên lấy qua gói NuGet thay vì tải tgz: gói có chữ ký của nuget.org (.signature.p7s), phiên bản ghim được, băm ghi được trong packages.lock.json.
-Phương án dự phòng nếu không muốn dùng bên thứ ba: Windows.Data.Pdf (có sẵn trong Windows 10, được Windows Update vá). Nhưng phải viết lại trình xem, không giữ được PdfiumViewer. Không khuyên làm lúc này.
-P.7 Cách thử trên bản sao
-Chép toàn bộ thư mục phần mềm sang một thư mục thử. Dùng bản sao CSDL, không dùng CSDL thật.
-Build PdfiumViewer với vá P.4 (và P.5 nếu muốn), chạy trước với DLL cũ: mọi thao tác phải như cũ.
-Lấy runtimes/win-x64/native/pdfium.dll từ gói NuGet, Get-FileHash khớp SHA-256 ở P.4, đổi tên pdfium-x64.dll.
-Đóng phần mềm (DLL bị khóa khi đang nạp). Thay ở cả hai nơi: Database\HuongDanSuDung\ và Database Backup\HuongDanSuDung\. Sau khi chép, đặt giờ sửa tệp là hiện tại để chắc tệp mới thắng khi đồng bộ: (Get-Item ".\pdfium-x64.dll").LastWriteTime = Get-Date
-Danh sách thử:
-Mở Hướng dẫn PDF; mở quyết định có mục lục và liên kết trong trang (chỗ dễ lỗi nhất), bấm liên kết, bấm mục lục.
-Xoay (Form7_5:506 lưu vào bộ nhớ rồi mở lại, dùng FPDF_SaveAsCopy), phóng to/thu nhỏ, tìm chữ, in, "Lưu bản sao".
-Nạp quyết định mới qua Form3_15: tệp đúng, tệp hỏng, tệp có mật khẩu (phải báo lỗi tiếng Việt, không treo).
-Đóng mở 20 lần, xem RAM ổn định.
-Một PDF có JavaScript (ví dụ app.alert): cả DLL cũ và mới đều không được hiện hộp thoại nào.
-Đạt hết mới đưa vào bộ cài. Nhớ đổi hằng SHA-256 ở P.5 theo đúng tệp phát hành.
-1. Trạng thái các mục cũ ở c18514b
-Mục cũ	Trạng thái
-Form3_8 using DocumentFormat.OpenXml.Bibliography thừa	Đã sửa
-Form2_2:3 using DocumentFormat.OpenXml; thừa	Còn
-Module_SaoLuuKhoiPhucKhenThuong.cs:113 Columns().AdjustToContents()	Còn
-AdjustToContents ở Form3_3:528, Form3_5:214, Form3_6:420 và xuất Excel chạy trên luồng giao diện	Còn
-AutoSizeRowsMode.AllCells ở Form4_6:673, Form2_11:220	Còn
-Bảo mật S1, S2, S3, M1, M2, M3, L1, L2, L3, L4 (RaSoat_BaoMat_KySuBaoMat.md)	Tất cả còn, không tệp liên quan nào đổi
-Form7_5 "Lưu bản sao"	Đổi: dùng TopLevelControl ?? this làm chủ hộp thoại và mở Explorer chọn tệp. L4 (bản sao PDF đã giải mã) vẫn còn
-Module_TrangThaiHeThong.cs (viết lại, 1921 dòng)	Tốt: theo dõi ở luồng nền, WaitOne(1000), tính dung lượng thư mục 60 giây/lần, bỏ qua reparse point, chỉ vẽ lại khi số liệu đổi, Dispose và OnFormClosed đầy đủ. Một điểm nhỏ ở mục 3.3
-2. C# 14 (nhóm 1)
-
-Khảo sát 193 tệp .cs (bỏ Designer và Tests). Phần lớn đã hiện đại: Lock 32 chỗ (chỉ 1 chỗ new object()), [GeneratedRegex] 15 chỗ, Array.Empty 82 chỗ, ?.Invoke 42 chỗ.
-
-Cách viết cũ	Số chỗ	Viết mới	Lợi ích thực tế
-if (x != null) x.P = v;	75	x?.P = v; (C# 14)	Chỉ dễ đọc. IL gần như giống hệt
-Thuộc tính có trường ẩn riêng	rải rác	từ khóa field	Chỉ dễ đọc. Rủi ro đổi tên khi sửa hàng loạt
-new List<T>(), new[] { }	287 / 359	[], [a, b]	Dễ đọc. Với mảng hằng có thể giảm 1 cấp phát, không đo được trong UI
-params T[]	18 hàm	params ReadOnlySpan<T>	Không đáng: đều là hàm dựng giao diện, gọi vài lần
-Regex tĩnh/new Regex	7 chỗ (Module_XuatBienBan:164/188/190/219, Module_XuatPhieu:113/336, Form4_4:1312, Module_HuongDanSuDung:464)	[GeneratedRegex]	Nhỏ: đều chạy khi xuất tệp. Module_XuatPhieu:336 new Regex(mau) mẫu động, không đổi được
-object làm khóa	1 (PdfiumViewer/PdfLibrary.cs:10)	Lock	Không đáng, mã thư viện ngoài
-
-Kết luận: không nên sửa hàng loạt chỉ để theo cú pháp mới. Sửa khi đang chạm vào tệp đó.
-
-3. WinForms (nhóm 2) và RAM/GC (nhóm 3)
-3.1 Đã tốt (không cần làm)
-DataGridView: VirtualMode 11 chỗ, SuspendLayout/BeginUpdate 838 chỗ, CellFormatting/CellPainting đã dùng.
-Không thấy đọc CSDL hay tệp đồng bộ trong thân Form_Load/OnShown trước await. Thread.Sleep và GetResult đều ở luồng nền.
-Form1_6 LaTanBinh() đã cache.
-10 sự kiện tĩnh đều +=/-= cân bằng; SystemEvents hủy đăng ký ở Module_MenuChuotPhai:439–463; ảnh cũ đều được Dispose khi thay.
-Chỗ còn chậm thấy rõ vẫn là mục cũ: AdjustToContents và AutoSizeRowsMode.AllCells (bảng mục 1).
-3.2 MỚI: Ảnh đại diện giải mã toàn bộ trước khi kiểm kích thước (thấp)
-Form1_2_HeThong_DangKyTaiKhoan.cs:330, Form1_3_HeThong_QuenMatKhau.cs:101, Form1_7_HeThong_ThongTinNguoiDung.cs:300: Image.FromStream(ms, false, true).
-Tham số thứ 3 validateImageData: true bắt GDI+ giải mã toàn bộ điểm ảnh rồi mới kiểm MAX_WIDTH/MAX_HEIGHT (4096). Một tệp PNG vài MB khai 30000×30000 sẽ chiếm khoảng 3,6 GB RAM trước khi bị từ chối.
-Thay (cả 3 chỗ, giữ nguyên tên biến):
-csharp
-                using var img = Image.FromStream(ms, false, false);   // chỉ đọc phần đầu ảnh; điểm ảnh giải mã khi vẽ (TaoThumbnail)
-                if (img.Width > MAX_WIDTH || img.Height > MAX_HEIGHT)
-                    throw new Exception($"Độ phân giải ảnh quá lớn (Tối đa {MAX_WIDTH}x{MAX_HEIGHT}px).");
-
-Tệp hỏng vẫn bị bắt: lỗi sẽ ném ra ở TaoThumbnail và rơi vào cùng khối catch. ms vẫn sống suốt thời gian dùng img (cùng using).
-
-3.3 MỚI: Font không giải phóng trong Form_TaskManagerMini (thấp)
-Module_TrangThaiHeThong.cs:1125, 1149, 1157, 1170, 1217, 1249, 1276, 1315, 1325, 1457, 1468: Font = new Font(...) gán cho control. Control bị Dispose không giải phóng Font được gán. Mỗi lần mở cửa sổ giữ lại khoảng 11 font GDI tới khi GC chạy finalizer.
-Cách gọn nhất, không đổi giao diện: gom vào danh sách và giải phóng trong Dispose đã có (dòng 1852).
-csharp
-            private readonly List<Font> _fontTao = new(16);
-            private Font F(float co, FontStyle kieu = FontStyle.Regular)
-            {
-                var f = new Font(FontUI, co, kieu);
-                _fontTao.Add(f);
-                return f;
-            }
-
-Thay new Font(FontUI, 9F, FontStyle.Bold) thành F(9F, FontStyle.Bold) ở các dòng trên. Trong Dispose(bool disposing), sau base.Dispose(disposing);:
-
-csharp
-                if (disposing)
-                {
-                    foreach (var f in _fontTao) f.Dispose();
-                    _fontTao.Clear();
-                    // ... giữ nguyên phần _fontDam, _fontTieuDe, _anhChieuCaoDong
-                }
-4. SQLite (nhóm 4)
-4.1 Đã tốt
-Module_KetNoiCSDL.ChuoiKetNoi(...) có pooling, thời gian chờ 30 giây, cache chung; transaction và lệnh tham số dùng lại khi nạp (Form3_2:3741–3800). Tên cột lấy từ danh sách cột thật của CSDL nên không có SQL injection.
-Module_HoTroLuuDataTheoNamCu:355 chép bảng trong một transaction: đúng.
-4.2 Chỉ mục: không có lợi thực tế
-WHERE chủ yếu theo ID/rowid/STT (đã là khóa). Các cột tìm theo nội dung đều mã hóa với nonce ngẫu nhiên (v5/v6), cùng giá trị cho ra chuỗi khác nhau nên chỉ mục không lọc được.
-TinhTrang (Form3_12) là cột rõ, nhưng bảng thi đua mỗi năm chỉ vài nghìn dòng: quét toàn bảng nhanh hơn chi phí giữ chỉ mục. Không thêm.
-4.3 MỚI: Ổ mạng/UNC + WAL (trung bình, có điều kiện)
-WAL đặt ở: Form1_6_HeThong_TrangChu.cs:552, Module_NhatKy.cs:136, Form6_1_CaiDat_TrangChinh.cs:747, Module_HoTroLuuDataTheoNamCu.cs:792, Form1_9_HeThong_NhatKy.cs:417.
-CSDL luôn ở AppContext.BaseDirectory\Database. Nếu có máy chạy phần mềm từ thư mục chia sẻ (ổ mạng hoặc \\may\...), WAL cần bộ nhớ chia sẻ giữa các tiến trình trên cùng máy, qua mạng không đảm bảo, dễ hỏng CSDL khi 2 máy cùng mở.
-Đề xuất: chỉ cảnh báo và không bật WAL khi ở ổ mạng. Không đổi chế độ của CSDL đã có, không chuyển đổi dữ liệu.
-
-Thêm vào Module_DanduongGPS:
-
-csharp
-        /// <summary>CSDL nằm trên ổ mạng/UNC: không bật WAL (WAL cần bộ nhớ chia sẻ cục bộ), cảnh báo người dùng.</summary>
-        public static bool CsdlTrenOMang { get; } = KiemTraOMang(ThuMucCoSoDuLieu);
-
-        private static bool KiemTraOMang(string duongDan)
-        {
-            try
-            {
-                if (duongDan.StartsWith(@"\\", StringComparison.Ordinal) && !duongDan.StartsWith(@"\\?\", StringComparison.Ordinal))
-                    return true;
-                string? goc = Path.GetPathRoot(duongDan);
-                return !string.IsNullOrEmpty(goc) && new DriveInfo(goc).DriveType == DriveType.Network;
-            }
-            catch { return false; }   // không xác định được: giữ hành vi cũ
-        }
-
-Ở 5 chỗ bật WAL, bọc điều kiện, ví dụ Form1_6:549:
-
-csharp
-            if (!_walDaBat && !Module_DanduongGPS.CsdlTrenOMang)
-
-Với chuỗi PRAGMA nhiều lệnh (Form6_1:747, Module_NhatKy:136, Module_HoTroLuuDataTheoNamCu:792): tách PRAGMA journal_mode=WAL; ra lệnh riêng chạy khi !Module_DanduongGPS.CsdlTrenOMang. Cảnh báo một lần ở Program.cs sau khi khởi tạo giao diện:
-
-csharp
-            if (Module_DanduongGPS.CsdlTrenOMang)
-                MessageBox.Show("Phần mềm đang chạy từ ổ mạng. Dữ liệu dễ hỏng nếu nhiều máy cùng mở.\n" +
-                                "Nên cài phần mềm trên ổ đĩa của từng máy.", "Cảnh báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-
-Nếu mọi máy cơ quan đều cài trên ổ cục bộ thì mục này chỉ là phòng ngừa.
-
-5. ClosedXML (nhóm 5)
-5.1 MỚI: Nhập Excel Form3_2 đọc tệp 2 lần (trung bình)
-Form3_2_ThiDua_CaNhan.cs:3700: kiểm cấu trúc mở new XLWorkbook(p) rồi bỏ.
-Form3_2_ThiDua_CaNhan.cs:3738: sau hộp xác minh admin, mở lại new XLWorkbook(filePath) và gọi lại KiemTraGoiDoc (đã gọi ở Module_KeoThaExcel:98).
-ClosedXML nạp toàn bộ tệp vào RAM, nên đây là phần nặng nhất của thao tác nạp. Dùng lại workbook đã kiểm: thời gian giảm khoảng một nửa, RAM đỉnh không tăng, và dữ liệu nạp đúng là dữ liệu đã kiểm (tệp có sửa trong lúc chờ nhập mật khẩu admin cũng không ảnh hưởng).
-
-Thay đoạn 3695–3712 (từ bool dungCauTruc; tới if (kq != DialogResult.OK) return;):
-
-csharp
-            bool dungCauTruc;
-            XLWorkbook? wbDaDoc = null;   // workbook đã kiểm đúng cấu trúc: dùng lại khi nạp, không đọc tệp lần 2
-            try
-            {
-                dungCauTruc = await Module_KeoThaExcel.KiemTraCauTrucAsync(this, filePath, p =>
-                {
-                    var wbKt = new XLWorkbook(p);
-                    try
-                    {
-                        PhanTichCauTruc(wbKt, out _, out _, out _, out _);
-                        wbDaDoc = wbKt;
-                    }
-                    catch { wbKt.Dispose(); throw; }
-                });
-            }
-            finally { _dangKiemTraTep = false; }
-            if (!dungCauTruc || IsDisposed || _dangXuLyLuongNen == 1) { wbDaDoc?.Dispose(); return; }
-            DialogResult kq;
-            using (Form1_4_HeThong_XacMinhAdmin frm = Form1_4_HeThong_XacMinhAdmin.Lay())
-            {
-                frm.TopMost = true;
-                frm.StartPosition = FormStartPosition.CenterScreen;
-                kq = frm.ShowDialog();
-            }
-            if (kq != DialogResult.OK) { wbDaDoc?.Dispose(); return; }
-
-Trong Task.Run (thay 3736–3738):
-
-csharp
-                    XLWorkbook? wbSan = wbDaDoc;
-                    wbDaDoc = null;
-                    if (wbSan == null)
-                    {
-                        string? loiGoi = Module_ExcelAnToan.KiemTraGoiDoc(filePath);
-                        if (loiGoi != null) throw new Exception(loiGoi);
-                    }
-                    using var wb = wbSan ?? new XLWorkbook(filePath);
-
-PhanTichCauTruc (dòng 3594) chỉ đọc workbook, gọi 2 lần trên cùng đối tượng không đổi kết quả. Nếu có ngoại lệ trước Task.Run (rất hiếm), workbook chỉ giữ bộ nhớ managed, GC tự thu.
-
-5.2 Đọc Excel khác (thông tin)
-
-Form6_6:381, Module_BaNhat:682/1176/1419/1436, Module_NapKetQuaTuDonVi:82/96, Module_ThiDuaTapThe:126, Module_SaoLuu:174, Module_GiaoDien_7_4:653 đều mở bằng ClosedXML. Module_XuatNhapDuLieuThiDua:413/698 đã dùng ExcelDataReader đọc tuần tự. Chuyển các chỗ trên sang ExcelDataReader có lợi về RAM với tệp lớn nhưng phải viết lại logic đọc: chỉ nên làm khi tệp thực tế vượt vài chục nghìn dòng.
-
-5.3 Xuất Excel
-
-Không có điểm mới ngoài các mục cũ: AdjustToContents và xuất trên luồng giao diện ở Form3_3/3_5/3_6 (xem ToiUu_XuatExcel_NET10.md).
-
-6. Bảo mật: thư viện, tệp, mã hóa, máy cơ quan (nhóm 6)
-6.1 Thư viện phụ thuộc
-Gói	Bản dùng	Lỗ hổng đã biết	Ghi chú
-Microsoft.Data.Sqlite	10.0.16 → SQLitePCLRaw 2.1.14	Không (lỗ hổng GHSA-2m69-gcr7-jv3q chỉ ảnh hưởng ≤ 2.1.11)	Có 11.0.1, chưa cần lên
-BCrypt.Net-Next	4.2.1	Không	Bản mới nhất
-ClosedXML	0.105.1	Không	Kéo DocumentFormat.OpenXml và SixLabors.Fonts ở bản thấp nhất trong khoảng cho phép
-ExcelDataReader	3.9.0	Không	
-Krypton	105.26.4.110	Không	Có 105.26.7.201 cùng dòng 105
-pdfium-x64.dll (native)	2018	Có, xem mục P	Công cụ NuGet không soi được
-6.2 MỚI: Không có packages.lock.json (thấp)
-
-Thêm vào PhanMemThiDua2026.csproj (PropertyGroup đầu):
-
-xml
-    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
-    <RestoreLockedMode Condition="'$(CI)' == 'true'">true</RestoreLockedMode>
-
-Chạy dotnet restore một lần để tạo packages.lock.json, commit tệp này. CI sẽ báo lỗi nếu gói hay băm gói đổi ngầm. Nếu muốn lên bản vá của gói phụ thuộc gián tiếp, ghim rõ:
-
-xml
-    <PackageReference Include="DocumentFormat.OpenXml" Version="3.5.1" />
-
-(phải thử xuất/nhập Excel lại trước khi ghim).
-
-6.3 MỚI: Khôi phục e_sqlite3.dll từ data9 không kiểm tra (trung bình-thấp)
-Module_KhoiTaoCSDL.cs:854 KhoiPhucThuVienHeThong() chép Database\<Công cụ>\CoreDatabaseRepository\data9 thành e_sqlite3.dll cạnh exe khi tệp này thiếu hoặc 0 byte. Không kiểm phiên bản hay băm.
-Rủi ro: sau khi nâng SQLitePCLRaw, data9 cũ có thể được chép lại (lệch phiên bản native/managed); hoặc một tệp data9 bị thay sẽ được nạp.
-Thay vòng chép (dòng 866–868), giữ tên hàm:
-csharp
-                    string source = Path.Combine(repositoryDir, item.Key);
-                    if (!FileCoDuLieuHopLe(source)) continue;
-                    if (!DungBamThuVien(source))
-                    {
-                        Debug.WriteLine($"[BỎ QUA KHÔI PHỤC] {item.Key}: không đúng bản phát hành");
-                        continue;
-                    }
-csharp
-        // SHA-256 của e_sqlite3.dll (win-x64) trong SQLitePCLRaw.lib.e_sqlite3 đang dùng. Đổi gói thì cập nhật hằng này.
-        private static readonly byte[] E_SQLITE3_SHA256 = Convert.FromHexString("<SHA-256 của tệp e_sqlite3.dll trong bin\\Release>");
-
-        private static bool DungBamThuVien(string duongDan)
-        {
-            try
-            {
-                using var fs = new FileStream(duongDan, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, FileOptions.SequentialScan);
-                Span<byte> bam = stackalloc byte[32];
-                System.Security.Cryptography.SHA256.HashData(fs, bam);
-                return System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(bam, E_SQLITE3_SHA256);
-            }
-            catch { return false; }
-        }
-
-Lấy băm bằng Get-FileHash .\bin\Release\...\e_sqlite3.dll sau khi build. Cách đơn giản hơn nếu không muốn giữ hằng: bỏ hẳn việc tự khôi phục, để bộ cài lo.
-
-6.4 Xử lý tệp và mã hóa
-Không thấy chỗ mới. Các mục cũ M1 (nạp gói, khôi phục không xác minh lại admin), M3 (DocTepSaoLuu thiếu KiemTraGoiDoc), L4 (bản sao PDF giải mã) vẫn còn.
-Mã hóa V1–V6 và khóa cũ giữ nguyên; S1–S3 vẫn là việc nên làm đầu tiên.
-6.5 Tương thích máy cơ quan (thông tin)
-.NET 10 cần Windows 10 1607 trở lên hoặc Windows Server 2016 trở lên. Không chạy Windows 7/8.1.
-Phần mềm chỉ phát hành x64 (Form7_5:568). Máy Windows 32-bit không chạy được. Nếu cơ quan còn máy 32-bit thì cần thêm bản win-x86 (gói bblanchon cũng có pdfium x86).
-Không có kiểm tra hệ điều hành lúc khởi động: máy không đủ điều kiện sẽ báo lỗi của .NET thay vì thông báo tiếng Việt. Nếu muốn, thêm đầu Main:
-csharp
-            if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 14393) || !Environment.Is64BitOperatingSystem)
-            {
-                MessageBox.Show("Phần mềm cần Windows 10 (1607) 64-bit trở lên.", "Không hỗ trợ",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
-                return;
-            }
-
-Lưu ý: runtime .NET 10 không khởi động được trên Windows 7 nên đoạn này chỉ có ích ở máy Windows 10 bản cũ hơn 1607.
-
-ReadyToRun trong csproj chỉ có hiệu lực khi publish có RuntimeIdentifier; repo không có publish profile. Nên kiểm lại lệnh publish của bộ cài có -r win-x64.
-7. Thứ tự làm đề xuất
-S1 (admin cao nhất), S2, rồi bắt đầu S3 theo 4 bước (báo cáo bảo mật trước).
-Vá PdfiumViewer P.4 (chạy được với DLL cũ), phát hành. Sau đó thử DLL bblanchon trên bản sao theo P.7, rồi thay ở cả Database\HuongDanSuDung và Database Backup\HuongDanSuDung, kèm kiểm băm P.5.
-Form3_2 dùng lại workbook (5.1).
-Ổ mạng/WAL (4.3), data9 (6.3), lock file (6.2).
-Ảnh (3.2), font (3.3), các mục cũ về AdjustToContents/AutoSizeRows.
-
-Kết quả build thử bản vá (.NET 10)
-
-Ngày 14/12/2026. Bản gốc: master c18514b. Không đẩy gì lên GitHub.
-
-1. Kết quả
-Bản	Lỗi	Cảnh báo
-Gốc c18514b	0	73
-Gốc + bản vá	0	73 (đúng 73 cảnh báo cũ, không phát sinh cảnh báo mới)
-
-Cả 3 dự án đều dựng xong: PdfiumViewer, PhanMemThiDua2026, PhanMemThiDua2026.Tests.
-
-Tệp vá gộp: ban-va/0002-BanVa_DaBuildThu.patch (19 tệp, +309/−95). Đã thử git apply --check trên c18514b: áp được.
-
-2. Môi trường build
-.NET SDK 10.0.116 (runtime 10.0.16) lấy từ kho Ubuntu, vì máy chủ tải của Microsoft bị chặn trên máy rà.
-global.json của repo đòi 10.0.405, nên tôi xóa global.json trong bản sao để build. Repo của bạn giữ nguyên. Tệp vá không chứa global.json.
-Build trên Linux với -p:EnableWindowsTargeting=true, cấu hình Release, --no-incremental.
-Chưa chạy: bộ kiểm thử và phần mềm (WinForms chỉ chạy trên Windows). Build đạt nghĩa là mã biên dịch đúng, chưa phải đã thử chức năng.
-3. Các bản vá đã biên dịch được
-#	Nội dung	Tệp
-1	Vá PdfiumViewer chạy được với cả DLL 2018 lẫn DLL bblanchon (thay 3 hàm thiếu)	ThuVien/PdfiumViewer/NativeMethods.Pdfium.cs
-2	Kiểm SHA-256 pdfium-x64.dll trước khi nạp	Form7_5
-3	Ảnh đại diện không giải mã toàn bộ trước khi kiểm kích thước	Form1_2:330
-4	Nhập Excel cá nhân: dùng lại workbook đã kiểm, không mở tệp 2 lần	Form3_2
-5	Form_TaskManagerMini giải phóng 11 font khi đóng	Module_TrangThaiHeThong
-6	CSDL trên ổ mạng: không bật WAL (5 chỗ) + cảnh báo lúc khởi động	Module_DanduongGPS, Module_NhatKy, Form6_1, Module_HoTroLuuDataTheoNamCu, Form1_9, Form1_6, Program
-7	Kiểm SHA-256 e_sqlite3.dll trước khi khôi phục từ Database Backup	Module_KhoiTaoCSDL
-8	S1: bỏ tài khoản "admin cao nhất" giải mã được, thay bằng băm	Form1_1
-9	S2: khóa khôi phục mật khẩu 30 phút sau 3 lần sai, lưu trong csdl1 (Check_KhoiDong ID=4)	Form1_3
-10	M1: xác minh admin trước khi nạp gói dữ liệu / khôi phục	Form7_3, Form6_1
-11	M2: kiểm SHA-256 ServiceData.exe trước khi trao khóa	Module_CapKhoaDichVu
-12	M3: chặn "bom zip" khi khôi phục khen thưởng và liệt kê sheet	Module_SaoLuuKhoiPhucKhenThuong, Module_GiaoDien_7_4
-
-Bản vá GeneratedRegex (0001) đã có sẵn trong repo, không cần áp lại.
-
-Không áp (tùy chọn): L1 (rút gọn log) và tệp khóa gói NuGet (packages.lock.json).
-
-4. Phải làm trước khi phát hành (quan trọng)
-S1 (Form1_1): hai hằng ADMIN_TEN_SHA256 và ADMIN_MK_BCRYPT đang để trống. Để trống thì tài khoản admin cao nhất không đăng nhập được. Bạn tự điền băm tên (SHA-256) và băm mật khẩu (BCrypt) của tài khoản đó trước khi phát hành. Tôi không giải mã và không ghi giá trị thật vào đâu. Tài khoản thường và mã hóa V1–V6 không đổi.
-Mục 2 (Form7_5): hằng băm đang khớp với pdfium.dll của bblanchon 161.0.8206 (win-x64). Nếu vẫn dùng DLL 2018 thì xem PDF sẽ báo lỗi. Chỉ áp mục này khi đã thay DLL mới (đổi tên thành pdfium-x64.dll, chép vào cả Database\HuongDanSuDung và Database Backup\HuongDanSuDung). Vá PdfiumViewer (mục 1) thì áp được ngay, dùng được với cả hai DLL.
-Mục 7 (Module_KhoiTaoCSDL): hằng băm khớp e_sqlite3.dll của SQLitePCLRaw 2.1.14 win-x64. Khi nâng Microsoft.Data.Sqlite phải cập nhật hằng này, nếu không chỉ bước tự khôi phục DLL bị bỏ qua (phần mềm vẫn chạy).
-M2: SHA256_SERVICE_DATA để trống thì bỏ qua kiểm tra. Điền băm ServiceData.exe bản phát hành mới có tác dụng.
-Thử trên Windows theo thứ tự: đăng nhập (thường + admin), quên mật khẩu (sai 3 lần, đóng mở lại vẫn khóa), nạp gói / khôi phục (hiện form xác minh), xem PDF (mở, xoay, phóng to, in), nhập Excel cá nhân, chạy với CSDL trên ổ mạng.
-5. Đính chính báo cáo trước
-
-TongHop_RaSoat_6Nhom_va_PDFium.md mục 3.2: chỉ Form1_2:330 có lợi khi đổi Image.FromStream. Form1_3:101 và Form1_7:300 giữ nguyên. Đã sửa trong báo cáo.
-
-Tổng hợp rà soát: 6 nhóm (C# 14, WinForms, RAM/GC, SQLite, ClosedXML, bảo mật) + kiểm tra lại đề xuất PDFium
-Bản rà: master = c18514b (14/12/2026 01:35), sau c3e75ba. Phiên bản 1.3.381.0.
-Giữ nguyên kiến trúc, tên biến, tên hàm, nghiệp vụ; giữ mã hóa V1–V6 và khóa cũ; không chuyển đổi dữ liệu.
-MỚI = mục chưa có trong các báo cáo trước ở /ra-soat-net10/. Mục cũ chỉ nhắc khi đổi trạng thái hoặc vẫn còn.
-Chưa build: máy rà chưa có .NET 10 SDK. Mọi code dưới đây là đề xuất, cần build và chạy thử.
-Không chép khóa, mật khẩu hay giá trị bí mật nào vào báo cáo.
-0. Tóm tắt ưu tiên
-#	Mục	Mức	Lợi ích thực tế
-P1	MỚI pdfium-x64.dll 2018 có V8 + XFA, mở cả PDF người dùng nạp	Cao	Có. Đóng nhiều lỗ hổng đọc PDF đã công bố; DLL nhẹ hơn một nửa, nạp nhanh hơn
-P2	MỚI Thay thẳng bằng DLL bblanchon sẽ hỏng (thiếu 3 hàm)	Chặn	Phải vá PdfiumViewer trước (3 chỗ nhỏ), vá này chạy được với cả DLL cũ lẫn mới
-1	S1–S3 bảo mật (admin cao nhất, khôi phục mật khẩu, mật khẩu AES)	Cao	Vẫn chưa sửa ở c18514b
-2	MỚI Nhập Excel Form3_2 đọc tệp bằng ClosedXML 2 lần	Trung bình	Có: thời gian nạp giảm khoảng một nửa
-3	MỚI Chạy từ ổ mạng/UNC + WAL dễ hỏng CSDL	Trung bình (có điều kiện)	Có nếu có máy chạy từ thư mục mạng
-4	MỚI Khôi phục e_sqlite3.dll từ data9 không kiểm tra	Trung bình-thấp	Có: chặn nạp DLL SQLite cũ hoặc bị cài
-5	MỚI Ảnh đại diện giải mã toàn bộ trước khi kiểm kích thước	Thấp	Có: tránh tràn RAM với ảnh bom
-6	MỚI Không có packages.lock.json	Thấp	Có: build lặp lại được, chống đổi gói ngầm
-7	MỚI Font không giải phóng trong Form_TaskManagerMini	Thấp	Nhỏ
-8	C# 14 (x?.P =, field, collection expression)	Thông tin	Chủ yếu dễ đọc, không nhanh hơn
-9	SQLite: thêm chỉ mục	Thông tin	Không: cột tìm kiếm đã mã hóa nonce ngẫu nhiên
-P. Kiểm tra lại đề xuất thay pdfium-x64.dll (mục 6)
-P.1 Đã kiểm thế nào
-DLL không còn trong repo hiện tại. Tôi lấy bản có trong lịch sử git: thêm ở commit 1eb691c (21/06/2026), gỡ khỏi git ở 64eb7ab (13/07/2026), đường dẫn HuongDanSuDung/pdfium-x64.dll.
-Kích thước 15.807.488 byte. SHA-256: 2a5657754571dcffe5490908f46d5898c34aae0aa926b2ff7cf7a248f980a1e6.
-Bạn cần so SHA-256 này với tệp đang cài trên các máy (Get-FileHash "...\Database\HuongDanSuDung\pdfium-x64.dll"). Nếu khác, kết luận dưới đây chỉ đúng cho bản trong git.
-Đọc phần đầu PE, bảng export và chuỗi trong tệp (không chạy DLL). Đọc mã PdfiumViewer trong ThuVien/PdfiumViewer.
-Bản bblanchon: tải gói NuGet chính thức bblanchon.PDFium.Win32 161.0.8206 (phát hành khoảng 09/12/2026) vào máy rà để đọc export. Không đưa vào repo.
-P.2 Đối chiếu từng câu trong đề xuất cũ
-Câu trong đề xuất	Kết luận	Bằng chứng
-Dựng ngày 08/04/2018	Đúng	Dấu thời gian PE và mục debug đều 08/04/2018 02:08 UTC; đường dẫn PDB C:\Build\PdfiumBuild\... = bản tự dựng của tác giả PdfiumViewer (dự án PdfiumBuild), không phải của Google
-Kèm V8	Đúng	Có các chuỗi v8::Context, v8::Persistent, cờ harmony, "V8 binary version"
-Kèm XFA	Đúng	Export FPDF_LoadXFA; lớp XFAWidget, XFAObject, XFAScriptObject
-Mở cả PDF quyết định người dùng nạp	Đúng	Module_QuyetDinhThiDua.cs:160 mở thử mọi tệp nạp vào (KiemTraMoThuAsync); Form7_5:664 mở để xem
-Hơn 8 năm không vá, nhiều lỗ hổng đọc tệp	Đúng về bản chất	PDFium được Chrome vá liên tục từ 2018 đến nay (font, ảnh JBIG2/JPX, phân tích cấu trúc). Tôi không liệt kê CVE cụ thể vì DLL tự dựng không có số phiên bản Chrome để đối chiếu chính xác
-Công cụ NuGet không soi được DLL native	Đúng	dotnet list package --vulnerable chỉ xét gói NuGet
-JS "nhiều khả năng không chạy"	Đúng, nói chắc hơn được	FPDF_FORMFILLINFO.m_pJsPlatform (NativeMethods.Pdfium.cs:843) không bao giờ được gán (=0) và không có FPDF_InitLibraryWithConfig khởi tạo V8, nên PDFium dùng bộ chạy JS rỗng. Dù PdfFile.cs:176-177 có gọi FORM_DoDocumentJSAction/OpenAction, mã JS gần như chắc không chạy. Chưa thử trên Windows
-XFA	Bổ sung	PdfiumViewer không gọi FPDF_LoadXFA nên biểu mẫu XFA không được nạp. Phần mã XFA và V8 vẫn nằm trong tiến trình
-Lỗi khi phân tích và vẽ trang vẫn còn	Đúng, đây là rủi ro chính	Lỗi này xảy ra ngay trong tiến trình phần mềm, nơi đang giữ khóa CSDL đã giải mã trong RAM
-"Thay vào bin\Release và Database Backup"	Chưa đủ chính xác	Xem P.4: phải thay ở cả Database\HuongDanSuDung và Database Backup\HuongDanSuDung vì hai nơi đồng bộ 2 chiều
-Thay DLL rồi thử mở, xoay, phóng to, in	Sai ở điểm quan trọng nhất: sẽ lỗi ngay	Xem P.3
-P.3 Tương thích ABI: thay thẳng sẽ hỏng
-
-PdfiumViewer nạp 67 hàm. So với bản bblanchon 161, thiếu 4:
-
-Hàm PdfiumViewer gọi	Bản 2018	bblanchon 161	Hậu quả nếu thay thẳng
-FPDF_AddRef (PdfLibrary.cs:26)	Có (hàm riêng của PdfiumBuild)	Không	EntryPointNotFoundException ngay lần mở PDF đầu tiên
-FPDF_Release (PdfLibrary.cs:45)	Có	Không	Lỗi khi giải phóng thư viện
-FPDFDest_GetPageIndex (PdfFile.cs:94, 230)	Có	Không (đổi tên thành FPDFDest_GetDestPageIndex, trả int)	Lỗi khi mở PDF có mục lục (bookmark) hoặc liên kết trong trang
-FPDFPageObj_NewImgeObj (gõ sai tên gốc)	Không	Không	Vô hại: không nơi nào gọi
-
-Tin tốt: bản 2018 cũng có FPDF_InitLibrary và FPDFDest_GetDestPageIndex. Vậy vá PdfiumViewer trước thì chạy được với cả DLL cũ lẫn DLL mới. Có thể phát hành bản vá mã trước, đổi DLL sau, rút lui dễ.
-
-Các mặt khác đã đối chiếu:
-
-Tên tệp: bblanchon gọi là pdfium.dll. Phần mềm nạp Database\HuongDanSuDung\pdfium-x64.dll (Form7_5:569) rồi map tên pdfium.dll (Form7_5:582). Chỉ cần đổi tên tệp thành pdfium-x64.dll, không sửa code nạp.
-x64: đúng PE32+ x86-64. Có sẵn bản x86 và arm64 trong cùng gói nếu sau này cần.
-Phụ thuộc: chỉ KERNEL32, ADVAPI32, GDI32, USER32. Không cần cài VC++ Redistributable.
-Hệ điều hành tối thiểu: Windows 10 (giống yêu cầu của .NET 10). Bản 2018 ghi tối thiểu 5.2 nhưng .NET 10 đã không chạy dưới Windows 10, nên không mất máy nào.
-Không V8: không có chuỗi v8::. Kích thước 8.073.216 byte, khoảng một nửa bản cũ, nên lần nạp đầu nhanh hơn và tốn ít RAM hơn.
-Cấu trúc FPDF_FORMFILLINFO: vòng thử version 1 rồi 2 (PdfFile.cs:164) vẫn chạy: bản không XFA nhận version 1.
-SHA-256 tệp runtimes/win-x64/native/pdfium.dll trong gói 161.0.8206 tôi tải: 6cf559f7cfc9b780802a2416494b3b3043f67be8e09b08037a3b35e6a7002f8b. Bạn tự tính lại sau khi tải, phải khớp.
-P.4 Code vá PdfiumViewer (thay trực tiếp, giữ tên hàm)
-
-ThuVien/PdfiumViewer/NativeMethods.Pdfium.cs: thay 2 wrapper FPDF_AddRef / FPDF_Release (dòng 21–35). PdfLibrary.cs giữ nguyên.
-
-csharp
-        // PDFium chuẩn (Google/bblanchon) không có FPDF_AddRef/FPDF_Release (hàm riêng của PdfiumBuild 2018).
-        // Dùng FPDF_InitLibrary: có ở cả bản 2018 lẫn bản mới, nên một bản PdfiumViewer chạy được với cả 2 DLL.
-        private static bool _daKhoiTaoThuVien;
-
-        public static void FPDF_AddRef()
-        {
-            lock (LockString)
-            {
-                if (_daKhoiTaoThuVien) return;
-                Imports.FPDF_InitLibrary();
-                _daKhoiTaoThuVien = true;
-            }
-        }
-
-        public static void FPDF_Release()
-        {
-            // Cố ý không gọi FPDF_DestroyLibrary: PdfLibrary chỉ hủy lúc thoát phần mềm (finalizer),
-            // khi đó tài liệu khác có thể chưa đóng xong -> hủy thư viện sớm dễ lỗi truy cập bộ nhớ.
-            // Hệ điều hành tự thu hồi bộ nhớ của DLL khi tiến trình kết thúc.
-        }
-
-Cùng tệp, thay wrapper FPDFDest_GetPageIndex (dòng 333–339):
-
-csharp
-        public static uint FPDFDest_GetPageIndex(IntPtr document, IntPtr dest)
-        {
-            lock (LockString)
-            {
-                // Bản mới trả -1 khi lỗi; giữ hành vi cũ: lỗi -> trang 0
-                int i = Imports.FPDFDest_GetDestPageIndex(document, dest);
-                return i < 0 ? 0u : (uint)i;
-            }
-        }
-
-Trong class Imports, thay 3 khai báo (dòng 594–598, 715, 788):
-
-csharp
-            [DllImport("pdfium.dll")]
-            public static extern void FPDF_InitLibrary();
-
-            [DllImport("pdfium.dll")]
-            public static extern int FPDFDest_GetDestPageIndex(IntPtr document, IntPtr dest);
-
-            [DllImport("pdfium.dll")]
-            public static extern IntPtr FPDFPageObj_NewImageObj(IntPtr document);   // sửa tên gõ sai (Imge -> Image)
-
-Nếu có wrapper gọi Imports.FPDFPageObj_NewImgeObj thì đổi theo tên mới; hiện không nơi nào gọi.
-
-P.5 Kiểm tra SHA-256 trước khi nạp DLL (MỚI, gắn với L3 cũ)
-
-DLL nằm trong Database\HuongDanSuDung và được đồng bộ 2 chiều với Database Backup (Module_KhoiTaoCSDL.cs:902 DongBoThuMucHeThong, quy tắc "tệp mới hơn thắng"). Ai đặt được một pdfium-x64.dll mới hơn vào một trong hai nơi thì phần mềm sẽ nạp nó. Thêm kiểm băm trong Form7_5_CongCu_HuongDanPDF.DamBaoPdfium() ngay trước NativeLibrary.Load(pdfPath) (dòng 577):
-
-csharp
-        // SHA-256 của pdfium-x64.dll phát hành kèm phần mềm (cập nhật mỗi lần đổi DLL)
-        private static readonly byte[] PDFIUM_SHA256 = Convert.FromHexString(
-            "6cf559f7cfc9b780802a2416494b3b3043f67be8e09b08037a3b35e6a7002f8b");
-
-        private static bool DungBanPdfium(string duongDan)
-        {
-            using var fs = new FileStream(duongDan, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, FileOptions.SequentialScan);
-            Span<byte> bam = stackalloc byte[32];
-            System.Security.Cryptography.SHA256.HashData(fs, bam);
-            return System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(bam, PDFIUM_SHA256);
-        }
-csharp
-                    if (!DungBanPdfium(pdfPath))
-                    {
-                        _loiPdfium = "Thư viện PDFium không đúng bản phát hành (tệp bị thay hoặc hỏng).\n\n" +
-                                     "Vui lòng cài lại phần mềm.";
-                        return false;
-                    }
-                    daNap = NativeLibrary.Load(pdfPath);
-
-Chi phí: băm 8 MB khoảng 10–20 ms, một lần mỗi phiên, trên luồng nền (NapTruocThuVien). Khi DamBaoPdfium trả false, Module_QuyetDinhThiDua:157 đã bỏ qua bước mở thử, không chặn nghiệp vụ.
-
-P.6 Nguồn bblanchon/pdfium-binaries
-Dựng tự động bằng GitHub Actions công khai từ mã nguồn PDFium của Google, cập nhật theo nhánh Chrome (bản 161 = Chrome 161). Rất nhiều dự án .NET dùng qua NuGet bblanchon.PDFium.Win32.
-Là bên thứ ba, như đề xuất cũ đã nói. Nên lấy qua gói NuGet thay vì tải tgz: gói có chữ ký của nuget.org (.signature.p7s), phiên bản ghim được, băm ghi được trong packages.lock.json.
-Phương án dự phòng nếu không muốn dùng bên thứ ba: Windows.Data.Pdf (có sẵn trong Windows 10, được Windows Update vá). Nhưng phải viết lại trình xem, không giữ được PdfiumViewer. Không khuyên làm lúc này.
-P.7 Cách thử trên bản sao
-Chép toàn bộ thư mục phần mềm sang một thư mục thử. Dùng bản sao CSDL, không dùng CSDL thật.
-Build PdfiumViewer với vá P.4 (và P.5 nếu muốn), chạy trước với DLL cũ: mọi thao tác phải như cũ.
-Lấy runtimes/win-x64/native/pdfium.dll từ gói NuGet, Get-FileHash khớp SHA-256 ở P.4, đổi tên pdfium-x64.dll.
-Đóng phần mềm (DLL bị khóa khi đang nạp). Thay ở cả hai nơi: Database\HuongDanSuDung\ và Database Backup\HuongDanSuDung\. Sau khi chép, đặt giờ sửa tệp là hiện tại để chắc tệp mới thắng khi đồng bộ: (Get-Item ".\pdfium-x64.dll").LastWriteTime = Get-Date
-Danh sách thử:
-Mở Hướng dẫn PDF; mở quyết định có mục lục và liên kết trong trang (chỗ dễ lỗi nhất), bấm liên kết, bấm mục lục.
-Xoay (Form7_5:506 lưu vào bộ nhớ rồi mở lại, dùng FPDF_SaveAsCopy), phóng to/thu nhỏ, tìm chữ, in, "Lưu bản sao".
-Nạp quyết định mới qua Form3_15: tệp đúng, tệp hỏng, tệp có mật khẩu (phải báo lỗi tiếng Việt, không treo).
-Đóng mở 20 lần, xem RAM ổn định.
-Một PDF có JavaScript (ví dụ app.alert): cả DLL cũ và mới đều không được hiện hộp thoại nào.
-Đạt hết mới đưa vào bộ cài. Nhớ đổi hằng SHA-256 ở P.5 theo đúng tệp phát hành.
-1. Trạng thái các mục cũ ở c18514b
-Mục cũ	Trạng thái
-Form3_8 using DocumentFormat.OpenXml.Bibliography thừa	Đã sửa
-Form2_2:3 using DocumentFormat.OpenXml; thừa	Còn
-Module_SaoLuuKhoiPhucKhenThuong.cs:113 Columns().AdjustToContents()	Còn
-AdjustToContents ở Form3_3:528, Form3_5:214, Form3_6:420 và xuất Excel chạy trên luồng giao diện	Còn
-AutoSizeRowsMode.AllCells ở Form4_6:673, Form2_11:220	Còn
-Bảo mật S1, S2, S3, M1, M2, M3, L1, L2, L3, L4 (RaSoat_BaoMat_KySuBaoMat.md)	Tất cả còn, không tệp liên quan nào đổi
-Form7_5 "Lưu bản sao"	Đổi: dùng TopLevelControl ?? this làm chủ hộp thoại và mở Explorer chọn tệp. L4 (bản sao PDF đã giải mã) vẫn còn
-Module_TrangThaiHeThong.cs (viết lại, 1921 dòng)	Tốt: theo dõi ở luồng nền, WaitOne(1000), tính dung lượng thư mục 60 giây/lần, bỏ qua reparse point, chỉ vẽ lại khi số liệu đổi, Dispose và OnFormClosed đầy đủ. Một điểm nhỏ ở mục 3.3
-2. C# 14 (nhóm 1)
-
-Khảo sát 193 tệp .cs (bỏ Designer và Tests). Phần lớn đã hiện đại: Lock 32 chỗ (chỉ 1 chỗ new object()), [GeneratedRegex] 15 chỗ, Array.Empty 82 chỗ, ?.Invoke 42 chỗ.
-
-Cách viết cũ	Số chỗ	Viết mới	Lợi ích thực tế
-if (x != null) x.P = v;	75	x?.P = v; (C# 14)	Chỉ dễ đọc. IL gần như giống hệt
-Thuộc tính có trường ẩn riêng	rải rác	từ khóa field	Chỉ dễ đọc. Rủi ro đổi tên khi sửa hàng loạt
-new List<T>(), new[] { }	287 / 359	[], [a, b]	Dễ đọc. Với mảng hằng có thể giảm 1 cấp phát, không đo được trong UI
-params T[]	18 hàm	params ReadOnlySpan<T>	Không đáng: đều là hàm dựng giao diện, gọi vài lần
-Regex tĩnh/new Regex	7 chỗ (Module_XuatBienBan:164/188/190/219, Module_XuatPhieu:113/336, Form4_4:1312, Module_HuongDanSuDung:464)	[GeneratedRegex]	Nhỏ: đều chạy khi xuất tệp. Module_XuatPhieu:336 new Regex(mau) mẫu động, không đổi được
-object làm khóa	1 (PdfiumViewer/PdfLibrary.cs:10)	Lock	Không đáng, mã thư viện ngoài
-
-Kết luận: không nên sửa hàng loạt chỉ để theo cú pháp mới. Sửa khi đang chạm vào tệp đó.
-
-3. WinForms (nhóm 2) và RAM/GC (nhóm 3)
-3.1 Đã tốt (không cần làm)
-DataGridView: VirtualMode 11 chỗ, SuspendLayout/BeginUpdate 838 chỗ, CellFormatting/CellPainting đã dùng.
-Không thấy đọc CSDL hay tệp đồng bộ trong thân Form_Load/OnShown trước await. Thread.Sleep và GetResult đều ở luồng nền.
-Form1_6 LaTanBinh() đã cache.
-10 sự kiện tĩnh đều +=/-= cân bằng; SystemEvents hủy đăng ký ở Module_MenuChuotPhai:439–463; ảnh cũ đều được Dispose khi thay.
-Chỗ còn chậm thấy rõ vẫn là mục cũ: AdjustToContents và AutoSizeRowsMode.AllCells (bảng mục 1).
-3.2 MỚI: Ảnh đại diện giải mã toàn bộ trước khi kiểm kích thước (thấp)
-Form1_2_HeThong_DangKyTaiKhoan.cs:330, Form1_3_HeThong_QuenMatKhau.cs:101, Form1_7_HeThong_ThongTinNguoiDung.cs:300: Image.FromStream(ms, false, true).
-Tham số thứ 3 validateImageData: true bắt GDI+ giải mã toàn bộ điểm ảnh rồi mới kiểm MAX_WIDTH/MAX_HEIGHT (4096). Một tệp PNG vài MB khai 30000×30000 sẽ chiếm khoảng 3,6 GB RAM trước khi bị từ chối.
-Thay chỉ ở Form1_2:330 (giữ nguyên tên biến). Đính chính sau khi build thử: Form1_3:101 và Form1_7:300 nạp ảnh từ CSDL, không kiểm kích thước sau đó, nên đổi ở hai chỗ này không có lợi; giữ nguyên.
-csharp
-                using var img = Image.FromStream(ms, false, false);   // chỉ đọc phần đầu ảnh; điểm ảnh giải mã khi vẽ (TaoThumbnail)
-                if (img.Width > MAX_WIDTH || img.Height > MAX_HEIGHT)
-                    throw new Exception($"Độ phân giải ảnh quá lớn (Tối đa {MAX_WIDTH}x{MAX_HEIGHT}px).");
-
-Tệp hỏng vẫn bị bắt: lỗi sẽ ném ra ở TaoThumbnail và rơi vào cùng khối catch. ms vẫn sống suốt thời gian dùng img (cùng using).
-
-3.3 MỚI: Font không giải phóng trong Form_TaskManagerMini (thấp)
-Module_TrangThaiHeThong.cs:1125, 1149, 1157, 1170, 1217, 1249, 1276, 1315, 1325, 1457, 1468: Font = new Font(...) gán cho control. Control bị Dispose không giải phóng Font được gán. Mỗi lần mở cửa sổ giữ lại khoảng 11 font GDI tới khi GC chạy finalizer.
-Cách gọn nhất, không đổi giao diện: gom vào danh sách và giải phóng trong Dispose đã có (dòng 1852).
-csharp
-            private readonly List<Font> _fontTao = new(16);
-            private Font F(float co, FontStyle kieu = FontStyle.Regular)
-            {
-                var f = new Font(FontUI, co, kieu);
-                _fontTao.Add(f);
-                return f;
-            }
-
-Thay new Font(FontUI, 9F, FontStyle.Bold) thành F(9F, FontStyle.Bold) ở các dòng trên. Trong Dispose(bool disposing), sau base.Dispose(disposing);:
-
-csharp
-                if (disposing)
-                {
-                    foreach (var f in _fontTao) f.Dispose();
-                    _fontTao.Clear();
-                    // ... giữ nguyên phần _fontDam, _fontTieuDe, _anhChieuCaoDong
-                }
-4. SQLite (nhóm 4)
-4.1 Đã tốt
-Module_KetNoiCSDL.ChuoiKetNoi(...) có pooling, thời gian chờ 30 giây, cache chung; transaction và lệnh tham số dùng lại khi nạp (Form3_2:3741–3800). Tên cột lấy từ danh sách cột thật của CSDL nên không có SQL injection.
-Module_HoTroLuuDataTheoNamCu:355 chép bảng trong một transaction: đúng.
-4.2 Chỉ mục: không có lợi thực tế
-WHERE chủ yếu theo ID/rowid/STT (đã là khóa). Các cột tìm theo nội dung đều mã hóa với nonce ngẫu nhiên (v5/v6), cùng giá trị cho ra chuỗi khác nhau nên chỉ mục không lọc được.
-TinhTrang (Form3_12) là cột rõ, nhưng bảng thi đua mỗi năm chỉ vài nghìn dòng: quét toàn bảng nhanh hơn chi phí giữ chỉ mục. Không thêm.
-4.3 MỚI: Ổ mạng/UNC + WAL (trung bình, có điều kiện)
-WAL đặt ở: Form1_6_HeThong_TrangChu.cs:552, Module_NhatKy.cs:136, Form6_1_CaiDat_TrangChinh.cs:747, Module_HoTroLuuDataTheoNamCu.cs:792, Form1_9_HeThong_NhatKy.cs:417.
-CSDL luôn ở AppContext.BaseDirectory\Database. Nếu có máy chạy phần mềm từ thư mục chia sẻ (ổ mạng hoặc \\may\...), WAL cần bộ nhớ chia sẻ giữa các tiến trình trên cùng máy, qua mạng không đảm bảo, dễ hỏng CSDL khi 2 máy cùng mở.
-Đề xuất: chỉ cảnh báo và không bật WAL khi ở ổ mạng. Không đổi chế độ của CSDL đã có, không chuyển đổi dữ liệu.
-
-Thêm vào Module_DanduongGPS:
-
-csharp
-        /// <summary>CSDL nằm trên ổ mạng/UNC: không bật WAL (WAL cần bộ nhớ chia sẻ cục bộ), cảnh báo người dùng.</summary>
-        public static bool CsdlTrenOMang { get; } = KiemTraOMang(ThuMucCoSoDuLieu);
-
-        private static bool KiemTraOMang(string duongDan)
-        {
-            try
-            {
-                if (duongDan.StartsWith(@"\\", StringComparison.Ordinal) && !duongDan.StartsWith(@"\\?\", StringComparison.Ordinal))
-                    return true;
-                string? goc = Path.GetPathRoot(duongDan);
-                return !string.IsNullOrEmpty(goc) && new DriveInfo(goc).DriveType == DriveType.Network;
-            }
-            catch { return false; }   // không xác định được: giữ hành vi cũ
-        }
-
-Ở 5 chỗ bật WAL, bọc điều kiện, ví dụ Form1_6:549:
-
-csharp
-            if (!_walDaBat && !Module_DanduongGPS.CsdlTrenOMang)
-
-Với chuỗi PRAGMA nhiều lệnh (Form6_1:747, Module_NhatKy:136, Module_HoTroLuuDataTheoNamCu:792): tách PRAGMA journal_mode=WAL; ra lệnh riêng chạy khi !Module_DanduongGPS.CsdlTrenOMang. Cảnh báo một lần ở Program.cs sau khi khởi tạo giao diện:
-
-csharp
-            if (Module_DanduongGPS.CsdlTrenOMang)
-                MessageBox.Show("Phần mềm đang chạy từ ổ mạng. Dữ liệu dễ hỏng nếu nhiều máy cùng mở.\n" +
-                                "Nên cài phần mềm trên ổ đĩa của từng máy.", "Cảnh báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-
-Nếu mọi máy cơ quan đều cài trên ổ cục bộ thì mục này chỉ là phòng ngừa.
-
-5. ClosedXML (nhóm 5)
-5.1 MỚI: Nhập Excel Form3_2 đọc tệp 2 lần (trung bình)
-Form3_2_ThiDua_CaNhan.cs:3700: kiểm cấu trúc mở new XLWorkbook(p) rồi bỏ.
-Form3_2_ThiDua_CaNhan.cs:3738: sau hộp xác minh admin, mở lại new XLWorkbook(filePath) và gọi lại KiemTraGoiDoc (đã gọi ở Module_KeoThaExcel:98).
-ClosedXML nạp toàn bộ tệp vào RAM, nên đây là phần nặng nhất của thao tác nạp. Dùng lại workbook đã kiểm: thời gian giảm khoảng một nửa, RAM đỉnh không tăng, và dữ liệu nạp đúng là dữ liệu đã kiểm (tệp có sửa trong lúc chờ nhập mật khẩu admin cũng không ảnh hưởng).
-
-Thay đoạn 3695–3712 (từ bool dungCauTruc; tới if (kq != DialogResult.OK) return;):
-
-csharp
-            bool dungCauTruc;
-            XLWorkbook? wbDaDoc = null;   // workbook đã kiểm đúng cấu trúc: dùng lại khi nạp, không đọc tệp lần 2
-            try
-            {
-                dungCauTruc = await Module_KeoThaExcel.KiemTraCauTrucAsync(this, filePath, p =>
-                {
-                    var wbKt = new XLWorkbook(p);
-                    try
-                    {
-                        PhanTichCauTruc(wbKt, out _, out _, out _, out _);
-                        wbDaDoc = wbKt;
-                    }
-                    catch { wbKt.Dispose(); throw; }
-                });
-            }
-            finally { _dangKiemTraTep = false; }
-            if (!dungCauTruc || IsDisposed || _dangXuLyLuongNen == 1) { wbDaDoc?.Dispose(); return; }
-            DialogResult kq;
-            using (Form1_4_HeThong_XacMinhAdmin frm = Form1_4_HeThong_XacMinhAdmin.Lay())
-            {
-                frm.TopMost = true;
-                frm.StartPosition = FormStartPosition.CenterScreen;
-                kq = frm.ShowDialog();
-            }
-            if (kq != DialogResult.OK) { wbDaDoc?.Dispose(); return; }
-
-Trong Task.Run (thay 3736–3738):
-
-csharp
-                    XLWorkbook? wbSan = wbDaDoc;
-                    wbDaDoc = null;
-                    if (wbSan == null)
-                    {
-                        string? loiGoi = Module_ExcelAnToan.KiemTraGoiDoc(filePath);
-                        if (loiGoi != null) throw new Exception(loiGoi);
-                    }
-                    using var wb = wbSan ?? new XLWorkbook(filePath);
-
-PhanTichCauTruc (dòng 3594) chỉ đọc workbook, gọi 2 lần trên cùng đối tượng không đổi kết quả. Nếu có ngoại lệ trước Task.Run (rất hiếm), workbook chỉ giữ bộ nhớ managed, GC tự thu.
-
-5.2 Đọc Excel khác (thông tin)
-
-Form6_6:381, Module_BaNhat:682/1176/1419/1436, Module_NapKetQuaTuDonVi:82/96, Module_ThiDuaTapThe:126, Module_SaoLuu:174, Module_GiaoDien_7_4:653 đều mở bằng ClosedXML. Module_XuatNhapDuLieuThiDua:413/698 đã dùng ExcelDataReader đọc tuần tự. Chuyển các chỗ trên sang ExcelDataReader có lợi về RAM với tệp lớn nhưng phải viết lại logic đọc: chỉ nên làm khi tệp thực tế vượt vài chục nghìn dòng.
-
-5.3 Xuất Excel
-
-Không có điểm mới ngoài các mục cũ: AdjustToContents và xuất trên luồng giao diện ở Form3_3/3_5/3_6 (xem ToiUu_XuatExcel_NET10.md).
-
-6. Bảo mật: thư viện, tệp, mã hóa, máy cơ quan (nhóm 6)
-6.1 Thư viện phụ thuộc
-Gói	Bản dùng	Lỗ hổng đã biết	Ghi chú
-Microsoft.Data.Sqlite	10.0.16 → SQLitePCLRaw 2.1.14	Không (lỗ hổng GHSA-2m69-gcr7-jv3q chỉ ảnh hưởng ≤ 2.1.11)	Có 11.0.1, chưa cần lên
-BCrypt.Net-Next	4.2.1	Không	Bản mới nhất
-ClosedXML	0.105.1	Không	Kéo DocumentFormat.OpenXml và SixLabors.Fonts ở bản thấp nhất trong khoảng cho phép
-ExcelDataReader	3.9.0	Không	
-Krypton	105.26.4.110	Không	Có 105.26.7.201 cùng dòng 105
-pdfium-x64.dll (native)	2018	Có, xem mục P	Công cụ NuGet không soi được
-6.2 MỚI: Không có packages.lock.json (thấp)
-
-Thêm vào PhanMemThiDua2026.csproj (PropertyGroup đầu):
-
-xml
-    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
-    <RestoreLockedMode Condition="'$(CI)' == 'true'">true</RestoreLockedMode>
-
-Chạy dotnet restore một lần để tạo packages.lock.json, commit tệp này. CI sẽ báo lỗi nếu gói hay băm gói đổi ngầm. Nếu muốn lên bản vá của gói phụ thuộc gián tiếp, ghim rõ:
-
-xml
-    <PackageReference Include="DocumentFormat.OpenXml" Version="3.5.1" />
-
-(phải thử xuất/nhập Excel lại trước khi ghim).
-
-6.3 MỚI: Khôi phục e_sqlite3.dll từ data9 không kiểm tra (trung bình-thấp)
-Module_KhoiTaoCSDL.cs:854 KhoiPhucThuVienHeThong() chép Database\<Công cụ>\CoreDatabaseRepository\data9 thành e_sqlite3.dll cạnh exe khi tệp này thiếu hoặc 0 byte. Không kiểm phiên bản hay băm.
-Rủi ro: sau khi nâng SQLitePCLRaw, data9 cũ có thể được chép lại (lệch phiên bản native/managed); hoặc một tệp data9 bị thay sẽ được nạp.
-Thay vòng chép (dòng 866–868), giữ tên hàm:
-csharp
-                    string source = Path.Combine(repositoryDir, item.Key);
-                    if (!FileCoDuLieuHopLe(source)) continue;
-                    if (!DungBamThuVien(source))
-                    {
-                        Debug.WriteLine($"[BỎ QUA KHÔI PHỤC] {item.Key}: không đúng bản phát hành");
-                        continue;
-                    }
-csharp
-        // SHA-256 của e_sqlite3.dll (win-x64) trong SQLitePCLRaw.lib.e_sqlite3 đang dùng. Đổi gói thì cập nhật hằng này.
-        private static readonly byte[] E_SQLITE3_SHA256 = Convert.FromHexString("<SHA-256 của tệp e_sqlite3.dll trong bin\\Release>");
-
-        private static bool DungBamThuVien(string duongDan)
-        {
-            try
-            {
-                using var fs = new FileStream(duongDan, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, FileOptions.SequentialScan);
-                Span<byte> bam = stackalloc byte[32];
-                System.Security.Cryptography.SHA256.HashData(fs, bam);
-                return System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(bam, E_SQLITE3_SHA256);
-            }
-            catch { return false; }
-        }
-
-Lấy băm bằng Get-FileHash .\bin\Release\...\e_sqlite3.dll sau khi build. Cách đơn giản hơn nếu không muốn giữ hằng: bỏ hẳn việc tự khôi phục, để bộ cài lo.
-
-6.4 Xử lý tệp và mã hóa
-Không thấy chỗ mới. Các mục cũ M1 (nạp gói, khôi phục không xác minh lại admin), M3 (DocTepSaoLuu thiếu KiemTraGoiDoc), L4 (bản sao PDF giải mã) vẫn còn.
-Mã hóa V1–V6 và khóa cũ giữ nguyên; S1–S3 vẫn là việc nên làm đầu tiên.
-6.5 Tương thích máy cơ quan (thông tin)
-.NET 10 cần Windows 10 1607 trở lên hoặc Windows Server 2016 trở lên. Không chạy Windows 7/8.1.
-Phần mềm chỉ phát hành x64 (Form7_5:568). Máy Windows 32-bit không chạy được. Nếu cơ quan còn máy 32-bit thì cần thêm bản win-x86 (gói bblanchon cũng có pdfium x86).
-Không có kiểm tra hệ điều hành lúc khởi động: máy không đủ điều kiện sẽ báo lỗi của .NET thay vì thông báo tiếng Việt. Nếu muốn, thêm đầu Main:
-csharp
-            if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 14393) || !Environment.Is64BitOperatingSystem)
-            {
-                MessageBox.Show("Phần mềm cần Windows 10 (1607) 64-bit trở lên.", "Không hỗ trợ",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
-                return;
-            }
-
-Lưu ý: runtime .NET 10 không khởi động được trên Windows 7 nên đoạn này chỉ có ích ở máy Windows 10 bản cũ hơn 1607.
-
-ReadyToRun trong csproj chỉ có hiệu lực khi publish có RuntimeIdentifier; repo không có publish profile. Nên kiểm lại lệnh publish của bộ cài có -r win-x64.
-7. Thứ tự làm đề xuất
-S1 (admin cao nhất), S2, rồi bắt đầu S3 theo 4 bước (báo cáo bảo mật trước).
-Vá PdfiumViewer P.4 (chạy được với DLL cũ), phát hành. Sau đó thử DLL bblanchon trên bản sao theo P.7, rồi thay ở cả Database\HuongDanSuDung và Database Backup\HuongDanSuDung, kèm kiểm băm P.5.
-Form3_2 dùng lại workbook (5.1).
-Ổ mạng/WAL (4.3), data9 (6.3), lock file (6.2).
-Ảnh (3.2), font (3.3), các mục cũ về AdjustToContents/AutoSizeRows.
-
-diff --git a/Form1_1_HeThong_DangNhap.cs b/Form1_1_HeThong_DangNhap.cs
-index f61e9ed..e9cd212 100644
---- a/Form1_1_HeThong_DangNhap.cs
-+++ b/Form1_1_HeThong_DangNhap.cs
-@@ -722,28 +722,33 @@ namespace PhanMemThiDua2026
-         /// Dữ liệu được đọc hết vào RAM rồi ĐÓNG kết nối trước khi giải mã/BCrypt: không giữ khóa đọc SQLite trong lúc BCrypt chạy.
-         /// Trả về kết quả + tổng thời gian BCrypt (ms) để đo.
-         /// </summary>
-+        // Băm tên (SHA-256 hex, 64 ký tự) và mật khẩu (BCrypt) của tài khoản quản trị cao nhất.
-+        // Để rỗng = tắt hẳn tài khoản này. Không bao giờ ghi tên/mật khẩu gốc vào mã nguồn.
-+        private const string ADMIN_TEN_SHA256 = "";
-+        private const string ADMIN_MK_BCRYPT = "";
-+        private static readonly byte[] _bamTenAdmin =
-+            ADMIN_TEN_SHA256.Length == 64 ? Convert.FromHexString(ADMIN_TEN_SHA256) : [];
-+
-+        /// <summary>So tên bằng SHA-256 + FixedTimeEquals (không lộ thời gian), chỉ chạy BCrypt khi tên khớp: đăng nhập thường không tốn thêm CPU.</summary>
-+        private static bool LaAdminCaoNhat(string tenNhap, string mkNhap)
-+        {
-+            if (_bamTenAdmin.Length != 32 || !LaBcrypt(ADMIN_MK_BCRYPT)) return false;
-+            Span<byte> bam = stackalloc byte[32];
-+            System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(tenNhap), bam);
-+            if (!System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(bam, _bamTenAdmin)) return false;
-+            try { return BCrypt.Net.BCrypt.Verify(mkNhap, ADMIN_MK_BCRYPT); }
-+            catch { return false; }
-+        }
-+
-         private static (KetQuaXacThuc Kq, long MsBcrypt) XacThuc(string cs, string tenNhap, string mkNhap, string mkTho)
+diff --git a/Form2_10_PhanLoai_CBCSTrongDienQuanLy.cs b/Form2_10_PhanLoai_CBCSTrongDienQuanLy.cs
+index 843d856..a43de00 100644
+--- a/Form2_10_PhanLoai_CBCSTrongDienQuanLy.cs
++++ b/Form2_10_PhanLoai_CBCSTrongDienQuanLy.cs
+@@ -470,13 +470,13 @@ namespace PhanMemThiDua2026
          {
--            string? adminUsEnc = null, adminPaEnc = null;
-+            // BƯỚC 1: TÀI KHOẢN ADMIN CAO NHẤT (so băm trong mã; không còn giải mã Admin_DefaultValue bằng khóa trong mã nguồn)
-+            if (LaAdminCaoNhat(tenNhap, mkNhap)) return (KetQuaXacThuc.Admin, 0);
-+
-             var taiKhoan = new List<(string UserEnc, string PassData)>();
-             using (var conn = new SqliteConnection(cs))
-             {
-                 conn.Open();
--                // Dữ liệu BƯỚC 1: admin cao nhất (lỗi dữ liệu ở bước này không chặn tài khoản thường)
--                try
--                {
--                    using var cmdAdmin = new SqliteCommand("SELECT encAdminUs, encAdminPa FROM Admin_DefaultValue LIMIT 1", conn);
--                    using var rd = cmdAdmin.ExecuteReader();
--                    if (rd.Read())
--                    {
--                        adminUsEnc = rd.IsDBNull(0) ? "" : (Convert.ToString(rd.GetValue(0)) ?? "").Trim();
--                        adminPaEnc = rd.IsDBNull(1) ? "" : (Convert.ToString(rd.GetValue(1)) ?? "").Trim();
--                    }
--                }
--                catch (Exception ex)
--                {
--                    Debug.WriteLine("[XacThuc Admin - đọc] " + ex.Message);
--                }
-                 // Dữ liệu BƯỚC 2: tài khoản thường trong bảng Admin
-                 using var cmdUser = new SqliteCommand("SELECT TenTaiKhoan, MatKhau FROM Admin", conn);
-                 using var rdUser = cmdUser.ExecuteReader();
-@@ -753,42 +758,16 @@ namespace PhanMemThiDua2026
-                     taiKhoan.Add((rdUser.GetString(0), rdUser.GetString(1).Trim()));
-                 }
-             }
--            // BƯỚC 1: TÀI KHOẢN ADMIN CAO NHẤT
--            try
--            {
--                if (adminUsEnc != null && adminPaEnc != null)
--                {
--                    string mixed1 = Module_BaoMatAES.TraLaiTenChoMeoCam(adminUsEnc).Trim();
--                    string mixed2 = Module_BaoMatAES.TraLaiTenChoMeoCam(adminPaEnc).Trim();
--                    if (mixed1.Length == 47 && mixed2.Length == 47)
--                    {
--                        string encAdminUser = mixed1.Substring(0, 24) + mixed2.Substring(24);
--                        string encAdminPass = mixed2.Substring(0, 24) + mixed1.Substring(24);
--                        string adminUserGiaiMa = Module_BaoMatAES.GiaiMa(encAdminUser).Trim();
--                        string adminPassGiaiMa = Module_BaoMatAES.GiaiMa(encAdminPass).Trim();
--                        if (string.Equals(tenNhap, adminUserGiaiMa, StringComparison.Ordinal) &&
--                            string.Equals(mkNhap, adminPassGiaiMa, StringComparison.Ordinal))
--                        {
--                            return (KetQuaXacThuc.Admin, 0);
--                        }
--                    }
--                }
--            }
--            catch (Exception ex)
--            {
--                Debug.WriteLine("[XacThuc Admin] " + ex.Message);
--            }
--            // BƯỚC 2: TÀI KHOẢN THƯỜNG
-+            // BƯỚC 2: TÀI KHOẢN THƯỜNG (giữ nguyên như cũ)
-             long msBcrypt = 0;
-             foreach (var (userEnc, dbPassData) in taiKhoan)
-             {
-                 string userGiaiMa;
-                 try { userGiaiMa = Module_BaoMatAES.GiaiMa_CSDL1(userEnc, OCSDL1.TenTaiKhoan).Trim(); }
--                catch { continue; } // Bỏ qua nếu lỗi giải mã Tên đăng nhập
-+                catch { continue; }
-                 if (!string.Equals(tenNhap, userGiaiMa, StringComparison.Ordinal)) continue;
-                 if (LaBcrypt(dbPassData))
-                 {
--                    // BCrypt cố ý chạy chậm (~100–300ms, lâu hơn trên máy yếu): đã ở luồng nền nên gọi thẳng
-                     long batDau = Stopwatch.GetTimestamp();
-                     bool khop = BcryptKhop(dbPassData, mkNhap, mkTho);
-                     msBcrypt += (long)Stopwatch.GetElapsedTime(batDau).TotalMilliseconds;
-@@ -796,11 +775,10 @@ namespace PhanMemThiDua2026
-                 }
-                 else
-                 {
--                    // Fallback: AES cũ (cho tài khoản chưa nâng cấp BCrypt)
-                     try
-                     {
-                         string passGiaiMa = Module_BaoMatAES.GiaiMa_CSDL1(dbPassData, OCSDL1.MatKhau).Trim();
--                        if (string.Equals(mkNhap, passGiaiMa, StringComparison.Ordinal))
-+                        if (FixedTimeEqualsChuoi(mkNhap, passGiaiMa))
-                             return (KetQuaXacThuc.ThanhVien, msBcrypt);
-                     }
-                     catch { /* Bỏ qua lỗi giải mã AES */ }
-@@ -808,6 +786,15 @@ namespace PhanMemThiDua2026
-             }
-             return (KetQuaXacThuc.Sai, msBcrypt);
-         }
-+
-+        /// <summary>So hai chuỗi không lộ thời gian (so băm SHA-256 để hai bên luôn dài bằng nhau).</summary>
-+        private static bool FixedTimeEqualsChuoi(string a, string b)
-+        {
-+            Span<byte> ha = stackalloc byte[32], hb = stackalloc byte[32];
-+            System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(a), ha);
-+            System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(b), hb);
-+            return System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(ha, hb);
-+        }
-         /// <summary>Thử bản đã Trim trước (hành vi cũ), rồi bản nguyên gốc nếu khác nhau (mật khẩu có khoảng trắng ở rìa).</summary>
-         private static bool BcryptKhop(string hash, string mkDaTrim, string mkNguyenGoc)
-         {
-diff --git a/Form1_2_HeThong_DangKyTaiKhoan.cs b/Form1_2_HeThong_DangKyTaiKhoan.cs
-index 6c96059..17e54e7 100644
---- a/Form1_2_HeThong_DangKyTaiKhoan.cs
-+++ b/Form1_2_HeThong_DangKyTaiKhoan.cs
-@@ -327,7 +327,7 @@ namespace PhanMemThiDua2026
-                     throw new Exception($"File không hợp lệ hoặc vượt quá dung lượng ({MAX_IMAGE_SIZE / (1024 * 1024)}MB).");
-                 byte[] bytes = File.ReadAllBytes(ofd.FileName);
-                 using var ms = new MemoryStream(bytes, writable: false);
--                using var img = Image.FromStream(ms, false, true);
-+                using var img = Image.FromStream(ms, false, false);   // chỉ đọc phần đầu ảnh; điểm ảnh giải mã khi vẽ (TaoThumbnail)
-                 if (img.Width > MAX_WIDTH || img.Height > MAX_HEIGHT)
-                     throw new Exception($"Độ phân giải ảnh quá lớn (Tối đa {MAX_WIDTH}x{MAX_HEIGHT}px).");
-                 _hinhAnhDaiDienBytes = bytes;
-diff --git a/Form1_3_HeThong_QuenMatKhau.cs b/Form1_3_HeThong_QuenMatKhau.cs
-index 4bdca00..a3fc944 100644
---- a/Form1_3_HeThong_QuenMatKhau.cs
-+++ b/Form1_3_HeThong_QuenMatKhau.cs
-@@ -19,8 +19,6 @@ namespace PhanMemThiDua2026
-         private const int CB_SETEDITSEL = 0x0142;
-         //private const int PBM_SETSTATE = 0x0410;
-         //private const int PBST_NORMAL = 0x0001;
--        private static int soLanSai = 0;   // static: đóng rồi mở lại cửa sổ không được thử lại từ đầu
--        private const int MaxSoLanSai = 3;
-         public Form1_3_HeThong_QuenMatKhau()
-         {
-             InitializeComponent();
-@@ -250,6 +248,13 @@ namespace PhanMemThiDua2026
-                                 MessageBoxButtons.OK, MessageBoxIcon.Warning);
+             if (_searchTimer != null)
                  return;
-             }
-+            var conLai = Module_KhoaKhoiPhucMatKhau.ConLai();
-+            if (conLai > TimeSpan.Zero)
-+            {
-+                MessageBox.Show($"Đã trả lời sai nhiều lần. Vui lòng thử lại sau {Math.Ceiling(conLai.TotalMinutes):0} phút.",
-+                                "Tạm khóa khôi phục mật khẩu", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-+                return;
-+            }
-             try
-             {
-                 using var conn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(_csdl1Path));
-@@ -301,7 +306,7 @@ namespace PhanMemThiDua2026
-                         string matKhau = Module_BaoMatAES.GiaiMa_CSDL1(readerAdmin.GetString(1), OCSDL1.MatKhau);
-                         Text_TenTaiKhoan.Text = taiKhoan;
-                         Text_MatKhauLayLai.Text = matKhau;
--                        soLanSai = 0;
-+                        Module_KhoaKhoiPhucMatKhau.DatLai();
-                         // KIỂM TRA TRẠNG THÁI: Đã đăng nhập hay chưa?
-                         bool isDaDangNhap = !string.IsNullOrEmpty(SessionInfo.TenTaiKhoan);
-                         if (isDaDangNhap)
-@@ -344,26 +349,26 @@ namespace PhanMemThiDua2026
-                 }
-                 else
-                 {
--                    soLanSai++;
-+                    int lan = Module_KhoaKhoiPhucMatKhau.GhiNhanSai();
-                     try
-                     {
--                        // Ghi đồng bộ: lần sai thứ 3 phần mềm thoát ngay. Không ghi câu trả lời đã nhập.
-+                        // Không ghi câu trả lời đã nhập.
-                         Module_NhatKy.GhiNhatKy(
-                             taiKhoan: string.IsNullOrEmpty(SessionInfo.TenTaiKhoan) ? "Chưa đăng nhập" : SessionInfo.TenTaiKhoan,
-                             hanhDong: "Khôi phục mật khẩu thất bại",
--                            ghiChu: $"Trả lời sai câu hỏi bảo mật lần {soLanSai}/{MaxSoLanSai} vào lúc {DateTime.Now:dd-MM-yyyy HH:mm:ss}");
-+                            ghiChu: $"Trả lời sai câu hỏi bảo mật lần {lan}/{Module_KhoaKhoiPhucMatKhau.MaxSoLanSai} vào lúc {DateTime.Now:dd-MM-yyyy HH:mm:ss}");
-                     }
-                     catch { }
--                    if (soLanSai >= MaxSoLanSai)
-+                    if (lan >= Module_KhoaKhoiPhucMatKhau.MaxSoLanSai)
-                     {
--                        MessageBox.Show("Bạn đã thử quá 3 lần! Hệ thống nghi ngờ truy cập trái phép, phần mềm sẽ khóa.", "Lỗi bảo mật",
--                                        MessageBoxButtons.OK, MessageBoxIcon.Error);
-+                        MessageBox.Show($"Bạn đã thử quá {Module_KhoaKhoiPhucMatKhau.MaxSoLanSai} lần! Chức năng khôi phục bị khóa {Module_KhoaKhoiPhucMatKhau.SoPhutKhoa} phút, phần mềm sẽ đóng.",
-+                                        "Lỗi bảo mật", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                         this.DialogResult = DialogResult.Abort;
-                         this.Close();
-                     }
-                     else
-                     {
--                        MessageBox.Show($"Thông tin câu hỏi hoặc câu trả lời không chính xác! Lần sai thứ {soLanSai}/{MaxSoLanSai}", "Cảnh báo",
-+                        MessageBox.Show($"Thông tin câu hỏi hoặc câu trả lời không chính xác! Lần sai thứ {lan}/{Module_KhoaKhoiPhucMatKhau.MaxSoLanSai}", "Cảnh báo",
-                                         MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                     }
-                 }
-@@ -884,4 +889,102 @@ namespace PhanMemThiDua2026
-             }
+-            _searchTimer = new System.Windows.Forms.Timer { Interval = 300 };
++            _searchTimer = new System.Windows.Forms.Timer { Interval = Module_HenLocThichUng.ChoBanDauMs };
+             _searchTimer.Tick += SearchTimer_Tick;
          }
-     }
--}
-\ No newline at end of file
+         private void SearchTimer_Tick(object? sender, EventArgs e)
+         {
+             _searchTimer?.Stop();
+-            ApplyFilter_Virtual();
++            Module_HenLocThichUng.Chay(_searchTimer, ApplyFilter_Virtual);
+         }
+         // Ô tìm kiếm: gõ -> đợi 300ms rồi lọc; Enter -> lọc ngay. (Chữ gợi ý "Nhập tìm kiếm" do module giao diện vẽ.)
+         private void InitTimKiem()
+diff --git a/Form2_2_PhanLoai_DanhSach.cs b/Form2_2_PhanLoai_DanhSach.cs
+index d49a965..b57e749 100644
+--- a/Form2_2_PhanLoai_DanhSach.cs
++++ b/Form2_2_PhanLoai_DanhSach.cs
+@@ -97,7 +97,7 @@ namespace PhanMemThiDua2026
+             // 2. KHỞI TẠO BIẾN / TIMER
+             timerLocDuLieu = new System.Windows.Forms.Timer
+             {
+-                Interval = 200 // Delay 0.2s sau khi ngừng gõ (lọc giờ chỉ mất vài ms nên có thể phản hồi nhanh hơn)
++                Interval = Module_HenLocThichUng.ChoBanDauMs // tự chỉnh theo thời gian lọc thật (60–250 ms), xem Module_HenLocThichUng
+             };
+             // 3. ĐĂNG KÝ SỰ KIỆN (EVENTS)
+             // Form events
+@@ -176,7 +176,7 @@ namespace PhanMemThiDua2026
+         private void TimerLocDuLieu_Tick(object? sender, EventArgs e)
+         {
+             timerLocDuLieu?.Stop();
+-            ApplyFilter(); // Chạy bộ lọc
++            Module_HenLocThichUng.Chay(timerLocDuLieu, ApplyFilter); // Chạy bộ lọc + chỉnh thời gian chờ lần gõ sau
+         }
+         private bool _daHienLanDau = false;
+         private Task? _tacVuNapDau;
+diff --git a/Form2_3_PhanLoai_NhapCBCS.cs b/Form2_3_PhanLoai_NhapCBCS.cs
+index af7ac53..b514796 100644
+--- a/Form2_3_PhanLoai_NhapCBCS.cs
++++ b/Form2_3_PhanLoai_NhapCBCS.cs
+@@ -800,8 +800,8 @@ namespace PhanMemThiDua2026
+             // Ô gõ tìm kiếm: debounce 150ms để không lọc/vẽ lại lưới theo từng phím
+             if (_timerLoc == null)
+             {
+-                _timerLoc = new System.Windows.Forms.Timer { Interval = 150 };
+-                _timerLoc.Tick += (s, ev) => ApDungBoLoc();
++                _timerLoc = new System.Windows.Forms.Timer { Interval = Module_HenLocThichUng.ChoBanDauMs };
++                _timerLoc.Tick += (s, ev) => Module_HenLocThichUng.Chay(_timerLoc, ApDungBoLoc);
+             }
+             textBox_TimKiemTheoTen.TextChanged -= KhoiDongLocTre;
+             textBox_TimKiemTheoTen.TextChanged += KhoiDongLocTre;
+diff --git a/Form2_9_PhanLoai_TrungTen.cs b/Form2_9_PhanLoai_TrungTen.cs
+index 17f463a..a2bad5e 100644
+--- a/Form2_9_PhanLoai_TrungTen.cs
++++ b/Form2_9_PhanLoai_TrungTen.cs
+@@ -41,7 +41,7 @@ namespace PhanMemThiDua2026
+         private string _donViDuocChon = "";
+         private CancellationTokenSource? _loadCts;
+         private CancellationTokenSource? _detailCts;
+-        private readonly System.Windows.Forms.Timer _searchTimer = new() { Interval = 250 };
++        private readonly System.Windows.Forms.Timer _searchTimer = new() { Interval = Module_HenLocThichUng.ChoBanDauMs };
+         private readonly System.Windows.Forms.Timer _selectTimer = new() { Interval = 120 };
+         private readonly List<Font> _ownedFonts = new();
+         // --- Controls ---
+@@ -87,7 +87,7 @@ namespace PhanMemThiDua2026
+             StartPosition = FormStartPosition.CenterScreen;
+             MaximizeBox = false;
+             AcceptButton = _btnTimKiem;
+-            _searchTimer.Tick += (_, _) => { _searchTimer.Stop(); ApDungBoLoc(); };
++            _searchTimer.Tick += (_, _) => { _searchTimer.Stop(); Module_HenLocThichUng.Chay(_searchTimer, ApDungBoLoc); };
+             _selectTimer.Tick += (_, _) => { _selectTimer.Stop(); TaiChiTietAsync(); };
+             Load += Form2_9_PhanLoai_TrungTen_Load;
+         }
+diff --git a/Form3_2_ThiDua_CaNhan.cs b/Form3_2_ThiDua_CaNhan.cs
+index 59f376b..ba7ff80 100644
+--- a/Form3_2_ThiDua_CaNhan.cs
++++ b/Form3_2_ThiDua_CaNhan.cs
+@@ -310,11 +310,11 @@ namespace PhanMemThiDua2026
+                     InitPlaceholderTimKiem();
+             };
+             _timKiemTimer = new System.Windows.Forms.Timer();
+-            _timKiemTimer.Interval = 200; // Trễ 200ms: gõ xong mới lọc
++            _timKiemTimer.Interval = Module_HenLocThichUng.ChoBanDauMs; // tự chỉnh theo thời gian lọc thật (60–250 ms)
+             _timKiemTimer.Tick += (s, ev) =>
+             {
+                 _timKiemTimer?.Stop();
+-                ApplyFilter();
++                _ = Module_HenLocThichUng.ChayAsync(_timKiemTimer, LocLaiAsync);
+             };
+             CapNhatPhienBanPhanMem();
+         }
+diff --git a/Form3_4_ThiDua_CaNhanNamCu.cs b/Form3_4_ThiDua_CaNhanNamCu.cs
+index 48612fc..62771ba 100644
+--- a/Form3_4_ThiDua_CaNhanNamCu.cs
++++ b/Form3_4_ThiDua_CaNhanNamCu.cs
+@@ -82,11 +82,11 @@ namespace PhanMemThiDua2026
+             textBox_TimKiemTheoTen.Leave += TextBox_TimKiemTheoTen_Leave;
+             // 3. ⏱️ THIẾT LẬP TIMER TRỄ 300MS CHUẨN UX (Gõ xong mới lọc - Tránh đơ giao diện)
+             _timKiemTimer = new System.Windows.Forms.Timer();
+-            _timKiemTimer.Interval = 200;
++            _timKiemTimer.Interval = Module_HenLocThichUng.ChoBanDauMs;
+             _timKiemTimer.Tick += (s, ev) =>
+             {
+                 _timKiemTimer.Stop();
+-                ApplyFilter();
++                Module_HenLocThichUng.Chay(_timKiemTimer, ApplyFilter);
+             };
+             InitToolTips();
+             _isInitialized = true;
+diff --git a/Form4_2_KhenThuong_CaNhan.cs b/Form4_2_KhenThuong_CaNhan.cs
+index a505fc2..99a57b2 100644
+--- a/Form4_2_KhenThuong_CaNhan.cs
++++ b/Form4_2_KhenThuong_CaNhan.cs
+@@ -557,7 +557,7 @@ namespace PhanMemThiDua2026
+         }
+         private void KhoiTaoTimerTimKiem()
+         {
+-            timKiemTimer = new System.Windows.Forms.Timer { Interval = 200 };
++            timKiemTimer = new System.Windows.Forms.Timer { Interval = Module_HenLocThichUng.ChoBanDauMs };
+             timKiemTimer.Tick += TimKiemTimer_Tick;
+         }
+         // Trong Dispose(bool disposing) của Form, nhớ giải phóng Timer để tránh rò rỉ handle:
+@@ -575,7 +575,7 @@ namespace PhanMemThiDua2026
+         private void TimKiemTimer_Tick(object? sender, EventArgs e)
+         {
+             timKiemTimer.Stop();
+-            ApDungBoLoc();
++            Module_HenLocThichUng.Chay(timKiemTimer, ApDungBoLoc);
+         }
+         // PHẦN 3 — LOAD FORM / TIMER DEBOUNCE
+         private async void Form4_2_KhenThuong_CaNhan_Load(object? sender, EventArgs e)
+diff --git a/Form4_4_KhenThuong_CaNhanNamCu.cs b/Form4_4_KhenThuong_CaNhanNamCu.cs
+index 0107901..68c97f1 100644
+--- a/Form4_4_KhenThuong_CaNhanNamCu.cs
++++ b/Form4_4_KhenThuong_CaNhanNamCu.cs
+@@ -253,7 +253,7 @@ namespace PhanMemThiDua2026
+         }
+         private void KhoiTaoTimerTimKiem()
+         {
+-            timKiemTimer = new System.Windows.Forms.Timer { Interval = 200 };
++            timKiemTimer = new System.Windows.Forms.Timer { Interval = Module_HenLocThichUng.ChoBanDauMs };
+             timKiemTimer.Tick += TimKiemTimer_Tick;
+         }
+         // Trong Dispose(bool disposing) của Form, nhớ giải phóng Timer để tránh rò rỉ handle:
+@@ -271,7 +271,7 @@ namespace PhanMemThiDua2026
+         private void TimKiemTimer_Tick(object? sender, EventArgs e)
+         {
+             timKiemTimer.Stop();
+-            ApDungBoLoc();
++            Module_HenLocThichUng.Chay(timKiemTimer, ApDungBoLoc);
+         }
+         // PHẦN 3 — LOAD FORM / TIMER DEBOUNCE
+         private async void Form4_4_KhenThuong_CaNhanNamCu_Load(object? sender, EventArgs e)
+diff --git a/Form5_2_BaNhat_QuanLy.cs b/Form5_2_BaNhat_QuanLy.cs
+index e2ec422..2b6a012 100644
+--- a/Form5_2_BaNhat_QuanLy.cs
++++ b/Form5_2_BaNhat_QuanLy.cs
+@@ -991,8 +991,8 @@ CapBac=@p4,ChucVu=@p5,DonVi=@p6,PhanLoai=@p7,GhiChu=@p8 WHERE ID=@id";
+             if (_dangNapBoLoc || IsDisposed) return;
+             if (_timerLoc == null)
+             {
+-                _timerLoc = new System.Windows.Forms.Timer { Interval = 150 };
+-                _timerLoc.Tick += (s, ev) => ThucHienLocDuLieu(); // ThucHienLocDuLieu tự dừng timer
++                _timerLoc = new System.Windows.Forms.Timer { Interval = Module_HenLocThichUng.ChoBanDauMs };
++                _timerLoc.Tick += (s, ev) => Module_HenLocThichUng.Chay(_timerLoc, () => ThucHienLocDuLieu()); // ThucHienLocDuLieu tự dừng timer
+             }
+             _timerLoc.Stop();
+             _timerLoc.Start();
+diff --git a/Form5_3_BaNhat_SoVang.cs b/Form5_3_BaNhat_SoVang.cs
+index 063e229..bf973b4 100644
+--- a/Form5_3_BaNhat_SoVang.cs
++++ b/Form5_3_BaNhat_SoVang.cs
+@@ -582,8 +582,8 @@ namespace PhanMemThiDua2026
+             if (_dangDatLaiLoc || IsDisposed) return;
+             if (_timerLoc == null)
+             {
+-                _timerLoc = new System.Windows.Forms.Timer { Interval = 150 };
+-                _timerLoc.Tick += (s, ev) => LocDuLieu();   // LocDuLieu tự dừng timer
++                _timerLoc = new System.Windows.Forms.Timer { Interval = Module_HenLocThichUng.ChoBanDauMs };
++                _timerLoc.Tick += (s, ev) => Module_HenLocThichUng.Chay(_timerLoc, LocDuLieu);   // LocDuLieu tự dừng timer
+             }
+             _timerLoc.Stop();
+             _timerLoc.Start();
+diff --git a/Module_DoHieuNang.cs b/Module_DoHieuNang.cs
+index 95348ad..9b8a441 100644
+--- a/Module_DoHieuNang.cs
++++ b/Module_DoHieuNang.cs
+@@ -1,4 +1,4 @@
+-///Phiên bản 1 – Bộ đo hiệu năng khởi động / đăng nhập (chạy được trên máy người dùng, bản Release, không cần Visual Studio)
++﻿///Phiên bản 1 – Bộ đo hiệu năng khởi động / đăng nhập (chạy được trên máy người dùng, bản Release, không cần Visual Studio)
+ ///
+ using System.Collections.Concurrent;
+ using System.Diagnostics;
+@@ -27,7 +27,25 @@ namespace PhanMemThiDua2026
+     internal static class Module_DoHieuNang
+     {
+         /// <summary>Tắt hẳn bộ đo: đặt false (mọi lời gọi thành rỗng).</summary>
+-        private const bool BatBoDo = true;
++        /// <summary>
++        /// Bật bộ đo khi: bản Debug; hoặc biến môi trường PMTD_DO_HIEU_NANG=1; hoặc có tệp Database\NhatKyNhaPhatTrien\BAT_DO_HIEU_NANG.txt.
++        /// Bản phát hành mặc định TẮT: không chạy luồng canh gác, không gửi tiếng gõ vào luồng UI mỗi 20 ms, không ghi tệp mỗi lần chuyển trang.
++        /// Muốn đo trên máy người dùng: tạo tệp rỗng BAT_DO_HIEU_NANG.txt rồi mở lại phần mềm.
++        /// </summary>
++        private static readonly bool BatBoDo = CoBatBoDo();
++        private static bool CoBatBoDo()
++        {
++#if DEBUG
++            return true;
++#else
++            try
++            {
++                if (Environment.GetEnvironmentVariable("PMTD_DO_HIEU_NANG") == "1") return true;
++                return File.Exists(Path.Combine(Module_NhatKyNhaPhatTrien.ThuMuc, "BAT_DO_HIEU_NANG.txt"));
++            }
++            catch { return false; }
++#endif
++        }
+         private const int ThoiGianToiDaMacDinhMs = 90_000;
+         private const int NguongKetMs = 80;          // luồng UI không trả lời quá ngần này = người dùng cảm nhận được khựng
+         private const int NguongGhiDoanMs = 15;      // Doan/Khoang ngắn hơn thì bỏ qua (giảm nhiễu)
+diff --git a/Module_GiaoDien_1_5_HeThong_KhungChinh.cs b/Module_GiaoDien_1_5_HeThong_KhungChinh.cs
+index 767a5a9..20c7a3d 100644
+--- a/Module_GiaoDien_1_5_HeThong_KhungChinh.cs
++++ b/Module_GiaoDien_1_5_HeThong_KhungChinh.cs
+@@ -1,4 +1,4 @@
+-using System.Diagnostics;
++﻿using System.Diagnostics;
+ using Microsoft.Data.Sqlite;
+ using System.Runtime.InteropServices;
+ using System.Drawing.Imaging;
+@@ -247,8 +247,8 @@ namespace PhanMemThiDua2026
+     /// </summary>
+     internal sealed class LopTruotMenu : Form
+     {
+-        private const int ThoiGianTruotMs = 260;
+-        private const int ThoiGianHoaMs = 110;   // hòa từ ảnh ghép tạm sang ảnh SAU khi ảnh sau về tới
++        private const int ThoiGianTruotMs = 180;   // trước: 260 ms
++        private const int ThoiGianHoaMs = 70;    // trước: 110 ms. Hòa từ ảnh ghép tạm sang ảnh SAU khi ảnh sau về tới
+         private const int ThoiGianMoMs = 50;
+         private const int ToiDaMs = 1500;   // chốt chặn: không bao giờ che giao diện lâu hơn
+         /// <summary>Đang có hiệu ứng chạy (Form1_5_HeThong_KhungChinh bỏ qua bấm Thu gọn/Mở rộng liên tiếp trong lúc này).</summary>
+diff --git a/Module_HenLocThichUng.cs b/Module_HenLocThichUng.cs
+new file mode 100644
+index 0000000..4da4547
+--- /dev/null
++++ b/Module_HenLocThichUng.cs
+@@ -0,0 +1,43 @@
++﻿///Phiên bản 1 – Hẹn lọc khi gõ ô tìm kiếm, tự chỉnh thời gian chờ theo tốc độ lọc thật trên máy
++///
++namespace PhanMemThiDua2026
++{
 +    /// <summary>
-+    /// Chống đoán câu hỏi bảo mật: đếm sai và giờ hết khóa lưu trong csdl1 (Check_KhoiDong ID=4, mã hóa như ID=2),
-+    /// nên tắt/mở lại phần mềm không làm mới lượt thử. Lỗi đọc/ghi => vẫn khóa trên RAM, không chặn người dùng hợp lệ.
++    /// Hẹn lọc khi gõ ô tìm kiếm. Thời gian chờ tự chỉnh theo thời gian lọc lần trước:
++    ///   • Lọc nhanh (lưới ảo, vài ms) => chờ 60 ms: gõ tới đâu lưới lọc tới đó, giống ô tìm kiếm trên web.
++    ///   • Lọc chậm (máy yếu, dữ liệu lớn) => chờ dài dần, tối đa 250 ms, để không lọc lại sau mỗi phím.
++    /// Không đổi kết quả lọc, chỉ đổi lúc gọi. Mọi hàm chạy trên luồng giao diện (Tick của System.Windows.Forms.Timer).
 +    /// </summary>
-+    internal static class Module_KhoaKhoiPhucMatKhau
++    internal static class Module_HenLocThichUng
 +    {
-+        internal const int MaxSoLanSai = 3;
-+        internal const int SoPhutKhoa = 30;
-+        private const int ID_KHOI_PHUC = 4;   // Check_KhoiDong: 1 = hiện mật khẩu, 2/3 = chống dò đăng nhập
-+        private static readonly Lock _khoa = new();
-+        private static int _soLanSai;
-+        private static long _hetKhoaUtc;
-+        private static bool _daNap;
-+        private static string DuongDan => Module_DanduongGPS.DuongDanCSDL1;
++        /// <summary>Thời gian chờ lần gõ đầu tiên (chưa đo được lần lọc nào).</summary>
++        internal const int ChoBanDauMs = 60;
++        private const int ChoToiThieuMs = 60;    // chừa chỗ cho lần vẽ lại lưới sau khi lọc (không nằm trong thời gian đo)
++        private const int ChoToiDaMs = 250;      // không chậm hơn bản cũ (150–300 ms)
 +
-+        internal static int SoLanSai { get { lock (_khoa) { Nap(); return _soLanSai; } } }
-+
-+        internal static TimeSpan ConLai()
++        /// <summary>Chạy hàm lọc đồng bộ, đo thời gian rồi đặt thời gian chờ cho lần gõ sau.</summary>
++        internal static void Chay(System.Windows.Forms.Timer? hen, Action loc)
 +        {
-+            lock (_khoa)
-+            {
-+                Nap();
-+                long conLai = _hetKhoaUtc - DateTime.UtcNow.Ticks;
-+                return conLai > 0 ? TimeSpan.FromTicks(conLai) : TimeSpan.Zero;
-+            }
++            long batDau = System.Diagnostics.Stopwatch.GetTimestamp();
++            try { loc(); }
++            finally { DatCho(hen, batDau); }
 +        }
 +
-+        /// <summary>Ghi nhận 1 lần sai; đủ <see cref="MaxSoLanSai"/> thì khóa <see cref="SoPhutKhoa"/> phút và đếm lại từ đầu.</summary>
-+        internal static int GhiNhanSai()
++        /// <summary>Bản cho hàm lọc bất đồng bộ (lọc ở luồng nền rồi về lưới).</summary>
++        internal static async Task ChayAsync(System.Windows.Forms.Timer? hen, Func<Task> loc)
 +        {
-+            lock (_khoa)
-+            {
-+                Nap();
-+                _soLanSai++;
-+                int lan = _soLanSai;
-+                if (_soLanSai >= MaxSoLanSai)
-+                {
-+                    _hetKhoaUtc = DateTime.UtcNow.AddMinutes(SoPhutKhoa).Ticks;
-+                    _soLanSai = 0;
-+                }
-+                Luu();
-+                return lan;
-+            }
++            long batDau = System.Diagnostics.Stopwatch.GetTimestamp();
++            try { await loc(); }
++            finally { DatCho(hen, batDau); }
 +        }
 +
-+        internal static void DatLai()
++        private static void DatCho(System.Windows.Forms.Timer? hen, long batDau)
 +        {
-+            lock (_khoa) { Nap(); _soLanSai = 0; _hetKhoaUtc = 0; Luu(); }
-+        }
-+
-+        private static void Nap()
-+        {
-+            if (_daNap) return;
-+            _daNap = true;
-+            try
-+            {
-+                string p = DuongDan;
-+                if (string.IsNullOrWhiteSpace(p) || !File.Exists(p)) return;
-+                using var cn = Module_KetNoiCSDL.MoKetNoi(p, chiDoc: true, khongTaoMoi: true, pooling: false, thoiGianCho: 5);
-+                using var cmd = cn.CreateCommand();
-+                cmd.CommandText = $"SELECT GiaTri_Luu FROM Check_KhoiDong WHERE ID = {ID_KHOI_PHUC} LIMIT 1";
-+                if (cmd.ExecuteScalar() is string ma && ma.Length > 0)
-+                {
-+                    var (soLan, het, _) = Module_KhoaDangNhapTangDan.TachGiaTri(
-+                        Module_BaoMatAES.GiaiMa_CSDL1(ma, OCSDL1.HienMatKhau));
-+                    _soLanSai = soLan;
-+                    _hetKhoaUtc = het;
-+                }
-+            }
-+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("[KhoaKhoiPhuc] đọc: " + ex.Message); }   // chưa có bảng => chưa sai lần nào
-+        }
-+
-+        private static void Luu()
-+        {
-+            try
-+            {
-+                string p = DuongDan;
-+                if (string.IsNullOrWhiteSpace(p) || !File.Exists(p)) return;
-+                using var cn = Module_KetNoiCSDL.MoKetNoi(p, khongTaoMoi: true, pooling: false, thoiGianCho: 5);
-+                using var cmd = cn.CreateCommand();
-+                if (_soLanSai == 0 && _hetKhoaUtc == 0)
-+                {
-+                    cmd.CommandText = $"DELETE FROM Check_KhoiDong WHERE ID = {ID_KHOI_PHUC};";
-+                }
-+                else
-+                {
-+                    string ma = Module_BaoMatAES.MaHoa_CSDL1($"{_soLanSai}|{_hetKhoaUtc}", OCSDL1.HienMatKhau);
-+                    if (ma.Length == 0) return;   // khóa chưa nạp: chỉ khóa trên RAM
-+                    cmd.CommandText =
-+                        "CREATE TABLE IF NOT EXISTS Check_KhoiDong (ID INTEGER NOT NULL, GiaTri_Luu TEXT, PRIMARY KEY(ID AUTOINCREMENT));" +
-+                        $"INSERT INTO Check_KhoiDong (ID, GiaTri_Luu) VALUES ({ID_KHOI_PHUC}, @Val) ON CONFLICT(ID) DO UPDATE SET GiaTri_Luu = @Val;";
-+                    cmd.Parameters.AddWithValue("@Val", ma);
-+                }
-+                cmd.ExecuteNonQuery();
-+            }
-+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("[KhoaKhoiPhuc] ghi: " + ex.Message); }
++            if (hen == null) return;
++            double ms = System.Diagnostics.Stopwatch.GetElapsedTime(batDau).TotalMilliseconds;
++            int cho = (int)Math.Clamp(ms * 3 + 50, ChoToiThieuMs, ChoToiDaMs);
++            // Đổi Interval lúc timer đang chạy sẽ đếm lại từ đầu: chỉ đổi khi đã dừng (người dùng chưa gõ tiếp) và lệch đáng kể
++            if (!hen.Enabled && Math.Abs(hen.Interval - cho) >= 10) hen.Interval = cho;
 +        }
 +    }
 +}
-diff --git a/Form1_6_HeThong_TrangChu.cs b/Form1_6_HeThong_TrangChu.cs
-index 11e9cca..cde6715 100644
---- a/Form1_6_HeThong_TrangChu.cs
-+++ b/Form1_6_HeThong_TrangChu.cs
-@@ -546,7 +546,7 @@ namespace PhanMemThiDua2026
-             bool laTanBinhQuet = Module_TaiKhoan.LaPhienBanTanBinh();
-             using var conn = TaoKetNoiCSDL2(readOnly: false);
-             conn.Open();
--            if (!_walDaBat)
-+            if (!_walDaBat && !Module_DanduongGPS.CsdlTrenOMang)
-             {
-                 using var pragma = conn.CreateCommand();
-                 pragma.CommandText = "PRAGMA journal_mode = WAL;";
-diff --git a/Form1_9_HeThong_NhatKy.cs b/Form1_9_HeThong_NhatKy.cs
-index fa2810f..2268268 100644
---- a/Form1_9_HeThong_NhatKy.cs
-+++ b/Form1_9_HeThong_NhatKy.cs
-@@ -414,8 +414,9 @@ namespace PhanMemThiDua2026
-                 using var conn = TaoKetNoiNhatKy(csdl3Path);
-                 await conn.OpenAsync();
-                 // 🔥 TỐI ƯU: Bật chế độ WAL để Form Nhật ký đọc ghi siêu tốc, chống lock DB
--                using (var cmdWal = new SqliteCommand("PRAGMA journal_mode=WAL;", conn))
-+                if (!Module_DanduongGPS.CsdlTrenOMang)
-                 {
-+                    using var cmdWal = new SqliteCommand("PRAGMA journal_mode=WAL;", conn);
-                     await cmdWal.ExecuteNonQueryAsync();
-                 }
-                 // 3. Sử dụng từ khóa IF NOT EXISTS để SQLite tự kiểm tra và tạo nếu chưa có
-diff --git a/Form3_2_ThiDua_CaNhan.cs b/Form3_2_ThiDua_CaNhan.cs
-index 87dfc88..130fb3b 100644
---- a/Form3_2_ThiDua_CaNhan.cs
-+++ b/Form3_2_ThiDua_CaNhan.cs
-@@ -3693,16 +3693,22 @@ namespace PhanMemThiDua2026
-             if (_dangKiemTraTep) return;
-             _dangKiemTraTep = true;
-             bool dungCauTruc;
-+            XLWorkbook? wbDaDoc = null;   // workbook đã kiểm đúng cấu trúc: dùng lại khi nạp, không đọc tệp lần 2
-             try
-             {
-                 dungCauTruc = await Module_KeoThaExcel.KiemTraCauTrucAsync(this, filePath, p =>
-                 {
--                    using var wbKt = new XLWorkbook(p);
--                    PhanTichCauTruc(wbKt, out _, out _, out _, out _);
-+                    var wbKt = new XLWorkbook(p);
-+                    try
-+                    {
-+                        PhanTichCauTruc(wbKt, out _, out _, out _, out _);
-+                        wbDaDoc = wbKt;
-+                    }
-+                    catch { wbKt.Dispose(); throw; }
-                 });
-             }
-             finally { _dangKiemTraTep = false; }
--            if (!dungCauTruc || IsDisposed || _dangXuLyLuongNen == 1) return;
-+            if (!dungCauTruc || IsDisposed || _dangXuLyLuongNen == 1) { wbDaDoc?.Dispose(); return; }
-             DialogResult kq;
-             using (Form1_4_HeThong_XacMinhAdmin frm = Form1_4_HeThong_XacMinhAdmin.Lay())
-             {
-@@ -3710,7 +3716,7 @@ namespace PhanMemThiDua2026
-                 frm.StartPosition = FormStartPosition.CenterScreen;
-                 kq = frm.ShowDialog();
-             }
--            if (kq != DialogResult.OK) return;
-+            if (kq != DialogResult.OK) { wbDaDoc?.Dispose(); return; }
-             Form_Loading frmLoad = new Form_Loading("Đang kiểm tra tính hợp lệ và nạp dữ liệu...");
-             bool isLoadShown = false;
-             void DongFormLoadingAnToan()
-@@ -3733,9 +3739,14 @@ namespace PhanMemThiDua2026
-                 bool coDuLieuKhongHopLeTanBinh = false;
-                 await Task.Run(() =>
-                 {
--                    string? loiGoi = Module_ExcelAnToan.KiemTraGoiDoc(filePath);
--                    if (loiGoi != null) throw new Exception(loiGoi);
--                    using var wb = new XLWorkbook(filePath);
-+                    XLWorkbook? wbSan = wbDaDoc;
-+                    wbDaDoc = null;
-+                    if (wbSan == null)
-+                    {
-+                        string? loiGoi = Module_ExcelAnToan.KiemTraGoiDoc(filePath);
-+                        if (loiGoi != null) throw new Exception(loiGoi);
-+                    }
-+                    using var wb = wbSan ?? new XLWorkbook(filePath);
-                     PhanTichCauTruc(wb, out IXLWorksheet ws, out Dictionary<int, string> mappingCot, out int excelHeaderRow, out bool chiNap);
-                     chiNapCotTrenUI = chiNap;
-                     using var cn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(_csdl4Path));
-diff --git a/Form6_1_CaiDat_TrangChinh.cs b/Form6_1_CaiDat_TrangChinh.cs
-index 133e5a5..b4d2a94 100644
---- a/Form6_1_CaiDat_TrangChinh.cs
-+++ b/Form6_1_CaiDat_TrangChinh.cs
-@@ -743,8 +743,8 @@ namespace PhanMemThiDua2026
-         private static void ApplySQLitePragma(SqliteConnection cn)
-         {
-             using var cmd = cn.CreateCommand();
--            cmd.CommandText = @"
--PRAGMA journal_mode=WAL;
-+            cmd.CommandText = $@"
-+{Module_DanduongGPS.LenhWAL}
- PRAGMA synchronous=NORMAL;
- PRAGMA foreign_keys=ON;
- PRAGMA temp_store=MEMORY;
-@@ -2076,6 +2076,14 @@ PRAGMA busy_timeout=15000;
-                 System.Diagnostics.Debug.WriteLine($"[BACKUP_ERROR] {ex}");
-             }
-         }
-+        /// <summary>Bắt xác minh admin trước thao tác ghi đè CSDL. Hủy/sai => false.</summary>
-+        private static bool XacMinhAdminTruocKhiGhiDe()
-+        {
-+            using var frm = Form1_4_HeThong_XacMinhAdmin.Lay();
-+            frm.TopMost = true;
-+            frm.StartPosition = FormStartPosition.CenterScreen;
-+            return frm.ShowDialog() == DialogResult.OK;
-+        }
-         private void kryptonButton1_Khoiphuc_Click(object? sender, EventArgs e)
-         {
-             try
-@@ -2092,6 +2100,7 @@ PRAGMA busy_timeout=15000;
-                     "  • Nên sao lưu dữ liệu hiện tại trước khi tiếp tục.\n\n" +
-                     $"{Module_HeThong.Tu_Dong_Chi} có muốn tiếp tục không?";
-                 if (!HoiDongY(tieuDe, "Dữ liệu hiện tại có thể bị ghi đè", noiDung)) return;
-+                if (!XacMinhAdminTruocKhiGhiDe()) return;
-                 if (!KiemTraDayDuCSDL(out string thongBaoThieu))
-                 {
-                     BaoThieu("Cơ sở dữ liệu không hợp lệ", thongBaoThieu);
-diff --git a/Form7_3_CongCu_ChuyenGiaoDuLieu.cs b/Form7_3_CongCu_ChuyenGiaoDuLieu.cs
-index 46d3e5c..acf0e51 100644
---- a/Form7_3_CongCu_ChuyenGiaoDuLieu.cs
-+++ b/Form7_3_CongCu_ChuyenGiaoDuLieu.cs
-@@ -1018,6 +1018,14 @@ namespace PhanMemThiDua2026
-             }, nameof(btn_NhapDuLieuJson_Click));
-         }
-         /// <summary>Trả về true nếu tác vụ đã chạy xong bình thường (cần làm mới giao diện).</summary>
-+        /// <summary>Bắt xác minh admin trước thao tác ghi đè CSDL. Hủy/sai => false.</summary>
-+        private static bool XacMinhAdminTruocKhiGhiDe()
-+        {
-+            using var frm = Form1_4_HeThong_XacMinhAdmin.Lay();
-+            frm.TopMost = true;
-+            frm.StartPosition = FormStartPosition.CenterScreen;
-+            return frm.ShowDialog() == DialogResult.OK;
-+        }
-         private async Task<bool> NhapDuLieuAsync()
-         {
-             // Kiểm tra thư mục trên luồng nền (Desktop/OneDrive có thể chậm) để giao diện không đứng.
-@@ -1034,6 +1042,7 @@ namespace PhanMemThiDua2026
-                 MessageBox.Show(this, "Chưa chọn cơ sở dữ liệu đích để nạp vào!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                 return false;
-             }
-+            if (!XacMinhAdminTruocKhiGhiDe()) return false;
-             bool saoLuu = chk_BackupTruocKhiChuyen.Checked;
-             bool xoaDuLieuCu = chk_XoaDuLieuCu.Checked;
-             bool tatCa = mucChon.LaTatCa; // ComboBox là nguồn sự thật duy nhất
-diff --git a/Form7_5_CongCu_HuongDanPDF.cs b/Form7_5_CongCu_HuongDanPDF.cs
-index 1a0cd8d..6cf8ac7 100644
---- a/Form7_5_CongCu_HuongDanPDF.cs
-+++ b/Form7_5_CongCu_HuongDanPDF.cs
-@@ -557,6 +557,17 @@ namespace PhanMemThiDua2026
-         /// Nạp trước thư viện PDFium (DLL ~vài chục MB, lần nạp đầu là chỗ chậm nhất). Gọi từ luồng nền khi rảnh.
-         /// An toàn gọi nhiều lần / từ nhiều luồng.
-         /// </summary>
-+        // SHA-256 của pdfium-x64.dll phát hành kèm phần mềm (cập nhật mỗi lần đổi DLL)
-+        private static readonly byte[] PDFIUM_SHA256 = Convert.FromHexString(
-+            "6cf559f7cfc9b780802a2416494b3b3043f67be8e09b08037a3b35e6a7002f8b");
-+
-+        private static bool DungBanPdfium(string duongDan)
-+        {
-+            using var fs = new FileStream(duongDan, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, FileOptions.SequentialScan);
-+            Span<byte> bam = stackalloc byte[32];
-+            System.Security.Cryptography.SHA256.HashData(fs, bam);
-+            return System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(bam, PDFIUM_SHA256);
-+        }
-         public static bool DamBaoPdfium()
-         {
-             lock (_khoaPdfium)
-@@ -574,6 +585,12 @@ namespace PhanMemThiDua2026
-                         return false;
-                     }
-                     // Nạp DLL ngay (nặng nhất) rồi mới đăng ký resolver trả về chính handle này
-+                    if (!DungBanPdfium(pdfPath))
-+                    {
-+                        _loiPdfium = "Thư viện PDFium không đúng bản phát hành (tệp bị thay hoặc hỏng).\n\n" +
-+                                     "Vui lòng cài lại phần mềm.";
-+                        return false;
-+                    }
-                     daNap = NativeLibrary.Load(pdfPath);
-                     IntPtr handle = daNap;
-                     NativeLibrary.SetDllImportResolver(
-diff --git a/Module_CapKhoaDichVu.cs b/Module_CapKhoaDichVu.cs
-index 20b4f67..d5039ec 100644
---- a/Module_CapKhoaDichVu.cs
-+++ b/Module_CapKhoaDichVu.cs
-@@ -81,8 +81,31 @@ namespace PhanMemThiDua2026   // <-- đổi theo namespace thật của phần m
-             }
-         }
-         /// <summary>Khởi chạy service và trao khóa. Thành công => true (mẹ có thể thoát ngay sau đó).</summary>
-+        // SHA-256 (hex) của ServiceData.exe bản phát hành. Rỗng = bỏ qua (khi đang phát triển).
-+        private const string SHA256_SERVICE_DATA = "";
-+
-+        /// <summary>true nếu tệp đúng bản phát hành (hoặc chưa cấu hình băm). Đọc theo luồng, không nạp cả tệp vào RAM.</summary>
-+        internal static bool KiemTraToanVenDichVu(string exe, out string loi)
-+        {
-+            loi = "";
-+            if (SHA256_SERVICE_DATA.Length != 64) return true;
-+            try
-+            {
-+                var fi = new FileInfo(exe);
-+                if (fi.Attributes.HasFlag(FileAttributes.ReparsePoint)) { loi = "Tệp dịch vụ là liên kết, không phải tệp thật."; return false; }
-+                using var fs = new FileStream(exe, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, FileOptions.SequentialScan);
-+                Span<byte> bam = stackalloc byte[32];
-+                System.Security.Cryptography.SHA256.HashData(fs, bam);
-+                if (System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(bam, Convert.FromHexString(SHA256_SERVICE_DATA))) return true;
-+                loi = "Tệp dịch vụ sao lưu/khôi phục không đúng bản phát hành. Vui lòng cài lại phần mềm.";
-+                return false;
-+            }
-+            catch (Exception ex) { loi = "Không kiểm tra được tệp dịch vụ: " + ex.Message; return false; }
-+        }
-+
-         public static bool KhoiChay(string duongDanExe, bool laKhoiPhuc, out string loi)
-         {
-+            if (!KiemTraToanVenDichVu(duongDanExe, out loi)) return false;
-             loi = "";
-             byte[]? khoaHT = null, goi = null;
-             try
-diff --git a/Module_DanduongGPS.cs b/Module_DanduongGPS.cs
-index fc50328..63c6068 100644
---- a/Module_DanduongGPS.cs
-+++ b/Module_DanduongGPS.cs
-@@ -17,6 +17,21 @@ namespace PhanMemThiDua2026
-         private const string HAU_TO_TAM = ".tmp";
-         // LƯU Ý THỨ TỰ: static field/property khởi tạo theo đúng thứ tự khai báo, ThuMucCoSoDuLieu phải đứng trước các đường dẫn dẫn xuất.
-         public static readonly string ThuMucCoSoDuLieu = Path.Combine(AppContext.BaseDirectory, "Database");
-+        /// <summary>CSDL nằm trên ổ mạng/UNC: không bật WAL (WAL cần bộ nhớ chia sẻ cục bộ), cảnh báo người dùng.</summary>
-+        public static bool CsdlTrenOMang { get; } = KiemTraOMang(ThuMucCoSoDuLieu);
-+        /// <summary>Lệnh bật WAL, rỗng khi CSDL ở ổ mạng (không đổi chế độ của CSDL đã có).</summary>
-+        public static string LenhWAL => CsdlTrenOMang ? "" : "PRAGMA journal_mode=WAL;";
-+        private static bool KiemTraOMang(string duongDan)
-+        {
-+            try
-+            {
-+                if (duongDan.StartsWith(@"\\", StringComparison.Ordinal) && !duongDan.StartsWith(@"\\?\", StringComparison.Ordinal))
-+                    return true;
-+                string? goc = Path.GetPathRoot(duongDan);
-+                return !string.IsNullOrEmpty(goc) && new DriveInfo(goc).DriveType == DriveType.Network;
-+            }
-+            catch { return false; }   // không xác định được: giữ hành vi cũ
-+        }
-         // Đường dẫn toàn cục của thư mục lịch sử thi đua năm
-         public static string ThuMucLichSuThiDua { get; } = Path.Combine(ThuMucCoSoDuLieu, "LuuTruThiDua_LichSu");
-         public static string ThuMucHuongDan { get; } = Path.Combine(ThuMucCoSoDuLieu, TEN_THU_MUC_HUONG_DAN);
-diff --git a/Module_GiaoDien_7_4_CongCu_XuatTepPdf.cs b/Module_GiaoDien_7_4_CongCu_XuatTepPdf.cs
-index b357716..b1db7ba 100644
---- a/Module_GiaoDien_7_4_CongCu_XuatTepPdf.cs
-+++ b/Module_GiaoDien_7_4_CongCu_XuatTepPdf.cs
-@@ -649,6 +649,7 @@ namespace PhanMemThiDua2026
-         {
-             try
-             {
-+                if (Module_ExcelAnToan.KiemTraGoiDoc(excelPath) is string loi) throw new InvalidDataException(loi);
-                 using var fs = new FileStream(excelPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-                 using var wb = new XLWorkbook(fs);
-                 var ds = new List<string>();
-diff --git a/Module_HoTroLuuDataTheoNamCu.cs b/Module_HoTroLuuDataTheoNamCu.cs
-index ae98df4..617c5b4 100644
---- a/Module_HoTroLuuDataTheoNamCu.cs
-+++ b/Module_HoTroLuuDataTheoNamCu.cs
-@@ -789,7 +789,7 @@ namespace PhanMemThiDua2026
-                 using (var cnCu = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(pathCsdlNamCu)))
-                 {
-                     cnCu.Open();
--                    using (var cmdPragma = new SqliteCommand("PRAGMA synchronous = NORMAL; PRAGMA journal_mode = WAL;", cnCu))
-+                    using (var cmdPragma = new SqliteCommand("PRAGMA synchronous = NORMAL; " + Module_DanduongGPS.LenhWAL, cnCu))
-                     {
-                         cmdPragma.ExecuteNonQuery();
-                     }
-diff --git a/Module_KhoiTaoCSDL.cs b/Module_KhoiTaoCSDL.cs
-index 7618f8f..960f300 100644
---- a/Module_KhoiTaoCSDL.cs
-+++ b/Module_KhoiTaoCSDL.cs
-@@ -851,6 +851,20 @@ namespace PhanMemThiDua2026
-             }
-         }
-         // ===================== KHÔI PHỤC THƯ VIỆN HỆ THỐNG =====================
-+        // SHA-256 của e_sqlite3.dll (win-x64) trong SQLitePCLRaw.lib.e_sqlite3 2.1.14. Đổi gói thì cập nhật hằng này.
-+        private static readonly byte[] E_SQLITE3_SHA256 = Convert.FromHexString("b082e8a72ad4ce908234eac970b09b7d328d16157cec34a3ebccfd9dfe2221c6");
-+
-+        private static bool DungBamThuVien(string duongDan)
-+        {
-+            try
-+            {
-+                using var fs = new FileStream(duongDan, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, FileOptions.SequentialScan);
-+                Span<byte> bam = stackalloc byte[32];
-+                SHA256.HashData(fs, bam);
-+                return CryptographicOperations.FixedTimeEquals(bam, E_SQLITE3_SHA256);
-+            }
-+            catch { return false; }
-+        }
-         private static void KhoiPhucThuVienHeThong()
-         {
-             try
-@@ -865,6 +879,11 @@ namespace PhanMemThiDua2026
-                     if (FileCoDuLieuHopLe(target)) continue;   // tệp 0 byte cũng được khôi phục
-                     string source = Path.Combine(repositoryDir, item.Key);
-                     if (!FileCoDuLieuHopLe(source)) continue;
-+                    if (!DungBamThuVien(source))
-+                    {
-+                        Debug.WriteLine($"[BỎ QUA KHÔI PHỤC] {item.Key}: không đúng bản phát hành");
-+                        continue;
-+                    }
-                     try
-                     {
-                         SaoChepAnToan(source, target, false);
-diff --git a/Module_NhatKy.cs b/Module_NhatKy.cs
-index 6f145d7..72f7933 100644
---- a/Module_NhatKy.cs
-+++ b/Module_NhatKy.cs
-@@ -132,8 +132,8 @@ namespace PhanMemThiDua2026
-             conn.Open();
-             // BẬT TỐI ƯU HÓA SQLITE (RẤT QUAN TRỌNG)
-             using var pragma = conn.CreateCommand();
--            pragma.CommandText = @"
--                PRAGMA journal_mode=WAL;
-+            pragma.CommandText = $@"
-+                {Module_DanduongGPS.LenhWAL}
-                 PRAGMA synchronous=NORMAL;
-                 PRAGMA temp_store=MEMORY;
-                 PRAGMA busy_timeout=5000;
-diff --git a/Module_SaoLuuKhoiPhucKhenThuong.cs b/Module_SaoLuuKhoiPhucKhenThuong.cs
-index a532e50..73e676d 100644
---- a/Module_SaoLuuKhoiPhucKhenThuong.cs
-+++ b/Module_SaoLuuKhoiPhucKhenThuong.cs
-@@ -170,6 +170,9 @@ namespace PhanMemThiDua2026
-         /// <summary>Đọc tệp sao lưu (kiểm cấu trúc: đủ 3 sheet, đủ cột theo TÊN tiêu đề - không phụ thuộc thứ tự cột).</summary>
-         internal DuLieuSaoLuu DocTepSaoLuu(string duongDan)
-         {
-+            // Chặn tệp giải nén quá lớn trước khi ClosedXML nạp toàn bộ vào RAM (giống các đường nhập Excel khác)
-+            string? loiGoi = Module_ExcelAnToan.KiemTraGoiDoc(duongDan);
-+            if (loiGoi != null) throw new InvalidDataException(loiGoi);
-             using var stream = File.OpenRead(duongDan);
-             using var wb = new XLWorkbook(stream);
-             string[] sheetBatBuoc = { SHEET_CBCS, SHEET_GIAYKHEN, SHEET_TAPTHE };
-diff --git a/Module_TrangThaiHeThong.cs b/Module_TrangThaiHeThong.cs
-index f86033b..84677b4 100644
---- a/Module_TrangThaiHeThong.cs
-+++ b/Module_TrangThaiHeThong.cs
-@@ -1057,6 +1057,13 @@ namespace PhanMemThiDua2026
-             private SmoothListView lvInfo = null!;
-             private SplitContainer split = null!;
-             private Button btnExport = null!;
-+            private readonly List<Font> _fontTao = new(16);   // font gán cho control: control Dispose không giải phóng Font được gán
-+            private Font F(float co, FontStyle kieu = FontStyle.Regular)
-+            {
-+                var f = new Font(FontUI, co, kieu);
-+                _fontTao.Add(f);
-+                return f;
-+            }
-             private Font? _fontDam;
-             private Font? _fontTieuDe;
-             private ImageList? _anhChieuCaoDong;
-@@ -1122,7 +1129,7 @@ namespace PhanMemThiDua2026
-                 ShowInTaskbar = false;
-                 BackColor = MauNen;
-                 ForeColor = MauChu;
--                Font = new Font(FontUI, 9.5F);
-+                Font = F(9.5F);
-                 AutoScaleMode = AutoScaleMode.Font;
-                 var root = new TableLayoutPanel
-                 {
-@@ -1146,7 +1153,7 @@ namespace PhanMemThiDua2026
-                 var lblTitle = new Label
-                 {
-                     Text = "Tổng quan hệ thống",
--                    Font = new Font(FontUI, 16F, FontStyle.Bold),
-+                    Font = F(16F, FontStyle.Bold),
-                     ForeColor = Color.FromArgb(140, 140, 215),
-                     AutoSize = true,
-                     Location = new Point(0, 0)
-@@ -1154,7 +1161,7 @@ namespace PhanMemThiDua2026
-                 var lblSubtitle = new Label
-                 {
-                     Text = "Theo dõi tài nguyên và cấu hình thiết bị",
--                    Font = new Font(FontUI, 8F),
-+                    Font = F(8F),
-                     ForeColor = MauPhu,
-                     AutoSize = true,
-                     Location = new Point(2, 37)
-@@ -1167,7 +1174,7 @@ namespace PhanMemThiDua2026
-                     Height = 30,
-                     TextAlign = ContentAlignment.MiddleCenter,
-                     Anchor = AnchorStyles.Top | AnchorStyles.Right,
--                    Font = new Font(FontUI, 9F, FontStyle.Bold),
-+                    Font = F(9F, FontStyle.Bold),
-                     ForeColor = MauPhu
-                 };
-                 header.Controls.AddRange(new Control[]
-@@ -1214,7 +1221,7 @@ namespace PhanMemThiDua2026
-                     Text = "TÀI NGUYÊN",
-                     Dock = DockStyle.Fill,
-                     TextAlign = ContentAlignment.MiddleLeft,
--                    Font = new Font(FontUI, 9F, FontStyle.Bold),
-+                    Font = F(9F, FontStyle.Bold),
-                     ForeColor = MauPhu
-                 };
-                 left.Controls.Add(lblResourceTitle, 0, 0);
-@@ -1246,7 +1253,7 @@ namespace PhanMemThiDua2026
-                     Text = "CHI TIẾT CẤU HÌNH THIẾT BỊ",
-                     Dock = DockStyle.Fill,
-                     TextAlign = ContentAlignment.MiddleLeft,
--                    Font = new Font(FontUI, 9F, FontStyle.Bold),
-+                    Font = F(9F, FontStyle.Bold),
-                     ForeColor = MauPhu
-                 };
-                 var infoCard = new SmoothPanel
-@@ -1273,7 +1280,7 @@ namespace PhanMemThiDua2026
-                     GridLines = false,
-                     HeaderStyle = ColumnHeaderStyle.Nonclickable,
-                     BorderStyle = BorderStyle.None,
--                    Font = new Font(FontUI, 9F),
-+                    Font = F(9F),
-                     BackColor = MauThe,
-                     ForeColor = MauChu,
-                     HideSelection = false,
-@@ -1312,7 +1319,7 @@ namespace PhanMemThiDua2026
-                     Width = 440,
-                     TextAlign = ContentAlignment.MiddleLeft,
-                     ForeColor = MauPhu,
--                    Font = new Font(FontUI, 8.5F, FontStyle.Bold)
-+                    Font = F(8.5F, FontStyle.Bold)
-                 };
-                 // Nút bo tròn 4 góc (bán kính 12px). Màu hover/nhấn do chính nút tự vẽ.
-                 btnExport = new NutBoTron(12)
-@@ -1322,7 +1329,7 @@ namespace PhanMemThiDua2026
-                     Anchor = AnchorStyles.Top | AnchorStyles.Right,
-                     BackColor = MauXanh,
-                     ForeColor = Color.White,
--                    Font = new Font(FontUI, 9.5F, FontStyle.Bold),
-+                    Font = F(9.5F, FontStyle.Bold),
-                     Cursor = Cursors.Hand
-                 };
-                 btnExport.Click += BtnExport_Click;
-@@ -1454,7 +1461,7 @@ namespace PhanMemThiDua2026
-                     Text = title,
-                     Dock = DockStyle.Top,
-                     Height = 22,
--                    Font = new Font(FontUI, 8.5F, FontStyle.Bold),
-+                    Font = F(8.5F, FontStyle.Bold),
-                     ForeColor = MauPhu,
-                     BackColor = Color.Transparent,
-                     TextAlign = ContentAlignment.MiddleLeft,
-@@ -1465,7 +1472,7 @@ namespace PhanMemThiDua2026
-                     Text = "Đang thu thập dữ liệu...",
-                     Dock = DockStyle.Bottom,
-                     Height = 22,
--                    Font = new Font(FontUI, 8.5F),
-+                    Font = F(8.5F),
-                     ForeColor = MauPhu,
-                     BackColor = MauThe,
-                     TextAlign = ContentAlignment.MiddleCenter
-@@ -1860,6 +1867,8 @@ namespace PhanMemThiDua2026
-                     _fontTieuDe = null;
-                     _anhChieuCaoDong?.Dispose();
-                     _anhChieuCaoDong = null;
-+                    foreach (var f in _fontTao) f.Dispose();
-+                    _fontTao.Clear();
-                 }
-             }
-             protected override void OnFormClosed(FormClosedEventArgs e)
-diff --git a/Program.cs b/Program.cs
-index 4d450b4..e73119b 100644
---- a/Program.cs
-+++ b/Program.cs
-@@ -143,6 +143,9 @@ namespace PhanMemThiDua2026
-                     try { Task.WaitAll(tacVuSong); } catch { /* lỗi từng bước đã được RunNonCritical ghi nhật ký */ }
-                 }
-                 Module_DonBoNhoRanh.BatDau();   // trả bớt RAM khi ngừng thao tác (GC nền, không dừng giao diện)
-+                if (Module_DanduongGPS.CsdlTrenOMang)
-+                    MessageBox.Show("Phần mềm đang chạy từ ổ mạng. Dữ liệu dễ hỏng nếu nhiều máy cùng mở.\n" +
-+                                    "Nên cài phần mềm trên ổ đĩa của từng máy.", "Cảnh báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                 Application.Run(form1);
-                 return ExitOk;
-             }
-diff --git a/ThuVien/PdfiumViewer/NativeMethods.Pdfium.cs b/ThuVien/PdfiumViewer/NativeMethods.Pdfium.cs
-index 3b3d463..cc6d64b 100644
---- a/ThuVien/PdfiumViewer/NativeMethods.Pdfium.cs
-+++ b/ThuVien/PdfiumViewer/NativeMethods.Pdfium.cs
-@@ -18,20 +18,25 @@ namespace PdfiumViewer
-         // threads, even when there are multiple AppDomain's in play.
-         private static readonly string LockString = String.Intern("e362349b-001d-4cb2-bf55-a71606a3e36f");
- 
-+        // PDFium chuẩn (Google/bblanchon) không có FPDF_AddRef/FPDF_Release (hàm riêng của PdfiumBuild 2018).
-+        // Dùng FPDF_InitLibrary: có ở cả bản 2018 lẫn bản mới, nên một bản PdfiumViewer chạy được với cả 2 DLL.
-+        private static bool _daKhoiTaoThuVien;
-+
-         public static void FPDF_AddRef()
-         {
-             lock (LockString)
-             {
--                Imports.FPDF_AddRef();
-+                if (_daKhoiTaoThuVien) return;
-+                Imports.FPDF_InitLibrary();
-+                _daKhoiTaoThuVien = true;
-             }
-         }
- 
-         public static void FPDF_Release()
-         {
--            lock (LockString)
--            {
--                Imports.FPDF_Release();
--            }
-+            // Cố ý không gọi FPDF_DestroyLibrary: PdfLibrary chỉ hủy lúc thoát phần mềm (finalizer),
-+            // khi đó tài liệu khác có thể chưa đóng xong -> hủy thư viện sớm dễ lỗi truy cập bộ nhớ.
-+            // Hệ điều hành tự thu hồi bộ nhớ của DLL khi tiến trình kết thúc.
-         }
- 
-         public static IntPtr FPDF_LoadMemDocument(SafeHandle data_buf, int size, string password)
-@@ -334,7 +339,9 @@ namespace PdfiumViewer
-         {
-             lock (LockString)
-             {
--                return Imports.FPDFDest_GetPageIndex(document, dest);
-+                // Bản mới trả -1 khi lỗi; giữ hành vi cũ: lỗi -> trang 0
-+                int i = Imports.FPDFDest_GetDestPageIndex(document, dest);
-+                return i < 0 ? 0u : (uint)i;
-             }
-         }
- 
-@@ -592,10 +599,7 @@ namespace PdfiumViewer
-         private static class Imports
-         {
-             [DllImport("pdfium.dll")]
--            public static extern void FPDF_AddRef();
--
--            [DllImport("pdfium.dll")]
--            public static extern void FPDF_Release();
-+            public static extern void FPDF_InitLibrary();
- 
-             [DllImport("pdfium.dll", CharSet = CharSet.Ansi)]            
-             public static extern IntPtr FPDF_LoadCustomDocument([MarshalAs(UnmanagedType.LPStruct)]FPDF_FILEACCESS access, string password);
-@@ -712,7 +716,7 @@ namespace PdfiumViewer
-             public static extern IntPtr FPDFLink_GetDest(IntPtr document, IntPtr link);
- 
-             [DllImport("pdfium.dll")]
--            public static extern uint FPDFDest_GetPageIndex(IntPtr document, IntPtr dest);
-+            public static extern int FPDFDest_GetDestPageIndex(IntPtr document, IntPtr dest);
- 
-             [DllImport("pdfium.dll")]
-             public static extern bool FPDFLink_GetAnnotRect(IntPtr linkAnnot, FS_RECTF rect);
-@@ -785,7 +789,7 @@ namespace PdfiumViewer
-             public static extern IntPtr FPDF_CreateNewDocument();
- 
-             [DllImport("pdfium.dll")]
--            public static extern IntPtr FPDFPageObj_NewImgeObj(IntPtr document);
-+            public static extern IntPtr FPDFPageObj_NewImageObj(IntPtr document);   // sửa tên gõ sai (Imge -> Image)
- 
-             [DllImport("pdfium.dll")]
-             public static extern bool FPDFImageObj_SetBitmap(IntPtr pages, int count, IntPtr imageObject, IntPtr bitmap);
-
-
-
-
-Nhận xét 4
-Tôi đồng ý đưa vấn đề PDFium vào cuộc kiểm toán chung, nhưng đề xuất này cần được kiểm tra kỹ hơn trước khi thay DLL. Có hai vấn đề phải tách biệt:
-
-1. **Rủi ro bảo mật:** PDFium cũ có thể chứa các lỗ hổng trong bộ phân tích PDF, kể cả khi JavaScript trong PDF không được thực thi.
-2. **Rủi ro thay thế:** DLL mới từ `bblanchon/pdfium-binaries` không mặc nhiên an toàn hoặc tương thích với PdfiumViewer hiện tại chỉ vì đã loại bỏ V8 và XFA.
-
-Tôi sẽ kiểm tra cả nguồn DLL, phiên bản, kiến trúc, API tương thích và quy trình triển khai. Không nên thay trực tiếp DLL đang sử dụng trước khi thử nghiệm.
-
-# **1. Kiểm tra lại đề xuất PDFium**
-
-
-
-Ưu tiên bảo mật cao
-
-Có phương án thay thế khả thi
-
-
-
-## **1.1. Xác nhận hiện trạng trong mã nguồn dự án**
-
-Tôi đã kiểm tra lại các tệp trên GitHub:
-
-| Tệp                                            | Nội dung liên quan                                                |
-| ---------------------------------------------- | ----------------------------------------------------------------- |
-| `Form7_5_CongCu_HuongDanPDF.cs`                | Nạp `pdfium-x64.dll` bằng `NativeLibrary.Load()`                  |
-| `ThuVien/PdfiumViewer/PdfiumViewer.csproj`     | PdfiumViewer 2.13.0.0, mã nguồn cũ được biên dịch lại cho .NET 10 |
-| `ThuVien/PdfiumViewer/PdfFile.cs`              | Khởi tạo môi trường xử lý biểu mẫu PDF                            |
-| `ThuVien/PdfiumViewer/NativeMethods.Pdfium.cs` | Các khai báo P/Invoke gọi hàm native PDFium                       |
-| `Module_QuyetDinhThiDua.cs`                    | Sử dụng PDFium để mở thử các quyết định PDF                       |
-
-Nguồn mã:
-
-- [Form7_5_CongCu_HuongDanPDF.cs](https://github.com/BichKhueK02/PhanMemThiDua2026/blob/c18514ba0a488a7d0830c44c54d25fc0d57a08ab/Form7_5_CongCu_HuongDanPDF.cs?utm_source=chatgpt.com)
-- [PdfFile.cs](https://github.com/BichKhueK02/PhanMemThiDua2026/blob/c18514ba0a488a7d0830c44c54d25fc0d57a08ab/ThuVien/PdfiumViewer/PdfFile.cs?utm_source=chatgpt.com)
-- [NativeMethods.Pdfium.cs](https://github.com/BichKhueK02/PhanMemThiDua2026/blob/c18514ba0a488a7d0830c44c54d25fc0d57a08ab/ThuVien/PdfiumViewer/NativeMethods.Pdfium.cs?utm_source=chatgpt.com)
-
-Có một điểm quan trọng: PDFium không chỉ được dùng để hiển thị tài liệu hướng dẫn. Nó còn được dùng khi nhập và kiểm tra các quyết định thi đua từ bên ngoài.
-
-Do đó, đây là thư viện xử lý dữ liệu không đáng tin cậy, không phải chỉ là thành phần hiển thị tài liệu nội bộ.
-
-## **1.2. Có một nhận xét trước đây cần đính chính**
-
-Trong `PdfFile.cs`, tôi tìm thấy:
-
-```
-NativeMethods.FORM_DoDocumentJSAction(_form);
-NativeMethods.FORM_DoDocumentOpenAction(_form);
-```
-
-Điều này có nghĩa là PdfiumViewer thực sự gọi các hàm xử lý hành động JavaScript và OpenAction của PDF.
-
-Vì vậy, nhận định:
-
-> PdfiumViewer không đăng ký V8 nên JavaScript chắc chắn không chạy.
-
-là chưa đủ căn cứ.
-
-Phải kiểm tra cấu hình biên dịch của DLL native. Nếu DLL được biên dịch không có V8 thì không có bộ máy V8 để thực thi JavaScript PDF. Tuy nhiên, việc phân tích cấu trúc PDF và xử lý các nội dung khác vẫn diễn ra.
-
-Đây là lý do tôi đánh giá bản PDFium không V8 là lựa chọn phù hợp với ứng dụng này.
-
-## **1.3. Kiểm tra nguồn bblanchon/pdfium-binaries**
-
-[GitHub - bblanchon/pdfium-binaries: 📰 Binary distribution of PDFium](https://images.openai.com/static-rsc-4/z3Csvdhf-Q5nEFElNedksuMRV_hM5hs6HfgM4ZJ33VKvSTDqbVdwfQnZQ2VXxTVvytqmQMjRJU8LX5wqVQ02METq0TSoOFXX0lHSeoDlVilK2hdqICxUpfxfIWPffcRnTa8j9JFJDTISDLYRtup-N2pzxcOwpGna__I_KmTgDUw?purpose=inline)
-
-**PDFium**
-
-Dự án mã nguồn mở được Chromium sử dụng
-
-[Mã nguồn PDFium chính thức](https://github.com/chromium/pdfium?utm_source=chatgpt.com)
-
-[Unable to statically link PDFium WASM module · Issue #122 · bblanchon/pdfium-binaries · GitHub](https://images.openai.com/static-rsc-4/V2q9-RRQaiZzys4IHJsKNjV8oLqm6xz6bh9B6UO4CcCyIB5_HhrwxO_sVcR9GqRsiq6KA9cJkcNE1rcwrC04qgB-cvgB6SyrRqcZ3LIHVibq7yuXDRY5XBOgxQGarOynLF8JztOknUPZKK30qXBXad648Wtcv6nVmBv_U5ZYQRE?purpose=inline)
-
-**bblanchon/pdfium-binaries**
-
-Đơn vị đóng gói và phân phối DLL bên thứ ba
-
-[Repository và quy trình xây dựng](https://github.com/bblanchon/pdfium-binaries?utm_source=chatgpt.com)
-
-Tôi đã kiểm tra README và cả script cấu hình biên dịch của dự án này.
-
-Có những thông tin quan trọng:
-
-- Dự án tự động xây dựng PDFium định kỳ từ năm 2017.
-- Tác giả công khai tuyên bố không trực thuộc Google hoặc Foxit.
-- Có hai dòng binary riêng: PDFium thông thường và PDFium có V8.
-- Script `steps/05-configure.sh` mặc định đặt `PDFium_ENABLE_V8=false`.
-- Khi V8 tắt, script cũng đặt `pdf_enable_xfa=false`.
-
-Như vậy, gói Windows x64 thông thường chính là ứng viên cần thử, không phải gói `pdfium-v8-win-x64.tgz`.&#x20;
-
-[image](https://www.google.com/s2/favicons?domain=https://github.com\&sz=32)
-
-GitHub+1
-
-
-
-**Bản đề xuất thử nghiệm**
-
-Đúng dòng binary cần chọn
-
-# **PDFium 161.0.8206.0**
-
-Bản phát hành ngày 09/12/2026
-
-- Gói: `pdfium-win-x64.tgz`
-- Không chọn: `pdfium-v8-win-x64.tgz`
-- Cấu hình: không V8, không XFA theo script xây dựng.
-- DLL sử dụng: `pdfium.dll`, đổi tên thành `pdfium-x64.dll` chỉ ở bước đóng gói ứng dụng nếu cần giữ nguyên cơ chế nạp hiện tại.
-
-  Không lấy nhầm tên DLL, không chép nguyên thư mục giải nén vào thư mục sản phẩm.
-
-  Nguồn: [Release PDFium 161.0.8206.0](https://github.com/bblanchon/pdfium-binaries/releases/tag/chromium%2F8206?utm_source=chatgpt.com).
-
-**Đánh giá nguồn cung cấp:** Tôi chấp nhận đưa dự án này vào danh sách ứng viên, nhưng chưa thể chứng nhận binary an toàn tuyệt đối. Cần khóa phiên bản, kiểm tra SHA-256, nguồn phát hành, giấy phép, các DLL phụ thuộc và thử nghiệm thực tế. Release có thông tin hash của các tài sản phát hành, nên có thể kiểm tra tính toàn vẹn trước khi sử dụng.&#x20;
-
-[image](https://www.google.com/s2/favicons?domain=https://github.com\&sz=32)
-
-GitHub+1
-
-
-
-## **1.4. Có tương thích với PdfiumViewer 2.13 hiện tại không?**
-
-Chưa được xác nhận
-
-Đây là phần quan trọng nhất.
-
-PdfiumViewer hiện tại có nhiều khai báo P/Invoke được viết theo API PDFium cũ. PDFium mới vẫn duy trì nhiều API công khai, nhưng không thể chỉ dựa vào việc DLL nạp thành công để kết luận tương thích.
-
-Tôi đề nghị kiểm tra:
-
-| Chức năng            | Yêu cầu                          |
-| -------------------- | -------------------------------- |
-| Mở PDF               | Không lỗi, không crash           |
-| Hiển thị nhiều trang | Đúng kích thước, đúng nội dung   |
-| Xoay trang           | 90°, 180°, 270°                  |
-| Phóng to/thu nhỏ     | Không sai khung hiển thị         |
-| Mục lục              | Đọc được bookmark                |
-| In                   | Đúng trang, chiều giấy, tỷ lệ    |
-| Lưu bản sao          | Tệp đầu ra mở lại được           |
-| PDF có mật khẩu      | Xử lý đúng                       |
-| PDF scan             | Hiển thị đầy đủ                  |
-| PDF có biểu mẫu      | Không gây crash khi không có XFA |
-
-Đặc biệt, phải kiểm tra `FPDFDOC_InitFormFillEnvironment`, `FORM_DoDocumentJSAction`, `FORM_DoDocumentOpenAction` và các API vẽ trang. Không được để ứng dụng gặp `EntryPointNotFoundException` khi đổi DLL.
-
-## **1.5. Quy trình thay thế tôi đề xuất**
-
-Không thay trực tiếp trên bản đang triển khai.
-
-1. **Giữ nguyên DLL cũ**
-
-   Sao lưu DLL, ghi SHA-256, lưu thông tin phiên bản và thời gian xây dựng.
-2. **Tạo bản thử nghiệm riêng**
-
-   Thay DLL trong bản sao ứng dụng, không tác động đến dữ liệu đang sử dụng.
-3. **Kiểm tra bảo mật và tương thích**
-
-   Xác nhận x64, export API, dependency, hash, mở PDF, xoay, zoom, in và lưu.
-4. **Kiểm tra các tình huống PDF độc lập**
-
-   PDF có bookmark, ảnh lớn, font nhúng, biểu mẫu, tệp lỗi và tệp nhận từ bên ngoài.
-5. **Thử nghiệm trên máy cơ quan**
-
-   Kiểm tra các phiên bản Windows và máy in thực tế, không chỉ máy phát triển.
-6. **Triển khai đồng bộ**
-
-   Khi đạt yêu cầu, thay DLL tại `Database\HuongDanSuDung`, bản dự phòng `Database Backup\HuongDanSuDung` và nguồn bộ cài/phát hành.
-
-Một chi tiết tôi phát hiện khi đọc `Module_HuongDanSuDung.cs`: danh sách `AllowedFiles` hiện chỉ có các tệp HTML, `version.txt` và nhật ký dọn rác. Nó không có `pdfium-x64.dll`.
-
-Vì vậy, không được nghĩ rằng thay DLL trong thư mục dự phòng sẽ tự động đồng bộ sang thư mục chính qua cơ chế đồng bộ hướng dẫn hiện tại. Phải kiểm tra và cập nhật riêng quy trình phát hành, sao lưu và phục hồi DLL.
-
-## **1.6. Có cần thay cả PdfiumViewer không?**
-
-**Chưa cần.**
-
-Tôi đề nghị giữ nguyên:
-
-- `ThuVien/PdfiumViewer`.
-- Các Form đang sử dụng PDF.
-- Các API nghiệp vụ.
-- Cơ chế nạp PDF bằng luồng nền.
-- Cơ chế giải phóng tài liệu sau khi ẩn Form.
-
-Chỉ thử thay thư viện native trước.
-
-Nếu DLL mới tương thích hoàn toàn thì đây là phương án ít xáo trộn nhất, giảm rủi ro hồi quy.
-
-Một giới hạn nữa: bỏ V8 không đồng nghĩa với loại bỏ toàn bộ rủi ro PDF. Bộ phân tích PDF vẫn chạy bằng mã native trong tiến trình chính. Nếu muốn tăng mức bảo vệ hơn nữa, có thể nghiên cứu mở PDF không tin cậy trong tiến trình phụ với quyền hạn hạn chế, nhưng đây là một dự án riêng, không nên đưa vào đợt thay DLL đầu tiên.
-
-# **2. Cập nhật vào cuộc kiểm toán tổng thể 6 nhóm**
-
-Sau khi bổ sung PDFium, tôi điều chỉnh phạm vi từ 6 thành **7 nhóm kiểm toán**. PDFium được tách riêng khỏi kiểm toán thư viện phụ thuộc chung vì đây là thành phần native xử lý dữ liệu đầu vào không đáng tin cậy.
-
-## **Bảng tổng hợp mới**
-
-| Nhóm         | Nội dung cần kiểm tra                                   | Ưu tiên |
-| ------------ | ------------------------------------------------------- | ------- |
-| 1. C# 14     | Cú pháp cũ, allocation, Span, ArrayPool, Analyzer       | Vừa     |
-| 2. WinForms  | Khởi tạo Form, DataGridView, độ trễ UI, vẽ giao diện    | Rất cao |
-| 3. RAM và GC | Cache, giữ tham chiếu, rò rỉ, GDI, đỉnh RAM             | Rất cao |
-| 4. SQLite 10 | SQL, WAL, transaction, pooling, index, khóa             | Rất cao |
-| 5. ClosedXML | MemoryStream, workbook, Style, xuất dữ liệu lớn         | Rất cao |
-| 6. Bảo mật   | AES, tệp, NuGet, native dependency, tương thích Windows | Rất cao |
-| 7. PDFium    | DLL cũ, V8, XFA, lỗ hổng parser, thay thế binary        | Rất cao |
-
-## **3. Danh sách các nhiệm vụ cần giao cho AI lập trình**
-
-Tôi đề nghị sử dụng nội dung sau làm yêu cầu kiểm toán chính thức:
-
-# KIỂM TOÁN CHUYÊN SÂU PHANMEMTHIDUA2026 – 7 NHÓM
-
-## Mục tiêu
-
-Nâng cao tốc độ phản hồi, hiệu suất, độ mượt mà, khả năng xử lý 10.000 người, tiết kiệm RAM và bảo mật trên máy tính cơ quan.
-
-Giữ nguyên .NET 10, WinForms, cấu trúc dự án, tên Form, Module, bảng, cột và nghiệp vụ hiện hành.
-
-Không nâng cấp công nghệ chỉ vì có phiên bản mới. Chỉ đề xuất thay đổi có lợi ích thực tế và có phương án kiểm thử.
-
-## Nhóm 1 – C# 14
-
-- Rà soát cú pháp cũ và kỹ thuật hiện đại chưa áp dụng.
-- Kiểm tra Span, ReadOnlySpan, ArrayPool, stackalloc.
-- Kiểm tra static lambda, collection expressions, FrozenDictionary.
-- Kiểm tra cấp phát đối tượng và boxing.
-- Phân biệt cải tiến hiệu năng với cải tiến cú pháp thuần túy.
-
-## Nhóm 2 – WinForms
-
-- Kiểm tra thời gian khởi tạo Form.
-- Kiểm tra Form lớn, Form con, khởi tạo Handle.
-- Kiểm tra DataGridView, DataView, DataTable.
-- Kiểm tra lọc, sắp xếp, tìm kiếm và nạp dữ liệu.
-- Kiểm tra CellPainting, RowPostPaint, GDI và double buffering.
-- Kiểm tra thao tác đồng bộ gây nghẽn UI.
-- Không nạp trước các Form lớn không cần thiết.
-
-## Nhóm 3 – RAM và GC
-
-- Kiểm tra cache AES, Dictionary, ConcurrentDictionary.
-- Kiểm tra ThreadLocal, static fields và giữ tham chiếu.
-- Kiểm tra Dispose, event handler, timer và Form.
-- Kiểm tra GDI, Bitmap, Font, Brush, Pen.
-- Kiểm tra bản sao DataTable, mảng trung gian.
-- Kiểm tra GC Gen 0/1/2, LOH và đỉnh RAM.
-- Không sử dụng GC.Collect tùy tiện.
-
-## Nhóm 4 – SQLite 10
-
-- Kiểm tra connection pooling và vòng đời connection.
-- Kiểm tra WAL, Shared Cache, Busy Timeout.
-- Kiểm tra transaction và prepared statements.
-- Kiểm tra truy vấn lặp và truy vấn N+1.
-- Kiểm tra EXPLAIN QUERY PLAN.
-- Kiểm tra chỉ mục thừa, thiếu và chỉ mục không được sử dụng.
-- Kiểm tra dữ liệu mã hóa và khả năng tìm kiếm.
-- Kiểm tra backup, checkpoint và đồng thời đọc ghi.
-
-Không thêm chỉ mục đại trà.
-
-## Nhóm 5 – ClosedXML
-
-- Kiểm tra SaveAs và MemoryStream.
-- Đo đỉnh RAM khi xuất Excel.
-- Kiểm tra InsertData và mảng trung gian.
-- Kiểm tra Style, Range và AdjustToContents.
-- Kiểm tra tính toán công thức.
-- Kiểm tra tệp tạm, Flush và thay thế tệp an toàn.
-- Benchmark xuất 1.000, 5.000 và 10.000 người.
-
-## Nhóm 6 – Bảo mật và thư viện phụ thuộc
-
-- Kiểm tra toàn bộ NuGet và phiên bản.
-- Kiểm tra DLL native không được công cụ NuGet phát hiện.
-- Kiểm tra AES-GCM, nonce, khóa và tương thích dữ liệu cũ.
-- Kiểm tra đường dẫn, junction, reparse point và xử lý tệp.
-- Kiểm tra ZIP bomb, tệp độc hại và lỗi phân tích dữ liệu.
-- Kiểm tra DLL x64, dependency và khả năng triển khai offline.
-- Đánh giá false positive của phần mềm diệt virus.
-- Không thay thư viện nếu chưa chứng minh được tính tương thích.
-
-## Nhóm 7 – PDFium
-
-Hiện trạng cần kiểm tra:
-
-- pdfium-x64.dll được ghi nhận có thời gian xây dựng 08/04/2018; cần xác minh trực tiếp metadata và hash của tệp thực tế.
-- PdfiumViewer 2.13.0.0 được biên dịch lại cho .NET 10.
-- PDFium được sử dụng để mở tài liệu hướng dẫn và kiểm tra quyết định PDF từ bên ngoài.
-- PdfFile.cs có gọi FORM_DoDocumentJSAction và FORM_DoDocumentOpenAction.
-
-Đề xuất thử nghiệm:
-
-- Nghiên cứu bblanchon/pdfium-binaries.
-- Ưu tiên PDFium bản Windows x64 không V8, không XFA.
-- Ứng viên ban đầu: PDFium 161.0.8206.0, gói pdfium-win-x64.tgz.
-- Kiểm tra SHA-256, nguồn phát hành, dependency và API export.
-- Kiểm tra tương thích với PdfiumViewer 2.13.
-- Thử mở, xoay, phóng to, thu nhỏ, in, lưu bản sao và PDF có bookmark.
-- Thử trên máy tính cơ quan.
-- Chỉ thay DLL khi đạt toàn bộ kiểm thử.
-- Cập nhật Database, Database Backup và bộ cài/phát hành.
-- Giữ phương án quay lui DLL cũ.
-
-## Quy tắc báo cáo
-
-Mỗi phát hiện phải ghi:
-
-1. Mức độ: P0, P1, P2, P3.
-2. Đường dẫn tệp.
-3. Class và method.
-4. Mã nguồn hiện tại.
-5. Nguyên nhân và tác động.
-6. Giải pháp cụ thể.
-7. Lợi ích dự kiến.
-8. Rủi ro hồi quy.
-9. Phương án kiểm thử.
-
-Phân loại rõ:
-
-- Lỗi đã xác nhận.
-- Nguy cơ cần kiểm tra.
-- Cơ hội tối ưu.
-- Không cần thay đổi.
-
-Không suy diễn rằng một kỹ thuật chưa có chỉ vì chưa nhìn thấy ở một vài tệp.
-
-Không tự ý sửa mã nguồn trong quá trình kiểm toán.
-
-## Tiêu chuẩn nghiệm thu
-
-- Mở Form nhanh hơn.
-- Thao tác giao diện không khựng.
-- Tìm kiếm và lọc dữ liệu nhanh.
-- RAM ổn định sau nhiều chu kỳ mở/đóng Form.
-- Xuất Excel nhanh và không tăng đột biến RAM.
-- SQLite sử dụng chỉ mục đúng.
-- Không mất dữ liệu hoặc thay đổi nghiệp vụ.
-- PDF mở, xoay, zoom và in ổn định.
-- Chạy tốt trên máy tính cấu hình thấp.
-- Không phát sinh lỗi bảo mật hoặc phụ thuộc mới không cần thiết.
-
-## **4. Thứ tự thực hiện tôi lựa chọn**
-
-## **Lộ trình kiểm toán**
-
-1. **WinForms + RAM + GC**
-
-   Tìm nguyên nhân khiến phần mềm chưa phản hồi tức thì.
-2. **SQLite 10**
-
-   Tìm truy vấn chậm, chỉ mục chưa hợp lý và khóa dữ liệu.
-3. **ClosedXML**
-
-   Giảm thời gian chờ và đỉnh RAM khi xuất Excel.
-4. **PDFium + bảo mật**
-
-   Loại bỏ thư viện native quá cũ nếu bản thay thế đạt kiểm thử.
-5. **C# 14**
-
-   Hiện đại hóa có chọn lọc, tối ưu cấp phát và mã nguồn.
-
-**Kết luận:** Tôi đánh giá đề xuất thay PDFium là một phát hiện đáng bổ sung vào danh sách ưu tiên bảo mật. Đặc biệt, việc chọn bản PDFium không V8 và không XFA phù hợp với nhu cầu xem, xoay, phóng to, in tài liệu của phần mềm hơn là mang theo cả bộ máy JavaScript không cần thiết.
-
-Nhưng cần nhớ: **DLL mới không đồng nghĩa với an toàn tuyệt đối; DLL nạp được cũng không đồng nghĩa với tương thích hoàn toàn.** Chỉ nghiệm thu sau khi có kiểm thử và khả năng quay lui.
-
-
-Nhận xét 5
-Cần ổn định khi chạy trên nhiều máy tính cơ quan
-
