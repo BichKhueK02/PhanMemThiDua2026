@@ -561,7 +561,7 @@ namespace PhanMemThiDua2026
             }
             if (kq.SoTepBoVe > 0)
             {
-                string canhBao = $"{kq.SoTepBoVe} tệp PDF được tạo bằng bộ vẽ của phần mềm vì không xuất được bằng Excel, WPS hay LibreOffice.\n" +
+                string canhBao = $"{kq.SoTepBoVe} tệp PDF được tạo bằng bộ vẽ của phần mềm vì không xuất được bằng Excel, WPS hay LibreOffice.\n\n" +   // "Lưu ý" tách đoạn riêng
                     "Lưu ý: hãy mở kiểm tra lại (nhất là tệp Excel tự soạn: bố cục có thể lệch, biểu đồ và hình vẽ không có) trước khi gửi.";
                 if (kq.SheetCoHinh.Count > 0)
                     canhBao += "\n⚠ Sheet có hình ảnh KHÔNG được đưa vào PDF: " + string.Join(", ", kq.SheetCoHinh);
