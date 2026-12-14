@@ -327,11 +327,14 @@ namespace PhanMemThiDua2026
                     throw new Exception($"File không hợp lệ hoặc vượt quá dung lượng ({MAX_IMAGE_SIZE / (1024 * 1024)}MB).");
                 byte[] bytes = File.ReadAllBytes(ofd.FileName);
                 using var ms = new MemoryStream(bytes, writable: false);
-                using var img = Image.FromStream(ms, false, true);
+                // validateImageData=false: chỉ đọc phần đầu tệp để lấy kích thước. true bắt GDI+ giải mã TOÀN BỘ điểm ảnh trước khi
+                // kiểm (tệp PNG vài MB khai 30000x30000 => ~3,6 GB RAM). Điểm ảnh được giải mã khi vẽ ở TaoThumbnail (tệp hỏng ném lỗi tại đó).
+                using var img = Image.FromStream(ms, false, false);
                 if (img.Width > MAX_WIDTH || img.Height > MAX_HEIGHT)
                     throw new Exception($"Độ phân giải ảnh quá lớn (Tối đa {MAX_WIDTH}x{MAX_HEIGHT}px).");
+                byte[] thumb = TaoThumbnail(img, 256, 256);   // tạo xong (ảnh đọc được) mới nhận ảnh
                 _hinhAnhDaiDienBytes = bytes;
-                _thumbnailBytes = TaoThumbnail(img, 256, 256);
+                _thumbnailBytes = thumb;
                 using (var thumbMs = new MemoryStream(_thumbnailBytes, writable: false))
                 using (var thumbImg = Image.FromStream(thumbMs))
                 {

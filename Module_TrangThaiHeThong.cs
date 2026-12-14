@@ -1059,6 +1059,14 @@ namespace PhanMemThiDua2026
             private Button btnExport = null!;
             private Font? _fontDam;
             private Font? _fontTieuDe;
+            // Font gán cho control: Control.Dispose KHÔNG giải phóng Font được gán => tự giữ sổ, giải phóng trong Dispose
+            private readonly List<Font> _fontTaoRieng = new(12);
+            private Font TaoFontRieng(float co, FontStyle kieu = FontStyle.Regular)
+            {
+                var f = new Font(FontUI, co, kieu);
+                _fontTaoRieng.Add(f);
+                return f;
+            }
             private ImageList? _anhChieuCaoDong;
             private bool _dangCanCot;
             private int _rongCot1CanThiet;
@@ -1122,7 +1130,7 @@ namespace PhanMemThiDua2026
                 ShowInTaskbar = false;
                 BackColor = MauNen;
                 ForeColor = MauChu;
-                Font = new Font(FontUI, 9.5F);
+                Font = TaoFontRieng(9.5F);
                 AutoScaleMode = AutoScaleMode.Font;
                 var root = new TableLayoutPanel
                 {
@@ -1146,7 +1154,7 @@ namespace PhanMemThiDua2026
                 var lblTitle = new Label
                 {
                     Text = "Tổng quan hệ thống",
-                    Font = new Font(FontUI, 16F, FontStyle.Bold),
+                    Font = TaoFontRieng(16F, FontStyle.Bold),
                     ForeColor = Color.FromArgb(140, 140, 215),
                     AutoSize = true,
                     Location = new Point(0, 0)
@@ -1154,7 +1162,7 @@ namespace PhanMemThiDua2026
                 var lblSubtitle = new Label
                 {
                     Text = "Theo dõi tài nguyên và cấu hình thiết bị",
-                    Font = new Font(FontUI, 8F),
+                    Font = TaoFontRieng(8F),
                     ForeColor = MauPhu,
                     AutoSize = true,
                     Location = new Point(2, 37)
@@ -1167,7 +1175,7 @@ namespace PhanMemThiDua2026
                     Height = 30,
                     TextAlign = ContentAlignment.MiddleCenter,
                     Anchor = AnchorStyles.Top | AnchorStyles.Right,
-                    Font = new Font(FontUI, 9F, FontStyle.Bold),
+                    Font = TaoFontRieng(9F, FontStyle.Bold),
                     ForeColor = MauPhu
                 };
                 header.Controls.AddRange(new Control[]
@@ -1214,7 +1222,7 @@ namespace PhanMemThiDua2026
                     Text = "TÀI NGUYÊN",
                     Dock = DockStyle.Fill,
                     TextAlign = ContentAlignment.MiddleLeft,
-                    Font = new Font(FontUI, 9F, FontStyle.Bold),
+                    Font = TaoFontRieng(9F, FontStyle.Bold),
                     ForeColor = MauPhu
                 };
                 left.Controls.Add(lblResourceTitle, 0, 0);
@@ -1246,7 +1254,7 @@ namespace PhanMemThiDua2026
                     Text = "CHI TIẾT CẤU HÌNH THIẾT BỊ",
                     Dock = DockStyle.Fill,
                     TextAlign = ContentAlignment.MiddleLeft,
-                    Font = new Font(FontUI, 9F, FontStyle.Bold),
+                    Font = TaoFontRieng(9F, FontStyle.Bold),
                     ForeColor = MauPhu
                 };
                 var infoCard = new SmoothPanel
@@ -1273,7 +1281,7 @@ namespace PhanMemThiDua2026
                     GridLines = false,
                     HeaderStyle = ColumnHeaderStyle.Nonclickable,
                     BorderStyle = BorderStyle.None,
-                    Font = new Font(FontUI, 9F),
+                    Font = TaoFontRieng(9F),
                     BackColor = MauThe,
                     ForeColor = MauChu,
                     HideSelection = false,
@@ -1312,7 +1320,7 @@ namespace PhanMemThiDua2026
                     Width = 440,
                     TextAlign = ContentAlignment.MiddleLeft,
                     ForeColor = MauPhu,
-                    Font = new Font(FontUI, 8.5F, FontStyle.Bold)
+                    Font = TaoFontRieng(8.5F, FontStyle.Bold)
                 };
                 // Nút bo tròn 4 góc (bán kính 12px). Màu hover/nhấn do chính nút tự vẽ.
                 btnExport = new NutBoTron(12)
@@ -1322,7 +1330,7 @@ namespace PhanMemThiDua2026
                     Anchor = AnchorStyles.Top | AnchorStyles.Right,
                     BackColor = MauXanh,
                     ForeColor = Color.White,
-                    Font = new Font(FontUI, 9.5F, FontStyle.Bold),
+                    Font = TaoFontRieng(9.5F, FontStyle.Bold),
                     Cursor = Cursors.Hand
                 };
                 btnExport.Click += BtnExport_Click;
@@ -1454,7 +1462,7 @@ namespace PhanMemThiDua2026
                     Text = title,
                     Dock = DockStyle.Top,
                     Height = 22,
-                    Font = new Font(FontUI, 8.5F, FontStyle.Bold),
+                    Font = TaoFontRieng(8.5F, FontStyle.Bold),
                     ForeColor = MauPhu,
                     BackColor = Color.Transparent,
                     TextAlign = ContentAlignment.MiddleLeft,
@@ -1465,7 +1473,7 @@ namespace PhanMemThiDua2026
                     Text = "Đang thu thập dữ liệu...",
                     Dock = DockStyle.Bottom,
                     Height = 22,
-                    Font = new Font(FontUI, 8.5F),
+                    Font = TaoFontRieng(8.5F),
                     ForeColor = MauPhu,
                     BackColor = MauThe,
                     TextAlign = ContentAlignment.MiddleCenter
@@ -1860,6 +1868,8 @@ namespace PhanMemThiDua2026
                     _fontTieuDe = null;
                     _anhChieuCaoDong?.Dispose();
                     _anhChieuCaoDong = null;
+                    foreach (var f in _fontTaoRieng) f.Dispose();
+                    _fontTaoRieng.Clear();
                 }
             }
             protected override void OnFormClosed(FormClosedEventArgs e)

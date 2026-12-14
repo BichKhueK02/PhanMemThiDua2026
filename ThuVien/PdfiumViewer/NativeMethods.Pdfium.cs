@@ -18,20 +18,26 @@ namespace PdfiumViewer
         // threads, even when there are multiple AppDomain's in play.
         private static readonly string LockString = String.Intern("e362349b-001d-4cb2-bf55-a71606a3e36f");
 
+        // [PhanMemThiDua2026 - 14/12/2026] PDFium chuẩn (Google / bblanchon) không có FPDF_AddRef/FPDF_Release
+        // (hàm riêng của bản PdfiumBuild 2018). Dùng FPDF_InitLibrary: có ở cả bản 2018 lẫn bản mới
+        // => một bản PdfiumViewer chạy được với cả 2 DLL (đổi DLL / quay lui không cần build lại).
+        private static bool _daKhoiTaoThuVien;
+
         public static void FPDF_AddRef()
         {
             lock (LockString)
             {
-                Imports.FPDF_AddRef();
+                if (_daKhoiTaoThuVien) return;
+                Imports.FPDF_InitLibrary();
+                _daKhoiTaoThuVien = true;
             }
         }
 
         public static void FPDF_Release()
         {
-            lock (LockString)
-            {
-                Imports.FPDF_Release();
-            }
+            // Cố ý không gọi FPDF_DestroyLibrary: PdfLibrary chỉ hủy trong finalizer lúc thoát phần mềm,
+            // khi đó tài liệu khác có thể chưa đóng xong -> hủy thư viện sớm dễ lỗi truy cập bộ nhớ.
+            // Hệ điều hành tự thu hồi bộ nhớ của DLL khi tiến trình kết thúc.
         }
 
         public static IntPtr FPDF_LoadMemDocument(SafeHandle data_buf, int size, string password)
@@ -334,7 +340,9 @@ namespace PdfiumViewer
         {
             lock (LockString)
             {
-                return Imports.FPDFDest_GetPageIndex(document, dest);
+                // [PhanMemThiDua2026] Bản mới chỉ còn FPDFDest_GetDestPageIndex (trả -1 khi lỗi); giữ hành vi cũ: lỗi -> trang 0
+                int i = Imports.FPDFDest_GetDestPageIndex(document, dest);
+                return i < 0 ? 0u : (uint)i;
             }
         }
 
@@ -592,10 +600,8 @@ namespace PdfiumViewer
         private static class Imports
         {
             [DllImport("pdfium.dll")]
-            public static extern void FPDF_AddRef();
+            public static extern void FPDF_InitLibrary();
 
-            [DllImport("pdfium.dll")]
-            public static extern void FPDF_Release();
 
             [DllImport("pdfium.dll", CharSet = CharSet.Ansi)]            
             public static extern IntPtr FPDF_LoadCustomDocument([MarshalAs(UnmanagedType.LPStruct)]FPDF_FILEACCESS access, string password);
@@ -712,7 +718,7 @@ namespace PdfiumViewer
             public static extern IntPtr FPDFLink_GetDest(IntPtr document, IntPtr link);
 
             [DllImport("pdfium.dll")]
-            public static extern uint FPDFDest_GetPageIndex(IntPtr document, IntPtr dest);
+            public static extern int FPDFDest_GetDestPageIndex(IntPtr document, IntPtr dest);
 
             [DllImport("pdfium.dll")]
             public static extern bool FPDFLink_GetAnnotRect(IntPtr linkAnnot, FS_RECTF rect);
@@ -785,7 +791,7 @@ namespace PdfiumViewer
             public static extern IntPtr FPDF_CreateNewDocument();
 
             [DllImport("pdfium.dll")]
-            public static extern IntPtr FPDFPageObj_NewImgeObj(IntPtr document);
+            public static extern IntPtr FPDFPageObj_NewImageObj(IntPtr document);   // tên gốc gõ sai "NewImgeObj" (không nơi nào gọi)
 
             [DllImport("pdfium.dll")]
             public static extern bool FPDFImageObj_SetBitmap(IntPtr pages, int count, IntPtr imageObject, IntPtr bitmap);

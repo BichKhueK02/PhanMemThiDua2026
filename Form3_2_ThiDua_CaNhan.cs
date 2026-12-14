@@ -3693,16 +3693,24 @@ namespace PhanMemThiDua2026
             if (_dangKiemTraTep) return;
             _dangKiemTraTep = true;
             bool dungCauTruc;
+            // Workbook đã kiểm đúng cấu trúc: giữ lại để nạp, không đọc + giải nén tệp lần 2 (ClosedXML nạp cả tệp vào RAM,
+            // đây là phần nặng nhất của thao tác nạp). Dữ liệu nạp cũng chính là dữ liệu đã kiểm, kể cả khi tệp bị sửa lúc chờ mật khẩu.
+            XLWorkbook? wbDaDoc = null;
             try
             {
                 dungCauTruc = await Module_KeoThaExcel.KiemTraCauTrucAsync(this, filePath, p =>
                 {
-                    using var wbKt = new XLWorkbook(p);
-                    PhanTichCauTruc(wbKt, out _, out _, out _, out _);
+                    var wbKt = new XLWorkbook(p);
+                    try
+                    {
+                        PhanTichCauTruc(wbKt, out _, out _, out _, out _);
+                        wbDaDoc = wbKt;
+                    }
+                    catch { wbKt.Dispose(); throw; }
                 });
             }
             finally { _dangKiemTraTep = false; }
-            if (!dungCauTruc || IsDisposed || _dangXuLyLuongNen == 1) return;
+            if (!dungCauTruc || IsDisposed || _dangXuLyLuongNen == 1) { wbDaDoc?.Dispose(); return; }
             DialogResult kq;
             using (Form1_4_HeThong_XacMinhAdmin frm = Form1_4_HeThong_XacMinhAdmin.Lay())
             {
@@ -3710,7 +3718,7 @@ namespace PhanMemThiDua2026
                 frm.StartPosition = FormStartPosition.CenterScreen;
                 kq = frm.ShowDialog();
             }
-            if (kq != DialogResult.OK) return;
+            if (kq != DialogResult.OK || IsDisposed) { wbDaDoc?.Dispose(); return; }
             Form_Loading frmLoad = new Form_Loading("Đang kiểm tra tính hợp lệ và nạp dữ liệu...");
             bool isLoadShown = false;
             void DongFormLoadingAnToan()
@@ -3731,11 +3739,16 @@ namespace PhanMemThiDua2026
                 int importedRows = 0;
                 bool chiNapCotTrenUI = false;
                 bool coDuLieuKhongHopLeTanBinh = false;
+                XLWorkbook? wbSan = wbDaDoc;
+                wbDaDoc = null;
                 await Task.Run(() =>
                 {
-                    string? loiGoi = Module_ExcelAnToan.KiemTraGoiDoc(filePath);
-                    if (loiGoi != null) throw new Exception(loiGoi);
-                    using var wb = new XLWorkbook(filePath);
+                    if (wbSan == null)
+                    {
+                        string? loiGoi = Module_ExcelAnToan.KiemTraGoiDoc(filePath);
+                        if (loiGoi != null) throw new Exception(loiGoi);
+                    }
+                    using var wb = wbSan ?? new XLWorkbook(filePath);
                     PhanTichCauTruc(wb, out IXLWorksheet ws, out Dictionary<int, string> mappingCot, out int excelHeaderRow, out bool chiNap);
                     chiNapCotTrenUI = chiNap;
                     using var cn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(_csdl4Path));
