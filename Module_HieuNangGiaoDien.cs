@@ -540,6 +540,12 @@ namespace PhanMemThiDua2026
         private const int SoLuongCpuToiThieu = 2;                        // 1-2 luồng CPU: máy yếu
         private const long RamToiThieu = 4608L * 1024 * 1024;           // máy 4 GB (Windows báo ~3,8 GB) trở xuống: máy yếu
         public static bool MayYeu { get; } = XacDinh();
+        /// <summary>
+        /// Chu kỳ Timer cho hiệu ứng tính theo thời gian thật. Đồng hồ hệ thống Windows mặc định nhảy 15,6 ms nên
+        /// Interval = 16 thường bị làm tròn lên 2 nhịp (~31 ms, ~32 khung/giây); 15 => ~15,6 ms (~64 khung/giây) như các hiệu ứng khác.
+        /// Máy yếu giữ 16 (như cũ) để không tranh CPU với việc thật đang chạy.
+        /// </summary>
+        public static int NhipKhungHinhMs { get; } = MayYeu ? 16 : 15;
         private static bool XacDinh()
         {
             try

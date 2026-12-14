@@ -1209,55 +1209,9 @@ namespace PhanMemThiDua2026
             comboBox_DiaDiem.Enabled = false;
             try
             {
-                var danhSachDiaDiem = new List<string>();
-                string? diaDiemDaLuu = null;
-                using (var conn = TaoKetNoiCSDL2(true))
-                {
-                    await conn.OpenAsync();
-                    const string sqlDiaDiem = """
-            SELECT DISTINCT TenTinhVaThanhPho
-            FROM TinhVaThanhPho
-            WHERE TenTinhVaThanhPho IS NOT NULL
-              AND TRIM(TenTinhVaThanhPho) <> ''
-            ORDER BY TenTinhVaThanhPho COLLATE NOCASE ASC;
-            """;
-                    using (var cmd = new SqliteCommand(sqlDiaDiem, conn))
-                    using (var rd = await cmd.ExecuteReaderAsync())
-                    {
-                        while (await rd.ReadAsync())
-                        {
-                            if (rd.IsDBNull(0)) continue;
-                            string ten = rd.GetString(0).Trim();
-                            if (!string.IsNullOrWhiteSpace(ten)) { danhSachDiaDiem.Add(ten); }
-                        }
-                    }
-                    const string sqlDiaDiemDaLuu = """
-            SELECT DiaDiem
-            FROM ThongTin
-            WHERE ID = 1
-            LIMIT 1;
-            """;
-                    using (var cmd = new SqliteCommand(sqlDiaDiemDaLuu, conn))
-                    {
-                        object? value = await cmd.ExecuteScalarAsync();
-                        if (value != null && value != DBNull.Value)
-                        {
-                            string chuoiMaHoa = value.ToString() ?? string.Empty;
-                            if (!string.IsNullOrWhiteSpace(chuoiMaHoa))
-                            {
-                                try
-                                {
-                                    diaDiemDaLuu = Module_BaoMatAES.GiaiMa(chuoiMaHoa)?.Trim();
-                                }
-                                catch (Exception ex)
-                                {
-                                    Debug.WriteLine("LoadDiaDiemAsync - " + $"Giải mã DiaDiem thất bại: {ex.Message}");
-                                    diaDiemDaLuu = null;
-                                }
-                            }
-                        }
-                    }
-                }
+                // Đọc SQLite + giải mã trên luồng nền: OpenAsync/ExecuteReaderAsync của Microsoft.Data.Sqlite chạy ĐỒNG BỘ
+                // trên luồng gọi, nên "await" thẳng trên luồng giao diện vẫn khóa giao diện suốt thời gian đọc.
+                var (danhSachDiaDiem, diaDiemDaLuu) = await Task.Run(() => DocDiaDiem());
                 if (IsDisposed || Disposing || comboBox_DiaDiem.IsDisposed || comboBox_DiaDiem.Disposing) { return; }
                 comboBox_DiaDiem.BeginUpdate();
                 try
@@ -1288,6 +1242,60 @@ namespace PhanMemThiDua2026
                 }
             }
         }
+        /// <summary>Chạy trên luồng nền (không chạm control): danh sách tỉnh/thành + địa điểm đã lưu (đã giải mã).</summary>
+        private (List<string> DanhSach, string? DaLuu) DocDiaDiem()
+        {
+            var danhSachDiaDiem = new List<string>();
+            string? diaDiemDaLuu = null;
+            using (var conn = TaoKetNoiCSDL2(true))
+            {
+                conn.Open();
+                const string sqlDiaDiem = """
+            SELECT DISTINCT TenTinhVaThanhPho
+            FROM TinhVaThanhPho
+            WHERE TenTinhVaThanhPho IS NOT NULL
+              AND TRIM(TenTinhVaThanhPho) <> ''
+            ORDER BY TenTinhVaThanhPho COLLATE NOCASE ASC;
+            """;
+                using (var cmd = new SqliteCommand(sqlDiaDiem, conn))
+                using (var rd = cmd.ExecuteReader())
+                {
+                    while (rd.Read())
+                    {
+                        if (rd.IsDBNull(0)) continue;
+                        string ten = rd.GetString(0).Trim();
+                        if (!string.IsNullOrWhiteSpace(ten)) { danhSachDiaDiem.Add(ten); }
+                    }
+                }
+                const string sqlDiaDiemDaLuu = """
+            SELECT DiaDiem
+            FROM ThongTin
+            WHERE ID = 1
+            LIMIT 1;
+            """;
+                using (var cmd = new SqliteCommand(sqlDiaDiemDaLuu, conn))
+                {
+                    object? value = cmd.ExecuteScalar();
+                    if (value != null && value != DBNull.Value)
+                    {
+                        string chuoiMaHoa = value.ToString() ?? string.Empty;
+                        if (!string.IsNullOrWhiteSpace(chuoiMaHoa))
+                        {
+                            try
+                            {
+                                diaDiemDaLuu = Module_BaoMatAES.GiaiMa(chuoiMaHoa)?.Trim();
+                            }
+                            catch (Exception ex)
+                            {
+                                Debug.WriteLine("LoadDiaDiemAsync - " + $"Giải mã DiaDiem thất bại: {ex.Message}");
+                                diaDiemDaLuu = null;
+                            }
+                        }
+                    }
+                }
+            }
+            return (danhSachDiaDiem, diaDiemDaLuu);
+        }
         private async Task LoadThongTinAsync()
         {
             try
@@ -1299,12 +1307,14 @@ namespace PhanMemThiDua2026
                 string? ngay = null, thang = null, nam = null;
                 string? loaiBaoCao = null, chonTuan = null;
                 string? thangHeThongRaw = null;
-                using (var conn = TaoKetNoiCSDL2(true))
+                // 2. Xây dựng SQL động: CBCS không JOIN lấy B.ChonLoaiBaoCao, B.ChonTuan (bảng loại báo cáo chỉ có ở Tân binh / Học viên)
+                string? bangLoaiBaoCao = Module_CheDoDoiTuong.BangChonLoaiBaoCao;   // đọc trạng thái chế độ trên luồng giao diện
+                bool docLoaiBaoCao = laTanBinh && bangLoaiBaoCao != null;
+                // Đọc + giải mã trên luồng nền (Microsoft.Data.Sqlite không có I/O bất đồng bộ thật)
+                await Task.Run(() =>
                 {
-                    await conn.OpenAsync();
-                    // 2. Xây dựng SQL động: CBCS không JOIN lấy B.ChonLoaiBaoCao, B.ChonTuan (bảng loại báo cáo chỉ có ở Tân binh / Học viên)
-                    string? bangLoaiBaoCao = Module_CheDoDoiTuong.BangChonLoaiBaoCao;
-                    bool docLoaiBaoCao = laTanBinh && bangLoaiBaoCao != null;
+                    using var conn = TaoKetNoiCSDL2(true);
+                    conn.Open();
                     string sqlMain = docLoaiBaoCao
                         ? $@"SELECT T.ChiHuyD, T.LoaiDeNghi, T.Chex_MoiThuMucXuat, 
                            T.Ngay, T.Thang, T.Nam, B.ChonLoaiBaoCao, B.ChonTuan 
@@ -1316,9 +1326,9 @@ namespace PhanMemThiDua2026
                     FROM ThongTin T 
                     WHERE T.ID = 1 LIMIT 1";
                     using (var cmd = new SqliteCommand(sqlMain, conn))
-                    using (var reader = await cmd.ExecuteReaderAsync())
+                    using (var reader = cmd.ExecuteReader())
                     {
-                        if (await reader.ReadAsync())
+                        if (reader.Read())
                         {
                             chiHuyD = SafeDecrypt(reader["ChiHuyD"]);
                             loaiDeNghi = SafeDecrypt(reader["LoaiDeNghi"]);
@@ -1334,25 +1344,29 @@ namespace PhanMemThiDua2026
                             }
                         }
                     }
-                    // 3. Xử lý ThangHeThong: CHỈ thực hiện đối với TÂN BINH
+                    // 3. Xử lý ThangHeThong: CHỈ thực hiện đối với TÂN BINH.
+                    // Kết nối CHỈ ĐỌC: không chạy CREATE TABLE ở đây (bảng thiếu => "attempt to write a readonly database"
+                    // làm hỏng cả lần nạp, các ô Chỉ huy/Đề nghị/Ngày tháng không được gán). Bảng do Module_DamBaoCauTruc tạo;
+                    // thiếu bảng thì coi như chưa có số tháng, giống kết quả của bảng rỗng trước đây.
                     if (laTanBinh)
                     {
-                        const string sqlCreateTable = "CREATE TABLE IF NOT EXISTS ThangHeThong (ID INTEGER PRIMARY KEY, Thang TEXT);";
-                        using (var cmdTaoBang = new SqliteCommand(sqlCreateTable, conn))
-                        {
-                            await cmdTaoBang.ExecuteNonQueryAsync();
-                        }
                         const string sqlThang = "SELECT Thang FROM ThangHeThong WHERE ID = 1 LIMIT 1";
-                        using (var cmdThang = new SqliteCommand(sqlThang, conn))
+                        try
                         {
-                            var resThang = await cmdThang.ExecuteScalarAsync();
+                            using var cmdThang = new SqliteCommand(sqlThang, conn);
+                            var resThang = cmdThang.ExecuteScalar();
                             if (resThang != null && resThang != DBNull.Value)
                             {
                                 thangHeThongRaw = resThang.ToString()!.Trim();
                             }
                         }
+                        catch (SqliteException ex)
+                        {
+                            Debug.WriteLine($"LoadThongTinAsync: chưa đọc được ThangHeThong ({ex.Message})");
+                        }
                     }
-                }
+                });
+                if (IsDisposed || Disposing) return;
                 // --- CẬP NHẬT GIAO DIỆN (UI) ---
                 // 4. Các Control chung (Cả Tân Binh và CBCS đều dùng)
                 comboBox_ChiHuyD.Text = chiHuyD;
@@ -2408,43 +2422,29 @@ WHERE ID = 1", conn);
             string csdlPath = _csdl2Path;
             try
             {
-                using (var conn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(csdlPath)))
+                // Đọc trên luồng nền (Microsoft.Data.Sqlite: OpenAsync/ExecuteScalarAsync chạy đồng bộ trên luồng gọi).
+                // null = bảng chưa có hoặc chưa có dữ liệu => "Tháng" như trước.
+                string? daLuu = await Task.Run(() =>
                 {
-                    await conn.OpenAsync();
+                    using var conn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(csdlPath));
+                    conn.Open();
                     // 1. Kiểm tra xem bảng CheDo_XetThiDuaNam_CBCS đã tồn tại hay chưa
                     string sqlCheckTable = $"SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='{Module_CheDoDoiTuong.CBCS_CheDoXetNam}';";
-                    bool coBang = false;
                     using (var cmdCheck = new SqliteCommand(sqlCheckTable, conn))
                     {
-                        var result = await cmdCheck.ExecuteScalarAsync();
+                        var result = cmdCheck.ExecuteScalar();
                         long count = (result != null && result != DBNull.Value) ? Convert.ToInt64(result) : 0;
-                        coBang = (count > 0);
+                        if (count <= 0) return null;
                     }
-                    // 2. NẾU BẢNG CHƯA TỒN TẠI -> TẠO BẢNG, CHỌN "Tháng" VÀ THOÁT NGAY
-                    if (!coBang)
-                    {
-                        // Mặc định chọn "Tháng" cho comboBox1_CheDoXetThiDua
-                        comboBox1_CheDoXetThiDua.Text = "Tháng";
-                        // Thoát ngay lập tức
-                        return;
-                    }
-                    // 3. NẾU BẢNG ĐÃ TỒN TẠI -> ĐỌC DỮ LIỆU VÀ NẠP LÊN FORM
+                    // 2. BẢNG ĐÃ TỒN TẠI -> ĐỌC DỮ LIỆU
                     string sqlRead = $"SELECT ChoPhepCheDoXetThiDuaNam FROM {Module_CheDoDoiTuong.CBCS_CheDoXetNam} WHERE ID = 1;";
-                    using (var cmdRead = new SqliteCommand(sqlRead, conn))
-                    {
-                        var result = await cmdRead.ExecuteScalarAsync();
-                        if (result != null && result != DBNull.Value && !string.IsNullOrWhiteSpace(result.ToString()))
-                        {
-                            // Nạp giá trị đã lưu trong CSDL
-                            comboBox1_CheDoXetThiDua.Text = result.ToString();
-                        }
-                        else
-                        {
-                            // Trường hợp bảng đã có nhưng chưa có dòng dữ liệu -> Mặc định chọn "Tháng"
-                            comboBox1_CheDoXetThiDua.Text = "Tháng";
-                        }
-                    }
-                }
+                    using var cmdRead = new SqliteCommand(sqlRead, conn);
+                    var giaTri = cmdRead.ExecuteScalar();
+                    return (giaTri != null && giaTri != DBNull.Value && !string.IsNullOrWhiteSpace(giaTri.ToString())) ? giaTri.ToString() : null;
+                });
+                if (IsDisposed || Disposing || comboBox1_CheDoXetThiDua.IsDisposed) return;
+                // Có giá trị đã lưu thì nạp; bảng chưa có / chưa có dòng dữ liệu -> mặc định "Tháng"
+                comboBox1_CheDoXetThiDua.Text = daLuu ?? "Tháng";
             }
             catch (Exception ex)
             {
@@ -3282,19 +3282,72 @@ WHERE ID = 1", conn);
         // Query gốc: SELECT T.*, B.ChonLoaiBaoCao, B.ChonTuan, H.Thang ... (kéo cả cột TomTatGhiChu có thể rất lớn
         // và 2 LEFT JOIN mà hàm không hề đọc). Chỉ lấy đúng cột được dùng.
         // Đồng thời bỏ _dictChiHuyD (chỉ ghi, không bao giờ đọc) và cột ChucVu giải mã vô ích.
+        /// <summary>Kết quả đọc nền của <see cref="LoadDuLieuCauHinhTongHopAsync"/> (đã giải mã, đã kiểm tra thư mục).</summary>
+        private sealed record CauHinhTongHop(List<ComboItem> ChiHuyItems, string ChiHuyD, string LoaiDeNghi, string Chex,
+            string Ngay, string Thang, string Nam, string DiaDiem, string DuongDanLuu, bool CoThuMucLuu);
         private async Task LoadDuLieuCauHinhTongHopAsync()
         {
             if (string.IsNullOrWhiteSpace(_csdl2Path) || !File.Exists(_csdl2Path)) return;
             bool laTanBinh = LaTanBinh();
             string tableChiHuy = Module_CheDoDoiTuong.BangChiHuyD;   // ChiHuyD / _TanBinh / _HocVien
+            // SQLite + giải mã AES + Directory.Exists (ổ mạng/USB đã rút có thể treo vài giây) chạy trên luồng nền.
+            // Lỗi đọc vẫn ném ra cho ThucHienReloadAsync như trước.
+            var dl = await Task.Run(() => DocCauHinhTongHop(tableChiHuy));
+            if (dl == null || IsDisposed || Disposing) return;
+            var chiHuyItems = dl.ChiHuyItems;
+            comboBox_ChiHuyD.BeginUpdate();
+            try
+            {
+                comboBox_ChiHuyD.DataSource = chiHuyItems;
+                comboBox_ChiHuyD.DisplayMember = "Text";
+                comboBox_ChiHuyD.ValueMember = "ID";
+                string savedChiHuy = dl.ChiHuyD.Trim();
+                var match = chiHuyItems.FirstOrDefault(x => string.Equals(x.Text, savedChiHuy, StringComparison.OrdinalIgnoreCase));
+                if (match != null) comboBox_ChiHuyD.SelectedValue = match.ID;
+                else if (chiHuyItems.Count > 0) comboBox_ChiHuyD.SelectedIndex = 0;
+            }
+            finally
+            {
+                comboBox_ChiHuyD.EndUpdate();   // gốc: không EndUpdate nếu có exception giữa chừng
+            }
+            com_DeNghi.Text = dl.LoaiDeNghi;
+            string chex = dl.Chex.ToUpper();
+            Check_MoThuMuc.Checked = (chex == "TRUE");
+            Check_MoThuMuc.ForeColor = Check_MoThuMuc.Checked ? Color.Green : Color.Red;
+            if (!checkBox1_TuDongChonNgayThang.Checked)
+            {
+                comboBox_Ngay.Text = dl.Ngay;
+                comboBox_Thang.Text = dl.Thang;
+                comboBox_Nam.Text = dl.Nam;
+            }
+            string diaDiemDaLuu = dl.DiaDiem.Trim();
+            if (!string.IsNullOrWhiteSpace(diaDiemDaLuu))
+            {
+                if (!comboBox_DiaDiem.Items.Contains(diaDiemDaLuu)) comboBox_DiaDiem.Items.Add(diaDiemDaLuu);
+                comboBox_DiaDiem.Text = diaDiemDaLuu;
+            }
+            if (dl.CoThuMucLuu)
+            {
+                label11.Text = dl.DuongDanLuu;
+                label11.ForeColor = Color.DarkGreen;
+            }
+            else
+            {
+                label11.Text = "Chưa chọn đường dẫn xuất tệp";
+                label11.ForeColor = Color.Gray;
+            }
+        }
+        /// <summary>Chạy trên luồng nền (không chạm control). null = ThongTin chưa có dòng ID = 1 (giữ nguyên giao diện như trước).</summary>
+        private CauHinhTongHop? DocCauHinhTongHop(string tableChiHuy)
+        {
             var chiHuyItems = new List<ComboItem>();
             using var conn = TaoKetNoiCSDL2(true);
-            await conn.OpenAsync();
+            conn.Open();
             // 1. Đọc Chỉ Huy
             using (var cmdCH = new SqliteCommand($"SELECT ID, HoVaTen FROM [{tableChiHuy}] WHERE HoVaTen IS NOT NULL ORDER BY ID ASC", conn))
-            using (var rdCH = await cmdCH.ExecuteReaderAsync())
+            using (var rdCH = cmdCH.ExecuteReader())
             {
-                while (await rdCH.ReadAsync())
+                while (rdCH.Read())
                 {
                     int id = rdCH.GetInt32(0);
                     string hoTen = SafeDecrypt(rdCH["HoVaTen"]);
@@ -3308,55 +3361,15 @@ WHERE ID = 1", conn);
                Ngay, Thang, Nam, DiaDiem, ChonDuongDanXuatTep
         FROM ThongTin
         WHERE ID = 1 LIMIT 1";
-            using (var cmdTT = new SqliteCommand(sqlThongTin, conn))
-            using (var rdTT = await cmdTT.ExecuteReaderAsync())
-            {
-                if (await rdTT.ReadAsync())
-                {
-                    comboBox_ChiHuyD.BeginUpdate();
-                    try
-                    {
-                        comboBox_ChiHuyD.DataSource = chiHuyItems;
-                        comboBox_ChiHuyD.DisplayMember = "Text";
-                        comboBox_ChiHuyD.ValueMember = "ID";
-                        string savedChiHuy = SafeDecrypt(rdTT["ChiHuyD"]).Trim();
-                        var match = chiHuyItems.FirstOrDefault(x => string.Equals(x.Text, savedChiHuy, StringComparison.OrdinalIgnoreCase));
-                        if (match != null) comboBox_ChiHuyD.SelectedValue = match.ID;
-                        else if (chiHuyItems.Count > 0) comboBox_ChiHuyD.SelectedIndex = 0;
-                    }
-                    finally
-                    {
-                        comboBox_ChiHuyD.EndUpdate();   // gốc: không EndUpdate nếu có exception giữa chừng
-                    }
-                    com_DeNghi.Text = SafeDecrypt(rdTT["LoaiDeNghi"]);
-                    string chex = SafeDecrypt(rdTT["Chex_MoiThuMucXuat"]).ToUpper();
-                    Check_MoThuMuc.Checked = (chex == "TRUE");
-                    Check_MoThuMuc.ForeColor = Check_MoThuMuc.Checked ? Color.Green : Color.Red;
-                    if (!checkBox1_TuDongChonNgayThang.Checked)
-                    {
-                        comboBox_Ngay.Text = SafeDecrypt(rdTT["Ngay"]);
-                        comboBox_Thang.Text = SafeDecrypt(rdTT["Thang"]);
-                        comboBox_Nam.Text = SafeDecrypt(rdTT["Nam"]);
-                    }
-                    string diaDiemDaLuu = SafeDecrypt(rdTT["DiaDiem"]).Trim();
-                    if (!string.IsNullOrWhiteSpace(diaDiemDaLuu))
-                    {
-                        if (!comboBox_DiaDiem.Items.Contains(diaDiemDaLuu)) comboBox_DiaDiem.Items.Add(diaDiemDaLuu);
-                        comboBox_DiaDiem.Text = diaDiemDaLuu;
-                    }
-                    string duongDanLuu = SafeDecrypt(rdTT["ChonDuongDanXuatTep"]);
-                    if (!string.IsNullOrWhiteSpace(duongDanLuu) && Directory.Exists(duongDanLuu))
-                    {
-                        label11.Text = duongDanLuu;
-                        label11.ForeColor = Color.DarkGreen;
-                    }
-                    else
-                    {
-                        label11.Text = "Chưa chọn đường dẫn xuất tệp";
-                        label11.ForeColor = Color.Gray;
-                    }
-                }
-            }
+            using var cmdTT = new SqliteCommand(sqlThongTin, conn);
+            using var rdTT = cmdTT.ExecuteReader();
+            if (!rdTT.Read()) return null;
+            string duongDanLuu = SafeDecrypt(rdTT["ChonDuongDanXuatTep"]);
+            bool coThuMuc = !string.IsNullOrWhiteSpace(duongDanLuu) && Directory.Exists(duongDanLuu);
+            return new CauHinhTongHop(chiHuyItems,
+                SafeDecrypt(rdTT["ChiHuyD"]), SafeDecrypt(rdTT["LoaiDeNghi"]), SafeDecrypt(rdTT["Chex_MoiThuMucXuat"]),
+                SafeDecrypt(rdTT["Ngay"]), SafeDecrypt(rdTT["Thang"]), SafeDecrypt(rdTT["Nam"]),
+                SafeDecrypt(rdTT["DiaDiem"]), duongDanLuu, coThuMuc);
         }
         private async void kryptonButton1_TomTatThanhTich_Click(object sender, EventArgs e)
         {

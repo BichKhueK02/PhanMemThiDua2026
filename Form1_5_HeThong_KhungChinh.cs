@@ -1930,6 +1930,9 @@ namespace PhanMemThiDua2026
             _ = Module_HeThong.BaoNamVuaTuChuyenAsync(this);
             Module_ManifestCSDL.HienThongBaoSauDangNhap(this);   // chờ trang chính hiện xong rồi mới báo
             if (!_loadExecuted) return;
+            // Đăng xuất chỉ ẩn form: ảnh chụp các trang (ảnh nhớ + ảnh kho) vẫn là dữ liệu của phiên trước (có thể khác tài khoản)
+            // và sẽ lóe lên ~60 ms khi chuyển trang. Bỏ hết; trang nào mở lại sẽ chụp ảnh mới.
+            XoaAnhNhoTrang();
             // Đăng nhập LẠI (Đăng xuất -> đăng nhập): Form1_5_HeThong_KhungChinh_Load không chạy nữa. Phần đọc CSDL nền do Form1_1_HeThong_DangNhap
             // khởi động (BatDauDocThongTinKhoiDong) đã nạp tài khoản + làm mới bộ đệm năm => dùng luôn, không mở SQLite + giải mã AES
             // trên luồng giao diện. Chưa xong / lỗi / bản cũ (> 15 giây, vd. đi lối Quên mật khẩu không đọc trước) thì đọc đồng bộ như cũ.

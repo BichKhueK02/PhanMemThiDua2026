@@ -739,10 +739,14 @@ namespace PhanMemThiDua2026
     [DesignerCategory("Code")]
     internal sealed class ThanhTienTrinh3D : Control
     {
-        private readonly System.Windows.Forms.Timer _nhip = new() { Interval = 16 };
+        private readonly System.Windows.Forms.Timer _nhip = new() { Interval = Module_CauHinhMay.NhipKhungHinhMs };
         private readonly Font _font = new(Module_HeThong.TenFontHeThongDam, 9.5F);
         private float _hien;
         private int _mucTieu;
+        private long _mocNhip;   // Stopwatch timestamp của nhịp trước
+
+        /// <summary>Bước cũ tính cho mỗi nhịp ~31,25 ms (Interval 16 bị làm tròn 2 nhịp đồng hồ hệ thống): giữ nguyên tốc độ cảm nhận.</summary>
+        private const float NhipChuanMs = 31.25f;
 
         public ThanhTienTrinh3D()
         {
@@ -751,7 +755,13 @@ namespace PhanMemThiDua2026
             _nhip.Tick += (_, _) =>
             {
                 if (_hien >= _mucTieu) { _nhip.Stop(); return; }
-                _hien = Math.Min(_mucTieu, _hien + Math.Max(0.35f, (_mucTieu - _hien) * 0.08f));
+                // Tính theo thời gian thật (không theo số nhịp): nhịp nhanh/chậm hay UI bận thì tốc độ thanh vẫn như nhau
+                long bay = System.Diagnostics.Stopwatch.GetTimestamp();
+                float dt = Math.Clamp((float)((bay - _mocNhip) * 1000.0 / System.Diagnostics.Stopwatch.Frequency), 1f, 100f);
+                _mocNhip = bay;
+                float k = dt / NhipChuanMs;
+                float buoc = Math.Max(0.35f * k, (_mucTieu - _hien) * (1f - MathF.Pow(0.92f, k)));
+                _hien = Math.Min(_mucTieu, _hien + buoc);
                 Invalidate();
             };
         }
@@ -760,7 +770,11 @@ namespace PhanMemThiDua2026
         public void DatMucTieu(int phanTram)
         {
             _mucTieu = Math.Max(_mucTieu, Math.Clamp(phanTram, 0, 100));
-            if (!_nhip.Enabled) _nhip.Start();
+            if (!_nhip.Enabled)
+            {
+                _mocNhip = System.Diagnostics.Stopwatch.GetTimestamp();
+                _nhip.Start();
+            }
         }
 
         /// <summary>Chờ tới khi thanh vẽ xong tới 100%.</summary>

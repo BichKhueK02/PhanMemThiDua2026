@@ -610,6 +610,7 @@ namespace PhanMemThiDua2026
         public string TenDongCo { get; set; } = "";
         public int SoTepBoVe { get; set; }                       // số tệp do bộ vẽ của phần mềm tạo (máy không dùng được Office)
         public List<string> SheetCoHinh { get; } = new();        // trong số đó, sheet có hình ảnh (bộ vẽ bỏ qua hình)
+        public List<string> LyDoKhongDungOffice { get; } = new(); // vì sao Excel/WPS/LibreOffice không xuất được (báo + ghi nhật ký)
     }
     /// <summary>Lỗi do điều kiện của người dùng (cần họ xử lý): dừng hẳn, không thử động cơ khác.</summary>
     internal sealed class LoiNguoiDungException : Exception
@@ -699,7 +700,7 @@ namespace PhanMemThiDua2026
                 Directory.CreateDirectory(thuMucLamViec);
                 p.ThuMucTam = thuMucLamViec;
                 p.BanSao = TaoBanSao(excelGoc, thuMucLamViec);
-                var nhatKyDongCo = new List<string>();
+                var nhatKyDongCo = p.NhatKyDongCo;   // dùng chung với các động cơ (lỗi từng sheet cũng ghi vào)
                 // Đường nhanh: biểu mẫu của phần mềm tự vẽ, không cần Office
                 if (!CoHinhVe(p.BanSao))
                 {
@@ -720,7 +721,7 @@ namespace PhanMemThiDua2026
                     catch (OperationCanceledException) { throw; }
                     catch (Exception ex)
                     {
-                        nhatKyDongCo.Add($"{TenDongCo(progId)}: {ex.Message}");
+                        p.GhiNhatKyDongCo($"{TenDongCo(progId)}: {ex.Message}");
                         Debug.WriteLine($"[XuatPdf] Động cơ {progId} dừng: {ex.Message}");
                     }
                 }
@@ -729,7 +730,7 @@ namespace PhanMemThiDua2026
                     string? libre = TimLibreOffice();
                     if (libre == null)
                     {
-                        nhatKyDongCo.Add("LibreOffice: không tìm thấy.");
+                        p.GhiNhatKyDongCo("LibreOffice: không tìm thấy.");
                     }
                     else
                     {
@@ -741,7 +742,7 @@ namespace PhanMemThiDua2026
                         catch (OperationCanceledException) { throw; }
                         catch (Exception ex)
                         {
-                            nhatKyDongCo.Add($"LibreOffice: {ex.Message}");
+                            p.GhiNhatKyDongCo($"LibreOffice: {ex.Message}");
                             Debug.WriteLine("[XuatPdf] LibreOffice dừng: " + ex.Message);
                         }
                     }
@@ -754,7 +755,7 @@ namespace PhanMemThiDua2026
                     catch (OperationCanceledException) { throw; }
                     catch (Exception ex)
                     {
-                        nhatKyDongCo.Add($"Bộ vẽ của phần mềm: {ex.Message}");
+                        p.GhiNhatKyDongCo($"Bộ vẽ của phần mềm: {ex.Message}");
                         Debug.WriteLine("[XuatPdf] Bộ vẽ dừng: " + ex.Message);
                     }
                 }
@@ -769,6 +770,7 @@ namespace PhanMemThiDua2026
                 kq.DaTao.AddRange(p.DaTao);
                 kq.SoTepBoVe = p.SoTepBoVe;
                 kq.SheetCoHinh.AddRange(p.SheetCoHinh);
+                if (p.SoTepBoVe > 0) kq.LyDoKhongDungOffice.AddRange(nhatKyDongCo.Distinct());
                 foreach (var m in p.Muc)
                 {
                     if (p.Xong.Contains(m.Muc.TenSheet)) continue;
@@ -863,7 +865,9 @@ namespace PhanMemThiDua2026
             public string? TenDongCoDung;
             public int SoTepBoVe;
             public readonly List<string> SheetCoHinh = new();
+            public readonly List<string> NhatKyDongCo = new();   // lý do từng động cơ không xuất được (kể cả lỗi từng sheet)
             private readonly Lock _khoa = new();
+            public void GhiNhatKyDongCo(string dong) { lock (_khoa) NhatKyDongCo.Add(dong); }
             public IEnumerable<(MucXuatPdf Muc, string Dich)> ConLai
             {
                 get { lock (_khoa) return Muc.Where(m => !Xong.Contains(m.Muc.TenSheet)).ToList(); }
@@ -889,13 +893,48 @@ namespace PhanMemThiDua2026
             var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var t = new Thread(() =>
             {
+                // Excel/WPS đang bận (vừa khởi động, đang tính công thức, đang mở tệp...) sẽ TỪ CHỐI lệnh COM
+                // (RPC_E_CALL_REJECTED / "Call was rejected by callee") => trước đây có lúc Excel bị bỏ qua và
+                // tệp phải xuất bằng bộ vẽ. Bộ lọc thông điệp OLE (cách Microsoft khuyến nghị) tự gọi lại sau 100 ms.
+                bool coBoLoc = BoLocGoiLaiCom.DangKy();
                 try { viec(); tcs.SetResult(); }
                 catch (Exception ex) { tcs.SetException(ex); }
+                finally { if (coBoLoc) BoLocGoiLaiCom.Huy(); }
             })
             { IsBackground = true, Name = "XuatPdf-COM" };
             t.SetApartmentState(ApartmentState.STA);
             t.Start();
             return tcs.Task;
+        }
+        /// <summary>IOleMessageFilter cho luồng STA điều khiển Excel/WPS: lệnh bị từ chối vì máy chủ bận thì gọi lại (tối đa 60 giây).</summary>
+        private sealed class BoLocGoiLaiCom : IBoLocThongDiepOle
+        {
+            private const int ServerCallIsHandled = 0;
+            private const int ServerCallRetryLater = 2;
+            private const int PendingMsgWaitDefProcess = 2;
+            private const int ThoiGianGoiLaiToiDaMs = 60_000;
+            [DllImport("ole32.dll")]
+            private static extern int CoRegisterMessageFilter(IBoLocThongDiepOle? boLocMoi, out IBoLocThongDiepOle? boLocCu);
+            public static bool DangKy()
+            {
+                try { return CoRegisterMessageFilter(new BoLocGoiLaiCom(), out _) == 0; }
+                catch (Exception ex) { Debug.WriteLine("[XuatPdf] Không đăng ký được bộ lọc COM: " + ex.Message); return false; }
+            }
+            public static void Huy()
+            {
+                try { CoRegisterMessageFilter(null, out _); } catch { }
+            }
+            int IBoLocThongDiepOle.HandleInComingCall(int loaiGoi, IntPtr nguoiGoi, int soTick, IntPtr thongTin) => ServerCallIsHandled;
+            int IBoLocThongDiepOle.RetryRejectedCall(IntPtr mayChu, int soTick, int loaiTuChoi)
+                => loaiTuChoi == ServerCallRetryLater && soTick < ThoiGianGoiLaiToiDaMs ? 100 : -1;   // 100 ms rồi gọi lại; -1 = bỏ
+            int IBoLocThongDiepOle.MessagePending(IntPtr mayChu, int soTick, int loaiCho) => PendingMsgWaitDefProcess;
+        }
+        [ComImport, Guid("00000016-0000-0000-C000-000000000046"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        private interface IBoLocThongDiepOle
+        {
+            [PreserveSig] int HandleInComingCall(int loaiGoi, IntPtr nguoiGoi, int soTick, IntPtr thongTin);
+            [PreserveSig] int RetryRejectedCall(IntPtr mayChu, int soTick, int loaiTuChoi);
+            [PreserveSig] int MessagePending(IntPtr mayChu, int soTick, int loaiCho);
         }
         private static string TenDongCo(string progId) => progId switch
         {
@@ -977,6 +1016,7 @@ namespace PhanMemThiDua2026
                     catch (Exception ex)
                     {
                         p.GhiLoi(muc.TenSheet, ex.Message);   // lỗi riêng 1 sheet: ghi nhận, làm tiếp sheet khác
+                        p.GhiNhatKyDongCo($"{TenDongCo(progId)} (sheet {muc.TenSheet}): {ex.Message}");
                         Debug.WriteLine($"[XuatPdf/{progId}] sheet {muc.TenSheet}: {ex.Message}");
                     }
                     finally

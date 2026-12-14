@@ -985,7 +985,7 @@ namespace PhanMemThiDua2026
                 private readonly RectangleF _rcTitle, _rcMsg;
                 private readonly Bitmap _shadow, _canvas;
                 private readonly Graphics _g;
-                private readonly System.Windows.Forms.Timer _timer = new System.Windows.Forms.Timer { Interval = 16 };
+                private readonly System.Windows.Forms.Timer _timer = new System.Windows.Forms.Timer { Interval = Module_CauHinhMay.NhipKhungHinhMs };
                 private readonly Stopwatch _sw = new Stopwatch();
                 private long _lastMs;
                 private double _elapsed;            // ms đã đếm ngược (không tính lúc rê chuột vào)

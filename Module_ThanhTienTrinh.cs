@@ -106,7 +106,7 @@ namespace PhanMemThiDua2026
             {
                 if (_nhip == null)
                 {
-                    _nhip = new System.Windows.Forms.Timer { Interval = 16 };
+                    _nhip = new System.Windows.Forms.Timer { Interval = Module_CauHinhMay.NhipKhungHinhMs };
                     _nhip.Tick += (_, _) => Buoc();
                 }
                 if (!_nhip.Enabled)

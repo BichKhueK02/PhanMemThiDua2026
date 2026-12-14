@@ -191,6 +191,66 @@ namespace PhanMemThiDua2026
                 XoaTatCa();
             };
         }
+        /// <summary>Chạy trên luồng nền (không chạm control): 4 dòng ghim thông tin mặc định, đã giải mã.</summary>
+        private static List<DongThongBao> DocThongTinMacDinh(string csdlPath)
+        {
+            var ds = new List<DongThongBao>(4);
+            // TỐI ƯU 1: Dùng Pooling=True và Mode=ReadOnly để đọc file SQLite cực nhanh
+            string connectionString = Module_KetNoiCSDL.ChuoiKetNoi(csdlPath, chiDoc: true);
+            using var conn = new SqliteConnection(connectionString);
+            conn.Open();
+            // AN TOÀN 1: Kết nối CHỈ ĐỌC nên KHÔNG chạy CREATE TABLE (bảng thiếu => "attempt to write a readonly database",
+            // cả khối thông tin bị thay bằng dòng lỗi đỏ). Kiểm tra bảng; chưa có thì bỏ LEFT JOIN, chế độ rơi về "Tháng" như cũ.
+            bool coBangCheDo;
+            using (var cmdKiemTra = new SqliteCommand(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name=$ten COLLATE NOCASE LIMIT 1", conn))
+            {
+                cmdKiemTra.Parameters.AddWithValue("$ten", Module_CheDoDoiTuong.CBCS_CheDoXetNam);
+                coBangCheDo = cmdKiemTra.ExecuteScalar() != null;
+            }
+            // TỐI ƯU 3: Lấy toàn bộ thông tin chỉ qua 1 câu truy vấn LEFT JOIN duy nhất
+            string query = coBangCheDo
+                ? $@"
+                SELECT 
+                    t.DiaDiem, t.Ngay, t.Thang, t.Nam, t.ChiHuyD, t.LoaiDeNghi,
+                    c.ChoPhepCheDoXetThiDuaNam
+                FROM ThongTin t
+                LEFT JOIN {Module_CheDoDoiTuong.CBCS_CheDoXetNam} c ON c.ID = 1
+                WHERE t.ID = 1 LIMIT 1"
+                : @"
+                SELECT 
+                    t.DiaDiem, t.Ngay, t.Thang, t.Nam, t.ChiHuyD, t.LoaiDeNghi,
+                    NULL AS ChoPhepCheDoXetThiDuaNam
+                FROM ThongTin t
+                WHERE t.ID = 1 LIMIT 1";
+            using var cmd = new SqliteCommand(query, conn);
+            using var reader = cmd.ExecuteReader();
+            if (reader.Read())
+            {
+                // AN TOÀN 2: Giải mã bảo vệ Null-safe
+                string diaDiem = Dep(Module_BaoMatAES.GiaiMa(reader["DiaDiem"]?.ToString() ?? ""));
+                string ngay = Dep(Module_BaoMatAES.GiaiMa(reader["Ngay"]?.ToString() ?? ""));
+                string thang = Dep(Module_BaoMatAES.GiaiMa(reader["Thang"]?.ToString() ?? ""));
+                string nam = Dep(Module_BaoMatAES.GiaiMa(reader["Nam"]?.ToString() ?? ""));
+                string chiHuyD = Dep(Module_BaoMatAES.GiaiMa(reader["ChiHuyD"]?.ToString() ?? ""));
+                string deNghi = Dep(Module_BaoMatAES.GiaiMa(reader["LoaiDeNghi"]?.ToString() ?? ""));
+                // Chế độ xét thi đua lưu text thuần, Fallback về "Tháng" nếu chưa có dữ liệu
+                string? cheDoThiDua = reader["ChoPhepCheDoXetThiDuaNam"]?.ToString();
+                if (string.IsNullOrWhiteSpace(cheDoThiDua))
+                {
+                    cheDoThiDua = "Tháng";
+                }
+                // Kiểm tra logic chế độ để đổi tiêu đề tương ứng
+                bool isCheDoNam = cheDoThiDua.Equals("Năm", StringComparison.OrdinalIgnoreCase);
+                string nhanPhanLoai = isCheDoNam ? "Danh hiệu thi đua tập thể" : "Kết quả phân loại tập thể";
+                // Nạp vào danh sách ghim
+                ds.Add(new DongThongBao($"  Địa điểm: {diaDiem}, ngày {ngay} tháng {thang} năm {nam}", Color.MediumPurple, true));
+                ds.Add(new DongThongBao($"  Chỉ huy duyệt: {chiHuyD}", Color.MediumPurple, true));
+                ds.Add(new DongThongBao($"  Chế độ xét thi đua: {cheDoThiDua}", Color.MediumPurple, true));
+                ds.Add(new DongThongBao($"  {nhanPhanLoai}: {deNghi}", Color.MediumPurple, true));
+            }
+            return ds;
+        }
         private static async Task HienThongTinMacDinhAsync()
         {
             if (_listBox == null || _listBox.IsDisposed) return;
@@ -203,56 +263,9 @@ namespace PhanMemThiDua2026
                 {
                     return;
                 }
-                // TỐI ƯU 1: Dùng Pooling=True và Mode=ReadOnly để đọc file SQLite cực nhanh
-                string connectionString = Module_KetNoiCSDL.ChuoiKetNoi(csdlPath, chiDoc: true);
-                using (var conn = new SqliteConnection(connectionString))
-                {
-                    // TỐI ƯU 2: Dùng OpenAsync để không gây đơ/khựng giao diện (UI Thread)
-                    await conn.OpenAsync();
-                    // AN TOÀN 1: Tạo bảng CheDo_XetThiDuaNam_CBCS nếu chưa có để tránh văng Exception "no such table"
-                    using (var cmdInit = new SqliteCommand($@"
-                CREATE TABLE IF NOT EXISTS {Module_CheDoDoiTuong.CBCS_CheDoXetNam} (
-                    ID INTEGER NOT NULL PRIMARY KEY,
-                    ChoPhepCheDoXetThiDuaNam TEXT
-                );", conn))
-                    {
-                        await cmdInit.ExecuteNonQueryAsync();
-                    }
-                    // TỐI ƯU 3: Lấy toàn bộ thông tin chỉ qua 1 câu truy vấn LEFT JOIN duy nhất
-                    string query = $@"
-                SELECT 
-                    t.DiaDiem, t.Ngay, t.Thang, t.Nam, t.ChiHuyD, t.LoaiDeNghi,
-                    c.ChoPhepCheDoXetThiDuaNam
-                FROM ThongTin t
-                LEFT JOIN {Module_CheDoDoiTuong.CBCS_CheDoXetNam} c ON c.ID = 1
-                WHERE t.ID = 1 LIMIT 1";
-                    using var cmd = new SqliteCommand(query, conn);
-                    using var reader = await cmd.ExecuteReaderAsync();
-                    if (await reader.ReadAsync())
-                    {
-                        // AN TOÀN 2: Giải mã bảo vệ Null-safe
-                        string diaDiem = Dep(Module_BaoMatAES.GiaiMa(reader["DiaDiem"]?.ToString() ?? ""));
-                        string ngay = Dep(Module_BaoMatAES.GiaiMa(reader["Ngay"]?.ToString() ?? ""));
-                        string thang = Dep(Module_BaoMatAES.GiaiMa(reader["Thang"]?.ToString() ?? ""));
-                        string nam = Dep(Module_BaoMatAES.GiaiMa(reader["Nam"]?.ToString() ?? ""));
-                        string chiHuyD = Dep(Module_BaoMatAES.GiaiMa(reader["ChiHuyD"]?.ToString() ?? ""));
-                        string deNghi = Dep(Module_BaoMatAES.GiaiMa(reader["LoaiDeNghi"]?.ToString() ?? ""));
-                        // Chế độ xét thi đua lưu text thuần, Fallback về "Tháng" nếu chưa có dữ liệu
-                        string? cheDoThiDua = reader["ChoPhepCheDoXetThiDuaNam"]?.ToString();
-                        if (string.IsNullOrWhiteSpace(cheDoThiDua))
-                        {
-                            cheDoThiDua = "Tháng";
-                        }
-                        // Kiểm tra logic chế độ để đổi tiêu đề tương ứng
-                        bool isCheDoNam = cheDoThiDua.Equals("Năm", StringComparison.OrdinalIgnoreCase);
-                        string nhanPhanLoai = isCheDoNam ? "Danh hiệu thi đua tập thể" : "Kết quả phân loại tập thể";
-                        // Nạp vào danh sách ghim
-                        dsGhimMoi.Add(new DongThongBao($"  Địa điểm: {diaDiem}, ngày {ngay} tháng {thang} năm {nam}", Color.MediumPurple, true));
-                        dsGhimMoi.Add(new DongThongBao($"  Chỉ huy duyệt: {chiHuyD}", Color.MediumPurple, true));
-                        dsGhimMoi.Add(new DongThongBao($"  Chế độ xét thi đua: {cheDoThiDua}", Color.MediumPurple, true));
-                        dsGhimMoi.Add(new DongThongBao($"  {nhanPhanLoai}: {deNghi}", Color.MediumPurple, true));
-                    }
-                }
+                // Đọc SQLite + giải mã AES trên luồng nền: OpenAsync/ExecuteReaderAsync của Microsoft.Data.Sqlite
+                // chạy ĐỒNG BỘ trên luồng gọi, nên await thẳng ở đây vẫn khóa luồng giao diện lúc vừa đăng nhập.
+                dsGhimMoi.AddRange(await Task.Run(() => DocThongTinMacDinh(csdlPath)));
             }
             catch (Exception ex)
             {
@@ -261,7 +274,8 @@ namespace PhanMemThiDua2026
             }
             dsGhimMoi.Add(new DongThongBao($"  Thời gian đăng nhập: {now:HH:mm:ss dd/MM/yyyy}", Color.Gray, true));
             dsGhimMoi.Add(new DongThongBao(new string('-', 40), Color.Silver, true));
-            // CẬP NHẬT GIAO DIỆN LẠI TRÊN UI THREAD
+            // CẬP NHẬT GIAO DIỆN LẠI TRÊN UI THREAD (listbox có thể đã hủy trong lúc chờ đọc nền)
+            if (_listBox == null || _listBox.IsDisposed) return;
             _listBox.BeginUpdate();
             try
             {

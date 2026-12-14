@@ -565,6 +565,15 @@ namespace PhanMemThiDua2026
                     "Lưu ý: hãy mở kiểm tra lại (nhất là tệp Excel tự soạn: bố cục có thể lệch, biểu đồ và hình vẽ không có) trước khi gửi.";
                 if (kq.SheetCoHinh.Count > 0)
                     canhBao += "\n⚠ Sheet có hình ảnh KHÔNG được đưa vào PDF: " + string.Join(", ", kq.SheetCoHinh);
+                if (kq.LyDoKhongDungOffice.Count > 0)
+                {
+                    // Lý do Office không xuất được: hiện tối đa 3 dòng, ghi đủ vào nhật ký để tra khi "đôi khi" bị
+                    canhBao += "\n\nLý do:\n" + string.Join("\n", kq.LyDoKhongDungOffice.Take(3).Select(x => "• " + x));
+                    Module_NhatKy.GhiNhatKy(
+                        taiKhoan: Module_TaiKhoan.TenTaiKhoan_RAM,
+                        hanhDong: $"Xuất PDF bằng bộ vẽ của phần mềm: {kq.SoTepBoVe} tệp",
+                        ghiChu: string.Join(" ; ", kq.LyDoKhongDungOffice));
+                }
                 Module_HopThoaiXanhLa.Hien(this, "Kiểm tra lại tệp PDF", "Cần kiểm tra lại tệp PDF", "Máy không xuất được bằng Office", canhBao, lamNoi: true);
             }
             if (ok > 0 && !string.IsNullOrEmpty(kq.FileCuoi) && File.Exists(kq.FileCuoi))

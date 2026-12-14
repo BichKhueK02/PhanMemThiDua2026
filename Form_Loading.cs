@@ -157,7 +157,7 @@ namespace PhanMemThiDua2026
             ShowInTaskbar = false;
             TopMost = true;
             CapNhatKichThuocForm(_message);
-            _timer = new System.Windows.Forms.Timer { Interval = 16 }; // ~60 FPS
+            _timer = new System.Windows.Forms.Timer { Interval = Module_CauHinhMay.NhipKhungHinhMs }; // 15: ~64 khung/giây (16 thực tế chỉ ~32)
             _timer.Tick += OnTick;
             FormClosing += (s, e) => _timer.Stop();
         }
