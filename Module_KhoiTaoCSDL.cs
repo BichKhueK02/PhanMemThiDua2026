@@ -786,7 +786,10 @@ namespace PhanMemThiDua2026
         /// <summary>Tệp CSDL hỏng đã được đổi tên giữ lại (vd "csdl2.db.hong-20261121-093000", "csdl2.db-wal.hong-...").</summary>
         private static bool LaTepHongGiuLai(string name) =>
             name.StartsWith("csdl", StringComparison.OrdinalIgnoreCase) &&
-            name.Contains(".hong-", StringComparison.OrdinalIgnoreCase);
+            (name.Contains(".hong-", StringComparison.OrdinalIgnoreCase) ||
+             // Bản CSDL cũ ServiceData dời sang *.pmtd_old lúc khôi phục: còn sót nghĩa là dịch vụ chưa trả lại được (có thể là
+             // bản dữ liệu duy nhất) => giữ lại; ServiceData tự xóa ở lần khôi phục kế tiếp
+             name.EndsWith(".pmtd_old", StringComparison.OrdinalIgnoreCase));
         /// <summary>Kiểm tra chữ ký đầu tệp: SQLite ("SQLite format 3\0") với .db, ZIP ("PK\x03\x04") với .xlsx.
         /// Không đọc được (đang bị khóa...) thì coi là hợp lệ để không bao giờ đụng nhầm vào tệp tốt.</summary>
         private static bool DauTepCSDLHopLe(string path)
@@ -1211,7 +1214,10 @@ namespace PhanMemThiDua2026
         {
             THU_MUC_DATABASE, THU_MUC_BACKUP,
             // Thư mục của bản cũ: vị trí tệp khóa cũ, nơi lưu sao lưu tự động cũ, kho dự phòng cũ
-            Module_TepKhoa.TEN_THU_MUC, "CSDL_Backups", THU_MUC_WINDOW_CU
+            Module_TepKhoa.TEN_THU_MUC, "CSDL_Backups", THU_MUC_WINDOW_CU,
+            // Thư mục tạm của ServiceData (khôi phục từ bản sao lưu / khôi phục dữ liệu gốc). Bình thường dịch vụ tự xóa và dọn lại
+            // ở lần khôi phục sau; còn sót (antivirus giữ tệp, mất điện) thì không được chặn phần mềm khởi động sau khi khôi phục.
+            THU_MUC_DATABASE + "_Temp", THU_MUC_DATABASE + "_TempGoc"
         };
         private static readonly HashSet<string> TepGocHopLe = new(StringComparer.OrdinalIgnoreCase)
         {

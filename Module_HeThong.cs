@@ -522,39 +522,39 @@ namespace PhanMemThiDua2026
             string dbPath = Module_DanduongGPS.DuongDanCSDL2;
             if (string.IsNullOrWhiteSpace(dbPath) || !File.Exists(dbPath))
                 return string.Empty;
+            string tenMoi = string.Empty;
             try
             {
-                using var cn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(dbPath));
+                using var cn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(dbPath, chiDoc: true));
                 cn.Open();
                 using var cmd = cn.CreateCommand();
                 cmd.CommandText = "SELECT TenTieuDoan FROM ThongTin ORDER BY ID ASC LIMIT 1";
                 var result = cmd.ExecuteScalar();
-                if (result == null || result == DBNull.Value)
-                    return string.Empty;
-                string rawText = result.ToString()!;
-                string tenDonViGiaiMa = string.Empty;
-                try
+                if (result != null && result != DBNull.Value)
                 {
-                    tenDonViGiaiMa = Module_BaoMatAES.GiaiMa(rawText);
+                    string rawText = result.ToString()!;
+                    string? tenDonViGiaiMa;
+                    try { tenDonViGiaiMa = Module_BaoMatAES.GiaiMa(rawText); }
+                    catch { tenDonViGiaiMa = rawText; }
+                    // Chuẩn hóa: "TIỂU ĐOÀN 2" -> "Tiểu đoàn 2"
+                    var vi = new CultureInfo("vi-VN");
+                    string lower = (tenDonViGiaiMa ?? string.Empty).Trim().ToLower(vi);
+                    if (lower.Length > 0)
+                        tenMoi = char.ToUpper(lower[0], vi) + lower.Substring(1);
                 }
-                catch
-                {
-                    tenDonViGiaiMa = rawText;
-                }
-                if (string.IsNullOrWhiteSpace(tenDonViGiaiMa))
-                    return string.Empty;
-                // Chuẩn hóa: "TIỂU ĐOÀN 2" -> "Tiểu đoàn 2"
-                string lower = tenDonViGiaiMa.Trim().ToLower(new CultureInfo("vi-VN"));
-                if (lower.Length == 0) return string.Empty;
-                TenDonViHienTai = char.ToUpper(lower[0], new CultureInfo("vi-VN")) + lower.Substring(1);
-                // Bắn sự kiện thông báo cho các Form đang lắng nghe
-                SuKienThayDoiTenDonVi?.Invoke();
-                return TenDonViHienTai;
             }
             catch
             {
-                return string.Empty;
+                // CSDL bận / đang khôi phục: giữ tên đang có, lần gọi sau đọc lại
+                return TenDonViHienTai;
             }
+            // Không đổi: không báo (trước đây mỗi lần Lưu đều bắn sự kiện, form nghe vẽ lại thừa)
+            if (string.Equals(TenDonViHienTai, tenMoi, StringComparison.Ordinal))
+                return tenMoi;
+            // Kể cả khi tên bị xóa trống: bộ đệm về rỗng (trước đây giữ tên cũ tới lần mở phần mềm sau)
+            TenDonViHienTai = tenMoi;
+            SuKienThayDoiTenDonVi?.Invoke();
+            return tenMoi;
         }
         //        //ở namespace PhanMemThiDua2026
         //{
@@ -656,9 +656,10 @@ namespace PhanMemThiDua2026
                     cmd.ExecuteNonQuery();
                 }
                 // 3. Cập nhật lại RAM Cache ngay lập tức
+                bool daDoi = !string.Equals(_cheDoXetThiDuaNamCache, valToSave, StringComparison.Ordinal);
                 _cheDoXetThiDuaNamCache = valToSave;
-                // 4. 🚀 BẮN SỰ KIỆN THÔNG BÁO CHO TẤT CẢ CÁC FORM ĐANG MỞ RECEIVE GIÁ TRỊ MỚI
-                SuKienThayDoiCheDoXetThiDua?.Invoke();
+                // 4. Chỉ báo khi giá trị thật sự đổi: báo thừa => Form2_2_PhanLoai_DanhSach nạp lại toàn bộ danh sách
+                if (daDoi) SuKienThayDoiCheDoXetThiDua?.Invoke();
                 return true;
             }
             catch (Exception ex)
@@ -700,9 +701,12 @@ namespace PhanMemThiDua2026
                     await cmd.ExecuteNonQueryAsync();
                 }
                 if (!isExternalConn) conn.Dispose();
-                // Cập nhật Cache RAM & Bắn Sự kiện
+                // Ghi trong giao dịch của nơi gọi (CHƯA commit): không đụng bộ đệm, không báo. Form khác nghe sự kiện mà đọc
+                // CSDL lúc này vẫn thấy giá trị CŨ; giao dịch bị hủy thì bộ đệm sai. Nơi gọi commit xong tự đọc lại + báo.
+                if (tran != null) return true;
+                bool daDoi = !string.Equals(_cheDoXetThiDuaNamCache, valToSave, StringComparison.Ordinal);
                 _cheDoXetThiDuaNamCache = valToSave;
-                SuKienThayDoiCheDoXetThiDua?.Invoke();
+                if (daDoi) SuKienThayDoiCheDoXetThiDua?.Invoke();
                 return true;
             }
             catch (Exception ex)
@@ -725,6 +729,8 @@ namespace PhanMemThiDua2026
             // 2. Bắn sự kiện cho các Form đang mở (Form2_2_PhanLoai_DanhSach, FormMain,...) reload
             SuKienThayDoiThoiGianHeThong?.Invoke();
         }
+        /// <summary>Báo chế độ xét thi đua (Tháng/Năm) vừa đổi. Gọi SAU khi giao dịch ghi đã commit.</summary>
+        public static void ThongBaoDaDoiCheDoXetThiDua() => SuKienThayDoiCheDoXetThiDua?.Invoke();
         /// <summary>
         /// Mở Form dạng tự do (Modeless) CHỐNG TRÙNG LẶP.
         /// Nếu RAM đã có Form -> Kéo lên trên cùng. Chưa có -> Mở mới.

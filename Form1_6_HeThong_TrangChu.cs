@@ -254,6 +254,8 @@ namespace PhanMemThiDua2026
                     }
                     Progress_Step(10);
                     string csdlPath = _csdl2Path;
+                    // Chế độ đang áp dụng TRƯỚC lần lưu: commit xong so lại, chỉ báo khi thật sự đổi
+                    string cheDoTruocKhiLuu = Module_HeThong.LayCheDoXetThiDuaNam();
                     using (var conn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(csdlPath)))
                     {
                         // ⭐ NÂNG CẤP BẤT ĐỒNG BỘ: OpenAsync
@@ -303,21 +305,8 @@ namespace PhanMemThiDua2026
                                     cmd.Parameters.AddWithValue("@Tuan", chonTuan);
                                     await cmd.ExecuteNonQueryAsync();
                                 }
-                                // 🟢 CHỈ LƯU BẢNG CheDo_XetThiDuaNam_CBCS KHI LÀ CBCS (!laTanBinh)
-                                if (!laTanBinh)
-                                {
-                                    using (var cmdCheDo = new SqliteCommand($@"
-                                        INSERT INTO {Module_CheDoDoiTuong.CBCS_CheDoXetNam} (ID, ChoPhepCheDoXetThiDuaNam)
-                                        VALUES (1, @CheDo)
-                                        ON CONFLICT(ID)
-                                        DO UPDATE SET ChoPhepCheDoXetThiDuaNam = @CheDo
-                                        ", conn, tran))
-                                    {
-                                        cmdCheDo.Parameters.Add("@CheDo", SqliteType.Text).Value = cheDoXetThiDua;
-                                        await cmdCheDo.ExecuteNonQueryAsync();
-                                    }
-                                }// 🟢 CẬP NHẬT CHUẨN: Gọi Module_HeThong để đồng bộ Cache RAM + Bắn Event
-                                 // 🟢 CẮT ĐOẠN SQL THỦ CÔNG CŨ VÀ THAY BẰNG DÒNG NÀY:
+                                // Chế độ xét Tháng/Năm (chỉ CBCS): ghi 1 lần qua Module_HeThong trong cùng giao dịch
+                                // (trước đây UPSERT tay ở đây rồi ghi lại lần nữa ngay bên dưới)
                                 if (!laTanBinh)
                                 {
                                     // Truyền trực tiếp conn và tran của nút Lưu vào để ghi chung 1 Transaction
@@ -384,9 +373,12 @@ namespace PhanMemThiDua2026
                                 // ⭐ NÂNG CẤP BẤT ĐỒNG BỘ: CommitAsync
                                 await tran.CommitAsync();
                                 // 🟢 [BỔ SUNG CỐT LÕI]: Cập nhật lại Cache RAM & Bắn sự kiện cho toàn hệ thống
-                                Module_HeThong.LayCheDoXetThiDuaNam(lamMoiTuCSDL: true); // Force đọc lại Chế độ
+                                // Đã commit: đọc lại chế độ rồi mới báo, mỗi sự kiện đúng 1 lần (trước đây báo cả lúc CHƯA commit)
+                                string cheDoSauKhiLuu = Module_HeThong.LayCheDoXetThiDuaNam(lamMoiTuCSDL: true);
+                                if (!string.Equals(cheDoTruocKhiLuu, cheDoSauKhiLuu, StringComparison.Ordinal))
+                                    Module_HeThong.ThongBaoDaDoiCheDoXetThiDua();
                                 Module_HeThong.ThongBaoThayDoiThoiGian(); // Thông báo Tháng/Năm đã thay đổi!
-                                Module_HeThong.ThongBaoThayDoiThoiGianFrom4(); // Thông báo Tháng/Năm đã thay đổi!                         
+                                Module_HeThong.ThongBaoThayDoiThoiGianFrom4(); // Thông báo Tháng/Năm đã thay đổi!
                             }
                             catch
                             {

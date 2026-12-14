@@ -461,21 +461,27 @@ namespace PhanMemThiDua2026
             }
         }
         // 🟢 [BỔ SUNG HÀM NÀY VÀO FORM6]: Hàm xử lý khi nhận sự kiện thay đổi từ Form1_6_HeThong_TrangChu
-        private async void OnCheDoThayDoi()
+        private int _daXepNapLai;   // 1 = đã có 1 lượt nạp lại chờ chạy: sự kiện tới cùng lúc gộp vào lượt đó
+        private void OnCheDoThayDoi()
         {
             if (this.IsDisposed || !this.IsHandleCreated) return;
-            // Ép buộc xóa Cache cũ để ReloadDuLieu bắt buộc đọc từ CSDL mới
-            // (Nếu Module_DataCache có hàm Clear, hãy gọi: Module_DataCache.Clear();)
-            // Hoặc đặt lại cờ loaded:
-            // Module_DataCache.IsLoaded = false; 
-            // Thực hiện nạp lại dữ liệu trên luồng UI an toàn
-            if (this.InvokeRequired)
+            // Lưu ở Trang chủ báo liền 2 sự kiện (chế độ + thời gian), cả 2 cùng trỏ vào đây: trước đây mỗi sự kiện nạp lại
+            // toàn bộ danh sách (lượt đầu còn chạy khi giao dịch CHƯA commit => đọc giá trị cũ). Nay xếp đúng 1 lượt vào hàng
+            // đợi giao diện, chạy SAU khi nơi báo làm xong; sự kiện tới trước lúc lượt đó chạy thì bỏ qua.
+            if (Interlocked.Exchange(ref _daXepNapLai, 1) == 1) return;
+            try
             {
-                this.BeginInvoke(new Action(async () => await ReloadDuLieu()));
+                this.BeginInvoke(new Action(async () =>
+                {
+                    Interlocked.Exchange(ref _daXepNapLai, 0);
+                    if (this.IsDisposed) return;
+                    try { await ReloadDuLieu(); }
+                    catch (Exception ex) { Debug.WriteLine("[Form2_2_PhanLoai_DanhSach.OnCheDoThayDoi] " + ex.Message); }
+                }));
             }
-            else
+            catch (InvalidOperationException)
             {
-                await ReloadDuLieu();
+                Interlocked.Exchange(ref _daXepNapLai, 0);   // handle vừa bị hủy giữa chừng
             }
         }
         // Hủy đăng ký sự kiện khi đóng Form để tránh leak bộ nhớ

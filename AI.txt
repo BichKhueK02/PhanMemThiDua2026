@@ -1,0 +1,12 @@
+Kiểm tra lại toàn bộ các dự án/tiện ích phụ gồm ServiceData.exe, ServiceKey.exe, Uninstall_PhanMemThiDua2026.exe và PhanMemKySo.exe, đối chiếu với ứng dụng chính PhanMemThiDua2026.
+
+Bối cảnh & mục tiêu:
+Vì PhanMemThiDua2026 vừa được nâng cấp lên .NET 10, cần rà soát kỹ mức độ tương thích giữa ứng dụng chính và các dịch vụ/tiện ích phụ này (từ TargetFramework, thư viện/NuGet, giao thức giao tiếp/tham số/đường dẫn/mã hóa/chữ ký số đến luồng chạy thực tế).
+
+Yêu cầu đầu ra:
+
+Chỉ ra điểm chưa tương thích, lỗi tiềm ẩn hoặc rủi ro khi chạy chung với bản .NET 10 hiện tại.
+
+Chỉ ra những chỗ chưa tối ưu (hiệu năng, khởi động, giải phóng tài nguyên, xử lý lỗi, an toàn) và đề xuất hướng sửa cụ thể.
+
+Giữ nguyên toàn bộ logic nghiệp vụ hiện hành, không làm phát sinh lỗi biên dịch hay lỗi chạy thực tế; liệt kê rõ từng mục cần sửa và mức độ ưu tiên.

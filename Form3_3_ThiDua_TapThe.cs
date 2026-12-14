@@ -29,6 +29,8 @@ namespace PhanMemThiDua2026
             kryptonDataGridView1.CellClick += kryptonDataGridView1_CellClick;
             // Đăng ký sự kiện lắng nghe khi tên đơn vị thay đổi từ Module_HeThong
             Module_HeThong.SuKienThayDoiTenDonVi += CapNhatTieuDeGroupBox;
+            // Đổi chế độ chỉ Dispose() form giữ trong RAM, OnFormClosed không chạy => hủy đăng ký cả ở đây
+            Disposed += (_, _) => Module_HeThong.SuKienThayDoiTenDonVi -= CapNhatTieuDeGroupBox;
             InitToolTips();
         }
         private void Form3_3_ThiDua_TapThe_Load(object? sender, EventArgs e)
@@ -72,6 +74,7 @@ namespace PhanMemThiDua2026
                 ChinhTieuDeBangThongKe();   // luôn áp lại: lưới tự sinh lại dòng lúc tạo cửa sổ làm mất kiểu chữ đậm của dòng đầu
                 HienGiaTriDangLuu();
                 DatTieuDeForm();
+                CapNhatTieuDeGroupBox();   // tên đơn vị đọc từ bộ đệm (rẻ): khung "1. Cập nhật..." khớp tiêu đề form
             }
             catch (Exception ex)
             {
@@ -157,6 +160,7 @@ namespace PhanMemThiDua2026
         }
         private void CapNhatTieuDeGroupBox()
         {
+            if (IsDisposed) return;
             string tenDonVi = Module_HeThong.LayTenDonViChuan();
             groupBox1.Text = string.IsNullOrWhiteSpace(tenDonVi)
                 ? "1. Cập nhật phân loại/danh hiệu thi đua"

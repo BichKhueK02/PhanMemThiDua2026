@@ -2256,23 +2256,22 @@ namespace PhanMemThiDua2026
         private (string TenTieuDoan, string NamHienTai) LayThongTinTieuDoan()
         {
             string tenTieuDoan = "";
-            string nam = DateTime.Now.Year.ToString(); // Dự phòng nếu CSDL không có
+            // Năm trên tiêu đề tệp = Năm hệ thống (Cài đặt), như tiêu đề trang và báo cáo thống kê đơn vị;
+            // KHÔNG dùng ô "Năm" báo cáo ở Trang chủ (hai năm có thể khác nhau)
+            string nam = Module_HeThong.LayNamHeThong().ToString();
             if (!File.Exists(_csdl2Path)) return (tenTieuDoan, nam);
             try
             {
-                using var cn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(_csdl2Path));
+                using var cn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(_csdl2Path, chiDoc: true));
                 cn.Open();
                 // Bảng ThongTin lưu cấu hình hệ thống thường ở dòng đầu tiên
-                using var cmd = new SqliteCommand("SELECT TenTieuDoan, Nam FROM ThongTin LIMIT 1;", cn);
+                using var cmd = new SqliteCommand("SELECT TenTieuDoan FROM ThongTin ORDER BY ID ASC LIMIT 1;", cn);
                 using var rd = cmd.ExecuteReader();
                 if (rd.Read())
                 {
                     string ttdDecrypted = SafeDecrypt(rd["TenTieuDoan"]?.ToString());
-                    string namDecrypted = SafeDecrypt(rd["Nam"]?.ToString());
                     if (!string.IsNullOrWhiteSpace(ttdDecrypted))
                         tenTieuDoan = ttdDecrypted;
-                    if (!string.IsNullOrWhiteSpace(namDecrypted))
-                        nam = namDecrypted;
                 }
             }
             catch (Exception ex)

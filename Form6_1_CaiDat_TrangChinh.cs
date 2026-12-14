@@ -1056,7 +1056,6 @@ PRAGMA busy_timeout=15000;
                     MessageBox.Show(thongBao, "Lỗi hệ thống", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
                 Module_HeThong.LayNamHeThong();
-                Module_HeThong.LayTenDonViChuan(lamMoiTuCSDL: true);
                 AnThongBaoSauDelay(20000);
                 // Nút này cũng ghi toàn bộ tab 2 xuống CSDL => phải áp dụng ngay như "Lưu cấu hình"
                 if (daLuu)
@@ -1089,6 +1088,12 @@ PRAGMA busy_timeout=15000;
         private void ApDungCauHinhDaLuu(string doiTuongMoi)
         {
             Module_TaiKhoan.XoaBoDemPhienBan(); // PhienBan_DoiTuong vừa ghi -> bảng DanhSach/DanhSachTanBinh chọn lại ngay
+            // Tên tiểu đoàn (tab 1): cả 2 nút Lưu đều ghi => làm mới bộ đệm ở đây (trước đây chỉ nút "Lưu thông tin" làm,
+            // "Lưu cấu hình" thì Form3_3_ThiDua_TapThe giữ tên cũ tới lần mở phần mềm sau). Đổi thật mới báo form đang nghe.
+            Module_HeThong.LayTenDonViChuan(lamMoiTuCSDL: true);
+            // Tên đơn vị, ký hiệu, đối tượng... vừa đổi: trang dựng sẵn (Trang chủ, Thống kê, Khen thưởng) so chữ ký dữ liệu khi
+            // hiện lại => đánh dấu để chắc chắn nạp lại 1 lần, không phụ thuộc thời điểm ghi tệp của Windows
+            Module_ChuKyCSDL.DanhDauThayDoi();
             var formCha = Application.OpenForms.OfType<Form1_5_HeThong_KhungChinh>().FirstOrDefault();
             formCha?.ApDungMauMenu(comboBox_MauSacMenu.Text?.Trim());   // 9. Hiện đại: thanh menu trái đổi màu ngay
             formCha?.ApDungTuDongXoaNhatKy();                           // 5. trang Nhật ký đang giữ ngưỡng cũ

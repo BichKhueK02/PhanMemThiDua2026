@@ -1144,7 +1144,49 @@ namespace PhanMemThiDua2026
             Invalidate();
             DaDoiHienThi?.Invoke(this, EventArgs.Empty);
         }
-        protected override void OnMouseDown(MouseEventArgs e) { base.OnMouseDown(e); Focus(); }
+        // Kéo bằng bàn tay: giữ chuột trái rồi kéo lên/xuống (trái/phải) để cuộn trang như cầm tờ giấy
+        private bool _dangKeo;
+        private Point _diemKeo, _cuonLucKeo;
+        private bool CoTheCuon => VScroll || HScroll;
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            base.OnMouseDown(e);
+            Focus();
+            if (e.Button == MouseButtons.Left && CoTheCuon)
+            {
+                _dangKeo = true;
+                _diemKeo = e.Location;
+                _cuonLucKeo = new Point(-AutoScrollPosition.X, -AutoScrollPosition.Y);
+                Capture = true;
+            }
+        }
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            base.OnMouseMove(e);
+            if (!_dangKeo)
+            {
+                var con = CoTheCuon ? Cursors.Hand : Cursors.Default;
+                if (Cursor != con) Cursor = con;
+                return;
+            }
+            var cu = AutoScrollPosition;
+            AutoScrollPosition = new Point(_cuonLucKeo.X - (e.X - _diemKeo.X), _cuonLucKeo.Y - (e.Y - _diemKeo.Y));
+            if (AutoScrollPosition != cu)
+            {
+                Invalidate();
+                DaDoiHienThi?.Invoke(this, EventArgs.Empty);
+            }
+        }
+        protected override void OnMouseUp(MouseEventArgs e)
+        {
+            base.OnMouseUp(e);
+            if (e.Button == MouseButtons.Left && _dangKeo) { _dangKeo = false; Capture = false; }
+        }
+        protected override void OnMouseCaptureChanged(EventArgs e)
+        {
+            base.OnMouseCaptureChanged(e);
+            if (!Capture) _dangKeo = false;
+        }
         protected override bool IsInputKey(Keys keyData)
             => (keyData & Keys.KeyCode) is Keys.Up or Keys.Down or Keys.Left or Keys.Right or Keys.PageUp or Keys.PageDown or Keys.Home or Keys.End
                || base.IsInputKey(keyData);
