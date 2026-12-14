@@ -176,6 +176,15 @@ namespace PhanMemThiDua2026
                 return $"SYS-{Environment.MachineName}";
             }
         }
+        /// <summary>
+        /// Tính trước (ở luồng nền) dung lượng thư mục phần mềm cho biểu đồ ổ đĩa của trang "Tổng quan hệ thống",
+        /// để khi mở trang 2 biểu đồ tròn có số liệu vẽ ngay. Gọi nhiều lần không sao (đang tính / còn mới thì bỏ qua).
+        /// </summary>
+        public static void ChuanBiSoLieuTruoc()
+        {
+            try { _ = Form_TaskManagerMini.TinhTruocDungLuongThuMuc(); }
+            catch (Exception ex) { Debug.WriteLine($"ChuanBiSoLieuTruoc: {ex.Message}"); }
+        }
         public static void NhungFormVaoTabPage(Control targetContainer)
         {
             if (targetContainer == null ||
@@ -1350,6 +1359,42 @@ namespace PhanMemThiDua2026
             }
             private volatile SoLieuRam? _ram;
             private volatile SoLieuODia? _oDia;
+            // Dung lượng thư mục phần mềm dùng chung mọi lần mở trang (tính trước ở nền, 60 s còn coi là mới)
+            private sealed class DungLuongDaTinh
+            {
+                public string ThuMuc = string.Empty;
+                public long Byte;
+                public long LucTinh;
+            }
+            private const long HanDungLuongMs = 60_000;
+            private static volatile DungLuongDaTinh? s_dungLuong;
+            private static Task? s_tacVuTinh;
+            private static readonly object s_khoaTinh = new();
+            private static bool DungLuongConMoi(DungLuongDaTinh? c) =>
+                c != null && Environment.TickCount64 - c.LucTinh < HanDungLuongMs;
+            private static void GhiDungLuong(string thuMuc, long b) =>
+                s_dungLuong = new DungLuongDaTinh { ThuMuc = thuMuc, Byte = b, LucTinh = Environment.TickCount64 };
+            internal static Task TinhTruocDungLuongThuMuc()
+            {
+                lock (s_khoaTinh)
+                {
+                    if (s_tacVuTinh != null && !s_tacVuTinh.IsCompleted) return s_tacVuTinh;
+                    if (DungLuongConMoi(s_dungLuong)) return Task.CompletedTask;
+                    s_tacVuTinh = Task.Run(() =>
+                    {
+                        try
+                        {
+                            string thuMuc = ThuMucPhanMem();
+                            GhiDungLuong(thuMuc, TinhDungLuongThuMuc(thuMuc, CancellationToken.None));
+                        }
+                        catch (Exception ex)
+                        {
+                            Debug.WriteLine($"TinhTruocDungLuongThuMuc: {ex.Message}");
+                        }
+                    });
+                    return s_tacVuTinh;
+                }
+            }
             // Màu 3 phần của biểu đồ: phần mềm này / ứng dụng khác / còn trống
             private static readonly Color MauPhanMem = Color.FromArgb(37, 99, 235);
             private static readonly Color MauUngDungKhac = Color.FromArgb(245, 158, 11);
@@ -1387,6 +1432,13 @@ namespace PhanMemThiDua2026
                 // Đọc RAM ngay (rất nhanh: GlobalMemoryStatusEx + WorkingSet) để lần vẽ đầu tiên
                 // đã có số liệu, không phải chờ nạp xong bảng cấu hình + 1 nhịp timer mới hiện.
                 DocSoLieuRam(new ComputerInfo());
+                // Ổ đĩa: dùng dung lượng thư mục đã tính trước (ChuanBiSoLieuTruoc); chưa có thì chờ tính tối đa 300 ms
+                // (thường vài chục ms) để biểu đồ ổ đĩa cũng có ngay từ lần vẽ đầu, không hiện khung trắng.
+                if (!DungLuongConMoi(s_dungLuong))
+                {
+                    try { TinhTruocDungLuongThuMuc().Wait(300); }
+                    catch (Exception ex) { Debug.WriteLine($"Chờ tính dung lượng thư mục: {ex.Message}"); }
+                }
                 DocSoLieuODia(false, CancellationToken.None);
                 ApSoLieuLenBieuDo();
                 Load += Form_TaskManagerMini_Load;
@@ -1782,8 +1834,16 @@ namespace PhanMemThiDua2026
             private void HardwareSafePollingLoop(CancellationToken token)
             {
                 var computerInfo = new ComputerInfo();
-                // Lượt đầu: tính dung lượng thư mục phần mềm ngay; sau đó 60 giây tính lại 1 lần (chỉ đọc kích thước tệp)
-                DocSoLieuODia(true, token);
+                // Lượt đầu: số đã tính trước còn mới thì dùng luôn, không thì tính ngay; sau đó 60 giây tính lại 1 lần
+                // (chỉ đọc kích thước tệp). Có số là đưa lên biểu đồ liền, không chờ nhịp timer kế tiếp.
+                if (_oDia?.DaTinhThuMuc != true)
+                {
+                    try { TinhTruocDungLuongThuMuc().Wait(token); }   // nhập chung lượt tính trước, không tính song song
+                    catch (OperationCanceledException) { return; }
+                    catch (Exception ex) { Debug.WriteLine($"Tính dung lượng thư mục: {ex.Message}"); }
+                    DocSoLieuODia(false, token);
+                    ApSoLieuNgayTrenUI();
+                }
                 int dem = 0;
                 while (!token.IsCancellationRequested)
                 {
@@ -1800,6 +1860,19 @@ namespace PhanMemThiDua2026
                     if (++dem % 60 == 0)
                         DocSoLieuODia(true, token);
                 }
+            }
+            // Đưa số liệu mới lên biểu đồ ngay (gọi từ luồng nền)
+            private void ApSoLieuNgayTrenUI()
+            {
+                try
+                {
+                    if (_dangDong || IsDisposed || !IsHandleCreated) return;
+                    BeginInvoke(new Action(() =>
+                    {
+                        if (!_dangDong && !IsDisposed) ApSoLieuLenBieuDo();
+                    }));
+                }
+                catch (InvalidOperationException) { }   // form vừa đóng
             }
             private void DocSoLieuRam(ComputerInfo computerInfo)
             {
@@ -1877,11 +1950,18 @@ namespace PhanMemThiDua2026
                         ConTrong = Math.Clamp(o.TotalFreeSpace, 0, o.TotalSize)
                     };
                     SoLieuODia? cu = _oDia;
+                    DungLuongDaTinh? daTinh = s_dungLuong;
                     if (tinhThuMuc)
                     {
                         kq.PhanMem = TinhDungLuongThuMuc(thuMuc, token);
                         kq.DaTinhThuMuc = !token.IsCancellationRequested;
-                        if (!kq.DaTinhThuMuc && cu != null) { kq.PhanMem = cu.PhanMem; kq.DaTinhThuMuc = cu.DaTinhThuMuc; }
+                        if (kq.DaTinhThuMuc) GhiDungLuong(thuMuc, kq.PhanMem);
+                        else if (cu != null) { kq.PhanMem = cu.PhanMem; kq.DaTinhThuMuc = cu.DaTinhThuMuc; }
+                    }
+                    else if (daTinh != null && string.Equals(daTinh.ThuMuc, thuMuc, StringComparison.OrdinalIgnoreCase))
+                    {
+                        kq.PhanMem = daTinh.Byte;
+                        kq.DaTinhThuMuc = true;
                     }
                     else if (cu != null)
                     {
@@ -1931,6 +2011,16 @@ namespace PhanMemThiDua2026
                             {
                                 new BieuDoTron3D.PhanManh { Ten = "Thư mục phần mềm", GiaTri = d.PhanMem, ChuGiaTri = DinhDangDungLuong(d.PhanMem), Mau = MauPhanMem },
                                 new BieuDoTron3D.PhanManh { Ten = "Ứng dụng, dữ liệu khác", GiaTri = khac, ChuGiaTri = DinhDangDungLuong(khac), Mau = MauUngDungKhac },
+                                new BieuDoTron3D.PhanManh { Ten = "Còn trống", GiaTri = d.ConTrong, ChuGiaTri = DinhDangDungLuong(d.ConTrong), Mau = MauConTrong }
+                            });
+                        }
+                        else
+                        {
+                            // Chưa tính xong thư mục phần mềm: vẽ tạm Đã dùng / Còn trống (đọc tức thì) thay vì để khung trắng
+                            long daDung = Math.Max(0, d.Tong - d.ConTrong);
+                            chartODia.DatSoLieu(new[]
+                            {
+                                new BieuDoTron3D.PhanManh { Ten = "Đã dùng", GiaTri = daDung, ChuGiaTri = DinhDangDungLuong(daDung), Mau = MauUngDungKhac },
                                 new BieuDoTron3D.PhanManh { Ten = "Còn trống", GiaTri = d.ConTrong, ChuGiaTri = DinhDangDungLuong(d.ConTrong), Mau = MauConTrong }
                             });
                         }

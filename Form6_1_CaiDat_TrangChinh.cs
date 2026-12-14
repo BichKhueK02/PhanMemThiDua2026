@@ -180,6 +180,7 @@ namespace PhanMemThiDua2026
         {
             if (_hasLoaded) return;
             _isLoading = true;
+            Module_TrangThaiHeThong.ChuanBiSoLieuTruoc();   // tính sẵn ở nền số liệu biểu đồ tab "Tổng quan hệ thống"
             if (label1_ThongBaoThanhCong != null)
                 label1_ThongBaoThanhCong.Visible = false;
             if (toolStripStatusLabel1 != null)
@@ -1891,10 +1892,10 @@ PRAGMA busy_timeout=15000;
                 "  • Danh sách CBCS, tân binh, học viên; thi đua tháng; khen thưởng; Ba nhất, Sổ vàng; thống kê (cả 3 chế độ).\n" +
                 "  • Danh sách đơn vị, đơn vị trực thuộc, ký hiệu đơn vị, tiêu đề văn bản, cán bộ lập danh sách.\n" +
                 "  • Lịch sử thi đua, khen thưởng năm cũ và kho quyết định thi đua (LuuTruThiDua_LichSu).\n" +
-                "  • Nhật ký ứng dụng và các bản sao lưu trong Database\\Bansaoluu.\n" +
+                "  • Nhật ký ứng dụng.\n" +
                 "  • Mọi tỷ lệ (Loại 1/2/3, Ban chỉ huy, Ba nhất, xét năm, số lượng chỉ tiêu) đưa về 0.\n\n" +
-                "GIỮ NGUYÊN: tài khoản đăng nhập, tệp khóa bảo mật, chức vụ, danh sách chỉ huy, tỉnh/thành phố, giao diện.\n\n" +
-                "⚠️ Không thể hoàn tác. Nếu cần giữ dữ liệu, hãy bấm \"Sao lưu CSDL\" và chép bản sao lưu ra nơi khác trước.\n" +
+                "GIỮ NGUYÊN: các bản sao lưu trong Database\\Bansaoluu, tài khoản đăng nhập, tệp khóa bảo mật, chức vụ, danh sách chỉ huy, tỉnh/thành phố, giao diện.\n\n" +
+                "⚠️ Không thể hoàn tác. Nếu cần giữ dữ liệu, hãy bấm \"Sao lưu CSDL\" trước khi reset.\n" +
                 "Xong việc phần mềm sẽ tự khởi động lại.";
             if (!Module_HopThoaiXanhLa.HoiDongY(this, "Xác nhận thao tác", tieuDe, "Dữ liệu bị xóa không lấy lại được", noiDung,
                     chuDongY: "Reset dữ liệu", chuHuy: "Hủy bỏ")) return;

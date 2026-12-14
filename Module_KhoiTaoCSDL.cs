@@ -458,9 +458,9 @@ namespace PhanMemThiDua2026
         // triển khai đều mang dữ liệu thử) nên xóa CÓ CHỌN LỌC theo từng bảng:
         //  - XÓA: dữ liệu nghiệp vụ 3 chế độ (danh sách người, Ba nhất/Sổ vàng, thi đua tháng, khen thưởng, thống kê = toàn bộ csdl4),
         //         danh mục đơn vị (đơn vị, đơn vị trực thuộc, đơn vị bỏ qua cảnh báo, ký hiệu, đơn vị ban hành tờ trình), tiêu đề văn bản,
-        //         cán bộ lập danh sách, nhật ký ứng dụng (csdl3), bản sao lưu Bansaoluu\Backup_*, toàn bộ LuuTruThiDua_LichSu (năm cũ + kho quyết định).
+        //         cán bộ lập danh sách, nhật ký ứng dụng (csdl3), toàn bộ LuuTruThiDua_LichSu (năm cũ + kho quyết định).
         //  - TỶ LỆ: về 0 (người dùng tự nhập lại), ghi đúng kiểu ô đang lưu (mã hóa / chữ thường) vì nơi đọc mỗi bảng một kiểu.
-        //  - GIỮ: tài khoản + khóa (csdl1, KhoaBaoMat), chức vụ, chỉ huy, tỉnh/thành phố, giao diện, năm/tháng hệ thống, mẫu csdlex.
+        //  - GIỮ: bản sao lưu Database\Bansaoluu (CẤM xóa), tài khoản + khóa (csdl1, KhoaBaoMat), chức vụ, chỉ huy, tỉnh/thành phố, giao diện, năm/tháng hệ thống, mẫu csdlex.
         //  - Cuối cùng làm mới bản gốc "Database Backup" từ CSDL đã sạch (không thì CSDL mất/hỏng sẽ được tạo lại bằng dữ liệu thử cũ).
         // Nơi gọi PHẢI khởi động lại phần mềm ngay sau đó (mọi trang đang giữ dữ liệu cũ trong RAM).
         internal sealed class KetQuaDatLai
@@ -541,8 +541,7 @@ namespace PhanMemThiDua2026
                 Buoc("Xóa nhật ký ứng dụng (csdl3)", () => XoaHetMoiBang(Module_DanduongGPS.DuongDanCSDL3, BangXoaHetCSDL3, kq, "csdl3"));
                 SqliteConnection.ClearAllPools();
                 Buoc("Xóa lịch sử năm cũ (LuuTruThiDua_LichSu)", () => XoaNoiDungThuMuc(Module_DanduongGPS.ThuMucLichSuThiDua, null, kq));
-                Buoc("Xóa bản sao lưu (Bansaoluu)", () => XoaNoiDungThuMuc(Path.Combine(Module_DanduongGPS.ThuMucCoSoDuLieu, THU_MUC_BAN_SAO_LUU),
-                                                                        fi => LaTepBanSaoLuuHopLe(fi), kq));
+                // CẤM xóa Database\Bansaoluu (Backup_*.bak/.pmtd): đó là đường lui duy nhất nếu reset nhầm.
                 Buoc("Làm mới bản gốc trong Database Backup", () => LamMoiBanGoc(kq));
             }
             return kq;
