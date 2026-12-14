@@ -39,8 +39,8 @@ namespace PhanMemThiDua2026
         private static readonly Font FontLuoiO = new Font(Module_HeThong.TenFontHeThong, 9F, FontStyle.Regular);
         // Khoảng đệm giữa khung bo tròn và bảng (px thiết kế): đủ để 4 góc vuông của bảng nằm lọt trong cung bo
         private const int DemKhungBang = 5;
-        private const int CaoTieuDeTrang = 44;      // hàng chữ "QUẢN LÝ DANH SÁCH ĐƠN VỊ"
-        private const int CaoTheNhap = 178;         // thẻ nhập: tổng cộng + ô tên + hàng nút
+        private const int CaoTieuDeTrang = 38;      // hàng chữ "QUẢN LÝ DANH SÁCH ĐƠN VỊ"
+        private const int CaoTheNhap = 156;         // thẻ nhập: tổng cộng + ô tên + hàng nút
         // (Nền, Hover, Nhấn, Viền, Chữ) — theme tím nhạt của Form1_6_HeThong_TrangChu
         private static readonly (Color Nen, Color Hover, Color Down, Color Vien, Color Chu) NutTim =
             (Color.FromArgb(237, 233, 254), Color.FromArgb(221, 214, 254), Color.FromArgb(196, 181, 253), Color.FromArgb(196, 181, 253), Color.FromArgb(109, 40, 217));
@@ -63,7 +63,7 @@ namespace PhanMemThiDua2026
                     var luoi = Tim<DataGridView>(f, "kryptonDataGridView1_DanhSach_DonVi");
                     if (luoi != null) StyleLuoi(luoi);
                 }, "StyleLuoi");
-                An(() => f.ClientSize = new Size(760, 560), "KichThuoc");
+                An(() => f.ClientSize = new Size(760, 480), "KichThuoc");
             }
             finally
             {
@@ -210,10 +210,10 @@ namespace PhanMemThiDua2026
         public static void StyleLuoi(DataGridView dgv)
         {
             dgv.RowHeadersVisible = false;           // đã có cột STT; bỏ cột chọn dòng trống bên trái
-            dgv.RowTemplate.Height = 36;
+            dgv.RowTemplate.Height = 28;             // dòng gọn (36 quá cao, chứa ít dữ liệu)
             dgv.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.None;
             dgv.AllowUserToResizeRows = false;
-            dgv.ColumnHeadersHeight = 50;
+            dgv.ColumnHeadersHeight = 34;
             dgv.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
             dgv.CellBorderStyle = DataGridViewCellBorderStyle.Single;
             dgv.GridColor = Color.FromArgb(235, 238, 243);
@@ -229,7 +229,7 @@ namespace PhanMemThiDua2026
             if (dgv is not Krypton.Toolkit.KryptonDataGridView k) return;
             k.GridStyles.Style = Krypton.Toolkit.DataGridViewStyle.List;
             k.StateCommon.Background.Color1 = Color.White;
-            k.StateCommon.HeaderColumn.Content.Padding = new Padding(6, 8, 6, 8);
+            k.StateCommon.HeaderColumn.Content.Padding = new Padding(6, 2, 6, 2);
             k.StateCommon.HeaderColumn.Content.Font = FontLuoiTieuDe;
             k.StateCommon.HeaderColumn.Content.Color1 = MauChuTieuDeBang;
             k.StateCommon.DataCell.Content.Font = FontLuoiO;

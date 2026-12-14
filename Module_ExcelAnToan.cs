@@ -160,7 +160,9 @@ namespace PhanMemThiDua2026
         {
             try
             {
-                using var zip = ZipFile.OpenRead(tep);
+                // Mở chia sẻ ghi/xóa: tệp đang mở trong Excel/WPS vẫn kiểm được (ZipFile.OpenRead chỉ chia sẻ đọc => báo khóa nhầm)
+                using var fs = new FileStream(tep, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                using var zip = new ZipArchive(fs, ZipArchiveMode.Read);
                 if (zip.GetEntry("xl/workbook.xml") is null)
                     return "Tệp không phải sổ làm việc Excel hợp lệ (.xlsx/.xlsm).";
                 long tong = 0;

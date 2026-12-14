@@ -170,6 +170,8 @@ namespace PhanMemThiDua2026
         /// <summary>Đọc tệp sao lưu (kiểm cấu trúc: đủ 3 sheet, đủ cột theo TÊN tiêu đề - không phụ thuộc thứ tự cột).</summary>
         internal DuLieuSaoLuu DocTepSaoLuu(string duongDan)
         {
+            // Chặn tệp giải nén quá lớn/không phải gói xlsx trước khi ClosedXML nạp toàn bộ vào RAM (như các đường nhập Excel khác)
+            if (Module_ExcelAnToan.KiemTraGoiDoc(duongDan) is string loiGoi) throw new InvalidDataException(loiGoi);
             using var stream = File.OpenRead(duongDan);
             using var wb = new XLWorkbook(stream);
             string[] sheetBatBuoc = { SHEET_CBCS, SHEET_GIAYKHEN, SHEET_TAPTHE };

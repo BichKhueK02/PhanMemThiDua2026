@@ -650,6 +650,7 @@ namespace PhanMemThiDua2026
         {
             try
             {
+                if (Module_ExcelAnToan.KiemTraGoiDoc(excelPath) is string loiGoi) throw new InvalidDataException(loiGoi);
                 using var fs = new FileStream(excelPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
                 using var wb = new XLWorkbook(fs);
                 var ds = new List<string>();
