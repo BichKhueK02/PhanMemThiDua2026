@@ -35,6 +35,13 @@
             typeof(Panel).GetProperty("DoubleBuffered",
                     System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
                 ?.SetValue(panelContent, true, null);
+            // Trang con nạp trước còn nằm trong kho (chưa từng mở) không phải con của form này: Dispose form cha (đổi chế độ chỉ Dispose,
+            // không qua OnFormClosing) không dọn tới => tự hủy ở đây để không nằm lại trong RAM.
+            Disposed += (s, e) =>
+            {
+                foreach (var f in _subFormCache.Values.ToList())
+                    if (!f.IsDisposed && Module_KhoGiaoDien.LaTrongKho(f)) { try { f.Dispose(); } catch { } }
+            };
         }
         private async void Form3_1_ThiDua_Vo_Load(object? sender, EventArgs e)
         {
@@ -70,20 +77,19 @@
                 await Task.Delay(300); // để trang đầu hiện hẳn và người dùng có thể thao tác
                 bool Dung() => _isClosing || IsDisposed;
                 // Kho giao diện chính (5 trang hay dùng) nạp xong rồi mới tới lượt các trang con này: không chen vào lúc vừa đăng nhập
-                if (!await Module_NhuongUI.ChoKhoChinhXongAsync(Dung)) return;
+                if (!await Module_NhuongUI.ChoKhoChinhXongAsync(Dung, uuTienKhiDangXem: this)) return;
                 var cacBuoc = new List<Func<Task>>();
                 if (Module_HoTroLuuDataTheoNamCu.LaPhienBanCBCS())
-                {
-                    cacBuoc.Add(() => TaoSanAsync<Form3_3_ThiDua_TapThe>(Dung));
-                    cacBuoc.Add(() => TaoSanAsync<Form3_5_ThiDua_TapTheNamCu>(Dung));
-                }
-                cacBuoc.Add(() => TaoSanAsync<Form3_4_ThiDua_CaNhanNamCu>(Dung));
+                    cacBuoc.Add(() => DungVaNapTruocAsync<Form3_3_ThiDua_TapThe>(Dung));
+                cacBuoc.Add(() => DungVaNapTruocAsync<Form3_4_ThiDua_CaNhanNamCu>(Dung));
+                if (Module_HoTroLuuDataTheoNamCu.LaPhienBanCBCS())
+                    cacBuoc.Add(() => DungVaNapTruocAsync<Form3_5_ThiDua_TapTheNamCu>(Dung));
                 foreach (var buoc in cacBuoc)
                 {
                     if (Dung()) return;
                     // Khối new + InitializeComponent (tới ~240 ms) không chia nhỏ được: chỉ làm khi người dùng đang ở trang
                     // Thống kê và rời tay 0,25 s; xếp hàng chung "lượt nặng" với các bộ dựng sẵn khác
-                    using var luot = await Module_NhuongUI.GiuLuotKhiTrangRanhAsync(this, Dung, ranhMs: 250);
+                    using var luot = await Module_NhuongUI.GiuLuotChoTrangConAsync(this, Dung, ranhMs: 250);
                     if (luot == null) return;
                     try { await buoc(); }
                     catch (Exception ex)
@@ -128,6 +134,28 @@
             if (!f.IsHandleCreated)
                 await Module_NhuongUI.TaoHandleTheoLatAsync(f, () => dung() || f.IsDisposed || f.Visible);
         }
+        /// <summary>
+        /// Trang con của menu hàng 2: dựng sẵn (handle chia lát) rồi chạy trước Load trong kho ẩn (Module_KhoGiaoDien.NapTruocTrangCon).
+        /// Lần bấm đầu chỉ còn đổi cha + vẽ. Trang đã từng hiện / đang hiện thì bỏ qua.
+        /// </summary>
+        private async Task DungVaNapTruocAsync<T>(Func<bool> dung) where T : Form, new()
+        {
+            Type t = typeof(T);
+            bool daCo = _subFormCache.TryGetValue(t, out Form? cu) && cu != null && !cu.IsDisposed;
+            if (daCo && (cu!.Visible || _daNapTruocKho.Contains(t) || _lanTaiCuoi.ContainsKey(t))) return;
+            await TaoSanAsync<T>(dung);
+            if (!_subFormCache.TryGetValue(t, out Form? f) || f == null) return;
+            bool ConAn() => !f.IsDisposed && !f.Visible && f.IsHandleCreated && !ReferenceEquals(f, _activeSubForm) && !_lanTaiCuoi.ContainsKey(t);
+            if (!ConAn()) return;
+            if (!await Module_NhuongUI.ChoRanhAsync(() => dung() || !ConAn(), ranhMs: 150, toiDaMs: 2000) || !ConAn()) return;
+            // Chữ ký chụp TRƯỚC khi Load đọc dữ liệu: CSDL / tệp năm cũ đổi sau đó thì lần mở thật tự đọc lại
+            _chuKyLanTai[t] = ChuKyDuLieu();
+            _lanTaiCuoi[t] = Environment.TickCount64;
+            _daNapTruocKho.Add(t);
+            using (Module_DoHieuNang.Doan($"Form3_1_ThiDua_Vo dựng sẵn: {t.Name} chạy trước Load trong kho"))
+                Module_KhoGiaoDien.NapTruocTrangCon(f, panelContent.ClientSize);
+        }
+        private readonly HashSet<Type> _daNapTruocKho = new();
         /// <summary>Lấy form từ RAM cache, chưa có thì tạo mới (chưa Show).</summary>
         private Form LayHoacTaoForm<T>() where T : Form, new()
         {
@@ -225,6 +253,7 @@
         private Form ChuyenSang<T>(string tieuDeForm) where T : Form, new()
         {
             Form target = LayHoacTaoForm<T>();
+            Module_KhoGiaoDien.DuaVeVungChua(target, panelContent);   // trang đã chạy trước Load trong kho: đổi cha (đang ẩn, chưa vẽ)
             Form? formCu = (_activeSubForm != null && !_activeSubForm.IsDisposed) ? _activeSubForm : null;
             Module_HeThong.TamDungVe(panelContent);   // khóa vẽ: trang mới + ẩn trang cũ hiện ra trong 1 lượt, không chớp
             panelContent.SuspendLayout();

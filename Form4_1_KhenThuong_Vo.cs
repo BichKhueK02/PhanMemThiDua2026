@@ -138,7 +138,7 @@ namespace PhanMemThiDua2026
             panelContent.SuspendLayout();
             try
             {
-                if (goc.Parent != panelContent) panelContent.Controls.Add(goc);   // chưa Show -> vẫn ẩn
+                Module_KhoGiaoDien.DuaVeVungChua(goc, panelContent);   // chưa Show -> vẫn ẩn (trang nạp trước nằm trong kho: đổi cha)
                 _activeSubForm = goc;
                 CapNhatKieuMenu(t);
                 _tieuDe[goc] = tieuDe;
@@ -470,8 +470,18 @@ namespace PhanMemThiDua2026
                 Form f;
                 using (Module_DoHieuNang.Doan($"Form4_1_KhenThuong_Vo dựng sẵn: new {t.Name} (InitializeComponent)")) f = _nhaMay[t]();
                 _formDuPhong[t] = f;
-                if (NapTruocTaoHandle)
-                    await Module_NhuongUI.TaoHandleTheoLatAsync(f, () => dung() || f.IsDisposed || f.Visible || !_formDuPhong.ContainsValue(f));
+                bool ConDuPhong() => !f.IsDisposed && !f.Visible && _formDuPhong.TryGetValue(t, out Form? cur) && ReferenceEquals(cur, f);
+                if (NapTruocTaoHandle
+                    && !await Module_NhuongUI.TaoHandleTheoLatAsync(f, () => dung() || !ConDuPhong()))
+                    return;
+                // Chạy trước Load (lưới, combo, đọc dữ liệu) trong kho ẩn: lần bấm đầu không còn ~0,15 s (máy yếu ~1 s) Load + đổ dữ liệu.
+                // Chữ ký CSDL chụp TRƯỚC khi đọc: CSDL đổi sau đó thì lần mở thật tự đọc lại (TaiDuLieuAsync so chữ ký).
+                if (!await Module_NhuongUI.ChoRanhAsync(() => dung() || !ConDuPhong(), ranhMs: 150, toiDaMs: 2000) || !ConDuPhong()) return;
+                _chuKyLanTai[t] = Module_ChuKyCSDL.Lay();
+                _lanTaiCuoi[t] = Environment.TickCount64;
+                _daTungHien.Add(f);
+                using (Module_DoHieuNang.Doan($"Form4_1_KhenThuong_Vo dựng sẵn: {t.Name} chạy trước Load trong kho"))
+                    Module_KhoGiaoDien.NapTruocTrangCon(f, panelContent.ClientSize);
             }
             catch (Exception ex)
             {
@@ -517,7 +527,7 @@ namespace PhanMemThiDua2026
                 bool Dung() => IsDisposed || _isClosing || (huy?.Invoke() ?? false);
                 await Task.Delay(600);   // để trang đầu tiên mở xong trước
                 // Kho giao diện chính (5 trang hay dùng) nạp xong rồi mới tới lượt các trang con này: không chen vào lúc vừa đăng nhập
-                if (!await Module_NhuongUI.ChoKhoChinhXongAsync(Dung)) return;
+                if (!await Module_NhuongUI.ChoKhoChinhXongAsync(Dung, uuTienKhiDangXem: this)) return;
                 foreach (Type t in new[]
                 {
                     typeof(Form4_3_KhenThuong_TapThe),
@@ -529,7 +539,8 @@ namespace PhanMemThiDua2026
                     if (Dung()) return;
                     // new + InitializeComponent của mỗi trang là 1 khối 40–240 ms không chia nhỏ được: chỉ làm khi người dùng
                     // đang ở trang Khen thưởng và đã rời chuột/bàn phím 0,25 s; xếp hàng chung "lượt nặng" với các bộ dựng sẵn khác
-                    using var luot = await Module_NhuongUI.GiuLuotKhiTrangRanhAsync(this, Dung, ranhMs: 250);
+                    if (_boNho.ContainsKey(t) || _formDuPhong.ContainsKey(t)) continue;   // đã mở/dựng rồi: khỏi giữ lượt
+                    using var luot = await Module_NhuongUI.GiuLuotChoTrangConAsync(this, Dung, ranhMs: 250);
                     if (luot == null) return;
                     await TaoDuPhongAsync(t, Dung);
                     await Task.Delay(150);
@@ -554,7 +565,13 @@ namespace PhanMemThiDua2026
         private void HuyFormDuPhong()
         {
             if (_isClosing || IsDisposed) return;
-            foreach (var f in _formDuPhong.Values) HuyForm(f);
+            foreach (var kv in _formDuPhong)
+            {
+                // Trang dự phòng có thể đã chạy trước Load: bỏ dấu "đã tải" của nó để bản dựng mới không bị coi là còn tươi
+                _lanTaiCuoi.Remove(kv.Key);
+                _chuKyLanTai.Remove(kv.Key);
+                HuyForm(kv.Value);
+            }
             _formDuPhong.Clear();
             foreach (var kv in _boNho.ToList())
             {

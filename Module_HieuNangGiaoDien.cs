@@ -1,4 +1,4 @@
-// Tệp gộp (2026-11-30) từ 6 module: Module_KhoGiaoDien, Module_NhuongUI, Module_UuTienDangNhap, Module_JitSong, Module_LuoiAo, Module_TamDungBoCuc. Mỗi phần sau phần đầu bắt đầu bằng dòng "═══ Phần gộp từ ...".
+﻿// Tệp gộp (2026-11-30) từ 6 module: Module_KhoGiaoDien, Module_NhuongUI, Module_UuTienDangNhap, Module_JitSong, Module_LuoiAo, Module_TamDungBoCuc. Mỗi phần sau phần đầu bắt đầu bằng dòng "═══ Phần gộp từ ...".
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Reflection;
@@ -67,6 +67,32 @@ namespace PhanMemThiDua2026
             if (f.IsDisposed || !LaTrongKho(f)) return;
             try { _createControlBool?.Invoke(f, new object[] { true }); }
             catch (Exception ex) { Debug.WriteLine("[Kho] CreateControl: " + (ex.InnerException ?? ex).Message); }
+        }
+        /// <summary>
+        /// Trang con của thanh menu hàng 2 (Form3_1/Form4_1): chạy TRƯỚC phần Load (cấu hình lưới, nạp combo, đọc dữ liệu) trong kho ẩn
+        /// rồi ẩn lại, đúng cỡ vùng chứa thật. Lần bấm đầu chỉ còn đổi cha + vẽ, như mở lại trang đã từng xem (đo 16/12: máy yếu
+        /// giả lập, lần đầu 0,7–1,5 s => mở lại ~0,1–0,2 s). Không Focus được trong kho nên không giật con trỏ của người dùng.
+        /// Trả false nếu không làm (form đã hiện / đang nằm ở nơi khác).
+        /// </summary>
+        public static bool NapTruocTrangCon(Form f, Size coVungChua)
+        {
+            if (f.IsDisposed || f.Visible) return false;
+            var k = Lay();
+            if (f.Parent != null && !ReferenceEquals(f.Parent, k)) f.Parent.Controls.Remove(f);
+            // Không Dock trong kho (kho rộng hơn vùng chứa): đặt đúng cỡ thật để lúc đưa ra khỏi dàn trang lại
+            if (f.Dock != DockStyle.None) f.Dock = DockStyle.None;
+            if (coVungChua.Width > 0 && coVungChua.Height > 0) f.Bounds = new Rectangle(Point.Empty, coVungChua);
+            if (f.Parent == null) k.Controls.Add(f);
+            ShowTrongKho(f);
+            if (!f.IsDisposed) f.Hide();   // lần hiện thật đi đúng đường "mở lại trang" (VisibleChanged/làm mới như cũ)
+            return !f.IsDisposed;
+        }
+        /// <summary>Đưa trang con (có thể đang nằm trong kho sau <see cref="NapTruocTrangCon"/>) về vùng chứa thật, Dock Fill. Gọi khi trang còn ẩn.</summary>
+        public static void DuaVeVungChua(Form f, Control vungChua)
+        {
+            if (f.IsDisposed) return;
+            if (!ReferenceEquals(f.Parent, vungChua)) vungChua.Controls.Add(f);
+            if (f.Dock != DockStyle.Fill) f.Dock = DockStyle.Fill;
         }
         /// <summary>Kích thước vùng chứa trang con (= PanelContainer của Form1_5_HeThong_KhungChinh) để mọi trang được dàn đúng cỡ thật.</summary>
         public static void DatKichThuoc(Size s)
@@ -363,11 +389,15 @@ namespace PhanMemThiDua2026
         /// Chờ (không chặn UI) tới khi kho chính nạp xong, tối đa <paramref name="toiDaMs"/> (quá hạn vẫn cho chạy để không bị bỏ đói).
         /// Trả false nếu cần dừng hẳn (form đóng...).
         /// </summary>
-        public static async Task<bool> ChoKhoChinhXongAsync(Func<bool> dung, int toiDaMs = 20000)
+        public static async Task<bool> ChoKhoChinhXongAsync(Func<bool> dung, int toiDaMs = 20000, Control? uuTienKhiDangXem = null)
         {
             var t = _khoChinhXong.Task;
             var sw = Stopwatch.StartNew();
-            while (!t.IsCompleted && !dung() && sw.ElapsedMilliseconds < toiDaMs)
+            // uuTienKhiDangXem: người dùng ĐANG đứng trên trang cha thì trang con của nó cần hơn các trang kho còn lại
+            // (máy yếu: kho chính mất 10–20 s, người dùng bấm menu hàng 2 lúc trang con chưa dựng => khựng ~1 s mỗi trang).
+            // Vẫn xếp hàng "lượt nặng" chung nên không chạy chồng với bước kho.
+            while (!t.IsCompleted && !dung() && sw.ElapsedMilliseconds < toiDaMs
+                   && !(uuTienKhiDangXem != null && DangDuocXem(uuTienKhiDangXem)))
                 await Task.WhenAny(t, Task.Delay(250));
             return !dung();
         }
@@ -380,13 +410,25 @@ namespace PhanMemThiDua2026
         /// Xếp hàng giữ "lượt nặng" (không chặn UI). Trả null nếu phải dừng hẳn trong lúc chờ. Dispose để nhả lượt.
         /// Giữ lượt rồi mới <see cref="ChoRanhAsync"/>: khối nặng chạy ngay sau khi rảnh, không chạy chồng bộ khác.
         /// </summary>
-        public static async Task<IDisposable?> GiuLuotNangAsync(Func<bool> dung)
+        public static async Task<IDisposable?> GiuLuotNangAsync(Func<bool> dung, bool uuTien = false)
         {
-            while (!await _luotNang.WaitAsync(250).ConfigureAwait(true))
-                if (dung()) return null;
-            if (dung()) { _luotNang.Release(); return null; }
-            return new NhaLuotNang();
+            // Bộ ưu tiên (trang con menu hàng 2 của trang cha ĐANG xem) xếp trước: bộ thường thấy có bộ ưu tiên đang chờ thì nhường.
+            // Đo 16/12: không ưu tiên thì bộ dựng trang hàng 2 chờ lượt ~5,5 s (sau Form4_6, hồ sơ...) - người dùng đã bấm trước đó.
+            if (uuTien) Interlocked.Increment(ref _soChoUuTien);
+            try
+            {
+                while (true)
+                {
+                    if (dung()) return null;
+                    if (!uuTien && Volatile.Read(ref _soChoUuTien) > 0) { await Task.Delay(100); continue; }
+                    if (await _luotNang.WaitAsync(uuTien ? 50 : 250).ConfigureAwait(true)) break;
+                }
+                if (dung()) { _luotNang.Release(); return null; }
+                return new NhaLuotNang();
+            }
+            finally { if (uuTien) Interlocked.Decrement(ref _soChoUuTien); }
         }
+        private static int _soChoUuTien;
         private sealed class NhaLuotNang : IDisposable
         {
             private int _daNha;
@@ -404,9 +446,9 @@ namespace PhanMemThiDua2026
         /// Chờ (không chặn UI, không giới hạn thời gian) tới khi người dùng đang xem <paramref name="trang"/>.
         /// Trả false khi phải dừng hẳn, hoặc máy cấu hình thấp (không dựng sẵn trang con: mở tới đâu dựng tới đó).
         /// </summary>
-        public static async Task<bool> ChoTrangDuocXemAsync(Control trang, Func<bool> dung)
+        public static async Task<bool> ChoTrangDuocXemAsync(Control trang, Func<bool> dung, bool choMayYeu = false)
         {
-            if (Module_CauHinhMay.MayYeu) return false;
+            if (Module_CauHinhMay.MayYeu && !choMayYeu) return false;
             while (!dung())
             {
                 if (trang.IsDisposed) return false;
@@ -423,18 +465,48 @@ namespace PhanMemThiDua2026
         /// </summary>
         /// <param name="ranhMs">Trang con ít dùng: giữ mặc định 1,5 s (người dùng đang đọc, không thấy khựng).
         /// Trang con hay mở (chi tiết, hồ sơ, nhập liệu): đặt ngắn hơn.</param>
-        public static async Task<IDisposable?> GiuLuotKhiTrangRanhAsync(Control trang, Func<bool> dung, int ranhMs = 1500)
+        /// <param name="choMayYeu">Cho chạy cả trên máy cấu hình thấp (chờ rảnh tay lâu hơn, tối thiểu 0,7 s): dùng cho trang con của
+        /// thanh menu hàng 2 - người dùng đang đứng trên trang cha thì gần như chắc chắn sẽ mở chúng.</param>
+        public static async Task<IDisposable?> GiuLuotKhiTrangRanhAsync(Control trang, Func<bool> dung, int ranhMs = 1500, bool choMayYeu = false)
         {
-            while (await ChoTrangDuocXemAsync(trang, dung))
+            if (choMayYeu && Module_CauHinhMay.MayYeu) ranhMs = Math.Max(ranhMs, 700);
+            while (await ChoTrangDuocXemAsync(trang, dung, choMayYeu))
             {
                 await Module_UuTienDangNhap.NhuongAsync();
-                var luot = await GiuLuotNangAsync(dung);
+                var luot = await GiuLuotNangAsync(dung, uuTien: choMayYeu);   // trang con menu hàng 2 (choMayYeu) = ưu tiên
                 if (luot == null) return null;
                 bool giu = false;
                 try
                 {
                     bool RoiTrang() => dung() || !DangDuocXem(trang);
                     if (!RoiTrang()) giu = await ChoRanhAsync(RoiTrang, ranhMs, int.MaxValue) && !RoiTrang();
+                }
+                finally { if (!giu) luot.Dispose(); }
+                if (giu) return luot;
+                await Task.Delay(NhipDoTrangMs);
+            }
+            return null;
+        }
+        /// <summary>
+        /// Lượt dựng sẵn cho trang con của thanh menu hàng 2 (Form3_1/Form4_1). Khác <see cref="GiuLuotKhiTrangRanhAsync"/>:
+        /// KHÔNG chờ người dùng mở trang cha (đo 16/12: chờ thì người dùng đã bấm hàng 2 ngay sau khi trang cha hiện, trang con
+        /// chưa kịp dựng). Chỉ chạy khi người dùng rảnh tay (đang xem trang cha: 0,25 s; đang ở trang khác: 0,8 s) và xếp hàng
+        /// "lượt nặng" chung; đang xem trang cha thì được ưu tiên. Máy cấu hình thấp: vẫn chỉ dựng khi đang xem trang cha (đỡ RAM).
+        /// </summary>
+        public static async Task<IDisposable?> GiuLuotChoTrangConAsync(Control trangCha, Func<bool> dung, int ranhMs = 250)
+        {
+            if (Module_CauHinhMay.MayYeu) return await GiuLuotKhiTrangRanhAsync(trangCha, dung, ranhMs, choMayYeu: true);
+            while (!dung() && !trangCha.IsDisposed)
+            {
+                await Module_UuTienDangNhap.NhuongAsync();
+                var luot = await GiuLuotNangAsync(dung, uuTien: DangDuocXem(trangCha));
+                if (luot == null) return null;
+                bool giu = false;
+                try
+                {
+                    int ranh = DangDuocXem(trangCha) ? ranhMs : Math.Max(ranhMs, 800);
+                    await ChoRanhAsync(dung, ranh, 1500);   // không rảnh trong 1,5 s thì nhả lượt cho bộ khác rồi thử lại
+                    giu = !dung() && !trangCha.IsDisposed && (TangToc || MsKeTuLanThaoTacCuoi() >= ranh);
                 }
                 finally { if (!giu) luot.Dispose(); }
                 if (giu) return luot;
