@@ -611,6 +611,7 @@ namespace PhanMemThiDua2026
         // Ngân sách RAM cho ảnh nhớ (màn 2K/4K: 1 ảnh 15–33 MB => 8 ảnh có thể 120–260 MB). Máy yếu giữ ít hơn.
         private const long NganSachAnhNho = 96L * 1024 * 1024;
         private const long NganSachAnhNhoMayYeu = 32L * 1024 * 1024;
+        private const long NganSachAnhNhoMayManh = 192L * 1024 * 1024;   // màn 2K/4K trên máy ≥ 12 GB: đủ chỗ cho cả 8 ảnh
         private readonly List<Type> _thuTuAnhNho = new();   // thứ tự dùng gần nhất (cuối = mới nhất) => bỏ ảnh lâu không dùng trước
         private void ChamAnhNho(Type t)
         {
@@ -623,7 +624,8 @@ namespace PhanMemThiDua2026
         {
             long tong = 0;
             foreach (var a in _anhNhoTrang.Values) tong += CoAnh(a);
-            long nganSach = Module_CauHinhMay.MayYeu ? NganSachAnhNhoMayYeu : NganSachAnhNho;
+            long nganSach = Module_CauHinhMay.MayYeu ? NganSachAnhNhoMayYeu
+                          : Module_CauHinhMay.MayManh ? NganSachAnhNhoMayManh : NganSachAnhNho;
             for (int i = 0; i < _thuTuAnhNho.Count && (_anhNhoTrang.Count > SoAnhNhoToiDa || tong > nganSach);)
             {
                 var k = _thuTuAnhNho[i];

@@ -4,6 +4,7 @@
 using Microsoft.Data.Sqlite;
 using System.Collections;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 namespace PhanMemThiDua2026
@@ -47,23 +48,27 @@ namespace PhanMemThiDua2026
             new("cs4.bak", "csdl4.db"),
             new("csex.bak", "csdlex.xlsx")
         };
-        // Ánh xạ tệp ẩn -> tệp DLL thực thi cần chép lại cạnh exe khi bị mất.
-        // Từ .NET 10 (13/12/2026) chỉ còn e_sqlite3.dll. Đã bỏ: data6/7/8/10/12 = 5 thư viện WPF *_cor3.dll của bản dựng cũ (bản publish
-        // .NET 10 của phần mềm và 3 exe đi kèm không còn dùng) và data11 = PhanMemThiDua2026.dll.config (cấu hình Properties.Settings
-        // cũ, mã nguồn không còn đọc). Tên các tệp đó vẫn nằm trong danh sách trắng thư mục gốc để máy cập nhật từ bản cũ không bị báo tệp lạ.
-        private static readonly Dictionary<string, string> DanhSachThuVienCore = new()
-        {
-            { "data9",  "e_sqlite3.dll" }
-        };
-        // Các tệp ĐƯỢC PHÉP tồn tại trong CoreDatabaseRepository: data1-4 = csdl1-4.db và data5 = csdlex.xlsx bản xuất xưởng
-        // (ServiceData > Khôi phục dữ liệu gốc chép ra), data9 = e_sqlite3.dll. Tệp khác (gồm data6/7/8/10/11/12 của bản trước .NET 10)
-        // bị TieuDietTepLa xóa ở lần tuần tra kế tiếp (trừ môi trường phát triển).
+        // Kho lõi CoreDatabaseRepository (2 vùng: Database\CongCuQuanLyCSDL\... và Database Backup\CongCuQuanLyCSDL\...).
+        // 15/12/2026: mọi tệp mang ĐÚNG tên và đuôi thật. Bỏ tên giả không đuôi data1-5/data9: tệp PE không đuôi (data9) rồi tự chép
+        // thành e_sqlite3.dll cạnh exe là đúng mẫu "thả DLL" mà phần mềm diệt virus theo dõi. Bản e_sqlite3.dll dự phòng KHÔNG bao giờ
+        // được chép ra cạnh exe nữa: thiếu/hỏng bản chính thì nạp thẳng bản dự phòng tại chỗ sau khi khớp mã băm SHA-256 ghi sẵn
+        // lúc build (DangKyNapThuVienDuPhong). Bản sao CSDL xuất xưởng (ServiceData > Khôi phục dữ liệu gốc chép ra) giữ nguyên nội dung.
+        // Tên KHÔNG bắt đầu bằng "csdl" để không lẫn với các chỗ dò CSDL thật theo tên (LaTepHongGiuLai, kiểm tra thư mục chuyển giao).
+        internal const string TEN_THU_VIEN_SQLITE = "e_sqlite3.dll";
         internal static readonly string[] DanhSachDataTheoThuTu =
         {
-            "data1", "data2", "data3", "data4", "data5", "data9"
+            "BanGoc_CSDL1.db", "BanGoc_CSDL2.db", "BanGoc_CSDL3.db", "BanGoc_CSDL4.db", "BanGoc_CSDLEx.xlsx", TEN_THU_VIEN_SQLITE
         };
         private static readonly HashSet<string> DanhSachDataHopLe =
             new(DanhSachDataTheoThuTu, StringComparer.OrdinalIgnoreCase);
+        // Tên cũ (trước 15/12/2026) -> tên mới. Chỉ là tệp DỮ LIỆU (SQLite/xlsx), đổi tên 1 lần tại chỗ trong kho lõi khi nâng cấp.
+        // data9 (DLL không đuôi) KHÔNG đổi tên thành .dll: bản dự phòng mới được sao từ bản chính đã khớp mã băm, data9 bị dọn như tệp lạ.
+        // data6/7/8/10/11/12 (thư viện của bản trước .NET 10) cũng bị dọn như tệp lạ.
+        private static readonly (string Cu, string Moi)[] TenCuKhoLoi =
+        {
+            ("data1", "BanGoc_CSDL1.db"), ("data2", "BanGoc_CSDL2.db"), ("data3", "BanGoc_CSDL3.db"),
+            ("data4", "BanGoc_CSDL4.db"), ("data5", "BanGoc_CSDLEx.xlsx")
+        };
         // Danh sách trắng của chính sách làm sạch (tạo 1 lần, không dựng lại mỗi lần gọi)
         private static readonly HashSet<string> AllowFilesBackup = new(StringComparer.OrdinalIgnoreCase)
             { "cs1.bak", "cs2.bak", "cs3.bak", "cs4.bak", "csex.bak", TEN_NHAT_KY_LAM_SACH, Module_HeThong.TEN_TEP_BIEU_TUONG_THU_MUC };
@@ -292,8 +297,9 @@ namespace PhanMemThiDua2026
                 // 1. Chỉ khôi phục các tệp Core Repository bị thiếu,
                 // không thực hiện kiểm tra toàn vẹn và băm SHA-256.
                 TuanTraVaPhucHoiCoreRepository(kiemTraToanVen: false);
-                // 2. Khôi phục thư viện hệ thống.
-                KhoiPhucThuVienHeThong();
+                // 2. Thư viện SQLite: KHÔNG chép gì ra cạnh exe. Thiếu bản chính thì DangKyNapThuVienDuPhong (Program.Main) nạp bản
+                //    dự phòng tại chỗ; ở đây chỉ ghi nhật ký nếu lượt này đang phải chạy bằng bản dự phòng.
+                GhiNhatKyNeuDungThuVienDuPhong();
                 string srcDir = Path.Combine(AppContext.BaseDirectory, THU_MUC_BACKUP);
                 string dbDir = Module_DanduongGPS.ThuMucCoSoDuLieu;
                 Directory.CreateDirectory(srcDir);
@@ -852,36 +858,172 @@ namespace PhanMemThiDua2026
                 catch (Exception ex) { Debug.WriteLine($"[GiuLaiTepPhuMoCoi] {p}: {ex.Message}"); }
             }
         }
-        // ===================== KHÔI PHỤC THƯ VIỆN HỆ THỐNG =====================
-        private static void KhoiPhucThuVienHeThong()
+        // ===================== THƯ VIỆN SQLITE: NẠP BẢN DỰ PHÒNG TẠI CHỖ =====================
+        // Bản chính e_sqlite3.dll nằm cạnh exe (bản publish) hoặc runtimes\win-x64\native (chạy từ bin). Thiếu/hỏng bản chính thì
+        // nạp THẲNG bản dự phòng trong kho lõi (không chép, không đổi tên, không cần khởi động lại), chỉ khi tệp đó khớp mã băm
+        // SHA-256 do MSBuild ghi vào exe lúc build (AssemblyMetadata "MaBamSqlite", xem .csproj): bản bị tráo/hỏng thì không nạp.
+        private const string KHOA_MA_BAM_SQLITE = "MaBamSqlite";
+        private static readonly Lazy<string> _maBamSqlite = new(DocMaBamSqlite);
+        private static volatile string? _thuVienDuPhongDangDung;   // khác null = lượt chạy này đang dùng bản dự phòng
+        [ThreadStatic] private static bool _dangNapThuVien;           // chặn gọi lồng khi NativeLibrary.TryLoad quay lại bộ nạp
+        private static string DocMaBamSqlite()
         {
             try
             {
-                string baseDir = AppContext.BaseDirectory;
-                string repositoryDir = Path.Combine(Module_DanduongGPS.ThuMucCoSoDuLieu, THU_MUC_CONG_CU, THU_MUC_REPOSITORY);
-                if (!Directory.Exists(repositoryDir)) return;
-                // Chỉ vài tệp nhỏ và hiếm khi thiếu: chạy tuần tự (Parallel chỉ tốn luồng và làm HDD chậm hơn)
-                foreach (var item in DanhSachThuVienCore)
+                foreach (var a in typeof(Module_KhoiTaoCSDL).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyMetadataAttribute), false))
+                    if (a is System.Reflection.AssemblyMetadataAttribute m && m.Key == KHOA_MA_BAM_SQLITE && !string.IsNullOrWhiteSpace(m.Value))
+                        return m.Value.Trim();
+            }
+            catch (Exception ex) { Debug.WriteLine("[MaBamSqlite] " + ex.Message); }
+            return string.Empty;
+        }
+        private static bool KhopMaBamSqlite(string path)
+        {
+            string chuan = _maBamSqlite.Value;
+            return chuan.Length > 0 && FileCoDuLieuHopLe(path) &&
+                   string.Equals(TinhSHA256(path), chuan, StringComparison.OrdinalIgnoreCase);
+        }
+        private static string ThuVienDuPhongTrongDatabase() =>
+            Path.Combine(AppContext.BaseDirectory, THU_MUC_DATABASE, THU_MUC_CONG_CU, THU_MUC_REPOSITORY, TEN_THU_VIEN_SQLITE);
+        private static string ThuVienDuPhongTrongBackup() =>
+            Path.Combine(AppContext.BaseDirectory, THU_MUC_BACKUP, THU_MUC_CONG_CU, THU_MUC_REPOSITORY, TEN_THU_VIEN_SQLITE);
+        /// <summary>Gọi ĐẦU TIÊN trong Program.Main, trước mọi lần dùng SQLite (kể cả luồng làm nóng).</summary>
+        internal static void DangKyNapThuVienDuPhong()
+        {
+            try
+            {
+                NativeLibrary.SetDllImportResolver(typeof(SQLitePCL.SQLite3Provider_e_sqlite3).Assembly, NapThuVienSqlite);
+            }
+            catch (Exception ex) { Debug.WriteLine("[DangKyNapThuVienDuPhong] " + ex.Message); }
+        }
+        private static IntPtr NapThuVienSqlite(string ten, System.Reflection.Assembly asm, DllImportSearchPath? duongTim)
+        {
+            if (_dangNapThuVien ||
+                !(ten.Equals("e_sqlite3", StringComparison.OrdinalIgnoreCase) || ten.Equals(TEN_THU_VIEN_SQLITE, StringComparison.OrdinalIgnoreCase)))
+                return IntPtr.Zero;   // để runtime tự nạp như bình thường
+            _dangNapThuVien = true;
+            try
+            {
+                // 1. Cách nạp bình thường (bản chính): y hệt trước đây, không tính mã băm => không chậm thêm
+                if (NativeLibrary.TryLoad(ten, asm, duongTim, out IntPtr h)) return h;
+                // 2. Bản chính thiếu/hỏng: nạp bản dự phòng tại chỗ nếu khớp mã băm
+                foreach (string p in new[] { ThuVienDuPhongTrongDatabase(), ThuVienDuPhongTrongBackup() })
                 {
-                    string target = Path.Combine(baseDir, item.Value);
-                    if (FileCoDuLieuHopLe(target)) continue;   // tệp 0 byte cũng được khôi phục
-                    string source = Path.Combine(repositoryDir, item.Key);
-                    if (!FileCoDuLieuHopLe(source)) continue;
-                    try
+                    if (KhopMaBamSqlite(p) && NativeLibrary.TryLoad(p, out h))
                     {
-                        SaoChepAnToan(source, target, false);
-                        Debug.WriteLine($"[ĐÃ KHÔI PHỤC THƯ VIỆN]: {Path.GetFileName(target)}");
-                    }
-                    catch (Exception ex)
-                    {
-                        Debug.WriteLine($"[LỖI SAO CHÉP THƯ VIỆN {target}]: {ex.Message}");
+                        _thuVienDuPhongDangDung = p;
+                        return h;
                     }
                 }
             }
-            catch (Exception ex)
+            catch (Exception ex) { Debug.WriteLine("[NapThuVienSqlite] " + ex.Message); }
+            finally { _dangNapThuVien = false; }
+            return IntPtr.Zero;
+        }
+        /// <summary>Lượt này phải chạy bằng bản dự phòng => ghi nhật ký để người dùng chép lại bộ cài (phần mềm vẫn chạy bình thường).</summary>
+        private static void GhiNhatKyNeuDungThuVienDuPhong()
+        {
+            try
             {
-                Debug.WriteLine("[Lỗi khôi phục thư viện hệ thống]: " + ex.Message);
+                // Bảo đảm SQLite đã được nạp (luồng làm nóng có thể chưa chạy tới) rồi mới xem đang dùng bản nào
+                using (var cn = new SqliteConnection("Data Source=:memory:")) cn.Open();
+                string? p = _thuVienDuPhongDangDung;
+                if (p == null) return;
+                Module_NhatKy.GhiNhatKy(TEN_TAI_KHOAN_HE_THONG, "CẢNH BÁO - Thiếu thư viện " + TEN_THU_VIEN_SQLITE,
+                    $"Tệp {TEN_THU_VIEN_SQLITE} cạnh phần mềm bị thiếu hoặc hỏng. Phần mềm đang chạy bằng bản dự phòng đã kiểm mã băm: {p}. " +
+                    "Hãy chép lại bộ cài phần mềm (giữ nguyên thư mục Database). Nếu phần mềm diệt virus đã xóa tệp này, hãy kiểm tra lại cảnh báo của nó.");
             }
+            catch (Exception ex) { Debug.WriteLine("[GhiNhatKyNeuDungThuVienDuPhong] " + ex.Message); }
+        }
+        /// <summary>
+        /// Giữ 2 bản dự phòng e_sqlite3.dll trong kho lõi luôn khớp mã băm: thiếu/lệch (vd vừa nâng phiên bản SQLite) thì SAO từ
+        /// bản đang khớp mã băm (bản chính hoặc bản dự phòng còn lại). Chỉ chép VÀO kho dữ liệu, không bao giờ ra cạnh exe;
+        /// chép thẳng bằng File.Copy (không qua tệp tạm rồi đổi tên) và kiểm lại mã băm sau khi chép.
+        /// </summary>
+        private static void KiemTraThuVienDuPhong(string dirDatabase, string dirBackup, KetQuaTuanTra kq, bool kiemTraToanVen)
+        {
+            if (_maBamSqlite.Value.Length == 0) return;   // bản build không có mã băm: không đụng tới
+            string[] cacBanChinh =
+            {
+                Path.Combine(AppContext.BaseDirectory, TEN_THU_VIEN_SQLITE),
+                Path.Combine(AppContext.BaseDirectory, "runtimes", "win-x64", "native", TEN_THU_VIEN_SQLITE)
+            };
+            string[] cacBanDuPhong = { Path.Combine(dirDatabase, TEN_THU_VIEN_SQLITE), Path.Combine(dirBackup, TEN_THU_VIEN_SQLITE) };
+            // Lúc khởi động (không kiểm toàn vẹn): 2 bản dự phòng còn và cùng cỡ với bản chính => bỏ qua, không băm (khởi động nhanh)
+            if (!kiemTraToanVen)
+            {
+                string? chinh = Array.Find(cacBanChinh, FileCoDuLieuHopLe);
+                if (chinh != null)
+                {
+                    long co = new FileInfo(chinh).Length;
+                    if (Array.TrueForAll(cacBanDuPhong, p => FileCoDuLieuHopLe(p) && new FileInfo(p).Length == co)) return;
+                }
+            }
+            string? nguon = null;
+            foreach (string p in cacBanChinh.Concat(cacBanDuPhong))
+                if (KhopMaBamSqlite(p)) { nguon = p; break; }
+            if (nguon == null)
+            {
+                kq.CanhBao++;
+                kq.ChiTiet.Add($"[CẢNH BÁO ĐỎ] Không còn bản {TEN_THU_VIEN_SQLITE} nào khớp mã băm (cả bản chính và 2 bản dự phòng). Hãy chép lại bộ cài.");
+                return;
+            }
+            foreach (string dich in cacBanDuPhong)
+            {
+                if (string.Equals(dich, nguon, StringComparison.OrdinalIgnoreCase) || KhopMaBamSqlite(dich)) continue;
+                try
+                {
+                    if (File.Exists(dich))
+                    {
+                        kq.TepHong++;
+                        ThaoGoQuyenReadOnly(dich);
+                        File.Delete(dich);
+                    }
+                    File.Copy(nguon, dich);
+                    if (!KhopMaBamSqlite(dich))
+                    {
+                        XoaTepBestEffort(dich);
+                        throw new IOException("Bản vừa chép không khớp mã băm.");
+                    }
+                    DatReadOnly(dich);
+                    kq.TepDuocCuu++;
+                    kq.ChiTiet.Add($"[KHÔI PHỤC] Bản dự phòng {TEN_THU_VIEN_SQLITE} được sao từ '{nguon}' → '{dich}' (đã khớp mã băm).");
+                }
+                catch (Exception ex)
+                {
+                    kq.ChiTiet.Add($"[LỖI KHÔI PHỤC] Không tạo được bản dự phòng '{dich}': {ex.Message}");
+                    Debug.WriteLine($"[KiemTraThuVienDuPhong] {dich}: {ex.Message}");
+                }
+            }
+        }
+        /// <summary>Nâng cấp 1 lần: tệp dữ liệu tên cũ không đuôi (data1-5) -> tên mới có đuôi thật, tại chỗ trong cùng thư mục.</summary>
+        private static void ChuyenTenCuKhoLoi(string thuMuc, string tenVung, KetQuaTuanTra kq)
+        {
+            foreach (var (cu, moi) in TenCuKhoLoi)
+            {
+                string pCu = Path.Combine(thuMuc, cu), pMoi = Path.Combine(thuMuc, moi);
+                if (!FileCoDuLieuHopLe(pCu) || FileCoDuLieuHopLe(pMoi)) continue;   // đã có bản tên mới: tên cũ bị dọn như tệp lạ
+                try
+                {
+                    ThaoGoQuyenReadOnly(pCu);
+                    ThaoGoQuyenReadOnly(pMoi);
+                    File.Move(pCu, pMoi, true);
+                    DatReadOnly(pMoi);
+                    kq.ChiTiet.Add($"[NÂNG CẤP] '{cu}' → '{moi}' tại vùng {tenVung}.");
+                }
+                catch (Exception ex)
+                {
+                    kq.ChiTiet.Add($"[LỖI NÂNG CẤP] Không đổi được '{cu}' → '{moi}' tại vùng {tenVung}: {ex.Message}");
+                }
+            }
+        }
+        /// <summary>Tên cũ chưa chuyển được sang tên mới (bản tên mới chưa có) => KHÔNG được dọn như tệp lạ, kẻo mất bản xuất xưởng.</summary>
+        private static bool LaTenCuChuaChuyen(string thuMuc, string tenTep)
+        {
+            foreach (var (cu, moi) in TenCuKhoLoi)
+                if (cu.Equals(tenTep, StringComparison.OrdinalIgnoreCase))
+                    return !FileCoDuLieuHopLe(Path.Combine(thuMuc, moi));
+            return false;
         }
         // ===================== ĐỒNG BỘ THƯ MỤC CÔNG CỤ & HƯỚNG DẪN =====================
         private sealed class KetQuaDongBo
@@ -1559,12 +1701,18 @@ namespace PhanMemThiDua2026
                     Directory.CreateDirectory(dirDatabase);
                     Directory.CreateDirectory(dirBackup);
                     var kq = new KetQuaTuanTra();
+                    // BƯỚC 0: Nâng cấp tên cũ không đuôi (data1-5) sang tên thật - PHẢI trước bước dọn tệp lạ
+                    ChuyenTenCuKhoLoi(dirDatabase, "Database Gốc", kq);
+                    ChuyenTenCuKhoLoi(dirBackup, "Database Backup", kq);
                     // BƯỚC 1: Tiêu diệt tệp lạ
                     TieuDietTepLa(dirDatabase, "Database Gốc", kq);
                     TieuDietTepLa(dirBackup, "Database Backup", kq);
-                    // BƯỚC 2: Khôi phục chéo + kiểm tra toàn vẹn (nếu được yêu cầu)
+                    // BƯỚC 2: Thư viện SQLite dự phòng: chuẩn là mã băm ghi lúc build (không dùng luật "lệch thì không ghi đè" của tệp dữ liệu)
+                    KiemTraThuVienDuPhong(dirDatabase, dirBackup, kq, kiemTraToanVen);
+                    // BƯỚC 3: Khôi phục chéo + kiểm tra toàn vẹn (nếu được yêu cầu) cho các tệp dữ liệu
                     foreach (string fileName in DanhSachDataTheoThuTu)
                     {
+                        if (fileName.Equals(TEN_THU_VIEN_SQLITE, StringComparison.OrdinalIgnoreCase)) continue;
                         KiemTraMotTep(
                             fileName,
                             dirDatabase,
@@ -1572,7 +1720,7 @@ namespace PhanMemThiDua2026
                             kq,
                             kiemTraToanVen);
                     }
-                    // BƯỚC 3: Ghi nhật ký
+                    // BƯỚC 4: Ghi nhật ký
                     GhiNhatKyTuanTra(kq);
                 }
                 catch (Exception ex)
@@ -1588,6 +1736,7 @@ namespace PhanMemThiDua2026
             {
                 string fileName = Path.GetFileName(filePath);
                 if (DanhSachDataHopLe.Contains(fileName)) continue;   // file hợp lệ → giữ nguyên
+                if (LaTenCuChuaChuyen(thuMucPath, fileName)) continue;   // bản xuất xưởng tên cũ chưa đổi được tên: giữ lại
                 try
                 {
                     ThaoGoQuyenReadOnly(filePath);

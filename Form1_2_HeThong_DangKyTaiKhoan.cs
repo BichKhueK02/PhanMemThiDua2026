@@ -31,15 +31,14 @@ namespace PhanMemThiDua2026
             this.AcceptButton = btn_Luu;
             this.FormBorderStyle = FormBorderStyle.FixedSingle;
             this.MaximizeBox = false;
-            // ⭐ Căn giữa thủ công lớp 2 chống lệch màn hình phụ
-            var screen = Screen.PrimaryScreen;
-            if (screen != null)
-            {
-                this.Location = new Point(
-                    (screen.Bounds.Width - this.Width) / 2,
-                    (screen.Bounds.Height - this.Height) / 2
-                );
-            }
+            // Căn giữa trên ĐÚNG màn hình đang dùng (màn hình của cửa sổ mở form này, không có thì màn hình có con trỏ),
+            // trong VÙNG LÀM VIỆC (trừ thanh tác vụ). Trước đây luôn căn theo màn hình chính, tính cả thanh tác vụ:
+            // máy 2 màn hình thì form nhảy sang màn hình kia, màn hình thấp thì đáy form bị thanh tác vụ che.
+            var manHinh = Owner != null ? Screen.FromControl(Owner) : Screen.FromPoint(Cursor.Position);
+            Rectangle vung = manHinh.WorkingArea;
+            this.Location = new Point(
+                vung.Left + Math.Max(0, (vung.Width - this.Width) / 2),
+                vung.Top + Math.Max(0, (vung.Height - this.Height) / 2));
             // Mặc định mật khẩu ẩn
             text_MatKhauMoi.UseSystemPasswordChar = true;
             text_NhapLaiMatKhau.UseSystemPasswordChar = true;

@@ -65,6 +65,8 @@ namespace PhanMemThiDua2026
         {
             // 1. Bẫy lỗi toàn cục phải gắn TRƯỚC mọi thứ khác.
             ConfigureGlobalExceptionHandlers();
+            // 1a. Bộ nạp e_sqlite3.dll: thiếu/hỏng bản chính thì nạp bản dự phòng (khớp mã băm) tại chỗ. Phải đứng trước MỌI lần dùng SQLite.
+            Module_KhoiTaoCSDL.DangKyNapThuVienDuPhong();
             // 2. Nền tảng WinForms (DPI -> visual styles -> font mặc định).
             ConfigureWinForms();
             // 2a. Thư mục chứa phần mềm có tệp/thư mục lạ (vd. tệp .exe bị cắt sang nơi khác) => cảnh báo và dừng.

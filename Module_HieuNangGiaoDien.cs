@@ -541,6 +541,20 @@ namespace PhanMemThiDua2026
         private const long RamToiThieu = 4608L * 1024 * 1024;           // máy 4 GB (Windows báo ~3,8 GB) trở xuống: máy yếu
         public static bool MayYeu { get; } = XacDinh();
         /// <summary>
+        /// Máy mạnh: từ 4 luồng CPU và từ ~12 GB RAM trở lên (máy 16 GB Windows báo ~15,8 GB). Cho phép giữ thêm bộ đệm
+        /// (ảnh nhớ trang...): RAM dư thì dùng cho mượt, máy trung bình giữ như cũ.
+        /// </summary>
+        public static bool MayManh { get; } = XacDinhMayManh();
+        private static bool XacDinhMayManh()
+        {
+            try
+            {
+                if (MayYeu || Environment.ProcessorCount < 4) return false;
+                return GC.GetGCMemoryInfo().TotalAvailableMemoryBytes >= 12L * 1024 * 1024 * 1024;
+            }
+            catch { return false; }
+        }
+        /// <summary>
         /// Chu kỳ Timer cho hiệu ứng tính theo thời gian thật. Đồng hồ hệ thống Windows mặc định nhảy 15,6 ms nên
         /// Interval = 16 thường bị làm tròn lên 2 nhịp (~31 ms, ~32 khung/giây); 15 => ~15,6 ms (~64 khung/giây) như các hiệu ứng khác.
         /// Máy yếu giữ 16 (như cũ) để không tranh CPU với việc thật đang chạy.

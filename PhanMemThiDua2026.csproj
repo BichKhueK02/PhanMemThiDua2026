@@ -42,6 +42,8 @@
     <PublishReadyToRun Condition="'$(RuntimeIdentifier)' != ''">true</PublishReadyToRun>
     <TieredCompilation>true</TieredCompilation>
     <TieredPGO>true</TieredPGO>
+    <!-- Khóa phiên bản gói NuGet (packages.lock.json đưa lên git): nhiều năm sau build lại vẫn ra đúng bộ thư viện cũ -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
   <!-- ServiceBackup / ServiceRestore là 2 dự án RIÊNG (có .csproj riêng) đặt trong thư mục này để tiện quản lý:
        KHÔNG được biên dịch chung vào phần mềm mẹ (trùng Program/AssemblyInfo => lỗi build). -->
@@ -53,6 +55,24 @@
     <None Remove="ServiceBackup\**;ServiceRestore\**;Tests\**;ThuVien\**" />
     <Content Remove="ServiceBackup\**;ServiceRestore\**;Tests\**;ThuVien\**" />
   </ItemGroup>
+  <!-- Mã băm SHA-256 của e_sqlite3.dll (win-x64) lấy thẳng từ gói NuGet, ghi vào exe (AssemblyMetadata "MaBamSqlite").
+       Module_KhoiTaoCSDL chỉ nạp/giữ bản dự phòng khớp đúng mã băm này => nâng phiên bản SQLite thì mã băm tự đổi theo, không sửa tay. -->
+  <Target Name="GhiMaBamSqlite" BeforeTargets="GetAssemblyAttributes" DependsOnTargets="ResolvePackageAssets">
+    <ItemGroup>
+      <_TepSqliteGoc Include="@(RuntimeTargetsCopyLocalItems)" Condition="'%(Filename)%(Extension)' == 'e_sqlite3.dll' And '%(RuntimeIdentifier)' == 'win-x64'" />
+      <_TepSqliteGoc Include="@(NativeCopyLocalItems)" Condition="'%(Filename)%(Extension)' == 'e_sqlite3.dll'" />
+    </ItemGroup>
+    <GetFileHash Files="@(_TepSqliteGoc)" Algorithm="SHA256" HashEncoding="hex" Condition="'@(_TepSqliteGoc)' != ''">
+      <Output TaskParameter="Items" ItemName="_TepSqliteDaBam" />
+    </GetFileHash>
+    <PropertyGroup>
+      <MaBamSqlite>%(_TepSqliteDaBam.FileHash)</MaBamSqlite>
+    </PropertyGroup>
+    <Error Condition="'$(MaBamSqlite)' == ''" Text="Không tìm thấy e_sqlite3.dll (win-x64) trong gói NuGet để ghi mã băm." />
+    <ItemGroup>
+      <AssemblyMetadata Include="MaBamSqlite" Value="$(MaBamSqlite)" />
+    </ItemGroup>
+  </Target>
   <!-- Cho dự án kiểm thử gọi các lớp internal (Module_KetNoiCSDL, Module_QuyTacPhanLoai...). Không ảnh hưởng bản phát hành. -->
   <ItemGroup>
     <InternalsVisibleTo Include="PhanMemThiDua2026.Tests" />
