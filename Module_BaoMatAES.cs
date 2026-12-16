@@ -639,12 +639,13 @@ public static class Module_BaoMatAES
     //  ĐỌC: GiaiMa_CSDL1 hiểu v6 và mọi định dạng cũ (v1/v2/v5). GHI: MaHoa_CSDL1. GiaiMa() thường KHÔNG đọc được v6.
     //  ⚠ KHÔNG áp dụng cho Key_KhoiDong (LaySignatureHeThong dùng chính CHUỖI MÃ làm chữ ký => mã hóa lại là mất chữ ký)
     //    và Admin_DefaultValue (chuỗi trộn độ dài cố định 47).
-    //  ⚠ Phần mềm bản CŨ không đọc được ô v6: còn máy chạy bản cũ nhận csdl1 của máy này thì đặt GhiCSDL1_V6 = false.
+    //  ⚠ Phần mềm bản CŨ không đọc được ô v6. 16/12/2026: CÒN máy chạy bản cũ nhận csdl1 (chuyển giao, khôi phục) => GhiCSDL1_V6 = false:
+    //    ghi bằng MaHoa() (v5) như mọi CSDL khác, và NangCapCSDL1 đưa ô v6 đã có về v5. Mọi máy đã lên bản mới thì mới bật lại true.
     private const string PREFIX_V6 = "v6|";
     private const string NHAN_KHOA_V6 = "PMTD2026|V6|AES-256-GCM|CSDL1";
     private const int V6_KHOI_DEM = 32;
-    /// <summary>true (mặc định): ô csdl1 ghi v6 và ô cũ được nâng cấp nền. false: ghi như MaHoa(), không nâng cấp. Đọc luôn hiểu cả hai.</summary>
-    public static volatile bool GhiCSDL1_V6 = true;
+    /// <summary>true: ô csdl1 ghi v6 và ô cũ được nâng cấp nền. false (hiện tại): ghi như MaHoa(), ô v6 đã có được đưa về định dạng chung. Đọc luôn hiểu cả hai.</summary>
+    public static volatile bool GhiCSDL1_V6 = false;
     // Bảng.cột là một phần của định dạng (AAD): KHÔNG đổi chuỗi trả về, đổi là không đọc được dữ liệu đã ghi.
     private static (string Bang, string Cot) ViTriO(OCSDL1 o) => o switch
     {
@@ -739,9 +740,14 @@ public static class Module_BaoMatAES
     /// Chạy nhiều lần vô hại (không còn ô cũ thì không ghi gì). Ô không chắc chắn (văn bản thường, v1, BCrypt, giải không được)
     /// được GIỮ NGUYÊN, vẫn đọc như trước. Gọi ở luồng nền. Trả về số ô đã chuyển.
     /// </summary>
+    /// <summary>
+    /// Đưa các ô csdl1 về ĐÚNG định dạng cờ GhiCSDL1_V6 đang chọn: true => v2/v5 lên v6; false => v6 về MaHoa() (v5),
+    /// để csdl1 chép sang máy chạy bản cũ (chưa hiểu v6) vẫn đăng nhập được. Chỉ ghi ô giải mã + mã hóa lại khớp 100%. Trả số ô đã ghi.
+    /// </summary>
     public static int NangCapCSDL1(string duongDan)
     {
-        if (!GhiCSDL1_V6 || string.IsNullOrWhiteSpace(duongDan) || !File.Exists(duongDan)) return 0;
+        if (string.IsNullOrWhiteSpace(duongDan) || !File.Exists(duongDan)) return 0;
+        bool lenV6 = GhiCSDL1_V6;
         using var conn = Module_KetNoiCSDL.MoKetNoi(duongDan, khongTaoMoi: true, pooling: false, thoiGianCho: 5);
         var oCu = new List<(OCSDL1 O, long Id, string Cu)>();
         foreach (OCSDL1 o in Enum.GetValues<OCSDL1>())
@@ -750,7 +756,9 @@ public static class Module_BaoMatAES
             try
             {
                 using var doc = conn.CreateCommand();
-                doc.CommandText = $"SELECT ID, {cot} FROM {bang} WHERE substr({cot}, 1, 3) IN ('{PREFIX_V2}', '{PREFIX_V5}')";
+                doc.CommandText = lenV6
+                    ? $"SELECT ID, {cot} FROM {bang} WHERE substr({cot}, 1, 3) IN ('{PREFIX_V2}', '{PREFIX_V5}')"
+                    : $"SELECT ID, {cot} FROM {bang} WHERE substr({cot}, 1, 3) = '{PREFIX_V6}'";
                 using var rd = doc.ExecuteReader();
                 while (rd.Read()) oCu.Add((o, rd.GetInt64(0), rd.GetString(1)));
             }
@@ -766,11 +774,23 @@ public static class Module_BaoMatAES
         using var tx = conn.BeginTransaction();
         foreach (var (o, id, cu) in oCu)
         {
-            string ro = GiaiMaKhongLuuDem(cu);
-            // v2 không có thẻ xác thực: sai khóa vẫn có thể ra chuỗi rác => có ký tự hỏng/điều khiển thì không đụng tới
-            if (ro.Length == 0 || ro.Any(c => c == '\uFFFD' || char.IsControl(c))) continue;
-            string moi = MaHoaV6(ro, o);
-            if (!string.Equals(GiaiMaV6(moi, o), ro, StringComparison.Ordinal)) continue;
+            string ro, moi;
+            if (lenV6)
+            {
+                ro = GiaiMaKhongLuuDem(cu);
+                // v2 không có thẻ xác thực: sai khóa vẫn có thể ra chuỗi rác => có ký tự hỏng/điều khiển thì không đụng tới
+                if (ro.Length == 0 || ro.Any(c => c == '\uFFFD' || char.IsControl(c))) continue;
+                moi = MaHoaV6(ro, o);
+                if (!string.Equals(GiaiMaV6(moi, o), ro, StringComparison.Ordinal)) continue;
+            }
+            else
+            {
+                // v6 có thẻ GCM: sai khóa/sai cột/hỏng => ném lỗi => giữ nguyên ô (không bao giờ ghi "" đè tài khoản)
+                try { ro = GiaiMaV6(cu, o); } catch (Exception) { continue; }
+                if (ro.Length == 0) continue;
+                moi = MaHoa(ro);
+                if (!LaChuoiMa(moi) || !string.Equals(GiaiMaKhongLuuDem(moi), ro, StringComparison.Ordinal)) continue;
+            }
             var (bang, cot) = ViTriO(o);
             using var ghi = conn.CreateCommand();
             ghi.Transaction = tx;

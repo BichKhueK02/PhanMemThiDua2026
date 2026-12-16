@@ -1769,6 +1769,9 @@ namespace PhanMemThiDua2026
                     System.Globalization.CultureInfo.InvariantCulture,
                     System.Globalization.DateTimeStyles.None, out DateTime dt))
                 item.ThoiGianParsed = dt.Date;
+            else if (DateTime.TryParseExact(tg, Module_HeThong.DinhDang_NgayGio_CuDauKhac,
+                         System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out DateTime dt3))
+                item.ThoiGianParsed = dt3.Date;
             else if (DateTime.TryParse(tg, out DateTime dt2))
                 item.ThoiGianParsed = dt2.Date;
             item.DaGiaiMaBoLoc = true;

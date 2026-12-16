@@ -308,8 +308,8 @@ namespace PhanMemThiDua2026
         {
             try
             {
-                string? canhBao = Module_DanduongGPS.CanhBaoMoiTruong;
-                if (string.IsNullOrEmpty(canhBao) || !canhBao.Contains("thư mục dữ liệu", StringComparison.OrdinalIgnoreCase)) return false;
+                if (!Module_DanduongGPS.LoiQuyenGhiThuMuc) return false;
+                string canhBao = Module_DanduongGPS.CanhBaoMoiTruong ?? "";
                 HienThongBaoXanh("Cảnh báo quyền ghi", "Cảnh báo quyền ghi", "Phần mềm không ghi được vào thư mục dữ liệu",
                     canhBao + "\n\n" +
                     "Mọi thay đổi (nhập liệu, cài đặt, sao lưu) sẽ KHÔNG lưu được.\n" +
@@ -400,8 +400,8 @@ namespace PhanMemThiDua2026
                 // YÊU CẦU: Module_KhoiTaoCSDL phải có hàm public static void BaoTriSauKhoiDong().
                 RunBackgroundStep(ct, "Tuần tra & đồng bộ CSDL",
                     () => Module_KhoiTaoCSDL.BaoTriSauKhoiDong());
-                // Ô csdl1 còn định dạng cũ (nâng cấp phần mềm, vừa khôi phục/chuyển giao CSDL cũ) => chuyển sang v6; đã xong thì chỉ đọc
-                RunBackgroundStep(ct, "Nâng cấp mã hóa csdl1",
+                // Ô csdl1 về đúng định dạng cờ GhiCSDL1_V6 (hiện false: ô v6 => v5 để máy bản cũ đọc được csdl1); đã đúng thì chỉ đọc
+                RunBackgroundStep(ct, "Đồng bộ định dạng mã hóa csdl1",
                     () => Module_BaoMatAES.NangCapCSDL1(Module_DanduongGPS.DuongDanCSDL1));
                 RunBackgroundStep(ct, "Xóa bảng nhập tạm còn sót",
                     () => Module_BangNhapTam.XoaConSot(Module_DanduongGPS.DuongDanCSDL2));

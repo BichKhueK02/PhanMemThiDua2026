@@ -32,6 +32,11 @@ namespace PhanMemThiDua2026
         public static string DuongDanCSDL4ex { get; private set; } = string.Empty;
         /// <summary>Cảnh báo môi trường (vd: thư mục dữ liệu không ghi được). Null nếu không có vấn đề. Giao diện có thể hiển thị để chẩn đoán.</summary>
         public static string? CanhBaoMoiTruong { get; private set; }
+        /// <summary>Thư mục dữ liệu không tạo/ghi được (Program.ShowEnvironmentWarning dựa vào cờ này, không dò câu chữ).</summary>
+        public static bool LoiQuyenGhiThuMuc { get; private set; }
+        /// <summary>Nối thêm cảnh báo (nhiều sự cố cùng lúc thì giữ đủ, không ghi đè).</summary>
+        private static void ThemCanhBao(string noiDung) =>
+            CanhBaoMoiTruong = string.IsNullOrEmpty(CanhBaoMoiTruong) ? noiDung : CanhBaoMoiTruong + "\n" + noiDung;
         // ===================== KHÓA MÃ HÓA =====================
         // volatile: 4 trường *_KeyMaHoa được đọc không khóa ở nhiều luồng (double-checked locking). Trên ARM64 (Windows on ARM)
         // nếu thiếu volatile, luồng khác có thể thấy "cờ hiệu" đã gán nhưng các khóa còn lại chưa hiển thị.
@@ -215,7 +220,7 @@ namespace PhanMemThiDua2026
             DamBaoKhoaDaNap();
             if (!KhoaDaSanSang)
             {
-                CanhBaoMoiTruong = (CanhBaoMoiTruong == null ? "" : CanhBaoMoiTruong + "\n") + "Không nạp được khóa mã hóa hệ thống.";
+                ThemCanhBao("Không nạp được khóa mã hóa hệ thống.");
                 // DỪNG tại đây: khôi phục/đồng bộ CSDL bằng khóa rỗng sẽ tạo ra tệp không giải mã được.
                 return;
             }
@@ -314,7 +319,8 @@ namespace PhanMemThiDua2026
             catch (Exception ex)
             {
                 Debug.WriteLine("[TaoThuMucNeuChuaCo] " + ex.Message);
-                CanhBaoMoiTruong = "Không tạo được thư mục dữ liệu: " + ex.Message;
+                LoiQuyenGhiThuMuc = true;
+                ThemCanhBao("Không tạo được thư mục dữ liệu: " + ex.Message);
             }
         }
         /// <summary>
@@ -331,7 +337,8 @@ namespace PhanMemThiDua2026
             catch (Exception ex)
             {
                 Debug.WriteLine("[KiemTraQuyenGhi] " + ex.Message);
-                CanhBaoMoiTruong = "Thư mục dữ liệu không có quyền ghi: " + ThuMucCoSoDuLieu;
+                LoiQuyenGhiThuMuc = true;
+                ThemCanhBao("Thư mục dữ liệu không có quyền ghi: " + ThuMucCoSoDuLieu);
             }
         }
         /// <summary>Tệp tồn tại và khác 0 byte.</summary>

@@ -200,7 +200,7 @@ namespace PhanMemThiDua2026
                     int hang = rd.GetInt32(0) - 1;
                     for (int c = 0; c < SoCot; c++)
                     {
-                        string s = (rd.IsDBNull(c + 1) ? "0" : rd.GetValue(c + 1)?.ToString() ?? "0").Replace("%", "");
+                        string s = (rd.IsDBNull(c + 1) ? "0" : rd.GetValue(c + 1)?.ToString() ?? "0").Replace("%", "").Trim().Replace(',', '.');   // "12,5" (dấu phẩy thập phân) đọc như "12.5"
                         t[hang, c] = (double.TryParse(s, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double v) ? v : 0) / 100.0;
                     }
                 }

@@ -224,7 +224,10 @@ namespace PhanMemThiDua2026
             {
                 row["Ten"] = TryGiaiMa(row["Ten"]);
                 string tg = TryGiaiMa(row["ThoiGian"]);
-                row["ThoiGian"] = DateTime.TryParse(tg, out DateTime dtParsed) ? dtParsed.ToString(Module_HeThong.DinhDang_NgayGio) : tg;
+                row["ThoiGian"] = DateTime.TryParseExact(tg, Module_HeThong.DinhDang_NgayGio_CSDL, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out DateTime dtParsed)
+                                 || DateTime.TryParseExact(tg, Module_HeThong.DinhDang_NgayGio_CuDauKhac, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out dtParsed)
+                                 || DateTime.TryParse(tg, out dtParsed)
+                    ? dtParsed.ToString(Module_HeThong.DinhDang_NgayGio) : tg;
                 row["STT"] = stt++.ToString();
             }
             kryptonDataGridView1_DanhSach_DonVi.DataSource = dt;

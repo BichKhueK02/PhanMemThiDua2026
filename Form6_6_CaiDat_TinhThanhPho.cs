@@ -149,6 +149,7 @@ namespace PhanMemThiDua2026
         {
             if (string.IsNullOrEmpty(thoiGian)) return string.Empty;
             if (DateTime.TryParseExact(thoiGian, Module_HeThong.DinhDang_NgayGio_CSDL, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime t) ||
+                DateTime.TryParseExact(thoiGian, Module_HeThong.DinhDang_NgayGio_CuDauKhac, CultureInfo.InvariantCulture, DateTimeStyles.None, out t) ||
                 DateTime.TryParse(thoiGian, out t))
                 return t.ToString(Module_HeThong.DinhDang_NgayGio, CultureInfo.InvariantCulture);
             return thoiGian;

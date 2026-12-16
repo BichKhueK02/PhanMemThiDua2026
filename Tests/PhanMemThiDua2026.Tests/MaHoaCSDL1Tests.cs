@@ -4,12 +4,54 @@ using Xunit;
 
 namespace PhanMemThiDua2026.Tests
 {
-    /// <summary>Mã hóa "v6|" riêng cho csdl1: khứ hồi, đọc định dạng cũ, gắn với cột, nâng cấp CSDL cũ an toàn.</summary>
+    /// <summary>Lớp đổi cờ tĩnh GhiCSDL1_V6: chạy riêng, không song song với lớp test khác.</summary>
+    [CollectionDefinition("CoGhiCSDL1", DisableParallelization = true)]
+    public sealed class NhomCoGhiCSDL1 { }
+
+    /// <summary>Mã hóa "v6|" riêng cho csdl1: khứ hồi, đọc định dạng cũ, gắn với cột, nâng cấp CSDL cũ an toàn.
+    /// Bật cờ v6 trong lớp này (mặc định phát hành 16/12 là false vì còn máy bản cũ).</summary>
+    [Collection("CoGhiCSDL1")]
     public sealed class MaHoaCSDL1Tests : IDisposable
     {
         private readonly string _thuMuc = Directory.CreateTempSubdirectory("pmtd_csdl1_").FullName;
+        private readonly bool _coCu = Module_BaoMatAES.GhiCSDL1_V6;
         private string Db => Path.Combine(_thuMuc, "csdl1.db");
-        public void Dispose() { try { Directory.Delete(_thuMuc, true); } catch { } }
+        public MaHoaCSDL1Tests() => Module_BaoMatAES.GhiCSDL1_V6 = true;
+        public void Dispose()
+        {
+            Module_BaoMatAES.GhiCSDL1_V6 = _coCu;
+            try { Directory.Delete(_thuMuc, true); } catch { }
+        }
+
+        [Fact]
+        public void MacDinhPhatHanh_TatV6_DeMayBanCuDocDuoc() => Assert.False(_coCu);
+
+        [Fact]
+        public void TatV6_DuaOV6VeV5_GiuNoiDung_KhongDungOHong()
+        {
+            string ten = Module_BaoMatAES.MaHoa_CSDL1("admin", OCSDL1.TenTaiKhoan);
+            string mk = Module_BaoMatAES.MaHoa_CSDL1("MậtKhẩu@1", OCSDL1.MatKhau);
+            string tl = Module_BaoMatAES.MaHoa_CSDL1("Trả lời", OCSDL1.CauTraLoi);
+            string saiCot = Module_BaoMatAES.MaHoa_CSDL1("x", OCSDL1.Token);   // bản mã của cột khác: không giải được => giữ nguyên
+            Chay(@"CREATE TABLE Admin (ID INTEGER PRIMARY KEY, TenTaiKhoan TEXT, MatKhau TEXT, Token TEXT);
+                   CREATE TABLE CauHoiBaoMat (ID INTEGER PRIMARY KEY, CauHoi TEXT, CauTraLoi TEXT);
+                   INSERT INTO Admin VALUES (1, @p0, @p1, NULL), (2, 'v6|hong', @p3, NULL);
+                   INSERT INTO CauHoiBaoMat VALUES (1, NULL, @p2);", ten, mk, tl, saiCot);
+            Module_BaoMatAES.GhiCSDL1_V6 = false;
+            Assert.Equal(3, Module_BaoMatAES.NangCapCSDL1(Db));
+            string mkMoi = Doc("SELECT MatKhau FROM Admin WHERE ID=1");
+            Assert.StartsWith("v5|", mkMoi);
+            Assert.Equal("MậtKhẩu@1", Module_BaoMatAES.GiaiMaKhongLuuDem(mkMoi));                 // đường đọc của bản cũ
+            Assert.Equal("MậtKhẩu@1", Module_BaoMatAES.GiaiMa_CSDL1(mkMoi, OCSDL1.MatKhau));      // đường đọc của bản mới
+            Assert.Equal("admin", Module_BaoMatAES.GiaiMaKhongLuuDem(Doc("SELECT TenTaiKhoan FROM Admin WHERE ID=1")));
+            Assert.Equal("Trả lời", Module_BaoMatAES.GiaiMaKhongLuuDem(Doc("SELECT CauTraLoi FROM CauHoiBaoMat")));
+            Assert.Equal("v6|hong", Doc("SELECT TenTaiKhoan FROM Admin WHERE ID=2"));
+            Assert.Equal(saiCot, Doc("SELECT MatKhau FROM Admin WHERE ID=2"));
+            Assert.StartsWith("v5|", Module_BaoMatAES.MaHoa_CSDL1("mk", OCSDL1.MatKhau));      // ghi mới cũng là v5
+            byte[] truoc = File.ReadAllBytes(Db);
+            Assert.Equal(0, Module_BaoMatAES.NangCapCSDL1(Db));                                  // chạy lại: không ghi gì
+            Assert.Equal(truoc, File.ReadAllBytes(Db));
+        }
 
         private void Chay(string sql, params string[] thamSo)
         {

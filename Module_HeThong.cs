@@ -50,6 +50,12 @@ namespace PhanMemThiDua2026
         public const string DinhDang_NgayGio_Gach = "dd/MM/yyyy HH:mm:ss";
         // ⚠ Định dạng thời gian GHI VÀO CSDL (đã mã hóa) - dữ liệu cũ đọc lại theo đúng mẫu này => KHÔNG ĐỔI GIÁ TRỊ
         public const string DinhDang_NgayGio_CSDL = "yyyy-MM-dd HH:mm:ss";
+        /// <summary>
+        /// Mẫu ngày giờ với dấu giờ "." / dấu ngày "-" "." : dữ liệu CŨ ghi trước khi Program.DatVanHoaOnDinh cố định "/" ":"
+        /// trên máy đặt Regional khác (vd giờ "17.30.00"). Chỉ dùng để ĐỌC lại (TryParseExact + InvariantCulture), không dùng để ghi.
+        /// </summary>
+        public static readonly string[] DinhDang_NgayGio_CuDauKhac =
+            { "yyyy-MM-dd HH.mm.ss", "dd-MM-yyyy HH.mm.ss", "dd/MM/yyyy HH.mm.ss", "dd.MM.yyyy HH:mm:ss", "dd.MM.yyyy HH.mm.ss" };
         public const string BoLoc_Excel = "Excel Workbook (*.xlsx)|*.xlsx";
         // Mã để Windows nhớ riêng thư mục xuất của từng nhóm chức năng (FileDialog.ClientGuid).
         // Giữ nguyên giá trị: đổi mã là mất thư mục đã nhớ. Hộp thoại dùng mã này KHÔNG gán InitialDirectory/SelectedPath.

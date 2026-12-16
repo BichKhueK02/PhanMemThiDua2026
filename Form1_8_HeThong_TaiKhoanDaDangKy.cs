@@ -139,7 +139,8 @@ namespace PhanMemThiDua2026
                             DateTime time;
                             if (!DateTime.TryParseExact(thoiGianRaw, cacDinhDangNgay, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out time))
                             {
-                                if (!DateTime.TryParse(thoiGianRaw, out time))
+                                if (!DateTime.TryParseExact(thoiGianRaw, Module_HeThong.DinhDang_NgayGio_CuDauKhac, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out time) &&
+                                    !DateTime.TryParse(thoiGianRaw, out time))
                                 {
                                     continue; // Bỏ qua nếu hoàn toàn không đọc được ngày
                                 }

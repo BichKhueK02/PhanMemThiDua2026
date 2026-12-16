@@ -140,7 +140,7 @@ public sealed class KhoaDangNhapTangDanTests : IDisposable
         string? ma = DocDong(2);
         Assert.NotNull(ma);
         Assert.True(Module_BaoMatAES.LaChuoiMa(ma!));
-        Assert.DoesNotContain("5|", ma);
+        Assert.DoesNotContain("5|", ma!.Substring(3));   // bỏ tiền tố "v5|"/"v6|": phần Base64 không có "|" => có "5|" là chữ rõ
     }
 
     [Fact]
