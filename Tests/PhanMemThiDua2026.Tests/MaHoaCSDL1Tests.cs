@@ -27,6 +27,20 @@ namespace PhanMemThiDua2026.Tests
         public void MacDinhPhatHanh_TatV6_DeMayBanCuDocDuoc() => Assert.False(_coCu);
 
         [Fact]
+        public void TatV6_ONhanBaoLoi_KhongChanCacOKhac()
+        {
+            // Nội dung trùng nhãn báo lỗi => MaHoa() ném lỗi: chỉ bỏ qua ô đó, ô khác vẫn được đưa về v5
+            string nhan = Module_BaoMatAES.MaHoa_CSDL1("[Lỗi giải mã]", OCSDL1.TenTaiKhoan);
+            string mk = Module_BaoMatAES.MaHoa_CSDL1("mk-binh-thuong", OCSDL1.MatKhau);
+            Chay(@"CREATE TABLE Admin (ID INTEGER PRIMARY KEY, TenTaiKhoan TEXT, MatKhau TEXT, Token TEXT);
+                   INSERT INTO Admin VALUES (1, @p0, @p1, NULL);", nhan, mk);
+            Module_BaoMatAES.GhiCSDL1_V6 = false;
+            Assert.Equal(1, Module_BaoMatAES.NangCapCSDL1(Db));
+            Assert.Equal(nhan, Doc("SELECT TenTaiKhoan FROM Admin"));
+            Assert.Equal("mk-binh-thuong", Module_BaoMatAES.GiaiMaKhongLuuDem(Doc("SELECT MatKhau FROM Admin")));
+        }
+
+        [Fact]
         public void TatV6_DuaOV6VeV5_GiuNoiDung_KhongDungOHong()
         {
             string ten = Module_BaoMatAES.MaHoa_CSDL1("admin", OCSDL1.TenTaiKhoan);

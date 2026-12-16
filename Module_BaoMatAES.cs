@@ -736,13 +736,11 @@ public static class Module_BaoMatAES
         finally { CryptographicOperations.ZeroMemory(ro); }
     }
     /// <summary>
-    /// Chuyển các ô v2/v5 của csdl1 sang v6, trong MỘT giao dịch: mất điện / lỗi giữa chừng => dữ liệu cũ còn nguyên, lần mở sau làm lại.
-    /// Chạy nhiều lần vô hại (không còn ô cũ thì không ghi gì). Ô không chắc chắn (văn bản thường, v1, BCrypt, giải không được)
-    /// được GIỮ NGUYÊN, vẫn đọc như trước. Gọi ở luồng nền. Trả về số ô đã chuyển.
-    /// </summary>
-    /// <summary>
     /// Đưa các ô csdl1 về ĐÚNG định dạng cờ GhiCSDL1_V6 đang chọn: true => v2/v5 lên v6; false => v6 về MaHoa() (v5),
-    /// để csdl1 chép sang máy chạy bản cũ (chưa hiểu v6) vẫn đăng nhập được. Chỉ ghi ô giải mã + mã hóa lại khớp 100%. Trả số ô đã ghi.
+    /// để csdl1 chép sang máy chạy bản cũ (chưa hiểu v6) vẫn đăng nhập được. Trong MỘT giao dịch: mất điện / lỗi giữa chừng
+    /// => dữ liệu cũ còn nguyên, lần mở sau làm lại. Chạy nhiều lần vô hại (đã đúng định dạng thì không ghi gì).
+    /// Chỉ ghi ô giải mã + mã hóa lại khớp 100%; ô không chắc chắn (văn bản thường, v1, BCrypt, hỏng, sai cột, không mã hóa lại được)
+    /// được GIỮ NGUYÊN và không chặn các ô khác. Gọi ở luồng nền. Trả số ô đã ghi.
     /// </summary>
     public static int NangCapCSDL1(string duongDan)
     {
@@ -788,7 +786,9 @@ public static class Module_BaoMatAES
                 // v6 có thẻ GCM: sai khóa/sai cột/hỏng => ném lỗi => giữ nguyên ô (không bao giờ ghi "" đè tài khoản)
                 try { ro = GiaiMaV6(cu, o); } catch (Exception) { continue; }
                 if (ro.Length == 0) continue;
-                moi = MaHoa(ro);
+                // MaHoa ném InvalidOperationException khi nội dung trùng nhãn báo lỗi ("[Lỗi giải mã]"...) hoặc thiếu khóa:
+                // bỏ qua RIÊNG ô đó, không để một ô làm dừng cả lượt ở mọi lần mở phần mềm.
+                try { moi = MaHoa(ro); } catch (InvalidOperationException) { continue; }
                 if (!LaChuoiMa(moi) || !string.Equals(GiaiMaKhongLuuDem(moi), ro, StringComparison.Ordinal)) continue;
             }
             var (bang, cot) = ViTriO(o);
@@ -1413,10 +1413,16 @@ public static class Module_BaoMatAES
         }
         return MaHoaNhatKyV4(chuoiGoc);
     }
-    /// <summary>Giải mã 1 ô nhật ký: hiểu cả "AES:v5|" và "AES:v4|". Sai/hỏng/thiếu khóa => chuỗi rỗng.</summary>
+    /// <summary>Giải mã 1 ô nhật ký: hiểu "AES:v5|", "AES:v4|" và "AES:v2|" (bản cũ). Sai/hỏng/thiếu khóa => chuỗi rỗng.</summary>
     public static string GiaiMa_NhatKy(string chuoiMaHoa)
     {
         if (string.IsNullOrEmpty(chuoiMaHoa)) return string.Empty;
+        // "AES:v2|" của bản cũ = "AES:" + chuỗi "v2|" (IV16 + CBC) bình thường: bỏ 4 ký tự "AES:" rồi giải như v2.
+        // (Bóc cả 7 ký tự "AES:v2|" thì phần còn lại bị coi là v1 không IV => hỏng, nhật ký cũ hiện chuỗi mã.)
+        if (chuoiMaHoa.StartsWith(PREFIX_STEALTH_V2, StringComparison.Ordinal))
+        {
+            try { return GiaiMaKhongLuuDem(chuoiMaHoa.Substring(4)); } catch { return string.Empty; }
+        }
         if (chuoiMaHoa.StartsWith(PREFIX_NHATKY_V5, StringComparison.Ordinal))
         {
             try { return GiaiMaNhatKyV5(chuoiMaHoa); } catch { return string.Empty; }

@@ -73,6 +73,16 @@ public sealed class TuongThichMaHoaTests : IDisposable
     }
 
     [Fact]
+    public void NhatKyCu_AesV2_DocDuoc()
+    {
+        // Bản cũ ghi nhật ký "AES:" + chuỗi v2 (IV16 + CBC); trước 16/12 Form1_9/Form1_8 hiện nguyên chuỗi mã
+        string cu = "AES:" + Module_BaoMatAES.MaHoaV2("Đăng nhập máy cũ");
+        Assert.StartsWith(Module_BaoMatAES.PREFIX_STEALTH_V2, cu);
+        Assert.Equal("Đăng nhập máy cũ", Module_BaoMatAES.GiaiMa_NhatKy(cu));
+        Assert.Equal("", Module_BaoMatAES.GiaiMa_NhatKy("AES:v2|hong!!"));
+        Assert.Equal("", Module_BaoMatAES.GiaiMa_NhatKy(cu.Substring(0, cu.Length - 8)));   // cụt: không ra rác
+    }
+    [Fact]
     public void GiaiMaNhanDang_ChuKyRong_KhongBienChuThuongThanhRac()
     {
         Chay(C1, "CREATE TABLE Key_KhoiDong (ID INTEGER, Key_1 TEXT, Key_3 TEXT)");   // có bảng, chưa có dòng khóa

@@ -1068,9 +1068,11 @@ namespace PhanMemThiDua2026
                 }
                 else if (value.StartsWith(Module_BaoMatAES.PREFIX_STEALTH_V2, StringComparison.Ordinal))
                 {
-                    // Nếu hàm GiaiMa cũ không tự bóc "AES:v2|", ta cắt trước khi truyền
-                    string payloadOnly = value.Substring(Module_BaoMatAES.PREFIX_STEALTH_V2.Length);
-                    result = Module_BaoMatAES.GiaiMa(payloadOnly);
+                    // "AES:v2|" = "AES:" + chuỗi v2 (có IV): GiaiMa_NhatKy bóc đúng 4 ký tự. Cách cũ (bóc 7 ký tự rồi GiaiMa)
+                    // giải nhầm thành v1 => luôn rỗng; vẫn thử làm dự phòng cho dữ liệu lạ.
+                    result = Module_BaoMatAES.GiaiMa_NhatKy(value);
+                    if (string.IsNullOrEmpty(result))
+                        result = Module_BaoMatAES.GiaiMa(value.Substring(Module_BaoMatAES.PREFIX_STEALTH_V2.Length));
                 }
                 else
                 {
