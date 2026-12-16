@@ -1421,7 +1421,8 @@ public static class Module_BaoMatAES
         // (Bóc cả 7 ký tự "AES:v2|" thì phần còn lại bị coi là v1 không IV => hỏng, nhật ký cũ hiện chuỗi mã.)
         if (chuoiMaHoa.StartsWith(PREFIX_STEALTH_V2, StringComparison.Ordinal))
         {
-            try { return GiaiMaKhongLuuDem(chuoiMaHoa.Substring(4)); } catch { return string.Empty; }
+            // GiaiMaThat (không qua GiaiMaKhongLuuDem): dòng nhật ký cũ hỏng/khác khóa chỉ trả rỗng, KHÔNG bật cảnh báo "dữ liệu hỏng" (BaoOHong)
+            try { return GiaiMaThat(chuoiMaHoa.Substring(4)) ?? string.Empty; } catch { return string.Empty; }
         }
         if (chuoiMaHoa.StartsWith(PREFIX_NHATKY_V5, StringComparison.Ordinal))
         {

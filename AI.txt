@@ -1,4 +1,4 @@
-Kiểm toán mã nguồn .NET 10 – bản 7077dbf (16/12/2026)
+đọKiểm toán mã nguồn .NET 10 – bản 7077dbf (16/12/2026)
 
 Góc nhìn: hiệu suất, an toàn dữ liệu, ổn định trên nhiều cấu hình máy. Ràng buộc giữ nguyên: tương thích CSDL cũ, giữ mã hóa cũ và khóa cũ, không chuyển đổi dữ liệu.
 
