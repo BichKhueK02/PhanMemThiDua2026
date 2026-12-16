@@ -73,6 +73,16 @@
       <AssemblyMetadata Include="MaBamSqlite" Value="$(MaBamSqlite)" />
     </ItemGroup>
   </Target>
+  <!-- Nhúng 1 bản e_sqlite3.dll (win-x64, cùng tệp đã băm ở trên) vào exe làm "bản cứu cuối": cạnh exe và cả 2 kho
+       CoreDatabaseRepository đều thiếu thì Module_KhoiTaoCSDL ghi bản này vào kho (kiểm mã băm trước và sau khi ghi) rồi nạp. -->
+  <Target Name="NhungSqliteDuPhong" BeforeTargets="PrepareResourceNames" DependsOnTargets="ResolvePackageAssets">
+    <ItemGroup>
+      <_TepSqliteNhung Include="@(RuntimeTargetsCopyLocalItems)" Condition="'%(Filename)%(Extension)' == 'e_sqlite3.dll' And '%(RuntimeIdentifier)' == 'win-x64'" />
+      <_TepSqliteNhung Include="@(NativeCopyLocalItems)" Condition="'%(Filename)%(Extension)' == 'e_sqlite3.dll'" />
+      <EmbeddedResource Include="@(_TepSqliteNhung)" LogicalName="ThuVienDuPhong.e_sqlite3.dll" WithCulture="false" Type="Non-Resx" />
+    </ItemGroup>
+    <Error Condition="'@(_TepSqliteNhung)' == ''" Text="Không tìm thấy e_sqlite3.dll (win-x64) trong gói NuGet để nhúng vào exe." />
+  </Target>
   <!-- Cho dự án kiểm thử gọi các lớp internal (Module_KetNoiCSDL, Module_QuyTacPhanLoai...). Không ảnh hưởng bản phát hành. -->
   <ItemGroup>
     <InternalsVisibleTo Include="PhanMemThiDua2026.Tests" />
