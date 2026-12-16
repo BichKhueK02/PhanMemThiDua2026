@@ -50,24 +50,28 @@ namespace PhanMemThiDua2026
         }
         public static void ApDung(Form f)
         {
-            f.SuspendLayout();
-            try
+            // Tạm dừng dàn trang cả cây control: chỉ dàn 1 lượt khi xong (đo 16/12: tránh dàn lại sau từng lần gán lề/phông/cột)
+            Module_TamDungBoCuc.ChayKhongDanTrang(f, () =>
             {
-                Chay("Nền", () => f.BackColor = MauNen);
-                Chay("Bố cục", () => DinhBoCuc(f));
-                Chay("Thẻ thông tin", () => BocTheThongTin(f));
-                Chay("Khối ô nhập", () => DinhKhoiONhap(f));
-                Chay("Khối nút", () => DinhKhoiNut(f));
-                Chay("Danh sách + bảng", () => DinhDanhSach(f));
-                Chay("Thanh trạng thái", () => DinhThanhTrangThai(f));
-            }
-            finally
-            {
-                f.ResumeLayout(true);
-            }
-            // Code gốc đặt lại vài thuộc tính sau khi nạp dữ liệu -> áp dụng lại (đăng ký sau nên chạy sau)
-            f.Load += (s, e) => HoanThien(f);
-            f.Shown += (s, e) => HoanThien(f);
+                f.SuspendLayout();
+                try
+                {
+                    Chay("Nền", () => f.BackColor = MauNen);
+                    Chay("Bố cục", () => DinhBoCuc(f));
+                    Chay("Thẻ thông tin", () => BocTheThongTin(f));
+                    Chay("Khối ô nhập", () => DinhKhoiONhap(f));
+                    Chay("Khối nút", () => DinhKhoiNut(f));
+                    Chay("Danh sách + bảng", () => DinhDanhSach(f));
+                    Chay("Thanh trạng thái", () => DinhThanhTrangThai(f));
+                }
+                finally
+                {
+                    f.ResumeLayout(true);
+                }
+                // Code gốc đặt lại vài thuộc tính sau khi nạp dữ liệu -> áp dụng lại (đăng ký sau nên chạy sau)
+                f.Load += (s, e) => HoanThien(f);
+                f.Shown += (s, e) => HoanThien(f);
+            });
         }
         private static T? Tim<T>(Control goc, string ten) where T : Control
             => goc.Controls.Find(ten, true).OfType<T>().FirstOrDefault();

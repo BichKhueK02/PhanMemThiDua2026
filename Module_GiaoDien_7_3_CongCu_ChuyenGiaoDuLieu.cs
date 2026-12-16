@@ -41,8 +41,12 @@ namespace PhanMemThiDua2026
             btn_QuetTimKiem, btn_XuatDuLieuJson, btn_NhapDuLieuJson, kryptonButton2_MoThuMuc;
         public static void ApDung(Form f)
         {
-            try { new Module_GiaoDien_7_3_CongCu_ChuyenGiaoDuLieu(f).Chay(); }
-            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("[Module_GiaoDien_7_3_CongCu_ChuyenGiaoDuLieu] " + ex.Message); }
+            // Tạm dừng dàn trang cả cây control: chỉ dàn 1 lượt khi xong (đo 16/12: tránh dàn lại sau từng lần gán lề/phông/cột)
+            Module_TamDungBoCuc.ChayKhongDanTrang(f, () =>
+            {
+                try { new Module_GiaoDien_7_3_CongCu_ChuyenGiaoDuLieu(f).Chay(); }
+                catch (Exception ex) { System.Diagnostics.Debug.WriteLine("[Module_GiaoDien_7_3_CongCu_ChuyenGiaoDuLieu] " + ex.Message); }
+            });
         }
         private Module_GiaoDien_7_3_CongCu_ChuyenGiaoDuLieu(Form f)
         {

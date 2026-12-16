@@ -36,82 +36,86 @@ namespace PhanMemThiDua2026
             CheckBox hienMk, LinkLabel quenMk, KryptonButton dangNhap, KryptonButton thoat, LinkLabel dangKy,
             Label thongBaoPhienBan, Label phienBan, Label dong, Label thuNho)
         {
-            // Hệ số co giãn thực tế (Designer: ô nhập rộng 400) => đặt vị trí theo đơn vị thiết kế mà vẫn đúng DPI
-            float k = oTen.Width > 0 ? oTen.Width / 400f : f.DeviceDpi / 96f;
-            int P(float v) => (int)Math.Round(v * k);
-            f.SuspendLayout();
-            phai.SuspendLayout();
-            try
+            // Tạm dừng dàn trang cả cây control: chỉ dàn 1 lượt khi xong (đo 16/12: tránh dàn lại sau từng lần gán lề/phông/cột)
+            Module_TamDungBoCuc.ChayKhongDanTrang(f, () =>
             {
-                Chay("khung", () =>
+                // Hệ số co giãn thực tế (Designer: ô nhập rộng 400) => đặt vị trí theo đơn vị thiết kế mà vẫn đúng DPI
+                float k = oTen.Width > 0 ? oTen.Width / 400f : f.DeviceDpi / 96f;
+                int P(float v) => (int)Math.Round(v * k);
+                f.SuspendLayout();
+                phai.SuspendLayout();
+                try
                 {
-                    f.Padding = new Padding(0);   // màu đổ sát mép form (trước: viền 1px để lộ khe sáng quanh phần màu)
-                    f.BackColor = Color.White;
-                    phai.BackColor = Color.White;
-                    dong.BackColor = Color.White; thuNho.BackColor = Color.White;
-                    trai.Width = P(300);           // phần trang trí bên trái hẹp lại, phần đăng nhập rộng rãi hơn
-                });
-                Chay("ben trai", () => DinhBenTrai(trai, logo, chaoMung, moTa, k));
-                Chay("vach chay", () => new VachChayF1(trai, k).GanVaoForm(f));
-                // Khung đăng nhập rộng 400 (thiết kế), căn giữa phần trắng bên phải
-                int x0 = Math.Max(P(24), (f.ClientSize.Width - trai.Width - P(400)) / 2);
-                Point D(float y) => new Point(x0, P(y));
-                Chay("chu", () =>
-                {
-                    tieuDe.Font = new Font(Module_HeThong.TenFontHeThongDam, 17F, FontStyle.Regular);
-                    tieuDe.ForeColor = MauTieuDe;
-                    tieuDe.Location = new Point(x0 - P(2), P(62));
-                    phuDe.Font = new Font(Module_HeThong.TenFontHeThong, 10F, FontStyle.Regular);
-                    phuDe.ForeColor = MauPhu;
-                    phuDe.Location = D(100);
-                    foreach (var (nhan, y) in new[] { (nhanTen, 146f), (nhanMk, 226f) })
+                    Chay("khung", () =>
                     {
-                        nhan.Font = new Font(Module_HeThong.TenFontHeThongDam, 9.5F, FontStyle.Regular);
-                        nhan.ForeColor = MauNhan;
-                        nhan.Location = D(y);
-                    }
-                });
-                Chay("o nhap", () =>
-                {
-                    DinhONhap(oTen, "NguoiDung", k);
-                    DinhONhap(oMk, "KhoaMK", k);
-                    oTen.Location = D(168);
-                    oMk.Location = D(248);
-                    GanNutMat(oMk, hienMk, k);
-                });
-                Chay("lien ket", () =>
-                {
-                    hienMk.Visible = false;   // thay bằng nút con mắt trong ô mật khẩu (vẫn bật/tắt chính ô tick này)
-                    foreach (var lk in new[] { quenMk, dangKy })
+                        f.Padding = new Padding(0);   // màu đổ sát mép form (trước: viền 1px để lộ khe sáng quanh phần màu)
+                        f.BackColor = Color.White;
+                        phai.BackColor = Color.White;
+                        dong.BackColor = Color.White; thuNho.BackColor = Color.White;
+                        trai.Width = P(300);           // phần trang trí bên trái hẹp lại, phần đăng nhập rộng rãi hơn
+                    });
+                    Chay("ben trai", () => DinhBenTrai(trai, logo, chaoMung, moTa, k));
+                    Chay("vach chay", () => new VachChayF1(trai, k).GanVaoForm(f));
+                    // Khung đăng nhập rộng 400 (thiết kế), căn giữa phần trắng bên phải
+                    int x0 = Math.Max(P(24), (f.ClientSize.Width - trai.Width - P(400)) / 2);
+                    Point D(float y) => new Point(x0, P(y));
+                    Chay("chu", () =>
                     {
-                        lk.LinkColor = MauChinh; lk.VisitedLinkColor = MauChinh; lk.ActiveLinkColor = MauChinhNhan;
-                        lk.Font = new Font(Module_HeThong.TenFontHeThongDam, 9.5F, FontStyle.Regular);
-                    }
-                    quenMk.Location = new Point(x0 + P(400) - quenMk.Width, P(300));
-                    dangKy.Location = D(450);
-                    dangKy.Width = P(400);
-                });
-                Chay("nut", () =>
+                        tieuDe.Font = new Font(Module_HeThong.TenFontHeThongDam, 17F, FontStyle.Regular);
+                        tieuDe.ForeColor = MauTieuDe;
+                        tieuDe.Location = new Point(x0 - P(2), P(62));
+                        phuDe.Font = new Font(Module_HeThong.TenFontHeThong, 10F, FontStyle.Regular);
+                        phuDe.ForeColor = MauPhu;
+                        phuDe.Location = D(100);
+                        foreach (var (nhan, y) in new[] { (nhanTen, 146f), (nhanMk, 226f) })
+                        {
+                            nhan.Font = new Font(Module_HeThong.TenFontHeThongDam, 9.5F, FontStyle.Regular);
+                            nhan.ForeColor = MauNhan;
+                            nhan.Location = D(y);
+                        }
+                    });
+                    Chay("o nhap", () =>
+                    {
+                        DinhONhap(oTen, "NguoiDung", k);
+                        DinhONhap(oMk, "KhoaMK", k);
+                        oTen.Location = D(168);
+                        oMk.Location = D(248);
+                        GanNutMat(oMk, hienMk, k);
+                    });
+                    Chay("lien ket", () =>
+                    {
+                        hienMk.Visible = false;   // thay bằng nút con mắt trong ô mật khẩu (vẫn bật/tắt chính ô tick này)
+                        foreach (var lk in new[] { quenMk, dangKy })
+                        {
+                            lk.LinkColor = MauChinh; lk.VisitedLinkColor = MauChinh; lk.ActiveLinkColor = MauChinhNhan;
+                            lk.Font = new Font(Module_HeThong.TenFontHeThongDam, 9.5F, FontStyle.Regular);
+                        }
+                        quenMk.Location = new Point(x0 + P(400) - quenMk.Width, P(300));
+                        dangKy.Location = D(450);
+                        dangKy.Width = P(400);
+                    });
+                    Chay("nut", () =>
+                    {
+                        NutChinh(dangNhap, k);
+                        dangNhap.Location = D(334);
+                        dangNhap.Size = new Size(P(400), P(46));
+                        NutVien(thoat, k);
+                        thoat.Location = D(392);
+                        thoat.Size = new Size(P(400), P(42));
+                    });
+                    Chay("phien ban", () =>
+                    {
+                        thongBaoPhienBan.Location = D(474);
+                        phienBan.Location = D(490);
+                        phienBan.ForeColor = MauBieuTuong;
+                    });
+                }
+                finally
                 {
-                    NutChinh(dangNhap, k);
-                    dangNhap.Location = D(334);
-                    dangNhap.Size = new Size(P(400), P(46));
-                    NutVien(thoat, k);
-                    thoat.Location = D(392);
-                    thoat.Size = new Size(P(400), P(42));
-                });
-                Chay("phien ban", () =>
-                {
-                    thongBaoPhienBan.Location = D(474);
-                    phienBan.Location = D(490);
-                    phienBan.ForeColor = MauBieuTuong;
-                });
-            }
-            finally
-            {
-                phai.ResumeLayout(true);
-                f.ResumeLayout(true);
-            }
+                    phai.ResumeLayout(true);
+                    f.ResumeLayout(true);
+                }
+            });
         }
         private static void Chay(string ten, Action a)
         {

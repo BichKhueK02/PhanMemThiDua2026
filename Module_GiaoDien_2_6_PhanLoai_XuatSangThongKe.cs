@@ -38,147 +38,151 @@ namespace PhanMemThiDua2026
         private const string PhuDeThe = "Đồng bộ kết quả phân loại sang bảng thống kê thi đua";
         public static void ApDung(Form form)
         {
-            if (form == null || form.IsDisposed) return;
-            var tl1 = Tim<TableLayoutPanel>(form, "tableLayoutPanel1");
-            var tl2 = Tim<TableLayoutPanel>(form, "tableLayoutPanel2");
-            var tl3 = Tim<TableLayoutPanel>(form, "tableLayoutPanel3");
-            var nhanChon = Tim<Label>(form, "label1");
-            var combo = Tim<ComboBox>(form, "comboBox1_ChonThangCanXuat");
-            var nut = Tim<KryptonButton>(form, "kryptonButton_XuatDuLieuSangThongKe");
-            var thanhTrangThai = Tim<StatusStrip>(form, "statusStrip1");
-            if (tl1 == null || tl2 == null || tl3 == null || nhanChon == null || combo == null || nut == null || thanhTrangThai == null)
+            // Tạm dừng dàn trang cả cây control: chỉ dàn 1 lượt khi xong (đo 16/12: tránh dàn lại sau từng lần gán lề/phông/cột)
+            Module_TamDungBoCuc.ChayKhongDanTrang(form, () =>
             {
-                Debug.WriteLine("Module_GiaoDien_2_6_PhanLoai_XuatSangThongKe: thiếu control, giữ nguyên giao diện gốc.");
-                return;
-            }
-            var hinhNen = Tim<PictureBox>(form, "pictureBox1");
-            var fonts = new List<Font>(6);
-            form.Disposed += (_, _) =>
-            {
-                foreach (var f in fonts) f.Dispose();
-                fonts.Clear();
-            };
-            form.SuspendLayout();
-            tl1.SuspendLayout();
-            try
-            {
-                // ---------- 1. Nền form (rộng hơn bản cũ 560x292) ----------
-                form.BackColor = MauNen;
-                form.ClientSize = new Size(760, 310);
-                DatDoubleBuffer(form);
-                // ---------- 2. Gỡ khối bố cục cũ (giữ lại các control còn dùng) ----------
-                tl3.Controls.Remove(nhanChon);
-                tl3.Controls.Remove(combo);
-                tl3.Controls.Remove(nut);
-                tl2.Controls.Remove(thanhTrangThai);
-                if (hinhNen != null)
+                if (form == null || form.IsDisposed) return;
+                var tl1 = Tim<TableLayoutPanel>(form, "tableLayoutPanel1");
+                var tl2 = Tim<TableLayoutPanel>(form, "tableLayoutPanel2");
+                var tl3 = Tim<TableLayoutPanel>(form, "tableLayoutPanel3");
+                var nhanChon = Tim<Label>(form, "label1");
+                var combo = Tim<ComboBox>(form, "comboBox1_ChonThangCanXuat");
+                var nut = Tim<KryptonButton>(form, "kryptonButton_XuatDuLieuSangThongKe");
+                var thanhTrangThai = Tim<StatusStrip>(form, "statusStrip1");
+                if (tl1 == null || tl2 == null || tl3 == null || nhanChon == null || combo == null || nut == null || thanhTrangThai == null)
                 {
-                    tl2.Controls.Remove(hinhNen);
-                    // Ảnh nền cũ bị kéo giãn, vỡ hạt và chiếm bộ nhớ: bỏ hẳn
-                    hinhNen.Image?.Dispose();
-                    hinhNen.Image = null;
-                    hinhNen.Dispose();
+                    Debug.WriteLine("Module_GiaoDien_2_6_PhanLoai_XuatSangThongKe: thiếu control, giữ nguyên giao diện gốc.");
+                    return;
                 }
-                tl1.Controls.Remove(tl2);
-                tl2.Dispose(); // kéo theo tl3 (đã rỗng)
-                // ---------- 3. Khung gốc ----------
-                tl1.ColumnStyles.Clear();
-                tl1.RowStyles.Clear();
-                tl1.ColumnCount = 1;
-                tl1.RowCount = 1;
-                tl1.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-                tl1.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-                tl1.BackColor = MauNen;
-                tl1.Margin = Padding.Empty;
-                tl1.Padding = new Padding(16, 16, 16, 12);
-                tl1.Dock = DockStyle.Fill;
-                DatDoubleBuffer(tl1);
-                // ---------- 4. Thẻ bo góc (phẳng) + bố cục bên trong ----------
-                var fTieuDe = TaoFont(fonts, Module_HeThong.TenFontHeThongDam, 13F);
-                var fPhu = TaoFont(fonts, Module_HeThong.TenFontHeThong, 9.5F);
-                var fNhan = TaoFont(fonts, Module_HeThong.TenFontHeThongDam, 9.5F);
-                var fCombo = TaoFont(fonts, Module_HeThong.TenFontHeThong, 11F);
-                var fNut = TaoFont(fonts, Module_HeThong.TenFontHeThongDam, 10.5F);
-                var fTrangThai = TaoFont(fonts, Module_HeThong.TenFontHeThong, 9F);
-                var the = new TheWeb { Dock = DockStyle.Fill, Margin = Padding.Empty };
-                var trong = new TableLayoutPanel
+                var hinhNen = Tim<PictureBox>(form, "pictureBox1");
+                var fonts = new List<Font>(6);
+                form.Disposed += (_, _) =>
                 {
-                    Dock = DockStyle.Fill,
-                    ColumnCount = 1,
-                    RowCount = 5,
-                    BackColor = Color.White,
-                    Margin = Padding.Empty,
-                    Padding = new Padding(28, 10, 28, 20)
+                    foreach (var f in fonts) f.Dispose();
+                    fonts.Clear();
                 };
-                trong.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-                trong.RowStyles.Add(new RowStyle(SizeType.Absolute, 66F));   // tiêu đề thẻ
-                trong.RowStyles.Add(new RowStyle(SizeType.Absolute, 32F));   // nhãn
-                trong.RowStyles.Add(new RowStyle(SizeType.Absolute, 50F));   // ô chọn
-                trong.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));   // khoảng trống co giãn
-                trong.RowStyles.Add(new RowStyle(SizeType.Absolute, 46F));   // nút
-                DatDoubleBuffer(trong);
-                // Tiêu đề thẻ (tự vẽ: không tốn thêm control/ảnh)
-                var tieuDe = new TieuDeThe(fTieuDe, fPhu, form.Text, PhuDeThe) { Dock = DockStyle.Fill, Margin = Padding.Empty };
-                // Nhãn "Chọn tuần/tháng"
-                nhanChon.AutoSize = false;
-                nhanChon.Font = fNhan;
-                nhanChon.ForeColor = MauTimDam;
-                nhanChon.BackColor = Color.White;
-                nhanChon.TextAlign = ContentAlignment.BottomLeft;
-                nhanChon.Margin = new Padding(2, 0, 0, 4);
-                nhanChon.Dock = DockStyle.Fill;
-                // Ô chọn phẳng bao quanh ComboBox gốc (ComboBox tự vẽ, không còn dải xanh)
-                var oChon = new OBoGoc { Dock = DockStyle.Fill, Margin = Padding.Empty, TabIndex = 0 };
-                combo.Font = fCombo;
-                combo.FlatStyle = FlatStyle.Flat;
-                combo.BackColor = MauONen;
-                combo.ForeColor = MauTimDam;
-                combo.Margin = Padding.Empty;
-                oChon.GanCombo(combo);
-                // Nút xuất dữ liệu
-                DinhDangNut(nut, fNut);
-                nut.TabIndex = 1;
-                trong.Controls.Add(tieuDe, 0, 0);
-                trong.Controls.Add(nhanChon, 0, 1);
-                trong.Controls.Add(oChon, 0, 2);
-                trong.Controls.Add(nut, 0, 4);
-                the.Controls.Add(trong);
-                tl1.Controls.Add(the, 0, 0);
-                // ---------- 5. Thanh trạng thái ----------
-                form.Controls.Add(thanhTrangThai);        // sau tl1 trong z-order => dock Bottom trước, tl1 lấp phần còn lại
-                thanhTrangThai.Dock = DockStyle.Bottom;
-                thanhTrangThai.GripStyle = ToolStripGripStyle.Hidden;
-                thanhTrangThai.SizingGrip = false;
-                thanhTrangThai.BackColor = MauTimNhat;
-                thanhTrangThai.ForeColor = MauTimDam;
-                thanhTrangThai.Font = fTrangThai;
-                thanhTrangThai.Padding = new Padding(10, 0, 10, 0);
-                thanhTrangThai.Renderer = new BoVeTrangThai();
-                var nhanPhienBan = TimMuc(thanhTrangThai, "toolStripStatusLabel1_PhienBanPhanMem");
-                if (nhanPhienBan != null)
+                form.SuspendLayout();
+                tl1.SuspendLayout();
+                try
                 {
-                    nhanPhienBan.Spring = true;
-                    nhanPhienBan.TextAlign = ContentAlignment.MiddleLeft;
-                    nhanPhienBan.ForeColor = MauTimDam;
+                    // ---------- 1. Nền form (rộng hơn bản cũ 560x292) ----------
+                    form.BackColor = MauNen;
+                    form.ClientSize = new Size(760, 310);
+                    DatDoubleBuffer(form);
+                    // ---------- 2. Gỡ khối bố cục cũ (giữ lại các control còn dùng) ----------
+                    tl3.Controls.Remove(nhanChon);
+                    tl3.Controls.Remove(combo);
+                    tl3.Controls.Remove(nut);
+                    tl2.Controls.Remove(thanhTrangThai);
+                    if (hinhNen != null)
+                    {
+                        tl2.Controls.Remove(hinhNen);
+                        // Ảnh nền cũ bị kéo giãn, vỡ hạt và chiếm bộ nhớ: bỏ hẳn
+                        hinhNen.Image?.Dispose();
+                        hinhNen.Image = null;
+                        hinhNen.Dispose();
+                    }
+                    tl1.Controls.Remove(tl2);
+                    tl2.Dispose(); // kéo theo tl3 (đã rỗng)
+                    // ---------- 3. Khung gốc ----------
+                    tl1.ColumnStyles.Clear();
+                    tl1.RowStyles.Clear();
+                    tl1.ColumnCount = 1;
+                    tl1.RowCount = 1;
+                    tl1.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+                    tl1.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+                    tl1.BackColor = MauNen;
+                    tl1.Margin = Padding.Empty;
+                    tl1.Padding = new Padding(16, 16, 16, 12);
+                    tl1.Dock = DockStyle.Fill;
+                    DatDoubleBuffer(tl1);
+                    // ---------- 4. Thẻ bo góc (phẳng) + bố cục bên trong ----------
+                    var fTieuDe = TaoFont(fonts, Module_HeThong.TenFontHeThongDam, 13F);
+                    var fPhu = TaoFont(fonts, Module_HeThong.TenFontHeThong, 9.5F);
+                    var fNhan = TaoFont(fonts, Module_HeThong.TenFontHeThongDam, 9.5F);
+                    var fCombo = TaoFont(fonts, Module_HeThong.TenFontHeThong, 11F);
+                    var fNut = TaoFont(fonts, Module_HeThong.TenFontHeThongDam, 10.5F);
+                    var fTrangThai = TaoFont(fonts, Module_HeThong.TenFontHeThong, 9F);
+                    var the = new TheWeb { Dock = DockStyle.Fill, Margin = Padding.Empty };
+                    var trong = new TableLayoutPanel
+                    {
+                        Dock = DockStyle.Fill,
+                        ColumnCount = 1,
+                        RowCount = 5,
+                        BackColor = Color.White,
+                        Margin = Padding.Empty,
+                        Padding = new Padding(28, 10, 28, 20)
+                    };
+                    trong.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+                    trong.RowStyles.Add(new RowStyle(SizeType.Absolute, 66F));   // tiêu đề thẻ
+                    trong.RowStyles.Add(new RowStyle(SizeType.Absolute, 32F));   // nhãn
+                    trong.RowStyles.Add(new RowStyle(SizeType.Absolute, 50F));   // ô chọn
+                    trong.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));   // khoảng trống co giãn
+                    trong.RowStyles.Add(new RowStyle(SizeType.Absolute, 46F));   // nút
+                    DatDoubleBuffer(trong);
+                    // Tiêu đề thẻ (tự vẽ: không tốn thêm control/ảnh)
+                    var tieuDe = new TieuDeThe(fTieuDe, fPhu, form.Text, PhuDeThe) { Dock = DockStyle.Fill, Margin = Padding.Empty };
+                    // Nhãn "Chọn tuần/tháng"
+                    nhanChon.AutoSize = false;
+                    nhanChon.Font = fNhan;
+                    nhanChon.ForeColor = MauTimDam;
+                    nhanChon.BackColor = Color.White;
+                    nhanChon.TextAlign = ContentAlignment.BottomLeft;
+                    nhanChon.Margin = new Padding(2, 0, 0, 4);
+                    nhanChon.Dock = DockStyle.Fill;
+                    // Ô chọn phẳng bao quanh ComboBox gốc (ComboBox tự vẽ, không còn dải xanh)
+                    var oChon = new OBoGoc { Dock = DockStyle.Fill, Margin = Padding.Empty, TabIndex = 0 };
+                    combo.Font = fCombo;
+                    combo.FlatStyle = FlatStyle.Flat;
+                    combo.BackColor = MauONen;
+                    combo.ForeColor = MauTimDam;
+                    combo.Margin = Padding.Empty;
+                    oChon.GanCombo(combo);
+                    // Nút xuất dữ liệu
+                    DinhDangNut(nut, fNut);
+                    nut.TabIndex = 1;
+                    trong.Controls.Add(tieuDe, 0, 0);
+                    trong.Controls.Add(nhanChon, 0, 1);
+                    trong.Controls.Add(oChon, 0, 2);
+                    trong.Controls.Add(nut, 0, 4);
+                    the.Controls.Add(trong);
+                    tl1.Controls.Add(the, 0, 0);
+                    // ---------- 5. Thanh trạng thái ----------
+                    form.Controls.Add(thanhTrangThai);        // sau tl1 trong z-order => dock Bottom trước, tl1 lấp phần còn lại
+                    thanhTrangThai.Dock = DockStyle.Bottom;
+                    thanhTrangThai.GripStyle = ToolStripGripStyle.Hidden;
+                    thanhTrangThai.SizingGrip = false;
+                    thanhTrangThai.BackColor = MauTimNhat;
+                    thanhTrangThai.ForeColor = MauTimDam;
+                    thanhTrangThai.Font = fTrangThai;
+                    thanhTrangThai.Padding = new Padding(10, 0, 10, 0);
+                    thanhTrangThai.Renderer = new BoVeTrangThai();
+                    var nhanPhienBan = TimMuc(thanhTrangThai, "toolStripStatusLabel1_PhienBanPhanMem");
+                    if (nhanPhienBan != null)
+                    {
+                        nhanPhienBan.Spring = true;
+                        nhanPhienBan.TextAlign = ContentAlignment.MiddleLeft;
+                        nhanPhienBan.ForeColor = MauTimDam;
+                    }
+                    var nhanThongBao = TimMuc(thanhTrangThai, "toolStripStatusLabel1_ThongBaoThanhCong");
+                    if (nhanThongBao != null)
+                    {
+                        nhanThongBao.Alignment = ToolStripItemAlignment.Right;
+                        // Chữ đã có dấu ✔/✘ nên bỏ biểu tượng ảnh trùng lặp
+                        nhanThongBao.Image?.Dispose();
+                        nhanThongBao.Image = null;
+                    }
                 }
-                var nhanThongBao = TimMuc(thanhTrangThai, "toolStripStatusLabel1_ThongBaoThanhCong");
-                if (nhanThongBao != null)
+                catch (Exception ex)
                 {
-                    nhanThongBao.Alignment = ToolStripItemAlignment.Right;
-                    // Chữ đã có dấu ✔/✘ nên bỏ biểu tượng ảnh trùng lặp
-                    nhanThongBao.Image?.Dispose();
-                    nhanThongBao.Image = null;
+                    Debug.WriteLine("Module_GiaoDien_2_6_PhanLoai_XuatSangThongKe.ApDung lỗi: " + ex.Message);
                 }
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine("Module_GiaoDien_2_6_PhanLoai_XuatSangThongKe.ApDung lỗi: " + ex.Message);
-            }
-            finally
-            {
-                tl1.ResumeLayout(false);
-                form.ResumeLayout(true);
-            }
+                finally
+                {
+                    tl1.ResumeLayout(false);
+                    form.ResumeLayout(true);
+                }
+            });
         }
         // ================= Hàm hỗ trợ =================
         private static T? Tim<T>(Control goc, string ten) where T : Control

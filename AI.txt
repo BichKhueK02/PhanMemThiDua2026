@@ -1,232 +1,194 @@
-đọKiểm toán mã nguồn .NET 10 – bản 7077dbf (16/12/2026)
+Tôi hiểu tiêu chí cao nhất của dự án: mở form nhanh, chuyển form mượt, dữ liệu đã có thì không dựng lại hoặc nạp lại vô ích, không khựng giao diện; đồng thời RAM được sử dụng thông minh, không tăng vô hạn, dữ liệu tuyệt đối không bị đánh đổi để lấy tốc độ.
 
-Góc nhìn: hiệu suất, an toàn dữ liệu, ổn định trên nhiều cấu hình máy. Ràng buộc giữ nguyên: tương thích CSDL cũ, giữ mã hóa cũ và khóa cũ, không chuyển đổi dữ liệu.
+Tôi sẽ đánh giá theo hướng tối ưu một ứng dụng WinForms có cảm giác phản hồi gần ứng dụng web hiện đại, chứ không phải chỉ làm cho thời gian mở form giảm trên một máy mạnh. Phải đạt được trên cả máy cấu hình thấp, Windows 10/11 và khi dữ liệu tăng lên.
 
-Build bản 7077dbf: 0 lỗi, 73 cảnh báo, đúng bộ cảnh báo trước đây. Bản vá mới: ban-va/0013-KhoaKhoiPhuc_TatBoDo_XacMinhGhiDe.patch (4 tệp, sửa lại 16/12 sau khi bạn xác nhận phần mềm chạy cục bộ). Build 0 lỗi, cảnh báo không đổi. Chưa chạy thử trên Windows.
+Có một nguyên tắc quan trọng: không phải cứ cache nhiều, tạo sẵn mọi Form hoặc chạy nhiều luồng là nhanh hơn. Những cách đó có thể làm lần mở đầu nhanh nhưng khiến RAM tăng, máy yếu giật hơn, hoặc dữ liệu hiển thị cũ. Cần thiết kế lại vòng đời dữ liệu và giao diện dựa trên đo đạc thực tế.
+Tôi hiểu tiêu chí cao nhất của dự án: **mở form nhanh, chuyển form mượt, dữ liệu đã có thì không dựng lại hoặc nạp lại vô ích, không khựng giao diện; đồng thời RAM được sử dụng thông minh, không tăng vô hạn, dữ liệu tuyệt đối không bị đánh đổi để lấy tốc độ.**
 
-1. Kết luận
+Tôi sẽ đánh giá theo hướng tối ưu một ứng dụng WinForms có cảm giác phản hồi gần ứng dụng web hiện đại, chứ không phải chỉ làm cho thời gian mở form giảm trên một máy mạnh. Phải đạt được trên cả máy cấu hình thấp, Windows 10/11 và khi dữ liệu tăng lên.
 
-Đã tối ưu sâu ở phần lớn chỗ quan trọng.
+Có một nguyên tắc quan trọng: **không phải cứ cache nhiều, tạo sẵn mọi Form hoặc chạy nhiều luồng là nhanh hơn**. Những cách đó có thể làm lần mở đầu nhanh nhưng khiến RAM tăng, máy yếu giật hơn, hoặc dữ liệu hiển thị cũ. Cần thiết kế lại vòng đời dữ liệu và giao diện dựa trên đo đạc thực tế.
 
-Ghi tệp nguyên tử: chép ra tệp tạm rồi đổi tên.
-Ghi nhiều dòng trong giao dịch, tái dùng lệnh đã chuẩn bị.
-Sao lưu bằng Backup API và VACUUM INTO.
-Kiểm tra toàn vẹn CSDL.
-Phân mức máy yếu, trung bình, mạnh.
-Dựng sẵn trang có xếp hàng ưu tiên.
-Nạp SQLite dự phòng có kiểm mã băm.
-Khóa phiên bản gói NuGet.
+Tôi vừa kiểm tra lại GitHub và có một điểm cần cập nhật so với lần rà trước: nhánh `master` đã có commit mới hơn, `f65ea1167b9c41d6f2740668b180ef4eefbde3e9` (ngày 16/12/2026). Vì vậy, tôi không lấy nhận xét ở commit cũ làm kết luận cho mã hiện tại.
 
-Không thấy lỗi SQL ghép chuỗi từ dữ liệu người dùng: các chỗ ghép chỉ dùng tên bảng hoặc hằng số nội bộ.
+Một hướng đáng chú ý đã có trong mã là cơ chế **ghi nhớ trạng thái dữ liệu để mở lại trang mà không nạp lại nếu dữ liệu chưa đổi** (`Module_ChuKyCSDL`), cùng bộ đệm giải mã AES. Đây là nền tảng đúng với mong muốn của bạn, nhưng cần kiểm tra kỹ tính đúng đắn: nhận diện được mọi thay đổi dữ liệu, không bỏ sót cập nhật từ bên ngoài, không hiển thị dữ liệu cũ, và không giữ RAM quá mức.
 
-Còn 1 việc nên sửa sớm (khóa khôi phục mật khẩu), 1 việc cần bạn chọn về tương thích (csdl1 v6), và một số việc nhỏ.
+## **1. Nhận xét từ mã nguồn hiện tại**
 
-2. Những gì đã đổi từ bản trước (fdd6d57 → 7077dbf)
-Hạng mục	Kết quả
-Bản vá 0012 (màn hình, RAM 3 mức)	Đã áp đủ
-Khóa phiên bản gói (packages.lock.json)	Đã làm, đúng đề xuất
-Bỏ tệp ẩn data9 → e_sqlite3.dll	Đã thay bằng bộ nạp dự phòng mới, có kiểm SHA-256 ghi lúc build. Tốt hơn hẳn.
-Trang con menu hàng 2 nạp trước trong kho	Hợp lý: có chữ ký CSDL để tự đọc lại khi dữ liệu đổi, hủy đúng khi đóng form cha
-Bản vá 0009	Bạn đã tự làm kiểm tra Excel và chữ ký tệp đi kèm. Phần ổ mạng bỏ (phần mềm chạy cục bộ). Phần còn dùng được gom thành 0013 (4 tệp).
-3. Danh sách cần sửa
-P1 – An toàn dữ liệu
+Tại thời điểm kiểm tra, phiên bản trong `.csproj` là **1.3.382.0**, mục tiêu `net10.0-windows`. Commit mới nhất `f65ea11` chỉ thay đổi tệp `AI.txt`; phần mã C# không thay đổi so với commit cha `612afc8`. Vì vậy, các nhận xét dưới đây tập trung vào mã ứng dụng đang có, không nhầm tài liệu hướng dẫn AI với thay đổi chương trình.
 
-Đã bỏ mục WAL trên ổ mạng: bạn xác nhận mỗi máy chạy cục bộ, CSDL nằm cạnh phần mềm trên ổ của máy đó, nên rủi ro này không áp dụng.
+### **A. Dự án đã có nền tảng tăng tốc mở Form**
 
-Mã	Vị trí	Vấn đề	Cách sửa
-A2	Form1_3_HeThong_QuenMatKhau.cs:22	Đếm số lần trả lời sai câu hỏi bảo mật bằng biến tĩnh. Tắt và mở lại phần mềm là đếm lại từ 0, nên có thể thử đoán không giới hạn.	0013: lưu số lần sai kèm thời điểm, khóa chức năng khôi phục 30 phút. Lưu thêm 1 dòng (ID 4) vào bảng Check_KhoiDong của csdl1; không sửa dòng cũ, bản cũ bỏ qua dòng này.
-P1 – Tương thích (cần bạn chọn)
-Mã	Vị trí	Vấn đề	Hướng
-T1	Module_BaoMatAES.cs:647 (GhiCSDL1_V6 = true), :742 NangCapCSDL1, gọi ở Program.cs:358	Mỗi lần khởi động, phần mềm tự mã hóa lại ngầm các ô của csdl1 (tài khoản, mật khẩu, câu hỏi bảo mật) từ v2/v5 sang v6. Chính mã nguồn ghi chú rằng bản cũ không đọc được v6. Nếu csdl1 của máy đã nâng cấp được chép sang máy còn chạy bản cũ (chuyển giao, khôi phục sao lưu), máy đó sẽ không đăng nhập được. Việc này cũng trái với nguyên tắc "không chuyển đổi dữ liệu" của bạn.	(a) Mọi máy đều nâng lên bản mới cùng lúc: giữ true. (b) Còn máy chạy bản cũ: đặt false. Khi đó phần mềm vẫn đọc được v6 nhưng ghi theo định dạng cũ và không nâng cấp ngầm. Tôi chưa sửa chỗ này.
-P2 – Hiệu suất, ổn định
-Mã	Vị trí	Vấn đề	Cách sửa
-H1	Module_DoHieuNang.cs:30 BatBoDo = true	Bộ đo hiệu năng luôn bật ở bản phát hành. Trong mỗi phiên đo (tối đa 90 giây lúc khởi động), nó chạy một luồng canh gác thức dậy mỗi 20 ms, một bộ lọc thông điệp và một lớp bọc ngữ cảnh await. Trên máy yếu, phần này tốn CPU đúng lúc khởi động.	0013: bản Release tắt mặc định. Bật lại bằng biến môi trường PMTD_DO_HIEU_NANG=1 hoặc tệp BAT_DO_HIEU_NANG.txt trong thư mục nhật ký nhà phát triển.
-H2	Form7_3_CongCu_ChuyenGiaoDuLieu.cs (nạp gói chuyển giao), Form6_1_CaiDat_TrangChinh.cs kryptonButton1_Khoiphuc_Click (khôi phục)	Ghi đè dữ liệu không hỏi lại mật khẩu quản trị.	0013: hỏi xác minh quản trị trước khi ghi đè (dùng Form1_4_HeThong_XacMinhAdmin đã có).
-S1	csproj target NhungSqliteDuPhong; Module_KhoiTaoCSDL.cs GhiThuVienTuBanNhung	Nhúng nguyên e_sqlite3.dll vào trong exe và ghi ra đĩa khi cả 2 bản dự phòng đều thiếu. Có mã băm nên an toàn. Nhưng "exe chứa một tệp PE khác bên trong" là dấu hiệu tĩnh mà một số phần mềm diệt virus chấm điểm.	Đánh đổi. Đã có 2 bản dự phòng trên đĩa mang tên thật, nên có thể bỏ lớp nhúng thứ ba để exe "sạch" hơn. Nếu giữ thì nên gửi mẫu exe cho Defender, Kaspersky và Bkav mỗi lần phát hành.
-S2	Module_LoiTatDesktop.cs:27 (gọi lúc khởi động Program.cs:362), Module_HeThong.cs:203-210 (desktop.ini), Module_KhoiTaoCSDL.cs:306 (xóa thư mục cũ mỗi lần chạy)	Vẫn là những hành vi tự động dễ bị nghi như đã nêu ở báo cáo trước.	Chuyển sang "người dùng bấm" hoặc "chạy 1 lần rồi ghi dấu".
-D2	Thiếu nuget.config và thư mục gói cục bộ	Đã khóa phiên bản, nhưng gói vẫn phải tải từ nuget.org khi build.	Lưu các tệp .nupkg đang dùng vào một thư mục và trỏ nuget.config tới đó.
-P3
-Mã	Vị trí	Việc
-L1	Form7_2_CongCu_CauHinhCSDL.cs:189	Mở DB Browser for SQLite tìm thấy ở 4 thư mục, kể cả thư mục chứa exe, mà không kiểm mã băm. Có thể ghim SHA-256 của bản đi kèm.
-L2	Module_BieuTuong.cs:137, :148	Giải phóng ảnh biểu tượng cũ khi vẽ lại (nêu ở báo cáo trước).
-L3	Bộ nạp SQLite mới (Module_KhoiTaoCSDL.cs NapThuVienSqlite)	Logic đúng: giữ một handle duy nhất, không nạp 2 bản SQLite. Cần thử trên Windows 3 tình huống: xóa e_sqlite3.dll cạnh exe; xóa thêm 2 bản trong kho; sửa 1 byte bản trong kho. Mỗi lần mở phần mềm phải chạy được và ghi nhật ký đúng.
-4. Thử trên Windows sau khi áp 0013
-Quên mật khẩu: trả lời sai 3 lần, tắt rồi mở lại phần mềm, chức năng khôi phục vẫn đang bị khóa.
-Chuyển giao dữ liệu có ghi đè: phải nhập mật khẩu quản trị.
-5. Không nên làm
+Trong `Module_HieuNangGiaoDien.cs`, tôi thấy dự án đã triển khai một cơ chế khá đặc biệt:
 
-Single-file, trimming, Native AOT; làm rối mã; tự tải cập nhật; đổi định dạng mã hóa cũ; chuyển CSDL sang định dạng khác; thêm hiệu ứng động trên máy yếu.
+- Tạo một kho giao diện ẩn (`FormKho`).
+- Đưa một số Form vào kho, gọi `Show()` và dùng Reflection gọi `Control.CreateControl(bool)` để kích hoạt quá trình khởi tạo khi Form còn ẩn.
+- Dùng `NapTruocTrangCon()` để dựng Form con trước khi người dùng bấm mở.
+- Chụp ảnh giao diện bằng `PrintWindow`, giữ ảnh trong RAM và dùng ảnh đó khi chuyển trang lần đầu.
+- Có `XoaAnhKho()` và `Huy()` để giải phóng ảnh, kho giao diện.
 
-Cập nhật 16/12/2026: nhận xét commit 612afc8
+`Form1_5_HeThong_KhungChinh.cs` cũng đã giữ các Form trong `_forms`, tái sử dụng Form còn sống thay vì tạo mới mỗi lần chuyển trang. Đây là hướng đúng để tránh dựng lại giao diện không cần thiết.
 
-Build Release: 0 lỗi, cảnh báo giữ nguyên như 7077dbf. Bản vá 0013 vẫn áp sạch trên 612afc8.
+Tuy nhiên, tôi **không khuyến nghị tiếp tục mở rộng việc dựng sẵn tất cả Form**. Cơ chế hiện tại có thể giảm thời gian chờ khi mở trang, nhưng phải trả giá bằng bộ nhớ của Form, control, handle Windows, dữ liệu và Bitmap được giữ lại. Đặc biệt, việc gọi API WinForms nội bộ qua Reflection cần được kiểm tra khi nâng phiên bản .NET hoặc Krypton Toolkit.
 
-Tốt, giữ nguyên
+### **B. Đã có cơ chế tránh nạp lại dữ liệu không cần thiết**
 
-Program.DatVanHoaOnDinh(): cố định dấu ngăn ngày / và giờ :. Hiển thị không đổi, đọc ghi ổn định trên máy cài vùng lạ.
-InvariantCulture khi ghi DinhDang_NgayGio_CSDL (Form2_3, Form6_2, Form6_6, Module_NhatKy): đúng.
-Form6_1:670 và :1209 thêm !IsDisposed sau Task.Delay: chặn lỗi khi đóng form giữa chừng.
-ShowEnvironmentWarning(): báo rõ khi thư mục dữ liệu không ghi được (cài vào Program Files).
-Module_ChiHuy.DocTyLe đọc bằng InvariantCulture: an toàn, vì Form6_9 luôn lưu số nguyên (int.TryParse + Clamp 0–100). Dữ liệu cũ không bị đọc thành 0.
+Trong `Module_KetNoiCSDL.cs` (đã gộp cả `Module_ChuKyCSDL`), có cơ chế tạo chữ ký trạng thái gồm:
 
-Còn lưu ý (P3, không gấp)
+- Bộ đếm thay đổi dữ liệu trong phần mềm.
+- Kích thước và thời điểm ghi cuối của `csdl1.db`, `csdl2.db`, `csdl4.db`.
+- Cả tệp `-wal` của các CSDL đó.
+- Không tính `csdl3.db` vì nhật ký thay đổi liên tục.
 
-P3a. ShowEnvironmentWarning lọc bằng chuỗi Contains("thư mục dữ liệu"). Nếu sau này sửa câu thông báo ở Module_DanduongGPS:317/334 thì cảnh báo sẽ im lặng. Nên dùng một cờ bool riêng (ví dụ LoiQuyenGhiThuMuc) đặt cùng chỗ.
-P3b. Module_DanduongGPS:334 gán đè CanhBaoMoiTruong, làm mất dòng "Không nạp được khóa mã hóa" của :218 nếu cả hai xảy ra. Nên nối chuỗi như :218.
-P3c. Các chỗ đọc ngày còn fallback DateTime.TryParse(tg) theo văn hóa hiện tại (Form1_9:1772, Form1_8:142, Form6_6:151, Form6_2:227). Dữ liệu cũ ghi trên máy có dấu giờ . (hiếm, vi-VN mặc định :) có thể không đọc lại được sau khi cố định :. Nếu muốn chắc, thêm mẫu "yyyy-MM-dd HH.mm.ss" vào danh sách định dạng.
-Cập nhật 16/12/2026: bản vá 0014, tắt v6 cho máy bản cũ
+Đây là một cách giảm chi phí đọc dữ liệu khi quay lại trang. Nó nhẹ hơn việc đọc lại toàn bộ CSDL chỉ để kiểm tra dữ liệu có thay đổi hay không.
 
-Bạn chọn "Còn máy chạy bản cũ". Bản vá: ban-va/0014-TatV6_HaCapCSDL1_ChoMayBanCu.patch (3 tệp, áp sạch trên 612afc8, dùng chung được với 0013).
+Nhưng cần kiểm tra hai rủi ro:
 
-Module_BaoMatAES: GhiCSDL1_V6 = false. Ô csdl1 ghi bằng MaHoa() như các bảng khác. Thêm HaCapCSDL1(): chuyển các ô v6| đã có về định dạng MaHoa(), trong một giao dịch, mã lại xong giải thử khớp mới ghi, WHERE kèm giá trị cũ, secure_delete. Ô hỏng hoặc sai cột giữ nguyên. Chạy lại không ghi gì.
-Program.cs: bước nền "Đồng bộ định dạng mã hóa csdl1" gọi NangCapCSDL1 khi cờ bật, HaCapCSDL1 khi cờ tắt. Máy đã lỡ lên v6 sẽ tự hạ về ở lần mở sau.
-MaHoaCSDL1Tests: các bài v6 bật cờ trong lúc chạy (nhóm chạy riêng), thêm bài kiểm thử hạ cấp.
-Không đổi V1–V5, không đổi khóa. Đọc vẫn hiểu cả v6. Muốn bật lại v6 khi mọi máy đã lên bản mới: đổi cờ về true.
-Build Release: 0 lỗi, cảnh báo không đổi. Dự án kiểm thử biên dịch được nhưng chưa chạy (cần Windows). Chưa thử trên Windows.
+1. **Bỏ sót thông báo thay đổi:** mọi đường ghi dữ liệu, nhập Excel, xóa, khôi phục, đổi năm hoặc đổi chế độ phải làm chữ ký thay đổi hoặc vô hiệu hóa cache đúng cách.
+2. **Thay đổi ngoài tiến trình:** bộ đếm trong RAM không biết một chương trình khác sửa CSDL. Chữ ký tệp có thể phát hiện phần lớn thay đổi, nhưng chỉ dựa vào kích thước và thời gian sửa không phải bằng chứng tuyệt đối về nội dung.
 
-Còn một điểm phụ thuộc phiên bản máy cũ
+Vì vậy, tôi muốn giữ cơ chế này nhưng kiểm toán toàn bộ các điểm gọi `DanhDauThayDoi()`, `Module_DataCache.Clear()` và các luồng cập nhật dữ liệu trước khi kết luận nó đã an toàn.
 
-Định dạng ô v5| có từ bản 1.2.352 (đầu 12/2026). Máy cũ từ 1.2.352 trở lên đọc được csdl1 sau bản vá này.
-Máy cũ hơn 1.2.352 chỉ đọc được v2|: khi đó phải đặt thêm GhiDinhDangV5 = false (Module_BaoMatAES:65). Cờ này áp cho cả 4 CSDL và đổi sang AES-CBC không xác thực, nên cần bạn quyết.
-Nhật ký AES:v5| (csdl3) có từ khoảng 06/12/2026: bản cũ hơn chỉ hiện chuỗi mã ở phần nhật ký, không hỏng dữ liệu. Muốn đọc được thì đặt GhiNhatKyV5 = false (Module_BaoMatAES:1279).
-Cập nhật 16/12/2026 (tối): commit f65ea11 và rà điểm dễ bị diệt virus nhận nhầm
+### **C. Có một điểm cần chú ý trong cơ chế nạp nóng**
 
-Build Release f65ea11: 0 lỗi, cảnh báo không đổi. Chưa thử trên Windows.
+Trong `Form2_2_PhanLoai_DanhSach.cs`, `NapNongCacheGiaiMaNen()` duyệt các cột cần giải mã, gom chuỗi vào `HashSet`, rồi giải mã song song bằng `Parallel.ForEach`.
 
-Commit f65ea11: tốt
-Bạn đã tự làm phần tắt v6 trong NangCapCSDL1 (hai chiều theo cờ GhiCSDL1_V6 = false), có bài kiểm thử. Bản vá 0014 không cần áp nữa.
-Đã sửa cả 3 góp ý P3 lần trước: cờ LoiQuyenGhiThuMuc, ThemCanhBao nối chuỗi, mẫu ngày cũ DinhDang_NgayGio_CuDauKhac.
-Module_ChiHuy.DocTyLe đổi "," thành "." trước khi đọc: đúng, đọc được cả "12,5".
-Còn sửa (theo ưu tiên)
-P2. Bộ đo hiệu năng vẫn bật trong bản phát hành: Module_DoHieuNang.cs:30 BatBoDo = true, có móc FirstChanceException mọi ngoại lệ. Bản vá 0013 sửa phần này và vẫn áp sạch trên f65ea11.
-P2. 0013 chưa áp: khóa khôi phục mật khẩu sau 3 lần sai và xác minh admin trước khi ghi đè CSDL (Form6_1, Form7_3).
-P3. NangCapCSDL1 nhánh hạ v6: moi = MaHoa(ro) không nằm trong try. Ô nào có nội dung trùng nhãn báo lỗi ("[Lỗi giải mã]") làm MaHoa ném lỗi, cả lượt dừng ở mọi lần mở, các ô khác không được hạ. Sửa: try { moi = MaHoa(ro); } catch (InvalidOperationException) { continue; }.
-P3. Chú thích: NangCapCSDL1 có hai khối <summary>, nên gộp một.
-Diệt virus nhận nhầm
+Đây là cách giảm việc giải mã ngay lúc cuộn lưới. Tuy nhiên, nó có thể tạo ra một đợt tiêu thụ CPU và RAM đáng kể sau khi nạp dữ liệu: danh sách chuỗi tạm, `HashSet`, `List`, cache giải mã và các tác vụ song song cùng tồn tại.
 
-Đã tốt, giữ nguyên: không ghi Registry, không thư mục Startup, không tác vụ lịch, không gọi cmd/PowerShell, không WMI, DllImport chỉ nạp từ System32, không chống gỡ lỗi, không ẩn tiến trình, không có tệp nhị phân trong repo, xuất bản dạng thư mục (không nén single-file).
+Cache riêng của Form này có trần 150.000 mục, nhưng đoạn mã cho phép số mục ước lượng lên đến gần gấp đôi trần trước khi dừng thêm. Trong khi đó `Module_BaoMatAES` có cache riêng tối đa 300.000 mục. **Hai cache độc lập có thể cùng giữ những chuỗi tương tự**, vì vậy phải đo tổng RAM thực tế, không chỉ nhìn giới hạn của từng cache.
 
-AV1 (P1, không cần sửa mã). Chữ ký số chưa được Windows tin: phần mềm ký bằng gốc tự tạo (Module_KiemTraChuKy ghim khóa gốc), nên Windows và phần mềm diệt virus coi như chưa ký. Cách miễn phí, hiệu quả nhất trong môi trường nội bộ:
-Nhờ IT cài chứng thư gốc của bạn vào "Trusted Root" và "Trusted Publishers" trên các máy cơ quan (Group Policy hoặc cài tay). Khi đó chữ ký của bạn hợp lệ trên các máy này.
-Mỗi bản phát hành, gửi exe và dll lên trang báo nhận nhầm của Microsoft (Defender) và của phần mềm diệt virus cơ quan đang dùng.
-Nhờ IT thêm thư mục cài đặt vào danh sách loại trừ nếu chính sách cho phép. Có kinh phí thì chứng thư ký mã thương mại hoặc dịch vụ ký của Microsoft giải quyết triệt để hơn.
-AV2 (P2). Exe chứa sẵn một tệp DLL rồi tự ghi ra đĩa và nạp: ThuVienDuPhong.e_sqlite3.dll nhúng trong exe (csproj target NhungSqliteDuPhong), GhiThuVienTuBanNhung ghi ra và nạp, GhiNhatKyNeuDungThuVienDuPhong chép ra cạnh exe. Đây đúng mẫu hành vi "dropper" mà máy quét hành vi hay gắn cờ. Nếu DLL chính mất vì chính phần mềm diệt virus cách ly thì việc tự chép lại còn làm bị chặn tiếp. Đề xuất: bỏ bản nhúng (đã có 2 bản dự phòng trên đĩa, có kiểm SHA-256), chỉ nạp tại chỗ từ kho dự phòng, không tự chép ra cạnh exe, chỉ ghi nhật ký và báo người dùng.
-AV3 (P2). Lối tắt Desktop: mỗi lần mở, Module_LoiTatDesktop duyệt mọi .lnk trên Desktop riêng và Desktop chung, đổi tên cả lối tắt người dùng tự đặt, và tạo lại nếu người dùng đã xóa. Sửa lối tắt hàng loạt là hành vi bị theo dõi. Đề xuất: chỉ tạo một lần (lần chạy đầu, ghi cờ), người dùng xóa thì không tạo lại, chỉ đổi tên lối tắt do phần mềm tạo (tên gốc hoặc tên "Thi đua ...").
-AV4 (P3). desktop.ini, thuộc tính Ẩn và Hệ thống cho biểu tượng thư mục: đây là cách Windows làm, rủi ro thấp; mã đã chỉ ghi khi cần. Giữ nguyên.
-AV5 (P3). Tệp đi kèm (ServiceKey.exe, trình gỡ cài đặt): ký cùng chứng thư và điền đủ thông tin phiên bản (Company, Product, FileVersion) như exe chính. Tệp exe nhỏ, không chữ ký, không thông tin phiên bản dễ bị gắn cờ hơn.
-Kiểm toán mã nguồn .NET 10 – bản 7077dbf (16/12/2026)
+## **2. Hướng tối ưu tôi đề xuất**
 
-Góc nhìn: hiệu suất, an toàn dữ liệu, ổn định trên nhiều cấu hình máy. Ràng buộc giữ nguyên: tương thích CSDL cũ, giữ mã hóa cũ và khóa cũ, không chuyển đổi dữ liệu.
+Mục tiêu không phải là mở Form bằng mọi giá trong 0,1 giây. Mục tiêu là người dùng bấm đến đâu, phần mềm phản hồi ngay đến đó; dữ liệu cũ được giữ nguyên khi còn hợp lệ và chỉ cập nhật phần thực sự thay đổi.
 
-Build bản 7077dbf: 0 lỗi, 73 cảnh báo, đúng bộ cảnh báo trước đây. Bản vá mới: ban-va/0013-KhoaKhoiPhuc_TatBoDo_XacMinhGhiDe.patch (4 tệp, sửa lại 16/12 sau khi bạn xác nhận phần mềm chạy cục bộ). Build 0 lỗi, cảnh báo không đổi. Chưa chạy thử trên Windows.
+| Khu vực        | Hướng xử lý                                                                                         |
+| -------------- | --------------------------------------------------------------------------------------------------- |
+| Mở Form        | Giữ lại Form đã khởi tạo; không tạo lại khi chưa cần                                                |
+| Dựng giao diện | Ưu tiên dựng sẵn phần khung, control và cột; tránh nạp dữ liệu lớn vào tất cả Form                  |
+| Dữ liệu        | Cache theo năm, chế độ, phiên bản dữ liệu; chỉ nạp lại khi chữ ký thay đổi                          |
+| DataGridView   | VirtualMode, chỉ lấy dữ liệu cần hiển thị; tránh dựng hàng nghìn control hoặc tính lại toàn bộ lưới |
+| SQLite         | Đọc đúng cột cần thiết, truy vấn bất đồng bộ, giới hạn thời gian chờ khóa                           |
+| AES            | Cache có giới hạn theo ngân sách RAM; giải mã theo lô vừa phải, tránh tạo nhiều tác vụ tranh CPU    |
+| Bitmap/GDI     | Chỉ giữ ảnh chuyển trang cần thiết; xóa khi đổi DPI, đổi kích thước, đổi chế độ hoặc hết nhu cầu    |
+| RAM            | Theo dõi bộ nhớ theo từng Form và từng cache; có chính sách thu hồi khi máy thiếu RAM               |
+| Đa cấu hình    | Tự điều chỉnh mức preload và mức song song theo RAM, CPU và tình trạng hệ thống                     |
 
-1. Kết luận
+**Điểm tôi muốn thay đổi nhất là tách ba việc đang dễ bị trộn lẫn:**
 
-Đã tối ưu sâu ở phần lớn chỗ quan trọng.
+1. Khởi tạo giao diện.
+2. Đọc và xử lý dữ liệu.
+3. Vẽ dữ liệu lên màn hình.
 
-Ghi tệp nguyên tử: chép ra tệp tạm rồi đổi tên.
-Ghi nhiều dòng trong giao dịch, tái dùng lệnh đã chuẩn bị.
-Sao lưu bằng Backup API và VACUUM INTO.
-Kiểm tra toàn vẹn CSDL.
-Phân mức máy yếu, trung bình, mạnh.
-Dựng sẵn trang có xếp hàng ưu tiên.
-Nạp SQLite dự phòng có kiểm mã băm.
-Khóa phiên bản gói NuGet.
+Khi ba việc này được tách rõ, Form có thể hiện khung gần như tức thì, dữ liệu cũ vẫn xuất hiện ngay nếu còn hợp lệ, còn phần dữ liệu mới được cập nhật nền và đưa lên giao diện theo từng đợt. Đây là cách tạo cảm giác mượt như ứng dụng web mà không phải viết lại sang web.
 
-Không thấy lỗi SQL ghép chuỗi từ dữ liệu người dùng: các chỗ ghép chỉ dùng tên bảng hoặc hằng số nội bộ.
+## **3. Những vấn đề tôi xếp ưu tiên cao**
 
-Còn 1 việc nên sửa sớm (khóa khôi phục mật khẩu), 1 việc cần bạn chọn về tương thích (csdl1 v6), và một số việc nhỏ.
+**P0 – Tính đúng đắn của dữ liệu**
 
-2. Những gì đã đổi từ bản trước (fdd6d57 → 7077dbf)
-Hạng mục	Kết quả
-Bản vá 0012 (màn hình, RAM 3 mức)	Đã áp đủ
-Khóa phiên bản gói (packages.lock.json)	Đã làm, đúng đề xuất
-Bỏ tệp ẩn data9 → e_sqlite3.dll	Đã thay bằng bộ nạp dự phòng mới, có kiểm SHA-256 ghi lúc build. Tốt hơn hẳn.
-Trang con menu hàng 2 nạp trước trong kho	Hợp lý: có chữ ký CSDL để tự đọc lại khi dữ liệu đổi, hủy đúng khi đóng form cha
-Bản vá 0009	Bạn đã tự làm kiểm tra Excel và chữ ký tệp đi kèm. Phần ổ mạng bỏ (phần mềm chạy cục bộ). Phần còn dùng được gom thành 0013 (4 tệp).
-3. Danh sách cần sửa
-P1 – An toàn dữ liệu
+Ưu tiên cao nhất
 
-Đã bỏ mục WAL trên ổ mạng: bạn xác nhận mỗi máy chạy cục bộ, CSDL nằm cạnh phần mềm trên ổ của máy đó, nên rủi ro này không áp dụng.
+- Kiểm toán toàn bộ luồng ghi dữ liệu và vô hiệu hóa cache.
+- Bảo đảm không hiển thị dữ liệu cũ sau khi nhập, sửa, xóa, khôi phục hoặc đổi năm.
+- Khi tác vụ nạp mới thất bại, không được thay dữ liệu hợp lệ đang hiển thị bằng dữ liệu rỗng.
+- Kiểm tra các tác vụ nền không ghi đè dữ liệu mới mà người dùng vừa cập nhật.
 
-Mã	Vị trí	Vấn đề	Cách sửa
-A2	Form1_3_HeThong_QuenMatKhau.cs:22	Đếm số lần trả lời sai câu hỏi bảo mật bằng biến tĩnh. Tắt và mở lại phần mềm là đếm lại từ 0, nên có thể thử đoán không giới hạn.	0013: lưu số lần sai kèm thời điểm, khóa chức năng khôi phục 30 phút. Lưu thêm 1 dòng (ID 4) vào bảng Check_KhoiDong của csdl1; không sửa dòng cũ, bản cũ bỏ qua dòng này.
-P1 – Tương thích (cần bạn chọn)
-Mã	Vị trí	Vấn đề	Hướng
-T1	Module_BaoMatAES.cs:647 (GhiCSDL1_V6 = true), :742 NangCapCSDL1, gọi ở Program.cs:358	Mỗi lần khởi động, phần mềm tự mã hóa lại ngầm các ô của csdl1 (tài khoản, mật khẩu, câu hỏi bảo mật) từ v2/v5 sang v6. Chính mã nguồn ghi chú rằng bản cũ không đọc được v6. Nếu csdl1 của máy đã nâng cấp được chép sang máy còn chạy bản cũ (chuyển giao, khôi phục sao lưu), máy đó sẽ không đăng nhập được. Việc này cũng trái với nguyên tắc "không chuyển đổi dữ liệu" của bạn.	(a) Mọi máy đều nâng lên bản mới cùng lúc: giữ true. (b) Còn máy chạy bản cũ: đặt false. Khi đó phần mềm vẫn đọc được v6 nhưng ghi theo định dạng cũ và không nâng cấp ngầm. Tôi chưa sửa chỗ này.
-P2 – Hiệu suất, ổn định
-Mã	Vị trí	Vấn đề	Cách sửa
-H1	Module_DoHieuNang.cs:30 BatBoDo = true	Bộ đo hiệu năng luôn bật ở bản phát hành. Trong mỗi phiên đo (tối đa 90 giây lúc khởi động), nó chạy một luồng canh gác thức dậy mỗi 20 ms, một bộ lọc thông điệp và một lớp bọc ngữ cảnh await. Trên máy yếu, phần này tốn CPU đúng lúc khởi động.	0013: bản Release tắt mặc định. Bật lại bằng biến môi trường PMTD_DO_HIEU_NANG=1 hoặc tệp BAT_DO_HIEU_NANG.txt trong thư mục nhật ký nhà phát triển.
-H2	Form7_3_CongCu_ChuyenGiaoDuLieu.cs (nạp gói chuyển giao), Form6_1_CaiDat_TrangChinh.cs kryptonButton1_Khoiphuc_Click (khôi phục)	Ghi đè dữ liệu không hỏi lại mật khẩu quản trị.	0013: hỏi xác minh quản trị trước khi ghi đè (dùng Form1_4_HeThong_XacMinhAdmin đã có).
-S1	csproj target NhungSqliteDuPhong; Module_KhoiTaoCSDL.cs GhiThuVienTuBanNhung	Nhúng nguyên e_sqlite3.dll vào trong exe và ghi ra đĩa khi cả 2 bản dự phòng đều thiếu. Có mã băm nên an toàn. Nhưng "exe chứa một tệp PE khác bên trong" là dấu hiệu tĩnh mà một số phần mềm diệt virus chấm điểm.	Đánh đổi. Đã có 2 bản dự phòng trên đĩa mang tên thật, nên có thể bỏ lớp nhúng thứ ba để exe "sạch" hơn. Nếu giữ thì nên gửi mẫu exe cho Defender, Kaspersky và Bkav mỗi lần phát hành.
-S2	Module_LoiTatDesktop.cs:27 (gọi lúc khởi động Program.cs:362), Module_HeThong.cs:203-210 (desktop.ini), Module_KhoiTaoCSDL.cs:306 (xóa thư mục cũ mỗi lần chạy)	Vẫn là những hành vi tự động dễ bị nghi như đã nêu ở báo cáo trước.	Chuyển sang "người dùng bấm" hoặc "chạy 1 lần rồi ghi dấu".
-D2	Thiếu nuget.config và thư mục gói cục bộ	Đã khóa phiên bản, nhưng gói vẫn phải tải từ nuget.org khi build.	Lưu các tệp .nupkg đang dùng vào một thư mục và trỏ nuget.config tới đó.
-P3
-Mã	Vị trí	Việc
-L1	Form7_2_CongCu_CauHinhCSDL.cs:189	Mở DB Browser for SQLite tìm thấy ở 4 thư mục, kể cả thư mục chứa exe, mà không kiểm mã băm. Có thể ghim SHA-256 của bản đi kèm.
-L2	Module_BieuTuong.cs:137, :148	Giải phóng ảnh biểu tượng cũ khi vẽ lại (nêu ở báo cáo trước).
-L3	Bộ nạp SQLite mới (Module_KhoiTaoCSDL.cs NapThuVienSqlite)	Logic đúng: giữ một handle duy nhất, không nạp 2 bản SQLite. Cần thử trên Windows 3 tình huống: xóa e_sqlite3.dll cạnh exe; xóa thêm 2 bản trong kho; sửa 1 byte bản trong kho. Mỗi lần mở phần mềm phải chạy được và ghi nhật ký đúng.
-4. Thử trên Windows sau khi áp 0013
-Quên mật khẩu: trả lời sai 3 lần, tắt rồi mở lại phần mềm, chức năng khôi phục vẫn đang bị khóa.
-Chuyển giao dữ liệu có ghi đè: phải nhập mật khẩu quản trị.
-5. Không nên làm
+  **P1 – Vòng đời Form và preload**
 
-Single-file, trimming, Native AOT; làm rối mã; tự tải cập nhật; đổi định dạng mã hóa cũ; chuyển CSDL sang định dạng khác; thêm hiệu ứng động trên máy yếu.
+  Rất quan trọng
+- Kiểm tra từng Form nào được dựng trước, Form nào chỉ dựng khi mở.
+- Không preload các Form nặng nếu người dùng ít khi sử dụng.
+- Đánh giá thời điểm đưa Form ra khỏi kho ẩn và thời điểm giải phóng.
+- Kiểm tra Reflection `CreateControl(bool)` có hoạt động ổn định trên .NET 10 và các phiên bản Windows mục tiêu không.
 
-Cập nhật 16/12/2026: nhận xét commit 612afc8
+  **P1 – RAM, cache, Bitmap và CPU**
 
-Build Release: 0 lỗi, cảnh báo giữ nguyên như 7077dbf. Bản vá 0013 vẫn áp sạch trên 612afc8.
+  Rất quan trọng
+- Đo tổng RAM của các cache AES, cache dữ liệu Form và ảnh chuyển trang.
+- Tránh nhiều cache lưu trùng chuỗi dữ liệu.
+- Không giải mã trước toàn bộ dữ liệu nếu người dùng chỉ xem một phần.
+- Có chính sách giảm preload khi máy yếu hoặc bộ nhớ đang chịu áp lực.
 
-Tốt, giữ nguyên
+  **P1 – Trải nghiệm chuyển trang**
 
-Program.DatVanHoaOnDinh(): cố định dấu ngăn ngày / và giờ :. Hiển thị không đổi, đọc ghi ổn định trên máy cài vùng lạ.
-InvariantCulture khi ghi DinhDang_NgayGio_CSDL (Form2_3, Form6_2, Form6_6, Module_NhatKy): đúng.
-Form6_1:670 và :1209 thêm !IsDisposed sau Task.Delay: chặn lỗi khi đóng form giữa chừng.
-ShowEnvironmentWarning(): báo rõ khi thư mục dữ liệu không ghi được (cài vào Program Files).
-Module_ChiHuy.DocTyLe đọc bằng InvariantCulture: an toàn, vì Form6_9 luôn lưu số nguyên (int.TryParse + Clamp 0–100). Dữ liệu cũ không bị đọc thành 0.
+  Rất quan trọng
+- Không khóa UI thread bằng truy vấn, giải mã, sắp xếp hoặc xử lý Excel.
+- Không vẽ lại toàn bộ giao diện khi chỉ một vùng dữ liệu thay đổi.
+- Không để các tác vụ nền tranh CPU, ổ đĩa và SQLite với thao tác đăng nhập hoặc người dùng đang làm việc.
 
-Còn lưu ý (P3, không gấp)
+Một ví dụ đáng chú ý: ảnh Bitmap 32-bit ở kích thước 1748 × 940 chiếm khoảng 6,3 MiB chưa tính overhead. Nếu giữ nhiều ảnh chuyển trang, bộ nhớ tăng nhanh. Vì vậy, tôi muốn đo số ảnh thực tế đang được giữ, không chỉ kiểm tra xem có gọi `Dispose()` hay chưa.
 
-P3a. ShowEnvironmentWarning lọc bằng chuỗi Contains("thư mục dữ liệu"). Nếu sau này sửa câu thông báo ở Module_DanduongGPS:317/334 thì cảnh báo sẽ im lặng. Nên dùng một cờ bool riêng (ví dụ LoiQuyenGhiThuMuc) đặt cùng chỗ.
-P3b. Module_DanduongGPS:334 gán đè CanhBaoMoiTruong, làm mất dòng "Không nạp được khóa mã hóa" của :218 nếu cả hai xảy ra. Nên nối chuỗi như :218.
-P3c. Các chỗ đọc ngày còn fallback DateTime.TryParse(tg) theo văn hóa hiện tại (Form1_9:1772, Form1_8:142, Form6_6:151, Form6_2:227). Dữ liệu cũ ghi trên máy có dấu giờ . (hiếm, vi-VN mặc định :) có thể không đọc lại được sau khi cố định :. Nếu muốn chắc, thêm mẫu "yyyy-MM-dd HH.mm.ss" vào danh sách định dạng.
-Cập nhật 16/12/2026: bản vá 0014, tắt v6 cho máy bản cũ
+## **4. Kiến trúc đích tôi muốn hướng dự án tới**
 
-Bạn chọn "Còn máy chạy bản cũ". Bản vá: ban-va/0014-TatV6_HaCapCSDL1_ChoMayBanCu.patch (3 tệp, áp sạch trên 612afc8, dùng chung được với 0013).
+**Người dùng bấm mở Form**
 
-Module_BaoMatAES: GhiCSDL1_V6 = false. Ô csdl1 ghi bằng MaHoa() như các bảng khác. Thêm HaCapCSDL1(): chuyển các ô v6| đã có về định dạng MaHoa(), trong một giao dịch, mã lại xong giải thử khớp mới ghi, WHERE kèm giá trị cũ, secure_delete. Ô hỏng hoặc sai cột giữ nguyên. Chạy lại không ghi gì.
-Program.cs: bước nền "Đồng bộ định dạng mã hóa csdl1" gọi NangCapCSDL1 khi cờ bật, HaCapCSDL1 khi cờ tắt. Máy đã lỡ lên v6 sẽ tự hạ về ở lần mở sau.
-MaHoaCSDL1Tests: các bài v6 bật cờ trong lúc chạy (nhóm chạy riêng), thêm bài kiểm thử hạ cấp.
-Không đổi V1–V5, không đổi khóa. Đọc vẫn hiểu cả v6. Muốn bật lại v6 khi mọi máy đã lên bản mới: đổi cờ về true.
-Build Release: 0 lỗi, cảnh báo không đổi. Dự án kiểm thử biên dịch được nhưng chưa chạy (cần Windows). Chưa thử trên Windows.
+Phản hồi thao tác ngay, không chờ toàn bộ dữ liệu
 
-Còn một điểm phụ thuộc phiên bản máy cũ
+**Giao diện**
 
-Định dạng ô v5| có từ bản 1.2.352 (đầu 12/2026). Máy cũ từ 1.2.352 trở lên đọc được csdl1 sau bản vá này.
-Máy cũ hơn 1.2.352 chỉ đọc được v2|: khi đó phải đặt thêm GhiDinhDangV5 = false (Module_BaoMatAES:65). Cờ này áp cho cả 4 CSDL và đổi sang AES-CBC không xác thực, nên cần bạn quyết.
-Nhật ký AES:v5| (csdl3) có từ khoảng 06/12/2026: bản cũ hơn chỉ hiện chuỗi mã ở phần nhật ký, không hỏng dữ liệu. Muốn đọc được thì đặt GhiNhatKyV5 = false (Module_BaoMatAES:1279).
-Cập nhật 16/12/2026 (tối): commit f65ea11 và rà điểm dễ bị diệt virus nhận nhầm
+Tái sử dụng Form, control, cột và trạng thái hiển thị còn hợp lệ.
 
-Build Release f65ea11: 0 lỗi, cảnh báo không đổi. Chưa thử trên Windows.
+**Dữ liệu RAM**
 
-Commit f65ea11: tốt
-Bạn đã tự làm phần tắt v6 trong NangCapCSDL1 (hai chiều theo cờ GhiCSDL1_V6 = false), có bài kiểm thử. Bản vá 0014 không cần áp nữa.
-Đã sửa cả 3 góp ý P3 lần trước: cờ LoiQuyenGhiThuMuc, ThemCanhBao nối chuỗi, mẫu ngày cũ DinhDang_NgayGio_CuDauKhac.
-Module_ChiHuy.DocTyLe đổi "," thành "." trước khi đọc: đúng, đọc được cả "12,5".
-Còn sửa (theo ưu tiên)
-P2. Bộ đo hiệu năng vẫn bật trong bản phát hành: Module_DoHieuNang.cs:30 BatBoDo = true, có móc FirstChanceException mọi ngoại lệ. Bản vá 0013 sửa phần này và vẫn áp sạch trên f65ea11.
-P2. 0013 chưa áp: khóa khôi phục mật khẩu sau 3 lần sai và xác minh admin trước khi ghi đè CSDL (Form6_1, Form7_3).
-P3. NangCapCSDL1 nhánh hạ v6: moi = MaHoa(ro) không nằm trong try. Ô nào có nội dung trùng nhãn báo lỗi ("[Lỗi giải mã]") làm MaHoa ném lỗi, cả lượt dừng ở mọi lần mở, các ô khác không được hạ. Sửa: try { moi = MaHoa(ro); } catch (InvalidOperationException) { continue; }.
-P3. Chú thích: NangCapCSDL1 có hai khối <summary>, nên gộp một.
-Diệt virus nhận nhầm
+Tái sử dụng snapshot theo năm, chế độ và phiên bản dữ liệu.
 
-Đã tốt, giữ nguyên: không ghi Registry, không thư mục Startup, không tác vụ lịch, không gọi cmd/PowerShell, không WMI, DllImport chỉ nạp từ System32, không chống gỡ lỗi, không ẩn tiến trình, không có tệp nhị phân trong repo, xuất bản dạng thư mục (không nén single-file).
+**Kiểm tra tính hợp lệ của dữ liệu**
 
-AV1 (P1, không cần sửa mã). Chữ ký số chưa được Windows tin: phần mềm ký bằng gốc tự tạo (Module_KiemTraChuKy ghim khóa gốc), nên Windows và phần mềm diệt virus coi như chưa ký. Cách miễn phí, hiệu quả nhất trong môi trường nội bộ:
-Nhờ IT cài chứng thư gốc của bạn vào "Trusted Root" và "Trusted Publishers" trên các máy cơ quan (Group Policy hoặc cài tay). Khi đó chữ ký của bạn hợp lệ trên các máy này.
-Mỗi bản phát hành, gửi exe và dll lên trang báo nhận nhầm của Microsoft (Defender) và của phần mềm diệt virus cơ quan đang dùng.
-Nhờ IT thêm thư mục cài đặt vào danh sách loại trừ nếu chính sách cho phép. Có kinh phí thì chứng thư ký mã thương mại hoặc dịch vụ ký của Microsoft giải quyết triệt để hơn.
-AV2 (P2). Exe chứa sẵn một tệp DLL rồi tự ghi ra đĩa và nạp: ThuVienDuPhong.e_sqlite3.dll nhúng trong exe (csproj target NhungSqliteDuPhong), GhiThuVienTuBanNhung ghi ra và nạp, GhiNhatKyNeuDungThuVienDuPhong chép ra cạnh exe. Đây đúng mẫu hành vi "dropper" mà máy quét hành vi hay gắn cờ. Nếu DLL chính mất vì chính phần mềm diệt virus cách ly thì việc tự chép lại còn làm bị chặn tiếp. Đề xuất: bỏ bản nhúng (đã có 2 bản dự phòng trên đĩa, có kiểm SHA-256), chỉ nạp tại chỗ từ kho dự phòng, không tự chép ra cạnh exe, chỉ ghi nhật ký và báo người dùng.
-AV3 (P2). Lối tắt Desktop: mỗi lần mở, Module_LoiTatDesktop duyệt mọi .lnk trên Desktop riêng và Desktop chung, đổi tên cả lối tắt người dùng tự đặt, và tạo lại nếu người dùng đã xóa. Sửa lối tắt hàng loạt là hành vi bị theo dõi. Đề xuất: chỉ tạo một lần (lần chạy đầu, ghi cờ), người dùng xóa thì không tạo lại, chỉ đổi tên lối tắt do phần mềm tạo (tên gốc hoặc tên "Thi đua ...").
-AV4 (P3). desktop.ini, thuộc tính Ẩn và Hệ thống cho biểu tượng thư mục: đây là cách Windows làm, rủi ro thấp; mã đã chỉ ghi khi cần. Giữ nguyên.
-AV5 (P3). Tệp đi kèm (ServiceKey.exe, trình gỡ cài đặt): ký cùng chứng thư và điền đủ thông tin phiên bản (Company, Product, FileVersion) như exe chính. Tệp exe nhỏ, không chữ ký, không thông tin phiên bản dễ bị gắn cờ hơn.
+Không đổi → dùng lại ngay. Có đổi → chỉ nạp phần cần thiết.
+
+**SQLite → xử lý nền → cập nhật giao diện theo đợt**
+
+Có hủy tác vụ cũ, chống nạp chồng và không ghi đè kết quả mới hơn.
+
+Tôi muốn áp dụng thêm một nguyên tắc: **giữ lại dữ liệu đang hiển thị trong lúc tải dữ liệu mới**. Chỉ thay thế khi dữ liệu mới đã đọc, giải mã, kiểm tra thành công. Nếu xảy ra lỗi, giữ dữ liệu cũ và thông báo rõ. Không để người dùng nhìn thấy màn hình trắng hoặc lưới bị dựng lại nhiều lần.
+
+## **5. Cách kiểm toán và tối ưu thực tế**
+
+Tôi đề xuất thực hiện theo thứ tự sau, không sửa tràn lan:
+
+| Giai đoạn | Nội dung                              | Kết quả cần đạt                                             |
+| --------- | ------------------------------------- | ----------------------------------------------------------- |
+| 1         | Form lifecycle, preload, chuyển trang | Biết chính xác Form nào dựng lại, Form nào được tái sử dụng |
+| 2         | Cache dữ liệu và chữ ký CSDL          | Không nạp lại dữ liệu không thay đổi                        |
+| 3         | SQLite, truy vấn, giải mã AES         | Giảm thời gian xử lý dữ liệu                                |
+| 4         | DataGridView và vẽ giao diện          | Giảm khựng khi mở, cuộn, lọc, chuyển trang                  |
+| 5         | RAM, GC, Bitmap, GDI                  | Không phình RAM hoặc rò rỉ tài nguyên                       |
+| 6         | CPU, đa luồng, tác vụ nền             | Không tranh tài nguyên với người dùng                       |
+| 7         | Backup, restore, mất điện, lỗi CSDL   | Không đánh đổi an toàn dữ liệu                              |
+| 8         | Kiểm thử nhiều cấu hình               | Chứng minh hiệu quả trên máy yếu và máy mạnh                |
+
+### **Các chỉ số bắt buộc phải đo**
+
+Không nên đặt một con số tốc độ tùy ý rồi tối ưu theo nó. Tôi muốn tạo log hiệu năng cho từng thao tác, gồm:
+
+- Thời gian từ lúc bấm đến khi Form xuất hiện.
+- Thời gian đến khi dữ liệu đầu tiên hiển thị.
+- Thời gian đến khi dữ liệu đầy đủ.
+- Thời gian chuyển trang lần đầu và những lần tiếp theo.
+- Số lần truy vấn SQLite và số lần nạp lại dữ liệu.
+- RAM trước và sau khi mở Form, RAM sau khi đóng Form.
+- Số lượng Bitmap, GDI handles và User handles.
+- CPU trong lúc preload, giải mã và chuyển trang.
+- Số lần hủy tác vụ, nạp chồng và cập nhật dữ liệu lỗi thời.
+
+Các phép đo phải có cả trường hợp mở lần đầu, mở lại, đổi năm, đổi CBCS/Tân binh/Học viên, nhập Excel, cập nhật dữ liệu và khôi phục CSDL.
+
+### **Ma trận máy cần kiểm thử**
+
+| Cấu hình                     | Mục đích                                  |
+| ---------------------------- | ----------------------------------------- |
+| RAM 4 GB, CPU yếu, HDD       | Kiểm tra khả năng chịu tải và mức preload |
+| RAM 8 GB, CPU phổ thông, SSD | Máy triển khai phổ biến                   |
+| RAM 16 GB, SSD               | Cân bằng hiệu suất và RAM                 |
+| RAM 32 GB, CPU mạnh          | Kiểm tra khả năng tận dụng tài nguyên     |
+
+Các mức trên là cấu hình kiểm thử mục tiêu, không phải kết quả đã chạy thử trên máy thật.
+
+## **6. Kết luận của tôi**
+
+Tôi không cho rằng cần bỏ WinForms, đổi SQLite hay viết lại toàn bộ ứng dụng để đạt trải nghiệm mượt hơn. Dự án đã có nhiều nền tảng đáng giữ: tái sử dụng Form, kho giao diện, cache dữ liệu, giải mã nền, VirtualMode và cơ chế đo hiệu năng.
+
+Nhưng cần chuyển từ tư duy **“nạp trước thật nhiều để mở nhanh”** sang **“tái sử dụng thông minh, nạp đúng phần cần thiết, giữ dữ liệu hợp lệ và thu hồi tài nguyên đúng lúc”**.
+
+Tôi cũng cần nói rõ: lần này tôi đã đọc các phần lõi liên quan đến khởi động, kho giao diện, chuyển Form, chữ ký CSDL, cache giải mã và lưới dữ liệu; chưa phải đã kiểm toán hết toàn bộ repository, cũng chưa build hoặc chạy benchmark thực tế. Vì vậy, tôi chưa khẳng định những đề xuất này đã được kiểm chứng trên mọi máy.
+
+**Bước tiếp theo nên là PASS 01 – Kiểm toán vòng đời Form và cơ chế preload.** Tôi sẽ lần theo từ `Form1_1_HeThong_DangNhap` → `Form1_5_HeThong_KhungChinh` → `Module_HieuNangGiaoDien` → từng Form con, xác định Form nào được dựng trước, dữ liệu nào bị nạp lặp, phần nào chiếm RAM và phần nào thực sự làm UI khựng. Sau đó mới đề xuất thay đổi cụ thể, giữ nguyên nghiệp vụ và tên các Form hiện tại.

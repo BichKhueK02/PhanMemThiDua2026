@@ -22,8 +22,12 @@ namespace PhanMemThiDua2026
 
         public static void ApDung(Form f)
         {
-            try { Dung(f); }
-            catch (Exception ex) { Debug.WriteLine($"[Module_GiaoDien_6_14_CaiDat_GoCaiDat] {ex}"); }   // lỗi trình bày không được làm form không mở
+            // Tạm dừng dàn trang cả cây control: chỉ dàn 1 lượt khi xong (đo 16/12: tránh dàn lại sau từng lần gán lề/phông/cột)
+            Module_TamDungBoCuc.ChayKhongDanTrang(f, () =>
+            {
+                try { Dung(f); }
+                catch (Exception ex) { Debug.WriteLine($"[Module_GiaoDien_6_14_CaiDat_GoCaiDat] {ex}"); }   // lỗi trình bày không được làm form không mở
+            });
         }
 
         private static void Dung(Form f)

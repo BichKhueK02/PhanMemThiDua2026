@@ -52,26 +52,30 @@ namespace PhanMemThiDua2026
         // ===================== ĐIỂM VÀO =====================
         public static void ApDung(Form f)
         {
-            f.SuspendLayout();
-            try
+            // Tạm dừng dàn trang cả cây control: chỉ dàn 1 lượt khi xong (đo 16/12: tránh dàn lại sau từng lần gán lề/phông/cột)
+            Module_TamDungBoCuc.ChayKhongDanTrang(f, () =>
             {
-                f.BackColor = MauNen;
-                An(() => DinhBoCuc(f), "BoCuc");
-                An(() => BocTheNhap(f), "TheNhap");
-                An(() => DinhBangNhap(f), "BangNhap");
-                An(() => DinhChanTrang(f), "ChanTrang");
-                An(() => BocLuoi(f), "KhungLuoi");
-                An(() =>
+                f.SuspendLayout();
+                try
                 {
-                    var luoi = Tim<DataGridView>(f, "kryptonDataGridView1");
-                    if (luoi != null) StyleLuoi(luoi);
-                }, "StyleLuoi");
-                An(() => f.ClientSize = new Size(860, 704), "KichThuoc");
-            }
-            finally
-            {
-                f.ResumeLayout(true);
-            }
+                    f.BackColor = MauNen;
+                    An(() => DinhBoCuc(f), "BoCuc");
+                    An(() => BocTheNhap(f), "TheNhap");
+                    An(() => DinhBangNhap(f), "BangNhap");
+                    An(() => DinhChanTrang(f), "ChanTrang");
+                    An(() => BocLuoi(f), "KhungLuoi");
+                    An(() =>
+                    {
+                        var luoi = Tim<DataGridView>(f, "kryptonDataGridView1");
+                        if (luoi != null) StyleLuoi(luoi);
+                    }, "StyleLuoi");
+                    An(() => f.ClientSize = new Size(860, 704), "KichThuoc");
+                }
+                finally
+                {
+                    f.ResumeLayout(true);
+                }
+            });
         }
         private static void An(Action viec, string ten)
         {

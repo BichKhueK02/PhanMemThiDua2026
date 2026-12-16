@@ -101,21 +101,25 @@ namespace PhanMemThiDua2026
         // Trong Module_GiaoDien_6_9_CaiDat_TyLeBanChiHuy.cs
         public static void ApDung(Form f)
         {
-            f.SuspendLayout();
-            try
+            // Tạm dừng dàn trang cả cây control: chỉ dàn 1 lượt khi xong (đo 16/12: tránh dàn lại sau từng lần gán lề/phông/cột)
+            Module_TamDungBoCuc.ChayKhongDanTrang(f, () =>
             {
-                f.BackColor = MauNen;
-                An(() => DinhBoCuc(f), "BoCuc");
-                An(() => DinhBangNhap(f), "BangNhap");
-                An(() => DinhChanTrang(f), "ChanTrang");
-                An(() => DinhThanhTrangThai(f), "TrangThai");
-                // Tăng chiều rộng form từ 798 lên 838 để cột "Không phân loại" hiển thị thoải mái
-                An(() => f.ClientSize = new Size(838, 352), "KichThuoc");
-            }
-            finally
-            {
-                f.ResumeLayout(true);
-            }
+                f.SuspendLayout();
+                try
+                {
+                    f.BackColor = MauNen;
+                    An(() => DinhBoCuc(f), "BoCuc");
+                    An(() => DinhBangNhap(f), "BangNhap");
+                    An(() => DinhChanTrang(f), "ChanTrang");
+                    An(() => DinhThanhTrangThai(f), "TrangThai");
+                    // Tăng chiều rộng form từ 798 lên 838 để cột "Không phân loại" hiển thị thoải mái
+                    An(() => f.ClientSize = new Size(838, 352), "KichThuoc");
+                }
+                finally
+                {
+                    f.ResumeLayout(true);
+                }
+            });
         }
         private static void DinhBangNhap(Form f)
         {

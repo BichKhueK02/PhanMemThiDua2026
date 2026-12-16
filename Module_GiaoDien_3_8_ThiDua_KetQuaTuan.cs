@@ -35,20 +35,24 @@ namespace PhanMemThiDua2026
 
         public static void ApDung(Form f)
         {
-            f.SuspendLayout();
-            try
+            // Tạm dừng dàn trang cả cây control: chỉ dàn 1 lượt khi xong (đo 16/12: tránh dàn lại sau từng lần gán lề/phông/cột)
+            Module_TamDungBoCuc.ChayKhongDanTrang(f, () =>
             {
-                f.BackColor = MauNen;
-                An(() => DinhBoCuc(f), "BoCuc");
-                An(() => BocDauTrang(f), "DauTrang");
-                An(() => BocLuoi(f), "KhungLuoi");
-                An(() => StyleLuoi(f), "StyleLuoi");
-                An(() => DinhChan(f), "Chan");
-            }
-            finally
-            {
-                f.ResumeLayout(true);
-            }
+                f.SuspendLayout();
+                try
+                {
+                    f.BackColor = MauNen;
+                    An(() => DinhBoCuc(f), "BoCuc");
+                    An(() => BocDauTrang(f), "DauTrang");
+                    An(() => BocLuoi(f), "KhungLuoi");
+                    An(() => StyleLuoi(f), "StyleLuoi");
+                    An(() => DinhChan(f), "Chan");
+                }
+                finally
+                {
+                    f.ResumeLayout(true);
+                }
+            });
         }
         private static void An(Action viec, string ten)
         {

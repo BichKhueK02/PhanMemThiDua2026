@@ -63,22 +63,26 @@ namespace PhanMemThiDua2026
         // ===================== ĐIỂM VÀO =====================
         public static void ApDung(Form f)
         {
-            f.SuspendLayout();
-            try
+            // Tạm dừng dàn trang cả cây control: chỉ dàn 1 lượt khi xong (đo 16/12: tránh dàn lại sau từng lần gán lề/phông/cột)
+            Module_TamDungBoCuc.ChayKhongDanTrang(f, () =>
             {
-                f.BackColor = MauNen;
-                (BieuDoTron3D? BieuDo, Label? TrangThai) bo = (null, null);
-                An(() => { bo = DinhBoCuc(f); }, "BoCuc");
-                An(() => DinhDauTrang(f), "DauTrang");
-                An(() => DinhNhap(f), "Nhap");
-                An(() => DinhNut(f), "Nut");
-                An(() => GanBieuDo(f, bo.BieuDo, bo.TrangThai), "BieuDo");
-                An(() => f.ClientSize = new Size(1280, 510), "KichThuoc");
-            }
-            finally
-            {
-                f.ResumeLayout(true);
-            }
+                f.SuspendLayout();
+                try
+                {
+                    f.BackColor = MauNen;
+                    (BieuDoTron3D? BieuDo, Label? TrangThai) bo = (null, null);
+                    An(() => { bo = DinhBoCuc(f); }, "BoCuc");
+                    An(() => DinhDauTrang(f), "DauTrang");
+                    An(() => DinhNhap(f), "Nhap");
+                    An(() => DinhNut(f), "Nut");
+                    An(() => GanBieuDo(f, bo.BieuDo, bo.TrangThai), "BieuDo");
+                    An(() => f.ClientSize = new Size(1280, 510), "KichThuoc");
+                }
+                finally
+                {
+                    f.ResumeLayout(true);
+                }
+            });
         }
         private static void An(Action viec, string ten)
         {

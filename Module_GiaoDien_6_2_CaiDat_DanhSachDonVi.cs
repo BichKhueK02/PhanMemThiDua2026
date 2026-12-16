@@ -50,25 +50,29 @@ namespace PhanMemThiDua2026
         /// <summary>Dùng chung cho form đơn vị và form chức vụ: chỉ khác tiêu đề 2 thẻ.</summary>
         public static void ApDung(Form f, string tieuDeNhap, string tieuDeLuoi)
         {
-            f.SuspendLayout();
-            try
+            // Tạm dừng dàn trang cả cây control: chỉ dàn 1 lượt khi xong (đo 16/12: tránh dàn lại sau từng lần gán lề/phông/cột)
+            Module_TamDungBoCuc.ChayKhongDanTrang(f, () =>
             {
-                f.BackColor = MauNen;
-                An(() => DinhBoCuc(f), "BoCuc");
-                An(() => BocTheNhap(f, tieuDeNhap), "TheNhap");
-                An(() => DinhNhap(f), "Nhap");
-                An(() => BocLuoi(f, tieuDeLuoi), "KhungLuoi");
-                An(() =>
+                f.SuspendLayout();
+                try
                 {
-                    var luoi = Tim<DataGridView>(f, "kryptonDataGridView1_DanhSach_DonVi");
-                    if (luoi != null) StyleLuoi(luoi);
-                }, "StyleLuoi");
-                An(() => f.ClientSize = new Size(760, 480), "KichThuoc");
-            }
-            finally
-            {
-                f.ResumeLayout(true);
-            }
+                    f.BackColor = MauNen;
+                    An(() => DinhBoCuc(f), "BoCuc");
+                    An(() => BocTheNhap(f, tieuDeNhap), "TheNhap");
+                    An(() => DinhNhap(f), "Nhap");
+                    An(() => BocLuoi(f, tieuDeLuoi), "KhungLuoi");
+                    An(() =>
+                    {
+                        var luoi = Tim<DataGridView>(f, "kryptonDataGridView1_DanhSach_DonVi");
+                        if (luoi != null) StyleLuoi(luoi);
+                    }, "StyleLuoi");
+                    An(() => f.ClientSize = new Size(760, 480), "KichThuoc");
+                }
+                finally
+                {
+                    f.ResumeLayout(true);
+                }
+            });
         }
         private static void An(Action viec, string ten)
         {

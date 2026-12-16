@@ -50,32 +50,36 @@ namespace PhanMemThiDua2026
             System.Diagnostics.Debug.WriteLine("[Module_GiaoDien_6_6_CaiDat_TinhThanhPho] " + dong);
         public static void ApDung(Form f)
         {
-            Ghi("ApDung BAT DAU, ClientSize=" + f.ClientSize);
-            f.SuspendLayout();
-            try
+            // Tạm dừng dàn trang cả cây control: chỉ dàn 1 lượt khi xong (đo 16/12: tránh dàn lại sau từng lần gán lề/phông/cột)
+            Module_TamDungBoCuc.ChayKhongDanTrang(f, () =>
             {
-                Chay("Nền + kích thước", () =>
+                Ghi("ApDung BAT DAU, ClientSize=" + f.ClientSize);
+                f.SuspendLayout();
+                try
                 {
-                    f.BackColor = MauNen;
-                    f.ClientSize = new Size(880, 640);     // đủ chỗ cho ~10 dòng của bảng (bản cũ 802x456 chỉ còn ~4 dòng)
-                    if (f.StartPosition == FormStartPosition.WindowsDefaultLocation)
-                        f.StartPosition = FormStartPosition.CenterParent;
-                });
-                Chay("Bố cục", () => DinhBoCuc(f));
-                Chay("Tiêu đề trang", () => DinhTieuDeTrang(f));
-                Chay("Thẻ nhập liệu", () => BocTheNhapLieu(f));
-                Chay("Khối nhập liệu", () => DinhKhoiNhapLieu(f));
-                Chay("Khối nút", () => DinhKhoiNut(f));
-                Chay("Bảng dữ liệu", () => DinhLuoi(f));
-            }
-            finally
-            {
-                f.ResumeLayout(true);
-                Ghi("ApDung XONG, ClientSize=" + f.ClientSize);
-            }
-            // Code gốc đặt lại vài thuộc tính sau khi nạp dữ liệu -> áp dụng lại (đăng ký sau nên chạy sau)
-            f.Load += (s, e) => HoanThien(f);
-            f.Shown += (s, e) => HoanThien(f);
+                    Chay("Nền + kích thước", () =>
+                    {
+                        f.BackColor = MauNen;
+                        f.ClientSize = new Size(880, 640);     // đủ chỗ cho ~10 dòng của bảng (bản cũ 802x456 chỉ còn ~4 dòng)
+                        if (f.StartPosition == FormStartPosition.WindowsDefaultLocation)
+                            f.StartPosition = FormStartPosition.CenterParent;
+                    });
+                    Chay("Bố cục", () => DinhBoCuc(f));
+                    Chay("Tiêu đề trang", () => DinhTieuDeTrang(f));
+                    Chay("Thẻ nhập liệu", () => BocTheNhapLieu(f));
+                    Chay("Khối nhập liệu", () => DinhKhoiNhapLieu(f));
+                    Chay("Khối nút", () => DinhKhoiNut(f));
+                    Chay("Bảng dữ liệu", () => DinhLuoi(f));
+                }
+                finally
+                {
+                    f.ResumeLayout(true);
+                    Ghi("ApDung XONG, ClientSize=" + f.ClientSize);
+                }
+                // Code gốc đặt lại vài thuộc tính sau khi nạp dữ liệu -> áp dụng lại (đăng ký sau nên chạy sau)
+                f.Load += (s, e) => HoanThien(f);
+                f.Shown += (s, e) => HoanThien(f);
+            });
         }
         private static T? Tim<T>(Control goc, string ten) where T : Control
             => goc.Controls.Find(ten, true).OfType<T>().FirstOrDefault();
