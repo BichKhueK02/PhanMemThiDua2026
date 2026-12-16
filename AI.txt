@@ -192,3 +192,4 @@ Nhưng cần chuyển từ tư duy **“nạp trước thật nhiều để mở
 Tôi cũng cần nói rõ: lần này tôi đã đọc các phần lõi liên quan đến khởi động, kho giao diện, chuyển Form, chữ ký CSDL, cache giải mã và lưới dữ liệu; chưa phải đã kiểm toán hết toàn bộ repository, cũng chưa build hoặc chạy benchmark thực tế. Vì vậy, tôi chưa khẳng định những đề xuất này đã được kiểm chứng trên mọi máy.
 
 **Bước tiếp theo nên là PASS 01 – Kiểm toán vòng đời Form và cơ chế preload.** Tôi sẽ lần theo từ `Form1_1_HeThong_DangNhap` → `Form1_5_HeThong_KhungChinh` → `Module_HieuNangGiaoDien` → từng Form con, xác định Form nào được dựng trước, dữ liệu nào bị nạp lặp, phần nào chiếm RAM và phần nào thực sự làm UI khựng. Sau đó mới đề xuất thay đổi cụ thể, giữ nguyên nghiệp vụ và tên các Form hiện tại.
+
