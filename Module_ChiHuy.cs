@@ -201,7 +201,7 @@ namespace PhanMemThiDua2026
                     for (int c = 0; c < SoCot; c++)
                     {
                         string s = (rd.IsDBNull(c + 1) ? "0" : rd.GetValue(c + 1)?.ToString() ?? "0").Replace("%", "");
-                        t[hang, c] = (double.TryParse(s, out double v) ? v : 0) / 100.0;
+                        t[hang, c] = (double.TryParse(s, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double v) ? v : 0) / 100.0;
                     }
                 }
                 return t;

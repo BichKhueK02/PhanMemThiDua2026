@@ -667,7 +667,7 @@ namespace PhanMemThiDua2026
             // Đếm ngược luồng chạy ngầm không gây đóng băng UI
             await Task.Delay(delayMs);
             // Kiểm tra chốt chặn: Nếu trong lúc chờ, không có hàm nào khác đè lên thì mới ẩn
-            if (currentSession == _statusLabelCounter && toolStripStatusLabel1 != null)
+            if (!IsDisposed && currentSession == _statusLabelCounter && toolStripStatusLabel1 != null)
             {
                 toolStripStatusLabel1.Text = string.Empty;
                 toolStripStatusLabel1.Visible = false;
@@ -1206,7 +1206,7 @@ PRAGMA busy_timeout=15000;
             // Chờ ngầm 20 giây mà không làm treo ứng dụng
             await Task.Delay(delayMs);
             // Chốt chặn: Chỉ ẩn đi nếu trong 20s qua người dùng KHÔNG bấm nút Lưu thêm lần nào nữa
-            if (currentCounter == _thongBaoCounter && label1_ThongBaoThanhCong != null)
+            if (!IsDisposed && currentCounter == _thongBaoCounter && label1_ThongBaoThanhCong != null)
             {
                 label1_ThongBaoThanhCong.Visible = false;
             }

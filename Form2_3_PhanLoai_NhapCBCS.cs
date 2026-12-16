@@ -474,7 +474,7 @@ namespace PhanMemThiDua2026
         private static DataTable DungBangTuDong(List<object[]> dong)
         {
             var dt = TaoBangRong();
-            string now = DateTime.Now.ToString(Module_HeThong.DinhDang_NgayGio_CSDL);
+            string now = DateTime.Now.ToString(Module_HeThong.DinhDang_NgayGio_CSDL, System.Globalization.CultureInfo.InvariantCulture);
             dt.BeginLoadData();
             long id = 0;
             foreach (var d in dong)
@@ -537,7 +537,7 @@ namespace PhanMemThiDua2026
                     var pTuTu = cmdInsert.Parameters.Add("$ThuTuSapXep", SqliteType.Integer);
                     var pTao = cmdInsert.Parameters.Add("$ThoiGianTao", SqliteType.Text);
                     var pCapNhat = cmdInsert.Parameters.Add("$ThoiGianCapNhat", SqliteType.Text);
-                    pTao.Value = DateTime.Now.ToString(Module_HeThong.DinhDang_NgayGio_CSDL);
+                    pTao.Value = DateTime.Now.ToString(Module_HeThong.DinhDang_NgayGio_CSDL, System.Globalization.CultureInfo.InvariantCulture);
                     pCapNhat.Value = DBNull.Value;
                     long id = 0;
                     foreach (object[] d in dong)
@@ -2165,7 +2165,7 @@ SET STT = (SELECT NewSTT FROM Ranked WHERE Ranked.ID = {BangGoc}.ID),
                 cmd.Parameters.AddWithValue("$DonVi", dto.DonVi ?? "");
                 cmd.Parameters.AddWithValue("$PhanLoai", dto.PhanLoai ?? "");
                 cmd.Parameters.AddWithValue("$GhiChu", dto.GhiChu ?? "");
-                cmd.Parameters.AddWithValue("$ThoiGianTao", DateTime.Now.ToString(Module_HeThong.DinhDang_NgayGio_CSDL));
+                cmd.Parameters.AddWithValue("$ThoiGianTao", DateTime.Now.ToString(Module_HeThong.DinhDang_NgayGio_CSDL, System.Globalization.CultureInfo.InvariantCulture));
                 cmd.ExecuteNonQuery();
             }
             const string reindexSttNhanh = @"

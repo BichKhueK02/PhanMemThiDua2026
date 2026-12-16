@@ -59,12 +59,29 @@ namespace PhanMemThiDua2026
             }
             catch (Exception ex) { Debug.WriteLine("[JIT đa luồng] " + ex.Message); }
         }
+        private static void DatVanHoaOnDinh()
+        {
+            try
+            {
+                // Bản sao văn hóa hiện tại (GIỮ tùy chỉnh của người dùng: dấu thập phân, mẫu ngày ngắn...), chỉ cố định 2 ký tự đại diện
+                // "/" và ":" trong chuỗi định dạng của mã. Mẫu ngày/giờ của Windows chứa dấu thật dưới dạng chữ nên hiển thị mặc định không đổi.
+                var vh = (System.Globalization.CultureInfo)System.Globalization.CultureInfo.CurrentCulture.Clone();
+                vh.DateTimeFormat.DateSeparator = "/";
+                vh.DateTimeFormat.TimeSeparator = ":";
+                System.Globalization.CultureInfo.DefaultThreadCurrentCulture = vh;
+                System.Globalization.CultureInfo.CurrentCulture = vh;
+            }
+            catch (Exception ex) { Debug.WriteLine("[Văn hóa] " + ex.Message); }   // lỗi thì giữ nguyên như cũ
+        }
         //  ĐIỂM VÀO
         [STAThread]
         private static int Main()
         {
             // 1. Bẫy lỗi toàn cục phải gắn TRƯỚC mọi thứ khác.
             ConfigureGlobalExceptionHandlers();
+            // 1. (b) Máy đặt Regional dấu ngày "-"/"." hoặc dấu giờ "." => chuỗi định dạng "dd/MM/yyyy HH:mm" trong mã bị thay "/" ":"
+            //     bằng dấu của máy (cùng phần mềm ghi/hiện ngày khác nhau tùy máy). Cố định 2 dấu này cho mọi luồng; tùy chỉnh khác giữ nguyên.
+            DatVanHoaOnDinh();
             // 1a. Bộ nạp e_sqlite3.dll: thiếu/hỏng bản chính thì nạp bản dự phòng (khớp mã băm) tại chỗ. Phải đứng trước MỌI lần dùng SQLite.
             Module_KhoiTaoCSDL.DangKyNapThuVienDuPhong();
             // 2. Nền tảng WinForms (DPI -> visual styles -> font mặc định).
@@ -111,12 +128,14 @@ namespace PhanMemThiDua2026
                 if (!InitializeCore(out bool thieuTepKhoa))
                 {
                     if (thieuTepKhoa) ShowKeyFileFailure();
-                    else ShowStartupFailure();
+                    else if (!ShowEnvironmentWarning()) ShowStartupFailure();
                     return ExitInitFailed;
                 }
                 // 6b. CSDL bị mất/hỏng và đã được tự tạo lại: gộp vào thông báo sau đăng nhập
                 //     (riêng csdl1 chứa tài khoản thì phải báo ngay, nếu không người dùng không hiểu vì sao không đăng nhập được)
                 ShowDatabaseRecoveryWarning();
+                // 6c. Thư mục dữ liệu không ghi được (cài vào Program Files với tài khoản thường...): báo rõ thay vì lỗi khó hiểu về sau
+                ShowEnvironmentWarning();
                 // 7. Theme/màu menu + bảng nhật ký chạy SONG SONG với việc dựng Form1_1_HeThong_DangNhap (thay vì nối đuôi nhau).
                 //    Vẫn chờ xong TRƯỚC Application.Run nên Form1_1_HeThong_DangNhap không bị nháy màu như trước.
                 var tacVuSong = new[]
@@ -279,6 +298,34 @@ namespace PhanMemThiDua2026
                 "Thiếu khóa bảo mật",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Error);
+        }
+        /// <summary>
+        /// Báo thư mục dữ liệu không tạo/ghi được (Module_DanduongGPS.KiemTraQuyenGhiThuMucDuLieu). true = đã hiện hộp báo.
+        /// Hay gặp nhất: bộ cài đặt vào Program Files, phần mềm chạy bằng tài khoản thường (hoặc chưa "Run as administrator")
+        /// => mọi lần lưu CSDL đều lỗi "readonly database" / "Access denied" khó hiểu.
+        /// </summary>
+        private static bool ShowEnvironmentWarning()
+        {
+            try
+            {
+                string? canhBao = Module_DanduongGPS.CanhBaoMoiTruong;
+                if (string.IsNullOrEmpty(canhBao) || !canhBao.Contains("thư mục dữ liệu", StringComparison.OrdinalIgnoreCase)) return false;
+                HienThongBaoXanh("Cảnh báo quyền ghi", "Cảnh báo quyền ghi", "Phần mềm không ghi được vào thư mục dữ liệu",
+                    canhBao + "\n\n" +
+                    "Mọi thay đổi (nhập liệu, cài đặt, sao lưu) sẽ KHÔNG lưu được.\n" +
+                    "Khắc phục (chọn 1 cách):\n" +
+                    "• Cài lại phần mềm vào thư mục ngoài \"Program Files\" (ví dụ D:\\PhanMemThiDua2026), hoặc\n" +
+                    "• Nhờ quản trị máy cấp quyền Sửa (Modify) cho thư mục phần mềm, hoặc\n" +
+                    "• Bấm chuột phải biểu tượng phần mềm → Run as administrator.\n\n" +
+                    $"Nếu cần hỗ trợ, vui lòng liên hệ {AdminContact}.",
+                    "Đã hiểu", MessageBoxIcon.Warning);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                LogException("ShowEnvironmentWarning", ex);
+                return false;
+            }
         }
         private static void ShowDatabaseRecoveryWarning()
         {

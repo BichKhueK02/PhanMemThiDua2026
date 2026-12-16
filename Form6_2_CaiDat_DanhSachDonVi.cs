@@ -348,7 +348,7 @@ namespace PhanMemThiDua2026
             using var cmd = cn.CreateCommand();
             cmd.CommandText = $"INSERT INTO {tenBang} ({_loai.CotTen}, ThoiGian) VALUES (@ten, @time)";
             cmd.Parameters.AddWithValue("@ten", Module_BaoMatAES.MaHoa(ten));
-            cmd.Parameters.AddWithValue("@time", Module_BaoMatAES.MaHoa(DateTime.Now.ToString(Module_HeThong.DinhDang_NgayGio_CSDL)));
+            cmd.Parameters.AddWithValue("@time", Module_BaoMatAES.MaHoa(DateTime.Now.ToString(Module_HeThong.DinhDang_NgayGio_CSDL, System.Globalization.CultureInfo.InvariantCulture)));
             cmd.ExecuteNonQuery();
             return null;
         }
@@ -401,7 +401,7 @@ namespace PhanMemThiDua2026
             using var cmd = cn.CreateCommand();
             cmd.CommandText = $"UPDATE {tenBang} SET {_loai.CotTen}=@ten, ThoiGian=@time WHERE ID=@id";
             cmd.Parameters.AddWithValue("@ten", Module_BaoMatAES.MaHoa(tenMoi));
-            cmd.Parameters.AddWithValue("@time", Module_BaoMatAES.MaHoa(DateTime.Now.ToString(Module_HeThong.DinhDang_NgayGio_CSDL)));
+            cmd.Parameters.AddWithValue("@time", Module_BaoMatAES.MaHoa(DateTime.Now.ToString(Module_HeThong.DinhDang_NgayGio_CSDL, System.Globalization.CultureInfo.InvariantCulture)));
             cmd.Parameters.AddWithValue("@id", id);
             cmd.ExecuteNonQuery();
             return null;

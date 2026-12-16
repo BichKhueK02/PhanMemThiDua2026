@@ -213,7 +213,7 @@ namespace PhanMemThiDua2026
         {
             _logQueue.Enqueue(new LogItem
             {
-                ThoiGian = DateTime.Now.ToString(Module_HeThong.DinhDang_NgayGio_CSDL),
+                ThoiGian = DateTime.Now.ToString(Module_HeThong.DinhDang_NgayGio_CSDL, System.Globalization.CultureInfo.InvariantCulture),
                 TaiKhoan = taiKhoan,
                 HanhDong = hanhDong ?? "",   // null làm lệnh INSERT lỗi mãi => kẹt cả lô ghi lại
                 GhiChu = ghiChu ?? ""

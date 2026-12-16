@@ -542,7 +542,7 @@ namespace PhanMemThiDua2026
                     """;
                         var parameterTen = cmdInsert.Parameters.Add("@ten", SqliteType.Text);
                         var parameterThoiGian = cmdInsert.Parameters.Add("@thoigian", SqliteType.Text);
-                        string thoiGianNhap = DateTime.Now.ToString(Module_HeThong.DinhDang_NgayGio_CSDL);
+                        string thoiGianNhap = DateTime.Now.ToString(Module_HeThong.DinhDang_NgayGio_CSDL, System.Globalization.CultureInfo.InvariantCulture);
                         foreach (var dto in danhSachExcel)
                         {
                             parameterTen.Value = dto.TenTinhVaThanhPho.Trim();
@@ -654,7 +654,7 @@ namespace PhanMemThiDua2026
                 """;
                     var parameterTen = cmdInsert.Parameters.Add("@ten", SqliteType.Text);
                     var parameterThoiGian = cmdInsert.Parameters.Add("@thoigian", SqliteType.Text);
-                    string thoiGianNhap = DateTime.Now.ToString(Module_HeThong.DinhDang_NgayGio_CSDL);
+                    string thoiGianNhap = DateTime.Now.ToString(Module_HeThong.DinhDang_NgayGio_CSDL, System.Globalization.CultureInfo.InvariantCulture);
                     foreach (var dto in danhSachNhap)
                     {
                         parameterTen.Value = dto.TenTinhVaThanhPho.Trim();
