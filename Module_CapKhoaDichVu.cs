@@ -14,7 +14,7 @@ namespace PhanMemThiDua2026   // <-- đổi theo namespace thật của phần m
     /// </summary>
     public static class Module_CapKhoaDichVu
     {
-        // Khóa của định dạng v1 cũ. Chỉ gửi cho ServiceRestore để còn đọc được bản sao lưu đời cũ (*.pmtd).
+        // Khóa của định dạng v1 cũ. Chỉ gửi cho ServiceData để còn đọc được bản sao lưu đời cũ (*.pmtd).
         private const string MAT_KHAU_V1 = "PhanMemThiDua2026@MeoCam2026";
         internal static byte[] DanXuatKhoaSaoLuu(byte[] khoaHeThong)
             => HKDF.DeriveKey(HashAlgorithmName.SHA256, khoaHeThong, 32,
@@ -48,7 +48,7 @@ namespace PhanMemThiDua2026   // <-- đổi theo namespace thật của phần m
                 if (cu != null) CryptographicOperations.ZeroMemory(cu);
             }
         }
-        // Cờ do ServiceBackup / ServiceRestore đặt trong lúc đọc/ghi CSDL (đối tượng hệ thống có tên, không ghi đĩa).
+        // Cờ do ServiceData đặt trong lúc đọc/ghi CSDL (đối tượng hệ thống có tên, không ghi đĩa).
         // PHẢI trùng Module_KennelServiceCrypto.TEN_CO_DANG_XU_LY của 2 dịch vụ. Dịch vụ bị tắt ngang thì Windows tự gỡ cờ.
         private const string TEN_CO_DICH_VU_DANG_XU_LY = @"Local\PhanMemThiDua2026_DichVuDangXuLyCSDL";
         private static bool DichVuDangXuLy()

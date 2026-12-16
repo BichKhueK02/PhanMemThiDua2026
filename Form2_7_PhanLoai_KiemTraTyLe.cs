@@ -322,7 +322,7 @@ namespace PhanMemThiDua2026
             string strLoai3 = text_Textloai3.Text.Replace(",", ".");
             if (!double.TryParse(strLoai1, NumberStyles.Any, CultureInfo.InvariantCulture, out double pLoai1) ||
                 !double.TryParse(strLoai2, NumberStyles.Any, CultureInfo.InvariantCulture, out double pLoai2) ||
-                !double.TryParse(strLoai3, NumberStyles.Any, CultureInfo.InvariantCulture, out double pLoai3))
+                !double.TryParse(strLoai3, NumberStyles.Any, CultureInfo.InvariantCulture, out _))   // Loại 3 chỉ kiểm hợp lệ: số lượng = phần còn lại
             {
                 ListBox2.Items.Clear();
                 ListBox2.Items.Add("⚠️️ Dữ liệu tỷ lệ từ CSDL không hợp lệ!");
@@ -345,7 +345,7 @@ namespace PhanMemThiDua2026
                     await Task.Delay(15);
                 }
                 // BƯỚC 3: THỰC THI TÍNH TOÁN VÀ TRUYỀN SỐ LIỆU ĐÃ KIỂM TRA VÀO
-                ThucThiTinhToan(tongQS, pLoai1, pLoai2, pLoai3);
+                ThucThiTinhToan(tongQS, pLoai1, pLoai2);
                 System.Media.SystemSounds.Beep.Play();
             }
             catch (Exception ex)
@@ -363,7 +363,7 @@ namespace PhanMemThiDua2026
             }
         }
         // KHỐI 3: THUẬT TOÁN TÍNH TỶ LỆ CHUẨN XÁC
-        private void ThucThiTinhToan(double tongQS, double pLoai1, double pLoai2, double pLoai3)
+        private void ThucThiTinhToan(double tongQS, double pLoai1, double pLoai2)
         {
             // Chuyển % sang hệ số thập phân
             pLoai1 /= 100.0; pLoai2 /= 100.0;

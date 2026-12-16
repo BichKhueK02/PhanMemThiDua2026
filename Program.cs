@@ -94,7 +94,7 @@ namespace PhanMemThiDua2026
                         "PhanMemThiDua2026", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return ExitAlreadyRunning;
                 }
-                // 3b. ServiceBackup / ServiceRestore đang đọc/ghi CSDL => chờ xong mới được mở CSDL
+                // 3b. ServiceData đang đọc/ghi CSDL => chờ xong mới được mở CSDL
                 if (!Module_CapKhoaDichVu.ChoDichVuSaoLuuKhoiPhucXong())
                     return ExitAlreadyRunning;
                 // 5. Cảnh báo tỷ lệ màn hình: lỗi ở đây không được phép làm sập app
@@ -127,7 +127,7 @@ namespace PhanMemThiDua2026
                     Task.Run(() => RunNonCritical("Tạo bảng nhật ký", () =>
                     {
                         Module_NhatKy.TaoBangNhatKy();
-                        Module_NhatKy.MaHoaDongDichVuGhi();   // dòng do ServiceBackup / ServiceRestore ghi thẳng vào bảng
+                        Module_NhatKy.MaHoaDongDichVuGhi();   // dòng do ServiceData ghi thẳng vào bảng
                     })),
                 };
                 // 8. Tác vụ nền (tuần tra/đồng bộ CSDL, làm sạch, đồng bộ Hướng dẫn...)

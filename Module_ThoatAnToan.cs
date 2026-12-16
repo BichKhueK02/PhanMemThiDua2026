@@ -70,7 +70,7 @@ namespace PhanMemThiDua2026
         public static void ThoatKhanCap() => ThoatCore(khanCap: true, dongForm: true);
         /// <summary>
         /// Thoát DỨT KHOÁT, không đi qua Application.Exit() và FormClosing. Dùng khi phần mềm BẮT BUỘC phải tắt:
-        ///  - đã bàn giao cho ServiceBackup / ServiceRestore / trình gỡ cài đặt (chúng cần phần mềm mẹ nhả tệp CSDL);
+        ///  - đã bàn giao cho ServiceData / trình gỡ cài đặt (chúng cần phần mềm mẹ nhả tệp CSDL);
         ///  - chính sách bảo mật (nhập sai mật khẩu quá số lần).
         /// LÝ DO: Application.Exit() duyệt Application.OpenForms và gọi FormClosing của từng Form; Form1_5_HeThong_KhungChinh lại Dispose
         /// các Form con trong FormClosing => "Collection was modified; enumeration operation may not execute" (InvalidOperationException),

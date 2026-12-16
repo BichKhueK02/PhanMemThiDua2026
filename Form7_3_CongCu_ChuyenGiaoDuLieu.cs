@@ -1182,7 +1182,7 @@ namespace PhanMemThiDua2026
                 {
                     if (!File.Exists(fileJson))
                         throw new FileNotFoundException($"Không tìm thấy file JSON nguồn: {Path.GetFileName(fileJson)}");
-                    Module_ChuyenGiaoDuLieu.NhapDuLieuVaoCSDL(fileJson, duongDanCSDL, bang, xoaDuLieuCu, fileSaoLuu, thuMucNguon);
+                    Module_ChuyenGiaoDuLieu.NhapDuLieuVaoCSDL(fileJson, duongDanCSDL, bang, xoaDuLieuCu);
                     soBangDaNap++;
                     cacTepDaNap.Add(fileJson);
                 }), nhom));

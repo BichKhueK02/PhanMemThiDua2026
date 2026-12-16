@@ -420,7 +420,7 @@ VALUES
                 Thread.Sleep(10);
         }
         /// <summary>
-        /// ServiceBackup / ServiceRestore ghi thẳng vào bảng nhật ký nhưng không có khóa mã hóa: hành động / ghi chú của chúng
+        /// ServiceData ghi thẳng vào bảng nhật ký nhưng không có khóa mã hóa: hành động / ghi chú của chúng
         /// còn là chữ thường. Gọi lúc khởi động để mã hóa tại chỗ như mọi dòng khác (chỉ xét các dòng mới nhất). Không ném lỗi.
         /// </summary>
         public static void MaHoaDongDichVuGhi()

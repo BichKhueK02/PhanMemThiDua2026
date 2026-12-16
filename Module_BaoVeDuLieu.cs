@@ -474,7 +474,7 @@ namespace PhanMemThiDua2026
         }
         /// <summary>
         /// Bảo trì nặng (khi chạm mốc 1000 dòng nhật ký): kiểm tra toàn vẹn -> dồn CSDL nếu đã đủ 6 tháng và thực sự cần.
-        /// Đã bỏ sao lưu / tự phục hồi: CSDL hỏng chỉ được ghi cảnh báo và GIỮ NGUYÊN (không VACUUM), khôi phục bằng ServiceRestore.
+        /// Đã bỏ sao lưu / tự phục hồi: CSDL hỏng chỉ được ghi cảnh báo và GIỮ NGUYÊN (không VACUUM), khôi phục bằng ServiceData.
         /// </summary>
         private static void BaoTriNangDongBo(string duongDanDB, CancellationToken ct)
         {
@@ -482,7 +482,7 @@ namespace PhanMemThiDua2026
             GhiLog($"[Bảo Trì Nặng] Đang xử lý: {ten}...");
             if (!CsdlKhoeManh(duongDanDB, ct))
             {
-                GhiLog($"[CẢNH BÁO ĐỎ] {ten} không vượt qua kiểm tra toàn vẹn! Giữ nguyên tệp, bỏ qua VACUUM; cần khôi phục bằng ServiceRestore.");
+                GhiLog($"[CẢNH BÁO ĐỎ] {ten} không vượt qua kiểm tra toàn vẹn! Giữ nguyên tệp, bỏ qua VACUUM; cần khôi phục bằng ServiceData.");
                 return;
             }
             if (DaDenHanThuGon(duongDanDB, DateTime.Now) && CanFullVacuum(duongDanDB, ct))

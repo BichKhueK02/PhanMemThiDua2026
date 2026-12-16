@@ -159,41 +159,6 @@ namespace PhanMemThiDua2026
             catch (Exception ex) { Debug.WriteLine("[DonRacThuMucLichSu] " + ex.Message); }
             return dem;
         }
-        public static List<FileLichSuDTO> LayDanhSachFileLichSu()
-        {
-            DonRacThuMucLichSu();   // tệp năm cũ đã rỗng thì xóa luôn, không liệt kê rác
-            var danhSach = new List<FileLichSuDTO>();
-            string dir = Module_DanduongGPS.ThuMucLichSuThiDua;
-            if (!Directory.Exists(dir)) return danhSach;
-            var cheDoHienTai = Module_TaiKhoan.LayPhienBanPhanMem().LayCheDo();
-            var files = Directory.GetFiles(dir, "*.db");
-            foreach (var file in files)
-            {
-                string fileName = Path.GetFileNameWithoutExtension(file);
-                if (!fileName.StartsWith("ThiDua_", StringComparison.OrdinalIgnoreCase)) continue;   // chỉ tệp thi đua (không lấy KhenThuong_...)
-                var cheDoTep = Module_CheDoDoiTuong.TuTenTep(fileName);
-                if (cheDoTep != cheDoHienTai) continue;   // mỗi chế độ chỉ thấy tệp năm cũ của chính nó
-                bool isFileTanBinh = Module_CheDoDoiTuong.LaNhomTuan(cheDoTep);
-                string nam = fileName.Split(new string[] { "Nam" }, StringSplitOptions.None).LastOrDefault() ?? "???";
-                danhSach.Add(new FileLichSuDTO
-                {
-                    TenHienThi = $"Năm {nam} - {(isFileTanBinh ? Module_TaiKhoan.TenTB_Hoa : "CBCS")}",
-                    DuongDan = file,
-                    LaTanBinh = isFileTanBinh,
-                    CheDo = cheDoTep
-                });
-            }
-            // Thay dòng này:
-            // return danhSach.OrderByDescending(x => x.TenHienThi).ToList();
-            // BẰNG ĐOẠN CODE NÀY:
-            var ketQua = danhSach.OrderByDescending(x => x.TenHienThi).ToList();
-            // Đánh số thứ tự sau khi đã sắp xếp năm giảm dần
-            for (int i = 0; i < ketQua.Count; i++)
-            {
-                ketQua[i].STT = i + 1;
-            }
-            return ketQua;
-        }
         public static List<FileLichSuDTO> LayDanhSachFileLichSu_KhenThuongCaNhan()
         {
             DonRacThuMucLichSu();   // tệp năm cũ đã rỗng (cả giấy khen + tập thể) thì xóa luôn
@@ -670,7 +635,7 @@ namespace PhanMemThiDua2026
             }
             return i => g(cacheCBCS[i]) ?? "";
         }
-        public static void CapNhatTinhTrangThiDuaNamCu(string pathCsdl2, string pathCsdlNamCu, bool laTanBinh)
+        public static void CapNhatTinhTrangThiDuaNamCu(string pathCsdl2, string pathCsdlNamCu)
         {
             if (string.IsNullOrEmpty(pathCsdlNamCu) || !File.Exists(pathCsdlNamCu)) return;
             if (!File.Exists(pathCsdl2)) return;
@@ -760,7 +725,7 @@ namespace PhanMemThiDua2026
                 Debug.WriteLine("Lỗi cập nhật TinhTrang CSDL năm cũ: " + ex.Message);
             }
         }
-        public static void CapNhatTinhTrangLichSuTuDanhSachGoc(string pathCsdl2, string pathCsdlNamCu, bool laTanBinh)
+        public static void CapNhatTinhTrangLichSuTuDanhSachGoc(string pathCsdl2, string pathCsdlNamCu)
         {
             if (string.IsNullOrEmpty(pathCsdlNamCu) || !File.Exists(pathCsdlNamCu)) return;
             if (string.IsNullOrEmpty(pathCsdl2) || !File.Exists(pathCsdl2)) return;

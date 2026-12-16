@@ -535,7 +535,7 @@ public static class Module_BaoMatAES
     // ===================== 3b. V5 — AES-256-GCM CHO DỮ LIỆU Ô =====================
     //  Định dạng: "v5|" + Base64(Nonce 12 | Cipher n | Tag 16). Bản mã dài đúng bằng bản rõ (không đệm).
     //  Khóa: HMAC-SHA256(khóa hệ thống, NHAN_KHOA_V5) — suy ra tất định từ tệp khóa hiện có => máy nào có tệp khóa
-    //        cũng đọc được, KHÔNG phải đổi tệp khóa, không ảnh hưởng ServiceBackup/ServiceRestore.
+    //        cũng đọc được, KHÔNG phải đổi tệp khóa, không ảnh hưởng ServiceData.
     //  Nonce: 96 bit ngẫu nhiên (CSPRNG, sinh theo lô 64 nonce/lần). Giới hạn an toàn của NIST cho nonce ngẫu nhiên là
     //         2^32 lần mã hóa / khóa — dư hàng trăm nghìn lần so với nhu cầu (6.000 người x 10 cột x nhiều năm).
     //  AAD  : nhãn định dạng cố định => bản mã v5 không thể "đội lốt" bản mã GCM của nhật ký hay ngược lại.

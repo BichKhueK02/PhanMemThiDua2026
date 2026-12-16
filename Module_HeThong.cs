@@ -17,7 +17,6 @@ namespace PhanMemThiDua2026
         public const string Tu_Dong_Chi = "Đồng chí";
         public const string Tu_dong_chi = "đồng chí";
         public const string Goi_Y_Thao_Tac = "Gợi ý thao tác";
-        public const string Goi_Y_Dang_Nhap = "Gợi ý đăng nhập";
         public const string PL_CSTD = "CSTĐ";
         public const string PL_CSTT = "CSTT";
         public const string PL_HTNV = "HTNV";
@@ -39,7 +38,6 @@ namespace PhanMemThiDua2026
         public const string XLDV_HTNV = "HTNV";
         public const string XLDV_KHTNV = "KHTNV";
         public const string XLDV_KHONG_XET = "Không PL";
-        public const string Thao_Tac = "Thao tác";
         public const string Nhap_Tim_Kiem = "Nhập tìm kiếm";
         public const string Sy_Quan = "Sỹ quan";
         public const string Ha_Sy_Quan = "Hạ sỹ quan";
@@ -875,7 +873,7 @@ namespace PhanMemThiDua2026
         /// 
         public static partial class ThongBaoHelper   // đổi tên theo class hiện tại của bạn
         {
-            private static void HienThiThongBaoGocDuoiPhai(Form1_5_HeThong_KhungChinh formCha, string duongDanThuMuc)
+            private static void HienThiThongBaoGocDuoiPhai(Form1_5_HeThong_KhungChinh formCha)
             {
                 var popup = new ThongBaoPopup(
                     "Phát hiện dữ liệu chuyển giao",
@@ -1306,7 +1304,7 @@ namespace PhanMemThiDua2026
                             // Đảm bảo chạy trên Thread giao diện (UI Thread)
                             formCha.BeginInvoke(new Action(() =>
                             {
-                                HienThiThongBaoGocDuoiPhai(formCha, targetFolder);
+                                HienThiThongBaoGocDuoiPhai(formCha);
                             }));
                         }
                     }

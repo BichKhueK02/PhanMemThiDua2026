@@ -125,7 +125,7 @@ namespace PhanMemThiDua2026
         /// <summary>
         /// Trình gỡ cài đặt (giai đoạn 1 trong thư mục cài đặt, hoặc giai đoạn 2 chạy từ %TEMP%) đang chạy.
         /// Phần mềm mẹ KHÔNG được khởi động lúc này: nó sẽ mở CSDL trong thư mục đang bị xóa
-        /// (vd ServiceBackup/ServiceRestore bị trình gỡ yêu cầu đóng và tự mở lại mẹ, hoặc người dùng bấm shortcut).
+        /// (vd ServiceData bị trình gỡ yêu cầu đóng và tự mở lại mẹ, hoặc người dùng bấm shortcut).
         /// </summary>
         public static bool DangGoCaiDat()
         {

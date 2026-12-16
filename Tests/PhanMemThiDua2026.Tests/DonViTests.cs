@@ -55,7 +55,7 @@ namespace PhanMemThiDua2026.Tests
             foreach (var v in new[] { "Đội 'A' [1]", "Tổ 100%", "C*1", "C1,D2", "C1,D20" }) dt.Rows.Add(v);
             foreach (var (dv, n) in new[] { ("Đội 'A' [1]", 1), ("Tổ 100%", 1), ("C*1", 1), ("C1,D2", 1) })
             {
-                dt.DefaultView.RowFilter = D.DieuKienRowFilter(dt, "DonVi", dv);
+                dt.DefaultView.RowFilter = D.DieuKienRowFilter("DonVi", dv);
                 Assert.Equal(n, dt.DefaultView.Count);
             }
         }

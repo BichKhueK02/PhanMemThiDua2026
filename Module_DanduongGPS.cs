@@ -47,7 +47,7 @@ namespace PhanMemThiDua2026
         private static readonly Lock _lock = new();
         // KHÓA KHÔNG CÒN NẰM TRONG .EXE: 4 thành phần khóa được đọc từ key cấp riêng cho máy này
         // (Module_TepKhoa: Database\KhoaBaoMat\PhanMemThiDua2026.pmtdkey + bản dự phòng trong "Database Backup").
-        // Giá trị trong tệp giữ nguyên khóa cũ => dữ liệu cũ, bản sao lưu, ServiceBackup/ServiceRestore không bị ảnh hưởng.
+        // Giá trị trong tệp giữ nguyên khóa cũ => dữ liệu cũ, bản sao lưu, ServiceData không bị ảnh hưởng.
         private static string Base64Utf8(string s) => Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(s));
         public static void XinTraLaiThoiGianNapKeyBase64()
         {
@@ -479,8 +479,6 @@ namespace PhanMemThiDua2026
         // ===================== CHẾ ĐỘ ĐỐI TƯỢNG + BẢNG DANH SÁCH =====================
         // CBCS -> DanhSach_CBCS, Tân binh -> DanhSach_TanBinh, Học viên -> DanhSach_HocVien (tên bảng: Module_CheDoDoiTuong).
         public static string BANG_DANHSACH_CBCS => Module_CheDoDoiTuong.DanhSach(CheDoDoiTuong.CBCS);
-        public static string BANG_DANHSACH_TANBINH => Module_CheDoDoiTuong.DanhSach(CheDoDoiTuong.TanBinh);
-        public static string BANG_DANHSACH_HOCVIEN => Module_CheDoDoiTuong.DanhSach(CheDoDoiTuong.HocVien);
         // Bộ đệm theo đường dẫn CSDL2: tránh đọc + giải mã PhienBan_DoiTuong ở mỗi câu truy vấn.
         // Tự làm mới khi đổi CSDL2 hoặc khi phát sự kiện đổi phiên bản (ThongBaoPhienBanThayDoi / ThongBaoDoiTuongPhanMemThayDoi).
         // Thêm hạn 5 giây: khôi phục / chuyển giao CSDL ghi đè tệp cùng đường dẫn vẫn tự nhận đúng phiên bản mới.
@@ -517,8 +515,6 @@ namespace PhanMemThiDua2026
         public static bool LaPhienBanTanBinh() => CheDoHienTai != CheDoDoiTuong.CBCS;
         /// <summary>Đúng chế độ Học viên.</summary>
         public static bool LaPhienBanHocVien() => CheDoHienTai == CheDoDoiTuong.HocVien;
-        /// <summary>Đúng chế độ Tân binh (không gồm Học viên).</summary>
-        public static bool LaPhienBanTanBinhRieng() => CheDoHienTai == CheDoDoiTuong.TanBinh;
         /// <summary>"tân binh" hoặc "học viên" (chữ thường) theo phiên bản đang chạy.</summary>
         public static string TenTB_Thuong => LaPhienBanHocVien() ? "học viên" : "tân binh";
         /// <summary>"Tân binh" hoặc "Học viên".</summary>

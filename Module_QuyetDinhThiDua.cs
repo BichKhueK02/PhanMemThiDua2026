@@ -140,9 +140,6 @@ namespace PhanMemThiDua2026
             }
         }
         // ===================== KIỂM TRA TỆP =====================
-        /// <summary>Trả về thông báo lỗi tiếng Việt, hoặc null nếu tệp dùng được.</summary>
-        public static async Task<string?> KiemTraTepAsync(string duongDan, CancellationToken huy = default)
-            => await KiemTraNhanhAsync(duongDan, huy) ?? await KiemTraMoThuAsync(duongDan, huy);
         /// <summary>Bước nhẹ: đuôi, dung lượng, đầu "%PDF-", cuối "%%EOF". Chỉ đọc vài byte, không mở PDF.</summary>
         public static async Task<string?> KiemTraNhanhAsync(string duongDan, CancellationToken huy = default)
         {

@@ -1184,7 +1184,7 @@ namespace PhanMemThiDua2026
             }
             else if (ten.Trim().Length > 0) dk.Add($"HoVaTen LIKE '%{Module_BoLocKhenThuong.ThoatLike(ten.Trim())}%'");
             // So sánh "=" chỉ thoát nháy đơn (bản cũ thoát cả [ ] * % như LIKE nên đơn vị có dấu ngoặc vuông không bao giờ khớp)
-            if (dv.Length > 0) dk.Add(Module_DonVi.DieuKienRowFilter(_dtXuLy, "DonVi", dv));
+            if (dv.Length > 0) dk.Add(Module_DonVi.DieuKienRowFilter("DonVi", dv));
             if (loai.Length > 0) dk.Add($"KetQuaTinhToan = '{Module_BoLocKhenThuong.ThoatBang(loai)}'");
             if (tinhTrang.Length > 0) dk.Add($"TinhTrang = '{Module_BoLocKhenThuong.ThoatBang(tinhTrang)}'");
             if (ghiChu.Length > 0)

@@ -76,12 +76,6 @@ namespace PhanMemThiDua2026
                     throw new Exception("File Excel thiếu cột bắt buộc: " + TieuDeCot.First(x => x.Value == batBuoc).Key);
             return (ws, cot);
         }
-        internal static void KiemTraCauTruc(string duongDan)
-        {
-            using var stream = File.Open(duongDan, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-            using var wb = new XLWorkbook(stream);
-            DocTieuDe(wb);
-        }
         internal static List<DongTep> DocExcel(string duongDan) => DocExcel(duongDan, out _);
         /// <param name="tenSheet">Tên sheet danh sách (DSCBCS_/DSTanBinh_/DSHocVien_... khi tệp do phần mềm xuất) để nhận ra tệp của chế độ khác.</param>
         internal static List<DongTep> DocExcel(string duongDan, out string tenSheet)

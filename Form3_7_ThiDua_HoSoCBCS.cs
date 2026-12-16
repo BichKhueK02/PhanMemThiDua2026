@@ -260,35 +260,6 @@ namespace PhanMemThiDua2026
             kryptonButton1_CapNhat.Invalidate();
         }
         // 👇 HÀM BỔ SUNG ĐỂ FORM 6 "BƠM" DỮ LIỆU MỚI VÀO RAM 
-        public async void CapNhatDuLieuMoi(string soHieu, string hoTen, string donVi, string tinhTrang)
-        {
-            // 1. Cập nhật Properties
-            ID_CBCS = -1; // Reset để ép hàm Load quét tìm theo Số hiệu
-            SoHieu = soHieu;
-            HoVaTen = hoTen;
-            DonVi = donVi;
-            TinhTrang = tinhTrang;
-            // 2. Cập nhật Text cơ bản trên Form
-            label1_ID_HoVaTen.Text = HoVaTen;
-            //label_ID_SoHieu.Text = "Số hiệu CAND: " + SoHieu;
-            //this.Text = $"Hồ sơ thi đua - {HoVaTen}";// SỬA LẠI DÒNG DƯỚI ĐÂY: Bỏ chữ "Số hiệu CAND: " đi
-            label_ID_SoHieu.Text = SoHieu;
-            this.Text = $"Hồ sơ thi đua - {HoVaTen}";
-            if (!string.IsNullOrWhiteSpace(TinhTrang) &&
-                TinhTrang.Equals(Module_HeThong.TT_CHUYEN_CONG_TAC, StringComparison.OrdinalIgnoreCase))
-            {
-                toolStripLabel1.Text = $"Tình trạng công tác: {TinhTrang} - Đơn vị công tác cũ là {LayTenDonViHienThi(DonVi)}";
-            }
-            else
-            {
-                toolStripLabel1.Text = $"Tình trạng công tác: {TinhTrang}";
-            }
-            // 3. Tẩy trắng ComboBox cũ
-            XoaTrangComboBox(this);
-            // 4. Tải lại Data mới
-            await LoadDataAsync();
-            ApplyViewOnlyMode();
-        }
         // CÁC HÀM TIỆN ÍCH HỖ TRỢ XỬ LÝ GIAO DIỆN HÀNG LOẠT
         private void KhoaGiaoDienNhapLieu(Control parent) => DatKhoaOChon(parent, false);
         private void XoaTrangComboBox(Control parent)

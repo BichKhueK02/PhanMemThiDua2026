@@ -112,7 +112,7 @@ namespace PhanMemThiDua2026
 
             Mui mui;
             Point the;          // góc trên trái của thẻ (tính theo màn hình)
-            int viTriMui = 0;   // tâm mũi nhọn, tính từ góc thẻ
+            int viTriMui;       // tâm mũi nhọn, tính từ góc thẻ
             int cach = S(9);    // đủ chỗ cho mũi nhọn, thẻ không chạm nút
             if (muc.BenPhai)
             {

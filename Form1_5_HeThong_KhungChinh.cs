@@ -281,7 +281,7 @@ namespace PhanMemThiDua2026
                 KhoiTaoDuLieuNguoiDung(daNapTaiKhoan: true);
             // 3. KHỞI TẠO GIAO DIỆN
             using (Module_DoHieuNang.Doan("Form1_5_HeThong_KhungChinh_Load: KhoiTaoGiaoDien"))
-                KhoiTaoGiaoDien(nam, phienBan);
+                KhoiTaoGiaoDien(nam);
             // 4. THIẾT LẬP TRẠNG THÁI MENU
             checkBox1_TuDongAnMenu.Checked = AppRuntime.TuDongAnMenu;
             // 5. KHỞI TẠO TIMER VÀ EVENT
@@ -498,7 +498,7 @@ namespace PhanMemThiDua2026
                 }
             });
         }
-        private void KhoiTaoGiaoDien(int namHienTai, string phienBan)
+        private void KhoiTaoGiaoDien(int namHienTai)
         {
             OpenChildForm<Form1_6_HeThong_TrangChu>(
                 $"PHẦN MỀM THI ĐUA NĂM {namHienTai}");

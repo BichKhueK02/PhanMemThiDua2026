@@ -107,8 +107,8 @@ public sealed class OnDinhCheDoTests : IDisposable
         string tep = Path.Combine(_thuMuc, "ThiDua_TanBinh_Nam2025.db"), bang = Module_CheDoDoiTuong.ThiDuaThang(CheDoDoiTuong.TanBinh);
         Chay(tep, Module_CheDoDoiTuong.DdlThiDuaThangNhomTuan(bang));
         Chay(tep, $"INSERT INTO {bang} (HoVaTen, SoHieu, TinhTrang) VALUES (@p0, @p1, @p2)", M("Tân binh"), M("TB00001"), Module_HeThong.TT_DANG_CONG_TAC);
-        Module_HoTroLuuDataTheoNamCu.CapNhatTinhTrangLichSuTuDanhSachGoc(_c2, tep, false);
-        Module_HoTroLuuDataTheoNamCu.CapNhatTinhTrangThiDuaNamCu(_c2, tep, false);
+        Module_HoTroLuuDataTheoNamCu.CapNhatTinhTrangLichSuTuDanhSachGoc(_c2, tep);
+        Module_HoTroLuuDataTheoNamCu.CapNhatTinhTrangThiDuaNamCu(_c2, tep);
         Assert.Equal(Module_HeThong.TT_DANG_CONG_TAC, Chay(tep, $"SELECT TinhTrang FROM {bang}"));
     }
 

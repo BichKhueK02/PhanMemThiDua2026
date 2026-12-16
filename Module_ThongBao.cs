@@ -466,7 +466,7 @@ namespace PhanMemThiDua2026
             text = text.TrimStart('✔', '⏳', '❌', '✅', '⚠', ' ', '️');
             string loai = LoaiTheoMau(item.Mau);
             int dIcon = P(14);
-            VeIcon(g, loai, item.Mau, new Rectangle(x, r.Y + (r.Height - dIcon) / 2, dIcon, dIcon));
+            VeIcon(g, loai, new Rectangle(x, r.Y + (r.Height - dIcon) / 2, dIcon, dIcon));
             x += dIcon + P(8);
             int rongGio = gio.Length > 0 ? TextRenderer.MeasureText(g, gio, FontGio, new Size(int.MaxValue, r.Height), CoChu).Width + P(12) : 0;
             var vungNd = new Rectangle(x, r.Y, Math.Max(1, r.Right - x - rongGio - P(6)), r.Height);
@@ -483,7 +483,7 @@ namespace PhanMemThiDua2026
             if (a == Color.DarkOrange.ToArgb()) return "DangXuLy";
             return "ThongTin";
         }
-        private static void VeIcon(Graphics g, string loai, Color mauGoc, Rectangle o)
+        private static void VeIcon(Graphics g, string loai, Rectangle o)
         {
             Color mau = loai switch
             {

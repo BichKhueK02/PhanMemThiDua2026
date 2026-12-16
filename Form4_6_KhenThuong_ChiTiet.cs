@@ -355,8 +355,8 @@ namespace PhanMemThiDua2026
         private static volatile string? _daKiemTraBangCho;
         private bool _daKiemTraBang => string.Equals(_daKiemTraBangCho, _csdl4Path, StringComparison.OrdinalIgnoreCase) && File.Exists(_csdl4Path);
         // ⭐ CHUẨN KỸ SƯ: Bổ sung async void để có thể chờ (await) hàm tải dữ liệu
-        // ⭐ CHUẨN KỸ SƯ: Bổ sung formNguon và rowIndex để truy xuất ngược
-        public async Task NhanDuLieuTuKhenThuongCaNhan(string hoTen, string soHieu, string donVi, string tinhTrangCu, INguonChiTietKhenThuong formNguon, int rowIndex,
+        // formNguon: form gọi (Form4_2 / Form4_4) để truy xuất ngược
+        public async Task NhanDuLieuTuKhenThuongCaNhan(string hoTen, string soHieu, string donVi, string tinhTrangCu, INguonChiTietKhenThuong formNguon,
             long[]? idGiayKhen = null)
         {
             // 1. Lưu thông tin cơ bản

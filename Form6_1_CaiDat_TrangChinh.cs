@@ -1971,7 +1971,7 @@ PRAGMA busy_timeout=15000;
         private void chuKySo_ToolStripMenuItem_Click(object? sender, EventArgs e) => FormManager.OpenModal<Form6_13_CaiDat_PhienBanVaLienHe>(this);
         // ⭐ HÀM DÙNG CHUNG MỞ FORM CACHE RAM
         /// <summary>
-        /// Chuẩn bị TRƯỚC khi trao quyền cho ServiceBackup / ServiceRestore (KHÔNG đụng tới khóa hay định dạng của dịch vụ):
+        /// Chuẩn bị TRƯỚC khi trao quyền cho ServiceData (KHÔNG đụng tới khóa hay định dạng của dịch vụ):
         ///  1) Khóa hệ thống phải nạp xong. Nếu chưa, LayKhoaHeThongDungChung sẽ ném lỗi (trước đây rơi về khóa dự phòng cứng)
         ///     => bản sao lưu tạo ra không khôi phục được ở máy bình thường. Thà dừng và báo lỗi còn hơn.
         ///  2) csdl2/csdl3 chạy chế độ WAL: dữ liệu mới nhất có thể còn nằm trong tệp "-wal", mà dịch vụ chỉ chép tệp .db.
@@ -2061,7 +2061,7 @@ PRAGMA busy_timeout=15000;
                     BaoLoi("Chưa sẵn sàng sao lưu", loiChuanBi);
                     return;
                 }
-                // Mẹ cấp khóa -> mở ServiceBackup và trao khóa qua stdin (không ghi đĩa), xong là xóa khóa trong RAM mẹ
+                // Mẹ cấp khóa -> mở ServiceData và trao khóa qua stdin (không ghi đĩa), xong là xóa khóa trong RAM mẹ
                 if (!Module_CapKhoaDichVu.KhoiChay(exeSaoLuu, laKhoiPhuc: false, out string loiKhoiChay))
                 {
                     BaoLoi("Không khởi chạy được dịch vụ sao lưu", loiKhoiChay);

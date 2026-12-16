@@ -119,7 +119,7 @@ namespace PhanMemThiDua2026
             // (Không loại trừ hoàn toàn: kiểm tra lại lần nữa ở bước tráo tệp.)
             SqliteConnection.ClearAllPools();
             if (TepDangBiMo(full))
-                return ThatBai(truoc, "CSDL đang được chương trình/cửa sổ khác mở (ServiceBackup / ServiceRestore / cửa sổ nhập liệu...). " +
+                return ThatBai(truoc, "CSDL đang được chương trình/cửa sổ khác mở (ServiceData / cửa sổ nhập liệu...). " +
                                       "Hãy đóng chúng rồi thử lại.", chiTiet, tepDangMo: true);
             string? tam = null;
             string? banCu = null;
@@ -233,7 +233,7 @@ namespace PhanMemThiDua2026
                 catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
                 {
                     banCu = null;
-                    return ThatBai(truoc, "CSDL đang được chương trình khác mở (ServiceBackup / ServiceRestore / cửa sổ khác...). " +
+                    return ThatBai(truoc, "CSDL đang được chương trình khác mở (ServiceData / cửa sổ khác...). " +
                                           "Hãy đóng chúng rồi thử lại. Chi tiết: " + ex.Message, chiTiet, tam, tepDangMo: true);
                 }
                 tam = null;
@@ -537,7 +537,7 @@ namespace PhanMemThiDua2026
             {
                 if (!XoaTep(full + hau))
                 {
-                    lyDo = "CSDL đang được chương trình/cửa sổ khác mở. Hãy đóng chúng (kể cả ServiceBackup / ServiceRestore) rồi thử lại.";
+                    lyDo = "CSDL đang được chương trình/cửa sổ khác mở. Hãy đóng chúng (kể cả ServiceData) rồi thử lại.";
                     return false;
                 }
             }

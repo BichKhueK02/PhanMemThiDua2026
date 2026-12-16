@@ -47,8 +47,8 @@ namespace PhanMemThiDua2026
             dataGridView_LichXet.EditingControlShowing += Luoi_EditingControlShowing;
             Disposed += (_, _) => _goiY.Dispose();
             // Đo lại khi CHÍNH nhãn đổi cỡ (sau khi dàn trang / co giãn DPI), không phải khi khung cha đổi cỡ (lúc đó nhãn còn cỡ cũ)
-            label_HoTen.SizeChanged += (_, _) => VuaKhung(label_HoTen, _hoTenDayDu, 18f, 11f);
-            label_DonVi.SizeChanged += (_, _) => VuaKhung(label_DonVi, _donViDayDu, 13f, 9f);
+            label_HoTen.SizeChanged += (_, _) => VuaKhung(label_HoTen, _hoTenDayDu, 11f);
+            label_DonVi.SizeChanged += (_, _) => VuaKhung(label_DonVi, _donViDayDu, 9f);
             AcceptButton = kryptonButton_CapNhat;
             // Ép lưới vẽ bằng bộ đệm đôi (đổi màu ô không nháy)
             typeof(Control).GetProperty("DoubleBuffered", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
@@ -239,8 +239,8 @@ namespace PhanMemThiDua2026
         /// </summary>
         private void VuaKhungDauTrang()
         {
-            VuaKhung(label_HoTen, _hoTenDayDu, 18f, 11f);
-            VuaKhung(label_DonVi, _donViDayDu, 13f, 9f);
+            VuaKhung(label_HoTen, _hoTenDayDu, 11f);
+            VuaKhung(label_DonVi, _donViDayDu, 9f);
         }
         // Font thu nhỏ dùng chung, KHÔNG hủy (tối đa ~30 cỡ): hủy font khi nhãn còn giữ => nhãn vẽ ra dấu X đỏ
         private static readonly Dictionary<(string Ten, float Co, FontStyle Kieu), Font> _boDemFont = new();
@@ -254,7 +254,7 @@ namespace PhanMemThiDua2026
                 return f;
             }
         }
-        private void VuaKhung(NhanMotDong lb, string chu, float coGoc, float coMin)
+        private void VuaKhung(NhanMotDong lb, string chu, float coMin)
         {
             if (!_fontGoc.TryGetValue(lb, out var goc)) _fontGoc[lb] = goc = lb.Font;   // font của Designer
             Font f = goc;

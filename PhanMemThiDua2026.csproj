@@ -45,15 +45,13 @@
     <!-- Khóa phiên bản gói NuGet (packages.lock.json đưa lên git): nhiều năm sau build lại vẫn ra đúng bộ thư viện cũ -->
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
-  <!-- ServiceBackup / ServiceRestore là 2 dự án RIÊNG (có .csproj riêng) đặt trong thư mục này để tiện quản lý:
-       KHÔNG được biên dịch chung vào phần mềm mẹ (trùng Program/AssemblyInfo => lỗi build). -->
   <!-- Tests\ là dự án kiểm thử xUnit RIÊNG (tham chiếu ngược vào dự án này) => cũng không biên dịch chung. -->
   <!-- ThuVien\ chứa thư viện bên thứ ba biên dịch từ mã nguồn (có .csproj riêng, nối vào bằng ProjectReference) => không biên dịch chung. -->
   <ItemGroup>
-    <Compile Remove="ServiceBackup\**;ServiceRestore\**;Tests\**;ThuVien\**" />
-    <EmbeddedResource Remove="ServiceBackup\**;ServiceRestore\**;Tests\**;ThuVien\**" />
-    <None Remove="ServiceBackup\**;ServiceRestore\**;Tests\**;ThuVien\**" />
-    <Content Remove="ServiceBackup\**;ServiceRestore\**;Tests\**;ThuVien\**" />
+    <Compile Remove="Tests\**;ThuVien\**" />
+    <EmbeddedResource Remove="Tests\**;ThuVien\**" />
+    <None Remove="Tests\**;ThuVien\**" />
+    <Content Remove="Tests\**;ThuVien\**" />
   </ItemGroup>
   <!-- Mã băm SHA-256 của e_sqlite3.dll (win-x64) lấy thẳng từ gói NuGet, ghi vào exe (AssemblyMetadata "MaBamSqlite").
        Module_KhoiTaoCSDL chỉ nạp/giữ bản dự phòng khớp đúng mã băm này => nâng phiên bản SQLite thì mã băm tự đổi theo, không sửa tay. -->

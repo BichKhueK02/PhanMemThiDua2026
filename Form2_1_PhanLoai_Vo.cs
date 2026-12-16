@@ -51,8 +51,6 @@ namespace PhanMemThiDua2026
             CapNhatNhanTab();
         }
         // ===================== CẦU NỐI CHO Form1_5_HeThong_KhungChinh (trước đây gọi thẳng Form2_2_PhanLoai_DanhSach) =====================
-        /// <summary>Trang Xét thi đua (Form2_2_PhanLoai_DanhSach) nằm trong vỏ này.</summary>
-        internal Form2_2_PhanLoai_DanhSach TrangXetThiDua => _f6;
         internal bool DaLoadDuLieu => _f6.DaLoadDuLieu;
         internal Task NapTruocDuLieuAsync() => _f6.NapTruocDuLieuAsync();
         /// <summary>Form1_5_HeThong_KhungChinh gọi ngay trước lần Show đầu tiên: đặt đúng cỡ vùng chứa rồi dựng sẵn cửa sổ con của Form2_2_PhanLoai_DanhSach.</summary>

@@ -126,7 +126,6 @@ namespace PhanMemThiDua2026
             string csdl = _csdl2Path;
             if (!System.IO.File.Exists(csdl)) return;
             // ⭐ XÁC ĐỊNH BẢNG TỰ ĐỘNG THEO PHIÊN BẢN
-            bool laTanBinh = Module_TaiKhoan.LayPhienBanPhanMem().LaCheDoTanBinh();
             string tableChiHuy = Module_CheDoDoiTuong.BangChiHuyD;   // ChiHuyD / _TanBinh / _HocVien
             try
             {

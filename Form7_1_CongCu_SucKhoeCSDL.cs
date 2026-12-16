@@ -904,7 +904,7 @@ namespace PhanMemThiDua2026
                 "  2. Xóa các dòng bị nhập lặp lại hàng loạt (giống hệt nhau trên mọi cột, luôn giữ lại 1 bản).\n" +
                 "  3. Ghi ra tệp mới gọn nhẹ, đối chiếu từng bảng rồi mới thay tệp cũ.\n" +
                 "  4. Chạy Vacuum: dồn dữ liệu, loại bỏ trang trống, giảm dung lượng tệp.\n\n" +
-                "Lưu ý: đóng ServiceBackup / ServiceRestore và các cửa sổ đang nhập liệu trước khi tiếp tục.\n\nTiếp tục?",
+                "Lưu ý: đóng ServiceData và các cửa sổ đang nhập liệu trước khi tiếp tục.\n\nTiếp tục?",
                 "Xác nhận thu gọn CSDL", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
             if (xacNhan != DialogResult.Yes) return;
             if (Interlocked.Exchange(ref _dangThuGon, 1) == 1) return;
@@ -992,12 +992,12 @@ namespace PhanMemThiDua2026
                 string.Join("\n", dong));
             await RunCheckAsync();
         }
-        /// <summary>Báo dung lượng các thư mục sao lưu (KHÔNG tự xóa: đó là quyết định của người dùng trong ServiceBackup).</summary>
+        /// <summary>Báo dung lượng các thư mục sao lưu (KHÔNG tự xóa: đó là quyết định của người dùng trong ServiceData).</summary>
         private static void ThemThongTinBanSaoLuu(List<string> dong)
         {
             var thuMuc = new (string Ten, string DuongDan)[]
             {
-                ("Database\\Bansaoluu (ServiceBackup)", Path.Combine(Module_DanduongGPS.ThuMucCoSoDuLieu, "Bansaoluu"))
+                ("Database\\Bansaoluu (ServiceData)", Path.Combine(Module_DanduongGPS.ThuMucCoSoDuLieu, "Bansaoluu"))
             };
             dong.Add("=== THƯ MỤC SAO LƯU (không tự xóa) ===");
             foreach (var (ten, duongDan) in thuMuc)

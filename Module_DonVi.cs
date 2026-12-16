@@ -169,13 +169,6 @@ namespace PhanMemThiDua2026
             }
             /// <summary>Vị trí theo thứ tự đã khai báo; không có => int.MaxValue (xếp cuối).</summary>
             public int ThuTu(string? donVi) => _viTri.TryGetValue(GiaTriSoKhop(donVi), out int p) ? p : int.MaxValue;
-            public bool CoKhaiBao(string? donVi) => _viTri.ContainsKey(GiaTriSoKhop(donVi));
-            /// <summary>Tên đúng như đã khai báo nếu khớp khóa; không khớp thì trả lại tên gốc (đã Trim).</summary>
-            public string TenChuan(string? donVi)
-            {
-                string goc = (donVi ?? "").Trim();
-                return _tenChuan.TryGetValue(GiaTriSoKhop(goc), out var t) ? t : goc;
-            }
             /// <summary>
             /// Bỏ trùng (chuỗi chính xác), đơn vị đã khai báo đứng trước (đúng thứ tự khai báo, hiện bằng tên đã khai báo),
             /// đơn vị lạ xếp sau theo thứ tự tự nhiên.
@@ -214,15 +207,13 @@ namespace PhanMemThiDua2026
         /// <summary>Vị trí của đơn vị theo thứ tự đã khai báo; không có => int.MaxValue.</summary>
         public static int LayThuTu(string? donVi) => LayBangThuTu().ThuTu(donVi);
 
-        /// <summary>Tên đúng như đã khai báo (nếu khớp), dùng khi ghi dữ liệu mới để không đẻ thêm biến thể.</summary>
-        public static string LayTenChuan(string? donVi) => LayBangThuTu().TenChuan(donVi);
 
         /// <summary>Sắp xếp tập đơn vị: đã khai báo trước (đúng thứ tự cán bộ quy định), lạ sau (tự nhiên).</summary>
         public static List<string> SapXep(IEnumerable<string?> tap, IEnumerable<string>? thuTu = null)
             => (thuTu == null ? LayBangThuTu() : new BangThuTuDonVi(thuTu)).SapXep(tap);
 
         /// <summary>Điều kiện DataView.RowFilter chọn đúng một đơn vị (chuỗi nguyên văn; chỉ thoát dấu nháy đơn).</summary>
-        public static string DieuKienRowFilter(System.Data.DataTable? dt, string cot, string donVi)
+        public static string DieuKienRowFilter(string cot, string donVi)
             => "[" + cot.Replace("]", @"\]") + "] = '" + donVi.Trim().Replace("'", "''") + "'";
     }
 }

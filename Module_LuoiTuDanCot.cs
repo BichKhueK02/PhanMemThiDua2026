@@ -16,7 +16,6 @@ namespace PhanMemThiDua2026
         private const int LeTrongO = 24;           // lề ô + viền + dự phòng (ở 96 DPI)
         private const double TranTheoLuoi = 0.45;
 
-        private static readonly ConditionalWeakTable<Form, object> DaGanForm = new();
         private static readonly ConditionalWeakTable<DataGridView, object> DaGan = new();
         private static readonly ConditionalWeakTable<DataGridViewColumn, TrongSo> TrongSoGoc = new();
         private static readonly ConditionalWeakTable<DataGridViewRow, object> DongDaXuongDong = new();   // dòng do module này làm cao

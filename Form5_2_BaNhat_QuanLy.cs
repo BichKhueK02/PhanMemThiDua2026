@@ -1059,7 +1059,7 @@ CapBac=@p4,ChucVu=@p5,DonVi=@p6,PhanLoai=@p7,GhiChu=@p8 WHERE ID=@id";
             string? donVi = LayGiaTriLoc(
                 comboBox_TimKiemDonVi.SelectedIndex, comboBox_TimKiemDonVi.SelectedItem, comboBox_TimKiemDonVi.Text);
             if (donVi != null)
-                dieuKien.Add(Module_DonVi.DieuKienRowFilter(dt, "DonVi", donVi));
+                dieuKien.Add(Module_DonVi.DieuKienRowFilter("DonVi", donVi));
             // 3) Đề nghị: 0 = Tất cả, 1 = Đề nghị, 2 = Không
             int deNghi = comboBox1_DeNghi.SelectedIndex;
             switch (deNghi)

@@ -42,8 +42,6 @@ namespace PhanMemThiDua2026
         // Icon ngôi sao (Loại 1) tự vẽ + cache dùng chung ở Module_IconLuoi: dựng form không còn giải mã ảnh Resources
         public static Form2_2_PhanLoai_DanhSach? Instance { get; private set; }
         // ===== Cầu nối với Form2_1_PhanLoai_Vo (vỏ 2 tab: Xét thi đua + Ba nhất) =====
-        /// <summary>true = đang xét thi đua NĂM (CBCS), false = xét THÁNG. Cập nhật mỗi lần nạp danh sách.</summary>
-        internal bool LaCheDoXetNam => _isCheDoNam;
         /// <summary>Báo Form2_1_PhanLoai_Vo đổi chữ tab 1 ("Xét thi đua tháng" / "năm") sau khi đọc lại chế độ xét.</summary>
         internal event Action? CheDoXetThiDuaDaNap;
         /// <summary>Danh sách đã có người để mở trang Ba nhất (báo lỗi y như nút "Thi đua Ba nhất" cũ).</summary>
@@ -2183,7 +2181,7 @@ namespace PhanMemThiDua2026
                 }
                 grid.Invalidate();
                 // Dòng đang hiện ở ô chi tiết nằm trong nhóm vừa gán -> cập nhật ô Phân loại để nút Lưu không ghi đè giá trị cũ
-                DongBoOPhanLoaiSauKhiGan(dsCanGhi, giaTriGoc);
+                DongBoOPhanLoaiSauKhiGan(dsCanGhi);
                 toolStripStatusLabel1.Text = dsCanGhi.Count == 1
                     ? $"Đã lưu phân loại {tenHienThi} cho {dsCanGhi[0].HoTen}."
                     : $"Đã lưu phân loại {tenHienThi} cho {dsCanGhi.Count:N0} CBCS.";
@@ -2237,7 +2235,7 @@ namespace PhanMemThiDua2026
                 }
             }
         }
-        private void DongBoOPhanLoaiSauKhiGan(List<DongGanPhanLoai> dsDaGan, string giaTriGoc)
+        private void DongBoOPhanLoaiSauKhiGan(List<DongGanPhanLoai> dsDaGan)
         {
             if (comboBox_PhanLoai == null || comboBox_PhanLoai.IsDisposed) return;
             if (!int.TryParse(textBox_STT.Text?.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int sttDangXem)) return;

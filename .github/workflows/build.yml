@@ -1,5 +1,5 @@
 # Kiểm tra biên dịch tự động mỗi lần push / pull request vào master.
-# Chỉ biên dịch phần mềm mẹ (ServiceBackup / ServiceRestore là dự án riêng, không build chung).
+# Chỉ biên dịch phần mềm mẹ (ServiceData / ServiceKey / Uninstall là dự án riêng ở kho khác).
 # Tệp khóa KhoaBaoMat\*.pmtdkey KHÔNG có trên git => bước build chỉ cảnh báo thiếu khóa, không lỗi.
 name: build
 

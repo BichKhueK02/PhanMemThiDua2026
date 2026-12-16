@@ -330,8 +330,6 @@ namespace PhanMemThiDua2026
             finally { panel.ResumeLayout(true); }
             panel.Invalidate(true);
         }
-        // Màu biểu tượng nút nguồn (⏻) của nút Thoát (vẽ trong Module_BieuTuongMenu)
-        public static Color MauNutNguon = Color.FromArgb(251, 113, 133);   // hồng đỏ nhạt trên nền tối
         private static void DatCanLe(KryptonButton b, bool thuGon, int dpi)
         {
             b.StateCommon.Content.Image!.ImageH = thuGon ? PaletteRelativeAlign.Center : PaletteRelativeAlign.Near;

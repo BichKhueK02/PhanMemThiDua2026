@@ -80,7 +80,6 @@ namespace PhanMemThiDua2026
         public static string BangKhenThuongNguoi => KhenThuongNguoi(Hien);
         public static string BangGiayKhen => GiayKhen(Hien);
         public static string BangKhenThuongTapThe => KhenThuongTapThe(Hien);
-        public static string TienToTepKhenThuongHienTai => TienToTepKhenThuong(Hien);
         /// <summary>Tên đối tượng hiển thị: "CBCS" / "Tân binh" / "Học viên".</summary>
         public static string TenDoiTuong(CheDoDoiTuong c) => Chon(c, "CBCS", "Tân binh", "Học viên");
         public static string TenDoiTuongHienTai => TenDoiTuong(Hien);
@@ -124,10 +123,7 @@ namespace PhanMemThiDua2026
         public static string BangChiHuyD => ChiHuyD(Hien);
         public static string BangDonVi => DonVi(Hien);
         public static string BangQuyDinhTyLe => QuyDinhTyLe(Hien);
-        public static string BangBaNhat => BaNhat(Hien);
         public static string BangQuyDinhTyLeBaNhat => QuyDinhTyLeBaNhat(Hien);
-        public static string BangSoVangBaNhat => SoVangBaNhat(Hien);
-        public static string BangTomTatBaNhat => TomTatBaNhat(Hien);
         public static string BangBoQuaCanhBao => BoQuaCanhBao(Hien);
         public static string? BangChonLoaiBaoCao => ChonLoaiBaoCao(Hien);
         public static string BangThiDuaThang => ThiDuaThang(Hien);

@@ -619,7 +619,7 @@ namespace PhanMemThiDua2026
             var dk = new List<string>(3);
             string dkTen = Module_BoLocKhenThuong.DieuKienTimKiem(ten);
             if (dkTen.Length > 0) dk.Add(dkTen);
-            if (donVi.Length > 0) dk.Add(Module_DonVi.DieuKienRowFilter(dt, "DonVi", donVi));
+            if (donVi.Length > 0) dk.Add(Module_DonVi.DieuKienRowFilter("DonVi", donVi));
             if (ghiChu.Length > 0)
                 dk.Add($"[{COT_GHICHU_LOC}] = '{(ghiChu == Module_BoLocKhenThuong.GhiChuTrong ? "" : Module_BoLocKhenThuong.ThoatBang(ghiChu))}'");
             string boLoc = string.Join(" AND ", dk);

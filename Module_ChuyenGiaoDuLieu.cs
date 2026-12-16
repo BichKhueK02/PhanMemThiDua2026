@@ -443,13 +443,12 @@ namespace PhanMemThiDua2026
         // ==================== NẠP DỮ LIỆU TỪ JSON ====================
         /// <summary>
         /// Nạp một bảng từ JSON, theo DÒNG, trong MỘT giao dịch (lỗi bất kỳ → hoàn tác toàn bộ bảng đó).
-        /// Các tham số duongDanFileBackup / thuMucGoiCon được GIỮ LẠI để không vỡ nơi gọi nhưng không còn dùng:
-        /// trước đây hàm tự xóa tệp JSON, tệp sao lưu và thư mục ngay sau MỖI bảng (bản sao lưu biến mất sau bảng đầu tiên,
+        /// Hàm KHÔNG dọn tệp: trước đây hàm tự xóa tệp JSON, tệp sao lưu và thư mục ngay sau MỖI bảng (bản sao lưu biến mất sau bảng đầu tiên,
         /// các bảng sau không còn gì để khôi phục). Việc dọn dẹp nay do nơi gọi làm SAU KHI cả CSDL nạp xong không lỗi.
         /// </summary>
         public static void NhapDuLieuVaoCSDL(
             string duongDanJson, string duongDanDb, string tenBang, bool xoaDuLieuCu,
-            string duongDanFileBackup = "", string thuMucGoiCon = "", CancellationToken huy = default)
+            CancellationToken huy = default)
         {
             KiemTraTenBang(tenBang);
             if (!File.Exists(duongDanJson))
@@ -1103,12 +1102,6 @@ namespace PhanMemThiDua2026
                 return string.Empty;
             }
         }
-        /// <summary>
-        /// Bản cũ truy vấn cột "PhienBanSo" KHÔNG hề tồn tại trong bảng LichSuNapDuLieu nên luôn lỗi rồi trả về 0.
-        /// Giữ nguyên kết quả 0 nhưng bỏ truy vấn hỏng. Nếu nơi nào còn gọi hàm này, hãy chuyển sang LayPhienBanDaNapTuCSDL3().
-        /// </summary>
-        [Obsolete("Cột PhienBanSo không tồn tại. Dùng LayPhienBanDaNapTuCSDL3().")]
-        public static int LayPhienBanSoDaNapTuCSDL3() => 0;
         // ==================== MÃ PHIÊN BẢN XUẤT CHUNG & METADATA ====================
         private static readonly Lock _khoaPhienBan = new();
         private static string _phienBanXuatChungHienTai = string.Empty;

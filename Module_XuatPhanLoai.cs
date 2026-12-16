@@ -223,7 +223,7 @@ namespace PhanMemThiDua2026
             if (!ord.TryGetValue(tenCot, out int i) || rd.IsDBNull(i)) return "";
             return gm.Lay(Convert.ToString(rd.GetValue(i), CultureInfo.InvariantCulture) ?? "");
         }
-        private static ThongTinXuat DocThongTinXuat(SqliteConnection conn, GiaiMaCache gm, bool laTanBinh, bool canNguoiKy, bool canDonViBanHanh)
+        private static ThongTinXuat DocThongTinXuat(SqliteConnection conn, GiaiMaCache gm, bool canNguoiKy, bool canDonViBanHanh)
         {
             var tt = new ThongTinXuat();
             // 1) Bảng ThongTin (ID = 1): SELECT * nhưng chỉ lấy đúng các cột cần (chịu được CSDL thiếu cột, không nạp cột nặng)
@@ -383,7 +383,7 @@ namespace PhanMemThiDua2026
         /// <summary>Ô "Xin ý kiến": dòng trên là ghi chú/"Họp xét", dòng dưới là tóm tắt các tháng (chế độ Năm).</summary>
         private static string GopYKien(string dongTren, string tomTat)
             => tomTat.Length == 0 ? dongTren : dongTren.Length == 0 ? tomTat : dongTren + "\n" + tomTat;
-        private static DataTable DocBangTyLe(SqliteConnection conn)
+        private static DataTable DocBangTyLe()
         {
             // Dùng đúng kết quả Bảng 2 mà Form1_6_HeThong_TrangChu vừa tính cho CHẾ ĐỘ ĐANG CHẠY (CBCS / Tân binh / Học viên).
             // Không còn bảng TyLe trong CSDL; chưa tính (hoặc vừa đổi chế độ) => dừng xuất, không ghi số sai.
@@ -1069,16 +1069,6 @@ namespace PhanMemThiDua2026
         }
         #endregion
         #region 9. XUẤT TẤT CẢ PHÂN LOẠI
-        /// <summary>Xuất thẳng ra đường dẫn chỉ định (không còn tạo tệp thừa rồi copy/xoá như bản cũ).</summary>
-        public static void XuatTatCaPhanLoai(string fileXuat)
-        {
-            try
-            {
-                if (string.IsNullOrWhiteSpace(fileXuat)) throw new Exception("Đường dẫn file xuất không hợp lệ.");
-                HienKetQuaTatCa(TaoFileTatCaCore(ChupBoiCanh(), fileXuat));
-            }
-            catch (Exception ex) { Module_ThongBao.Loi("Lỗi xuất tất cả phân loại:\n" + ex.Message); }
-        }
         /// <summary>
         /// Nút "Xuất tất cả": danh sách tất cả phân loại + Báo cáo tổng hợp trong MỘT lần mở mẫu / MỘT lần lưu.
         /// Trước đây lưu tệp xong lại mở tệp đó ra ghi báo cáo tổng hợp rồi lưu lần 2 (10.000 người: thêm ~1 s, lần đầu ~2 s).
@@ -1115,7 +1105,7 @@ namespace PhanMemThiDua2026
             using (var conn = MoKetNoi(ctx.DuongDanDB))
             {
                 dt = DocDanhSach(conn);
-                tt = DocThongTinXuat(conn, gm, ctx.LaTanBinh, canNguoiKy: true, canDonViBanHanh: false);
+                tt = DocThongTinXuat(conn, gm, canNguoiKy: true, canDonViBanHanh: false);
             }
             string thuMucDich = "", fileDich = "";
             if (xemTrongRam != null) { }
@@ -1223,8 +1213,8 @@ namespace PhanMemThiDua2026
             {
                 dt = DocDanhSach(conn);
                 if (dt.Rows.Count == 0) return TaoKetQuaKhongDuLieu("SDL không có dữ liệu để xuất!");
-                tt = DocThongTinXuat(conn, gm, ctx.LaTanBinh, canNguoiKy: false, canDonViBanHanh: true);
-                dtTyLe = DocBangTyLe(conn);
+                tt = DocThongTinXuat(conn, gm, canNguoiKy: false, canDonViBanHanh: true);
+                dtTyLe = DocBangTyLe();
             }
             if (xemTrongRam == null && string.IsNullOrWhiteSpace(duongDanLuu)) throw new Exception("Bạn chưa chọn thư mục lưu!");
             if (string.IsNullOrWhiteSpace(ctx.FileMau) || !File.Exists(ctx.FileMau)) throw new Exception("Không tìm thấy file mẫu Excel!");
@@ -1360,9 +1350,9 @@ namespace PhanMemThiDua2026
             {
                 dt = DocDanhSach(conn);
                 if (dt.Rows.Count == 0) return TaoKetQuaKhongDuLieu("SDL không có dữ liệu để xuất!");
-                tt = DocThongTinXuat(conn, gm, false, canNguoiKy: false, canDonViBanHanh: true);
+                tt = DocThongTinXuat(conn, gm, canNguoiKy: false, canDonViBanHanh: true);
                 ts = DocThamSoBCH(conn, gm, tt);
-                dtTyLe = DocBangTyLe(conn);
+                dtTyLe = DocBangTyLe();
             }
             if (xemTrongRam == null && string.IsNullOrWhiteSpace(duongDanLuu)) throw new Exception("Bạn chưa chọn thư mục lưu!");
             if (string.IsNullOrWhiteSpace(ctx.FileMau) || !File.Exists(ctx.FileMau)) throw new Exception("Không tìm thấy file mẫu Excel!");

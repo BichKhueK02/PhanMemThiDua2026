@@ -17,8 +17,6 @@ namespace PhanMemThiDua2026
         /// <summary>Tệp khen thưởng năm cũ đang quản lý (KhenThuong_*_NamXXXX.db). Bản sao của Form4_2_KhenThuong_CaNhan nhưng đọc / ghi tệp này thay cho CSDL4.</summary>
         private string _duongDanNamCu = "";
         private string _tenNam = "";
-        internal string DuongDanNamCu => _duongDanNamCu;
-        internal string TenNam => _tenNam;
         /// <summary>true nếu đã thêm / sửa / xóa giấy khen trong phiên này (DonSauKhiSua báo các trang khác đọc lại tệp).</summary>
         [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         internal bool DaThayDoi { get; set; }
@@ -456,7 +454,6 @@ namespace PhanMemThiDua2026
         {
             var cts = new CancellationTokenSource();
             _ctsTai = cts;
-            HienTienTrinh(true);
             try
             {
                 // Lưới KHÔNG bị đóng băng trong lúc đọc DB (trước đây đóng băng suốt thời gian await)
@@ -497,14 +494,12 @@ namespace PhanMemThiDua2026
             }
             finally
             {
-                HienTienTrinh(false);
                 if (ReferenceEquals(_ctsTai, cts)) _ctsTai = null;
                 cts.Dispose();
             }
         }
         // Ô trống cùng cỡ, đứng đúng chỗ thanh tiến trình (mép phải) lúc thanh ẩn => hiện / ẩn không làm các nhãn xê dịch
         private ToolStripStatusLabel? _choTrongTienTrinh;
-        private void HienTienTrinh(bool hien) { }   // bỏ thanh tiến trình: chỉ báo kết nối (chấm xanh chớp) thay thế
         // Khóa sắp xếp (giống Form3_2_ThiDua_CaNhan): Đơn vị (ưu tiên) -> Đơn vị (chuẩn hóa) -> Đang công tác trước -> STT trong DanhSach -> ID -> vị trí gốc (ổn định)
         private readonly struct KhoaSapXep : IComparable<KhoaSapXep>
         {
@@ -1079,7 +1074,7 @@ namespace PhanMemThiDua2026
                 GhiNhatKyNamCu($"Mở cập nhật khen thưởng năm cũ {_tenNam}: {cb.HoVaTen} (SH: {cb.SoHieu})");
                 form35 = Form4_6_KhenThuong_ChiTiet.Muon(_duongDanNamCu, _tenNam);
                 form35.DaXacMinh = true;
-                var nap = form35.NhanDuLieuTuKhenThuongCaNhan(cb.HoVaTen ?? "", cb.SoHieu, cb.DonVi ?? "", cb.TinhTrang ?? "", this, rowIndex, idGiayKhen);
+                var nap = form35.NhanDuLieuTuKhenThuongCaNhan(cb.HoVaTen ?? "", cb.SoHieu, cb.DonVi ?? "", cb.TinhTrang ?? "", this, idGiayKhen);
                 await Task.WhenAny(nap, Task.Delay(ChoNapChiTietKhenThuongToiDaMs));   // hiện 1 lần đã đủ giấy khen; quá lâu thì mở trước, dữ liệu vào sau
                 if (IsDisposed || form35.IsDisposed || !Visible) { form35.Tra(); return; }   // trong lúc chờ đã sang trang khác
                 var hien = form35; form35 = null;   // từ đây Form4_1_KhenThuong_Vo giữ + tự hủy khi đóng
@@ -1477,7 +1472,6 @@ namespace PhanMemThiDua2026
         {
             if (_dangXuatExcel) return false;
             _dangXuatExcel = true;
-            HienTienTrinh(true);
             UseWaitCursor = true;
             try
             {
@@ -1501,7 +1495,6 @@ namespace PhanMemThiDua2026
             {
                 _dangXuatExcel = false;
                 UseWaitCursor = false;
-                if (!IsDisposed) HienTienTrinh(false);
             }
             return false;
         }

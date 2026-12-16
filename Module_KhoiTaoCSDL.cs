@@ -25,7 +25,7 @@ namespace PhanMemThiDua2026
         private const string TEN_TAI_KHOAN_HE_THONG = "System (Quyền cao nhất)";
         private const string HAU_TO_TAM = ".tmp";
         private const string HAU_TO_SYNCBAK = ".syncbak";   // chỉ còn để nhận diện rác của phiên bản cũ
-        // Tệp bản sao lưu do ServiceBackup tạo trong Database\Bansaoluu: Backup_*.bak (mới) và Backup_*.pmtd (đời cũ, vẫn đọc được)
+        // Tệp bản sao lưu do ServiceData tạo trong Database\Bansaoluu: Backup_*.bak (mới) và Backup_*.pmtd (đời cũ, vẫn đọc được)
         private const string TIEN_TO_BAN_SAO_LUU = "Backup_";
         private static readonly string[] DuoiBanSaoLuuHopLe = { ".bak", ".pmtd" };
         private const int SO_LUOT_DONG_BO_TOI_DA = 3;
@@ -1443,6 +1443,8 @@ namespace PhanMemThiDua2026
         };
         private static readonly HashSet<string> TepGocHopLe = new(StringComparer.OrdinalIgnoreCase)
         {
+            // *_cor3.dll + PhanMemThiDua2026.dll.config: tệp của bản publish .NET 8 cũ. Bản .NET 10 không sinh ra, nhưng máy nâng cấp
+            // từ bản cũ còn giữ => vẫn phải nằm trong danh sách trắng để không bị coi là tệp lạ (chặn khởi động).
             "D3DCompiler_47_cor3.dll", "e_sqlite3.dll", "PenImc_cor3.dll", "PhanMemThiDua2026.dll.config",
             "PhanMemThiDua2026.exe", "PresentationNative_cor3.dll", "ServiceData.exe",
             // 2 dịch vụ cũ (đã gộp thành ServiceData.exe): còn nằm lại sau khi cập nhật thì không bị coi là tệp lạ

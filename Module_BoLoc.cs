@@ -333,14 +333,6 @@ namespace PhanMemThiDua2026
             if (c == null || c.Parent != t) return;
             t.SetCellPosition(c, new TableLayoutPanelCellPosition(cot, hang));
         }
-        /// <summary>Đặt nút có bề ngang cố định (không kéo giãn theo ô).</summary>
-        public static void NutBeNgangCoDinh(KryptonButton? b, AnchorStyles neo = AnchorStyles.Left)
-        {
-            if (b == null) return;
-            b.Anchor = neo;
-            b.AutoSize = false;
-            b.Size = new Size(Px(b, RongNut), Px(b, CaoNut));
-        }
         // ===================== 3. KHO CSDL NĂM CŨ =====================
         /// <summary>
         /// Bắn khi một tệp KhenThuong_CBCS_Nam*.db được tạo / ghi đè / xóa dữ liệu (bảng giấy khen hoặc bảng tập thể).

@@ -191,10 +191,6 @@ namespace PhanMemThiDua2026
             public SortedDictionary<int, TepNam<DongThiDua>> ThiDua { get; } = new();
             public SortedDictionary<int, TepNam<DongKhen>> KhenThuong { get; } = new();
             public int SoTep => ThiDua.Count + KhenThuong.Count;
-            public int SoTepCoNguoi => ThiDua.Values.Count(t => t.TrangThai == TrangThaiTep.CoDuLieu)
-                                       + KhenThuong.Values.Count(t => t.TrangThai == TrangThaiTep.CoDuLieu);
-            public int SoTepLoi => ThiDua.Values.Count(t => t.TrangThai == TrangThaiTep.LoiDoc)
-                                   + KhenThuong.Values.Count(t => t.TrangThai == TrangThaiTep.LoiDoc);
         }
 
         /// <summary>Bảng đã sẵn sàng để đổ lên lưới và xuất Excel (một nguồn dùng cho cả hai).</summary>

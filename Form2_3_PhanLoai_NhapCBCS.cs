@@ -70,7 +70,6 @@ namespace PhanMemThiDua2026
         }
         public Form2_3_PhanLoai_NhapCBCS()
         {
-            var swKhoiTao = Stopwatch.StartNew();
             InitializeComponent();
             Module_BieuTuongNut.ApDung(this);   // biểu tượng nút: Hiện đại = tự vẽ, Cổ điển = ảnh gốc nhúng trong exe
             BatDoubleBufferNhapCBCS();
@@ -710,7 +709,7 @@ namespace PhanMemThiDua2026
             toolStripStatusLabel1.ImageAlign = ContentAlignment.MiddleLeft;
             toolStripStatusLabel1.TextImageRelation = TextImageRelation.ImageBeforeText;
         }
-        private void CapNhatThanhTrangThaiStatusStrip(int tongQuanSo, string noiDungNutPhai = "Thêm danh sách hàng loạt (Excel)")
+        private void CapNhatThanhTrangThaiStatusStrip(int tongQuanSo)
         {
             try
             {
@@ -844,7 +843,7 @@ namespace PhanMemThiDua2026
                 dieuKien.Add($"(HoVaTen LIKE '%{an}%' OR SoHieu LIKE '%{an}%')");
             }
             if (donViDuocChon.Length > 0)
-                dieuKien.Add(Module_DonVi.DieuKienRowFilter(dt, "DonVi", donViDuocChon));
+                dieuKien.Add(Module_DonVi.DieuKienRowFilter("DonVi", donViDuocChon));
             string ghiChu = Module_BoLocKhenThuong.GiaTriLoc(comboBox_LocGhiChu);
             bool coCotGhiChu = dt.Columns.Contains(CotGhiChuLoc);
             if (coCotGhiChu && ghiChu.Length > 0)

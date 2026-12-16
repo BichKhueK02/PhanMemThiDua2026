@@ -244,7 +244,7 @@ namespace PhanMemThiDua2026
             dgv.BackgroundColor = Color.White;
             dgv.GridColor = _gridLineColor;
             dgv.EnableHeadersVisualStyles = false;
-            dgv.DoubleBuffered(true);
+            dgv.EnableDoubleBuffered(true);   // DataGridViewExtensions (Form2_2_PhanLoai_DanhSach.cs)
             // HEADER
             dgv.ColumnHeadersHeight = 58;
             dgv.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
@@ -557,19 +557,5 @@ namespace PhanMemThiDua2026
         public bool IsSystem { get; set; }
         public bool IsDeleted { get; set; }
         public bool IsCurrentUser { get; set; }
-    }
-    public static class DataGridViewExtension
-    {
-        public static void DoubleBuffered(
-            this DataGridView dgv,
-            bool setting)
-        {
-            typeof(DataGridView)
-                .GetProperty(
-                    "DoubleBuffered",
-                    BindingFlags.Instance |
-                    BindingFlags.NonPublic)
-                ?.SetValue(dgv, setting, null);
-        }
     }
 }

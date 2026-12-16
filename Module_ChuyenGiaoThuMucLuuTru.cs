@@ -119,7 +119,7 @@ namespace PhanMemThiDua2026
             new(TEN_THU_MUC_BAN_SAO_LUU,
                 "Bản sao lưu cơ sở dữ liệu",
                 () => Path.Combine(Module_DanduongGPS.ThuMucCoSoDuLieu, TEN_THU_MUC_BAN_SAO_LUU),
-                // ServiceBackup tạo Backup_*.bak (định dạng mới); Backup_*.pmtd là bản đời cũ — cả hai đều khôi phục được
+                // ServiceData tạo Backup_*.bak (định dạng mới); Backup_*.pmtd là bản đời cũ — cả hai đều khôi phục được
                 ten => ten.StartsWith("Backup_", StringComparison.OrdinalIgnoreCase)
                        && (ten.EndsWith(".bak", StringComparison.OrdinalIgnoreCase)
                            || ten.EndsWith(".pmtd", StringComparison.OrdinalIgnoreCase)),

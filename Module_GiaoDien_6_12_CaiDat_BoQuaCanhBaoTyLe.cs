@@ -22,7 +22,6 @@ namespace PhanMemThiDua2026
         internal static readonly Color MauTim = Color.FromArgb(37, 99, 235);
         internal static readonly Color MauTimDam = Color.FromArgb(29, 78, 216);
         internal static readonly Color MauTimNhat = Color.FromArgb(232, 240, 254);
-        internal static readonly Color MauTimRatNhat = Color.FromArgb(243, 247, 255);
         internal static readonly Color MauChuDam = Color.FromArgb(15, 23, 42);
         internal static readonly Color MauChuPhu = Color.FromArgb(100, 116, 139);
         internal static readonly Color MauXanh = Color.FromArgb(21, 128, 61);

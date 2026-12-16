@@ -1448,7 +1448,7 @@ namespace PhanMemThiDua2026
             _dangMoChiTiet = true;
             try
             {
-                var nap = form35.NhanDuLieuTuKhenThuongCaNhan(cb.HoVaTen ?? "", cb.SoHieu, cb.DonVi ?? "", cb.TinhTrang ?? "", this, rowIndex, idGiayKhen);
+                var nap = form35.NhanDuLieuTuKhenThuongCaNhan(cb.HoVaTen ?? "", cb.SoHieu, cb.DonVi ?? "", cb.TinhTrang ?? "", this, idGiayKhen);
                 // Chờ giấy khen vào lưới rồi mới đưa trang lên: hiện 1 lần đã đủ dữ liệu, không vẽ lưới trống rồi vẽ lại.
                 // Quét cả bảng quá lâu thì vẫn mở trang trước, dữ liệu vào sau.
                 await Task.WhenAny(nap, Task.Delay(ChoNapChiTietKhenThuongToiDaMs));

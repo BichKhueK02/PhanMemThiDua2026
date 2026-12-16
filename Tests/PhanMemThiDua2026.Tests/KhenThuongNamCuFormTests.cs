@@ -123,7 +123,7 @@ namespace PhanMemThiDua2026.Tests
                 using var f64 = TaoKhenThuongCaNhanNamCu();
                 Cho(f64.NapTruocDuLieuAsync());
                 using var f65 = new Form4_6_KhenThuong_ChiTiet(_tep, "2025");
-                Cho(f65.NhanDuLieuTuKhenThuongCaNhan("Nguyễn Văn A", "100001", "Đội 1", "Đang công tác", f64, 0, null));   // null = quét cả bảng
+                Cho(f65.NhanDuLieuTuKhenThuongCaNhan("Nguyễn Văn A", "100001", "Đội 1", "Đang công tác", f64, null));   // null = quét cả bảng
                 var luoi = (System.Windows.Forms.DataGridView)Lay(f65, "kryptonDataGridView1_DanhSachCBCS")!;
                 return luoi.Rows.Count;
             });

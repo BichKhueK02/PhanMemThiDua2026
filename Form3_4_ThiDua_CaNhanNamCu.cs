@@ -897,7 +897,6 @@ namespace PhanMemThiDua2026
             XepCot("TS_Loai1"); XepCot("TS_Loai2"); XepCot("TS_Loai3"); XepCot("TS_Loai4");
             XepCot("GhiChu");
         }
-            //// ⭐ Dọn dẹp Form3_6_ThiDua_XemTapTheNamCu cache khi Form mẹ đóng hoàn toàn
         private async void kryptonButton_CapNhat_Click(object? sender, EventArgs e)
         {
             // ⭐ ĐỌC DỮ LIỆU TỪ GIAO DIỆN (UI THREAD) TRƯỚC KHI VÀO TASK.RUN
@@ -926,7 +925,7 @@ namespace PhanMemThiDua2026
                     // Chạy ngầm an toàn vì các biến pathCsdl2, pathCsdlNamCu là biến chữ (string) độc lập
                     await Task.Run(() =>
                     {
-                        Module_HoTroLuuDataTheoNamCu.CapNhatTinhTrangThiDuaNamCu(pathCsdl2, pathCsdlNamCu, laTanBinh);
+                        Module_HoTroLuuDataTheoNamCu.CapNhatTinhTrangThiDuaNamCu(pathCsdl2, pathCsdlNamCu);
                     });
                     Module_NhatKy.GhiNhatKy(Module_TaiKhoan.TenTaiKhoan_RAM, "Đối chiếu tình trạng công tác dữ liệu năm cũ",
                         $"Tệp: {Path.GetFileName(pathCsdlNamCu)}");
@@ -1126,7 +1125,7 @@ namespace PhanMemThiDua2026
         private static GoiLichSu DocGoiLichSu(string duongDan, bool laTanBinh, string csdl2Path)
         {
             // Đồng bộ tình trạng (Đang/Chuyển công tác) theo danh sách gốc trước khi đọc
-            Module_HoTroLuuDataTheoNamCu.CapNhatTinhTrangLichSuTuDanhSachGoc(csdl2Path, duongDan, laTanBinh);
+            Module_HoTroLuuDataTheoNamCu.CapNhatTinhTrangLichSuTuDanhSachGoc(csdl2Path, duongDan);
             string tenBang = Module_CheDoDoiTuong.ThiDuaThang(Module_CheDoDoiTuong.TuTenTep(duongDan));   // bảng theo chính tệp năm cũ
             var goi = new GoiLichSu { LaTanBinh = laTanBinh };
             int tongSo;
@@ -1606,50 +1605,6 @@ namespace PhanMemThiDua2026
                 "Nút \"Xóa CSDL năm ...\" (Ctrl+Shift+Delete) xóa vĩnh viễn dữ liệu thi đua cá nhân của năm đang chọn, cần mật khẩu Admin và không thể hoàn tác. Dữ liệu thi đua tập thể của năm đó vẫn được giữ; tệp lưu trữ chỉ bị xóa khi không còn dữ liệu nào.");
             Module_HopThoaiXanhLa.Hien(this, "Hướng dẫn sử dụng - Thống kê năm cũ", "Hướng dẫn sử dụng",
                 "Quản lý thi đua năm cũ", noiDung, "Đã hiểu", rong: 900);
-        }
-        // 🔥 BIẾN CACHE INSTANCE FORM 54 TRÊN RAM (Tránh new/dispose lặp lại)
-        private Form3_6_ThiDua_XemTapTheNamCu? _cachedXemTapTheNamCu = null;
-        private void kryptonButton1_XemKetQuaThiDuaTapThe_Click(object? sender, EventArgs e)
-        {
-            // 1. Kiểm tra đã chọn tệp CSDL năm cũ chưa
-            if (comboBox_ChonCSDLNam.SelectedItem is not FileLichSuDTO selectedFile)
-            {
-                MessageBox.Show("Vui lòng chọn một tệp CSDL năm cũ trên danh sách trước khi xem!",
-                                "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-            // 2. Chặn nếu là phiên bản Tân binh (tập thể chỉ áp dụng cho CBCS)
-            if (selectedFile.LaTanBinh)
-            {
-                MessageBox.Show($"Dữ liệu thi đua tập thể chỉ áp dụng cho đối tượng Cán bộ chiến sĩ (CBCS), không áp dụng cho đối tượng {Module_TaiKhoan.TenTB_Hoa}.",
-                                "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                return;
-            }
-            string namHienThi = selectedFile.TenHienThi;
-            string dbPath = selectedFile.DuongDan;
-            // 3. ⭐ KIỂM TRA RAM: Quét xem Form3_6_ThiDua_XemTapTheNamCu đã tồn tại chưa
-            if (_cachedXemTapTheNamCu == null || _cachedXemTapTheNamCu.IsDisposed)
-            {
-                _cachedXemTapTheNamCu = new Form3_6_ThiDua_XemTapTheNamCu
-                {
-                    StartPosition = FormStartPosition.CenterParent,
-                    ShowInTaskbar = false
-                };
-            }
-            // 4. Bơm dữ liệu năm tương ứng vào Form
-            _cachedXemTapTheNamCu.CapNhatDuLieuNamCu(namHienThi, dbPath);
-            // 5. Hiển thị Form mượt mà
-            if (_cachedXemTapTheNamCu.Visible)
-            {
-                if (_cachedXemTapTheNamCu.WindowState == FormWindowState.Minimized)
-                    _cachedXemTapTheNamCu.WindowState = FormWindowState.Normal;
-                _cachedXemTapTheNamCu.BringToFront();
-                _cachedXemTapTheNamCu.Focus();
-            }
-            else
-            {
-                _cachedXemTapTheNamCu.ShowDialog(this);
-            }
         }
         private Label? _labelEmptyState;
         private void EnsureEmptyStateLabel()

@@ -48,16 +48,6 @@ namespace PhanMemThiDua2026
         {
             comboBox1_ChonLoai.Enabled = comboBox1_ChonThangCanXuat.SelectedIndex != -1;
         }
-        // ⭐ HÀM NHẬN DỮ LIỆU ĐỘNG TỪ FORM 46 (Tái sử dụng RAM)
-        public void CapNhatDuLieuNamCu(string namHienThi, string duongDanCSDL)
-        {
-            _namHienThi = namHienThi;
-            _duongDanCSDL = duongDanCSDL;
-            DatTieuDeForm();
-            LoadBangThongKe();
-            ChinhTieuDeBangThongKe();
-            CapNhatTrangThaiKetNoi();
-        }
         private void CauHinhGridBanDau()
         {
             var dgv = kryptonDataGridView1;

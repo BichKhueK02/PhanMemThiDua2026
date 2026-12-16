@@ -250,7 +250,7 @@ namespace PhanMemThiDua2026
         }
 
         // ===================== 3. LÚC THOÁT =====================
-        /// <summary>Gọi khi đã trao việc cho ServiceBackup / ServiceRestore, ngay trước khi phần mềm tự đóng.</summary>
+        /// <summary>Gọi khi đã trao việc cho ServiceData, ngay trước khi phần mềm tự đóng.</summary>
         public static void BaoTruocDichVu(bool laKhoiPhuc) => _lyDoThoat = laKhoiPhuc ? LY_DO_KHOI_PHUC : LY_DO_SAO_LUU;
 
         /// <summary>Chốt mã của 5 tệp. Chạy đúng 1 lần, không ném lỗi.</summary>

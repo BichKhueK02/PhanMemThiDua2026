@@ -242,7 +242,7 @@ namespace PhanMemThiDua2026
                 "3. Nút \"Gỡ cài đặt\"\n" +
                 "• Xác thực mật khẩu thành công, phần mềm KHÔNG hỏi thêm: khởi chạy trình gỡ cài đặt " +
                 "(Uninstall_PhanMemThiDua2026.exe) và tự động thoát ứng dụng chính.\n" +
-                "• Trình gỡ cài đặt ép đóng ngay mọi ứng dụng đang dùng tệp của phần mềm (kể cả ServiceBackup / ServiceRestore, Excel...), " +
+                "• Trình gỡ cài đặt ép đóng ngay mọi ứng dụng đang dùng tệp của phần mềm (kể cả ServiceData, Excel...), " +
                 "xóa TOÀN BỘ chương trình và dữ liệu (cơ sở dữ liệu, bản sao lưu, tệp khóa), xóa thư mục cài đặt rồi đưa về màn hình Desktop.\n" +
                 "• CẢNH BÁO: dữ liệu bị xóa vĩnh viễn, KHÔNG thể khôi phục. Hãy chép thư mục Database ra nơi khác trước nếu cần giữ.\n\n" +
                 "4. Nút \"Thoát\"\n" +
