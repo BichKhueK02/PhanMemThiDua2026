@@ -57,6 +57,59 @@ namespace PhanMemThiDua2026
             g.VisibleChanged += (_, _) => { if (g.Visible) YeuCau(); };
             g.HandleCreated += (_, _) => YeuCau();
             if (g.IsHandleCreated) YeuCau();
+            // Tiêu đề cột rớt nhiều dòng (cột hẹp, tỷ lệ 150%) => nới hàng tiêu đề cho đủ (16/12). Hoãn + gộp như trên.
+            bool choTieuDe = false;
+            void YeuCauTieuDe()
+            {
+                if (choTieuDe || g.IsDisposed || !g.IsHandleCreated) return;
+                choTieuDe = true;
+                g.BeginInvoke(new Action(() => { choTieuDe = false; NoiTieuDe(g); }));
+            }
+            g.ColumnWidthChanged += (_, _) => YeuCauTieuDe();
+            g.ColumnHeadersHeightChanged += (_, _) => YeuCauTieuDe();
+            g.ColumnAdded += (_, _) => YeuCauTieuDe();
+            g.DataBindingComplete += (_, _) => YeuCauTieuDe();
+            g.VisibleChanged += (_, _) => { if (g.Visible) YeuCauTieuDe(); };
+            g.HandleCreated += (_, _) => YeuCauTieuDe();
+            if (g.IsHandleCreated) YeuCauTieuDe();
+        }
+
+        /// <summary>
+        /// Hàng tiêu đề cột đủ cao cho tiêu đề DÀI NHẤT khi đã xuống dòng theo bề rộng cột (đo bằng phông tiêu đề thật).
+        /// Chỉ NỚI lên, không bao giờ hạ thấp cái form đã đặt; tối đa 4 dòng chữ. Lưới AutoSize tiêu đề tự lo => bỏ qua.
+        /// </summary>
+        public static void NoiTieuDe(DataGridView g)
+        {
+            try
+            {
+                if (g.IsDisposed || !g.Visible || !g.ColumnHeadersVisible || g.Width < 100
+                    || g.ColumnHeadersHeightSizeMode == DataGridViewColumnHeadersHeightSizeMode.AutoSize) return;
+                // Phông kiểu ô (form hay đặt đậm ở đây) và phông Krypton: đo bằng cả hai, lấy kết quả lớn hơn
+                var cacFont = new List<Font> { g.ColumnHeadersDefaultCellStyle.Font ?? g.Font };
+                Padding dem = g.ColumnHeadersDefaultCellStyle.Padding;
+                if (g is Krypton.Toolkit.KryptonDataGridView kg)
+                {
+                    var nd = kg.StateCommon.HeaderColumn.Content;
+                    if (nd.GetContentShortTextFont(Krypton.Toolkit.PaletteState.Normal) is { } fk) cacFont.Add(fk);
+                    var p = nd.Padding;
+                    dem = new Padding(Math.Max(0, p.Left), Math.Max(0, p.Top), Math.Max(0, p.Right), Math.Max(0, p.Bottom));
+                }
+                float k = g.DeviceDpi / 96f;
+                int du = (int)Math.Round(8 * k);   // viền + dự phòng
+                const TextFormatFlags Co = TextFormatFlags.WordBreak | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix;
+                int can = 0;
+                foreach (DataGridViewColumn c in g.Columns)
+                {
+                    if (!c.Visible || string.IsNullOrEmpty(c.HeaderText)) continue;
+                    int rong = Math.Max(1, c.Width - dem.Horizontal - du);
+                    foreach (var font in cacFont)
+                        can = Math.Max(can, Math.Min(TextRenderer.MeasureText(c.HeaderText, font, new Size(rong, int.MaxValue), Co).Height, font.Height * 4));
+                }
+                if (can == 0) return;
+                can += dem.Vertical + du;
+                if (can > g.ColumnHeadersHeight) g.ColumnHeadersHeight = can;
+            }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("[LuoiTuDanCot] tiêu đề " + g.Name + ": " + ex.Message); }
         }
 
         private sealed class TrongSo { public float Goc, DaDat; public int MinGoc = -1, MinDaDat; }

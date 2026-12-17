@@ -10,6 +10,64 @@
         public static float HeSo(Control c) => Math.Max(1f, c.DeviceDpi / 96f);
         public static int Px(Control c, float v) => (int)Math.Round(v * HeSo(c));
 
+        // ───────────── Lề ô nhập Krypton bị nhân lặp khi tỷ lệ màn hình ≠ 100% (đo 16/12) ─────────────
+        // Mỗi lần một khung con trong InitializeComponent gọi ResumeLayout, WinForms co giãn lại cả cây con. Ô nhập Krypton
+        // (chiều cao do phông quyết định) không xóa cờ "cần co giãn" => lề bị nhân lại MỖI lượt với cùng hệ số:
+        //   125%: lề 2 -> 21 px (dọc); 150%: lề 2 -> 39 px (ngang) / 103 px (dọc) => ô nhập bị lề ép bẹp còn 16 px, mất chữ.
+        // Hệ số mỗi lượt = cỡ chữ hiện tại / AutoScaleDimensions thiết kế (7x15, mọi form có ô Krypton). Lề là số nhỏ (0-12)
+        // nên suy ngược được: tìm (giá trị thiết kế, số lượt) khớp cả 4 cạnh rồi đặt lại = giá trị thiết kế co giãn ĐÚNG 1 lượt.
+        // Không khớp hoặc khớp với 1 lượt (lề đúng) => giữ nguyên. Gọi ngay sau InitializeComponent (Module_BieuTuongNut.ApDung).
+        private static readonly SizeF CoThietKe = new(7F, 15F);
+        public static void SuaLeNhanLapONhap(Form f)
+        {
+            if (f.AutoScaleMode != AutoScaleMode.Font) return;
+            var hienTai = f.CurrentAutoScaleDimensions;
+            float fx = hienTai.Width / CoThietKe.Width, fy = hienTai.Height / CoThietKe.Height;
+            if (fx <= 1.01f && fy <= 1.01f) return;   // 100%: không có nhân lặp
+            void Duyet(Control goc)
+            {
+                foreach (Control c in goc.Controls)
+                {
+                    if (c is Krypton.Toolkit.KryptonTextBox or Krypton.Toolkit.KryptonMaskedTextBox or Krypton.Toolkit.KryptonDateTimePicker
+                        or Krypton.Toolkit.KryptonNumericUpDown or Krypton.Toolkit.KryptonComboBox)
+                    {
+                        var m = c.Margin;
+                        if (SuyNguocLe(m, fx, fy, out var dung) && dung != m) c.Margin = dung;
+                        continue;   // phần bên trong ô do Krypton tự xếp
+                    }
+                    if (c.HasChildren) Duyet(c);
+                }
+            }
+            Duyet(f);
+        }
+        private static int CoGian(int v, float heSo, int soLuot)
+        {
+            for (int i = 0; i < soLuot; i++) v = (int)Math.Round(v * heSo);   // cùng cách làm tròn với WinForms
+            return v;
+        }
+        // Tìm số lượt nhỏ nhất mà cả 4 cạnh đều có giá trị thiết kế (0-12) cho ra đúng lề đang thấy
+        private static bool SuyNguocLe(Padding m, float fx, float fy, out Padding dung)
+        {
+            dung = m;
+            int maxLe = Math.Max(Math.Max(m.Left, m.Right), Math.Max(m.Top, m.Bottom));
+            if (maxLe <= 8 * Math.Max(fx, fy) + 1) return false;   // Designer đặt lề ô nhập tối đa 8 px => còn trong khoảng đó thì không đụng
+            for (int soLuot = 2; soLuot <= 30; soLuot++)
+            {
+                if (TimGoc(m.Left, fx, soLuot, out int l) && TimGoc(m.Right, fx, soLuot, out int r)
+                    && TimGoc(m.Top, fy, soLuot, out int t) && TimGoc(m.Bottom, fy, soLuot, out int b))
+                {
+                    dung = new Padding(CoGian(l, fx, 1), CoGian(t, fy, 1), CoGian(r, fx, 1), CoGian(b, fy, 1));
+                    return true;
+                }
+            }
+            return false;
+        }
+        private static bool TimGoc(int thay, float heSo, int soLuot, out int goc)
+        {
+            for (goc = 0; goc <= 12; goc++) if (CoGian(goc, heSo, soLuot) == thay) return true;
+            return false;
+        }
+
         /// <summary>
         /// Bề rộng 1 nhãn cần để chữ nằm trọn trên 1 dòng (gồm lề). Đo thẳng bằng chữ: PreferredWidth của nhãn đang nằm
         /// trong cột hẹp trả về bề rộng ĐÃ RỚT DÒNG.

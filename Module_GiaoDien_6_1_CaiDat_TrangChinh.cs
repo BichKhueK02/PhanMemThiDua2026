@@ -159,7 +159,8 @@ namespace PhanMemThiDua2026
             var chia = Tim<SplitContainer>(f, "splitContainer1");
             var khung = Tim<GroupBox>(f, "groupBox2");
             if (t7 == null || t8 == null || t17 == null || chia == null || khung == null || t7.RowStyles.Count < 3) return null;
-            int dauKhung = khung.Font.Height + P(14), caoTrangThai = P(26);
+            // Phần viền + tiêu đề khung đo thật (16/12: ước lượng Font.Height + 14 hụt 5px ở 150% => nút "Lưu cấu hình" bị xén chân)
+            int dauKhung = Math.Max(khung.Font.Height + P(14), khung.Height - khung.DisplayRectangle.Height + t8.Margin.Vertical), caoTrangThai = P(26);
             const int SoHang = 13;
             int hang = Math.Clamp((caoTrang - caoTrangThai - dauKhung - P(8)) / SoHang, P(30), P(42));
             int caoKhung = SoHang * hang + dauKhung + P(8);   // +8 = lề của khung chia

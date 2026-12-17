@@ -1497,9 +1497,12 @@ namespace PhanMemThiDua2026
                     Margin = Padding.Empty
                 };
                 root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-                root.RowStyles.Add(new RowStyle(SizeType.Absolute, 68));
+                // Trang dựng bằng mã, không được WinForms co giãn => px thiết kế nhân tỷ lệ màn hình (16/12: ở 150% tiêu đề đè phụ đề)
+                float tlDpi = Math.Max(1f, DeviceDpi / 96f);
+                int Px(int v) => (int)Math.Round(v * tlDpi);
+                root.RowStyles.Add(new RowStyle(SizeType.Absolute, Px(68)));
                 root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-                root.RowStyles.Add(new RowStyle(SizeType.Absolute, 54));
+                root.RowStyles.Add(new RowStyle(SizeType.Absolute, Px(54)));
                 var header = new Panel
                 {
                     Dock = DockStyle.Fill,
@@ -1520,14 +1523,16 @@ namespace PhanMemThiDua2026
                     Font = TaoFontRieng(8F),
                     ForeColor = MauPhu,
                     AutoSize = true,
-                    Location = new Point(2, 37)
+                    Location = new Point(2, Px(37))
                 };
+                // Phụ đề luôn nằm ngay dưới tiêu đề lớn (theo cỡ chữ thật), không đè lên nhau
+                lblSubtitle.Top = Math.Max(lblSubtitle.Top, lblTitle.PreferredHeight - Px(2));
                 lblSystemStatus = new NhanTrangThai
                 {
                     Text = "● Đang khởi tạo",
                     AutoSize = false,
-                    Width = 240,
-                    Height = 30,
+                    Width = Px(240),
+                    Height = Px(30),
                     TextAlign = ContentAlignment.MiddleCenter,
                     Anchor = AnchorStyles.Top | AnchorStyles.Right,
                     Font = TaoFontRieng(9F, FontStyle.Bold),
@@ -1541,7 +1546,17 @@ namespace PhanMemThiDua2026
                 {
                     lblSystemStatus.Location = new Point(
                         Math.Max(0, header.ClientSize.Width -
-                                   lblSystemStatus.Width - 2), 8);
+                                   lblSystemStatus.Width - 2), Px(8));
+                };
+                // Nhãn trạng thái đủ rộng cho chữ dài nhất (Load đổi chữ sau khi đã dựng)
+                lblSystemStatus.TextChanged += (s, e) =>
+                {
+                    int can = TextRenderer.MeasureText(lblSystemStatus.Text, lblSystemStatus.Font).Width + Px(28);
+                    if (can > lblSystemStatus.Width)
+                    {
+                        lblSystemStatus.Width = can;
+                        lblSystemStatus.Left = Math.Max(0, header.ClientSize.Width - can - 2);
+                    }
                 };
                 split = new SplitContainer
                 {

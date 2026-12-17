@@ -69,7 +69,12 @@ namespace PhanMemThiDua2026
                         var luoi = Tim<DataGridView>(f, "kryptonDataGridView1");
                         if (luoi != null) StyleLuoi(luoi);
                     }, "StyleLuoi");
-                    An(() => f.ClientSize = new Size(860, 704), "KichThuoc");
+                    An(() =>
+                    {
+                        // Cỡ thiết kế 860x704 nhân tỷ lệ; màn hình thấp (150% trên 1080p) => vừa vùng làm việc, bảng phía trên tự co
+                        var wa = Screen.FromControl(f).WorkingArea;
+                        f.ClientSize = new Size(Math.Min(P(f, 860), wa.Width - P(f, 40)), Math.Min(P(f, 704), wa.Height - P(f, 60)));
+                    }, "KichThuoc");
                 }
                 finally
                 {
@@ -84,6 +89,10 @@ namespace PhanMemThiDua2026
         }
         private static T? Tim<T>(Control goc, string ten) where T : Control
             => goc.Controls.Find(ten, true).OfType<T>().FirstOrDefault();
+        // Mọi số px trong module là px thiết kế (100%) => nhân theo tỷ lệ màn hình (16/12: ở 150% nhãn "n. Đồng chí" bị rớt dòng,
+        // tiêu đề thẻ đè lên ô nhập vì thẻ tự vẽ tiêu đề theo DPI còn khoảng đệm 36px thì không)
+        private static int P(Control c, int v) => Module_BoCucThichUng.Px(c, v);
+        private static Padding P(Control c, int trai, int tren, int phai, int duoi) => new(P(c, trai), P(c, tren), P(c, phai), P(c, duoi));
         // ===================== BỐ CỤC TỔNG =====================
         // Bản gốc: 3 hàng chia theo % (lưới 40% | nhập 50% | nút 10%) nên cao thấp theo cửa sổ.
         // Mới: thẻ nhập + hàng nút cao cố định, thẻ lưới ăn hết phần còn lại.
@@ -93,18 +102,18 @@ namespace PhanMemThiDua2026
             if (t1 == null) return;
             t1.BackColor = MauNen;
             t1.Margin = new Padding(0);
-            t1.Padding = new Padding(12, 10, 12, 10);
+            t1.Padding = P(f, 12, 10, 12, 10);
             t1.RowStyles.Clear();
             t1.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-            t1.RowStyles.Add(new RowStyle(SizeType.Absolute, CaoTheNhap));
-            t1.RowStyles.Add(new RowStyle(SizeType.Absolute, CaoChanTrang));
+            t1.RowStyles.Add(new RowStyle(SizeType.Absolute, P(f, CaoTheNhap)));
+            t1.RowStyles.Add(new RowStyle(SizeType.Absolute, P(f, CaoChanTrang)));
         }
         // ===================== THẺ NHẬP LIỆU =====================
         private static void BocTheNhap(Form f)
         {
             var t2 = Tim<TableLayoutPanel>(f, "TableLayoutPanel2");
             if (t2 == null) return;
-            var the = ThayBangThe(t2, "Cập nhật thông tin chỉ huy", new Padding(12, 36, 12, 10), new Padding(0, 0, 0, 10));   // 36 = vùng tiêu đề thẻ
+            var the = ThayBangThe(t2, "Cập nhật thông tin chỉ huy", P(f, 12, 36, 12, 10), P(f, 0, 0, 0, 10));   // 36 = vùng tiêu đề thẻ
             if (the == null) return;
             t2.Dock = DockStyle.Fill;
             t2.Margin = new Padding(0);
@@ -117,9 +126,12 @@ namespace PhanMemThiDua2026
             if (t2 == null) return;
             // Cột nhãn cố định -> 6 dòng thẳng cột; cột nhập chia 55 : 45 (họ tên dài hơn chức vụ)
             t2.ColumnStyles.Clear();
-            t2.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 96F));     // "n. Đồng chí"
+            // Cột nhãn: đủ chỗ cho chữ dài nhất trên 1 dòng (phông thật, gồm lề) - không bao giờ hẹp hơn bản thiết kế
+            int rongNhan(int cot, Font font, int le) => t2.Controls.OfType<Label>().Where(l => t2.GetColumn(l) == cot)
+                .Select(l => TextRenderer.MeasureText(l.Text, font).Width + le + P(f, 4)).DefaultIfEmpty(0).Max();
+            t2.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Math.Max(P(f, 96), rongNhan(0, FontNhanDam, P(f, 6)))));     // "n. Đồng chí"
             t2.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 55F));      // họ tên
-            t2.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 80F));     // "Chức vụ"
+            t2.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Math.Max(P(f, 80), rongNhan(2, FontNhan, P(f, 18)))));     // "Chức vụ"
             t2.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 45F));      // chức vụ
             t2.RowStyles.Clear();
             for (int i = 0; i < t2.RowCount; i++)
@@ -136,18 +148,18 @@ namespace PhanMemThiDua2026
                         {
                             lb.Font = FontNhanDam;
                             lb.ForeColor = MauChuDam;
-                            lb.Margin = new Padding(0, 0, 6, 0);
+                            lb.Margin = P(f, 0, 0, 6, 0);
                         }
                         else                // "Chức vụ"
                         {
                             lb.Font = FontNhan;
                             lb.ForeColor = MauChuNhan;
-                            lb.Margin = new Padding(12, 0, 6, 0);
+                            lb.Margin = P(f, 12, 0, 6, 0);
                         }
                         break;
                     case Krypton.Toolkit.KryptonTextBox tb:
                         tb.Anchor = AnchorStyles.Left | AnchorStyles.Right;
-                        tb.Margin = new Padding(0, 7, 0, 7);   // khe dọc giữa các ô ~14px (trước 6px)
+                        tb.Margin = P(f, 0, 7, 0, 7);   // khe dọc giữa các ô ~14px (trước 6px)
                         tb.StateCommon.Back.Color1 = Color.White;
                         KieuOKrypton(tb.StateCommon.Border, tb.StateActive.Border);
                         tb.StateCommon.Content.Font = FontO;
@@ -171,15 +183,15 @@ namespace PhanMemThiDua2026
                 t8.Margin = new Padding(0);
                 t8.ColumnStyles.Clear();
                 t8.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-                t8.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 200F));
+                t8.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, P(f, 200)));
             }
             var nut = Tim<Krypton.Toolkit.KryptonButton>(f, "kryptonButton1_Btn_Capnhat");
             if (nut != null)
             {
                 KieuNut(nut, NutTimDam);
                 nut.Anchor = AnchorStyles.Right;
-                nut.Size = new Size(184, 34);
-                nut.Margin = new Padding(0, 0, 4, 0);
+                nut.Size = new Size(P(f, 184), P(f, 34));
+                nut.Margin = P(f, 0, 0, 4, 0);
             }
             // Dòng thông báo (chữ + màu do logic của form điền: đang lưu / thành công / lỗi)
             var tb = Tim<Label>(f, "label13");
@@ -189,7 +201,7 @@ namespace PhanMemThiDua2026
                 tb.BackColor = MauNen;
                 tb.ForeColor = MauChuNhan;
                 tb.Anchor = AnchorStyles.Left;
-                tb.Margin = new Padding(6, 0, 6, 0);
+                tb.Margin = P(f, 6, 0, 6, 0);
             }
         }
         // ===================== LƯỚI =====================
@@ -205,10 +217,10 @@ namespace PhanMemThiDua2026
             {
                 Name = "the_kryptonDataGridView1",
                 Dock = DockStyle.Fill,
-                Margin = new Padding(0, 0, 0, 10),        // khe 10px giữa thẻ lưới và thẻ nhập
+                Margin = P(f, 0, 0, 0, 10),        // khe 10px giữa thẻ lưới và thẻ nhập
                 TieuDe = "Danh sách chỉ huy hiện tại",
                 DemKhung = gap,
-                Padding = new Padding(12 + gap, 36 + gap, 12 + gap, 10 + gap),
+                Padding = P(f, 12 + gap, 36 + gap, 12 + gap, 10 + gap),
                 LuoiBang = luoi
             };
             cha.SuspendLayout();
@@ -245,11 +257,12 @@ namespace PhanMemThiDua2026
         /// </summary>
         public static void StyleLuoi(DataGridView dgv)
         {
-            dgv.RowTemplate.Height = CaoDongBang;
-            foreach (DataGridViewRow row in dgv.Rows) row.Height = CaoDongBang;   // dòng đã nạp không ăn theo RowTemplate mới
+            int caoDong = Math.Max(P(dgv, CaoDongBang), dgv.Font.Height + P(dgv, 10));
+            dgv.RowTemplate.Height = caoDong;
+            foreach (DataGridViewRow row in dgv.Rows) row.Height = caoDong;   // dòng đã nạp không ăn theo RowTemplate mới
             dgv.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.None;
             dgv.AllowUserToResizeRows = false;
-            dgv.ColumnHeadersHeight = CaoDauBang;
+            dgv.ColumnHeadersHeight = P(dgv, CaoDauBang);
             dgv.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
             dgv.CellBorderStyle = DataGridViewCellBorderStyle.Single;
             dgv.GridColor = Color.FromArgb(235, 238, 243);
@@ -268,7 +281,7 @@ namespace PhanMemThiDua2026
             if (dgv is not Krypton.Toolkit.KryptonDataGridView k) return;
             k.GridStyles.Style = Krypton.Toolkit.DataGridViewStyle.List;
             k.StateCommon.Background.Color1 = Color.White;
-            k.StateCommon.HeaderColumn.Content.Padding = new Padding(6, 8, 6, 8);
+            k.StateCommon.HeaderColumn.Content.Padding = P(dgv, 6, 8, 6, 8);
             k.StateCommon.HeaderColumn.Content.Font = FontLuoiTieuDe;
             k.StateCommon.HeaderColumn.Content.Color1 = MauChuTieuDeBang;
             k.StateCommon.DataCell.Content.Font = FontLuoiO;

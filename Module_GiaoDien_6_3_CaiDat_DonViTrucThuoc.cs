@@ -63,6 +63,8 @@ namespace PhanMemThiDua2026
                     Chay("Khối nút", () => DinhKhoiNut(f));
                     Chay("Danh sách + bảng", () => DinhDanhSach(f));
                     Chay("Thanh trạng thái", () => DinhThanhTrangThai(f));
+                    // Cỡ thiết kế 624x421 chỉ đủ thấy 2-3 dòng bảng ở 100% => cao thêm (px 100%; Module_TyLeDpi nhân tỷ lệ lúc Load)
+                    Chay("Cỡ cửa sổ", () => f.ClientSize = new Size(624, 540));
                 }
                 finally
                 {

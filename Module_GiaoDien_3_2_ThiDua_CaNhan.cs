@@ -117,7 +117,8 @@ namespace PhanMemThiDua2026
             if (sc2 != null)
             {
                 KhoaChiaVung(sc2, FixedPanel.Panel2);
-                try { sc2.SplitterDistance = Math.Max(300, sc2.Width - sc2.SplitterWidth - RongTheDieuKhien); } catch (ArgumentException) { }
+                // Bề rộng thẻ nhân tỷ lệ màn hình (16/12: ở 150% nút "Xuất dữ liệu" bị cắt chữ); khung chia dọc không được Module_TyLeDpi nhân
+                try { sc2.SplitterDistance = Math.Max(300, sc2.Width - sc2.SplitterWidth - Module_BoCucThichUng.Px(sc2, RongTheDieuKhien)); } catch (ArgumentException) { }
             }
         }
         // Trang web không có thanh kéo chia vùng: cố định, nền cùng màu trang, khe hở 10px giữa các thẻ

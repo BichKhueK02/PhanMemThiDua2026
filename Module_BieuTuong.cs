@@ -52,6 +52,9 @@ namespace PhanMemThiDua2026
             try
             {
                 Module_KieuIcon.GhiNhoForm(f);
+                // Trước mọi việc khác: lề ô nhập Krypton bị WinForms nhân lặp ở tỷ lệ 125/150% => đặt lại đúng 1 lần co giãn
+                try { Module_BoCucThichUng.SuaLeNhanLapONhap(f); }
+                catch (Exception ex) { Debug.WriteLine("[BieuTuongNut] lề ô nhập " + f.GetType().Name + ": " + ex.Message); }
                 Module_ComboNhanh.ApDung(f);
                 string lop = f.GetType().Name;
                 Module_LuoiTuDanCot.GanChoForm(f);   // cột tên đơn vị/tập thể tự dãn + dòng dài xuống dòng, không bị cắt (mọi trang, kể cả trang tự lo cuộn)

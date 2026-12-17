@@ -698,7 +698,27 @@ namespace PhanMemThiDua2026
         public string TieuDe
         {
             get => _tieuDe;
-            set { _tieuDe = value ?? ""; Invalidate(); }
+            set { _tieuDe = value ?? ""; DamBaoDemTieuDe(); Invalidate(); }
+        }
+        // Vùng tiêu đề (Padding.Top) luôn đủ cho chữ tiêu đề THẬT ở tỷ lệ màn hình hiện tại (16/12): nhiều module đặt Padding.Top = 36 px
+        // thiết kế không nhân DPI, còn tiêu đề vẽ ở y = 10 x tỷ lệ với phông 9.5pt => ở 150% nội dung đè lên chân chữ tiêu đề.
+        // Chỉ NỚI khi thiếu; 100% / 125% vốn đủ nên không đổi gì.
+        private void DamBaoDemTieuDe()
+        {
+            if (_tieuDe.Length == 0) return;
+            float k = DeviceDpi / 96f;
+            int can = (int)(10 * k) + (int)Math.Ceiling(FontTieuDe.GetHeight(DeviceDpi)) + (int)Math.Round(2 * k) + (int)Math.Round(DemKhung * k);
+            if (Padding.Top < can) Padding = new Padding(Padding.Left, can, Padding.Right, Padding.Bottom);
+        }
+        protected override void OnPaddingChanged(EventArgs e)
+        {
+            DamBaoDemTieuDe();   // đặt lại Padding => gọi lại đúng 1 lần, lần sau đã đủ nên dừng
+            base.OnPaddingChanged(e);
+        }
+        protected override void OnDpiChangedAfterParent(EventArgs e)
+        {
+            base.OnDpiChangedAfterParent(e);
+            DamBaoDemTieuDe();
         }
         /// <summary>Bảng dữ liệu nằm trong thẻ (nếu có) -> thẻ vẽ khung bo tròn quanh bảng.</summary>
         [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
