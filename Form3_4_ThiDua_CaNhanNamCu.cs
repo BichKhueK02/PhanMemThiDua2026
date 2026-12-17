@@ -88,6 +88,14 @@ namespace PhanMemThiDua2026
                 _timKiemTimer.Stop();
                 Module_HenLocThichUng.Chay(_timKiemTimer, ApplyFilter);
             };
+            // Giải phóng timer + cọ/định dạng vẽ số thứ tự khi form bị hủy (giống Form3_2_ThiDua_CaNhan)
+            Disposed += (_, _) =>
+            {
+                _timKiemTimer?.Stop();
+                _timKiemTimer?.Dispose();
+                _rowHeaderBrush?.Dispose();
+                _rowHeaderFormat?.Dispose();
+            };
             InitToolTips();
             _isInitialized = true;
             // Quét tệp năm cũ + nạp lưới (chạy nền) - ĐÚNG 1 lần; trước đây nạp 2 lần khi mở form

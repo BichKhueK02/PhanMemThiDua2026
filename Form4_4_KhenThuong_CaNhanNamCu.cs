@@ -2,12 +2,10 @@
 ///
 ///TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026
 using ClosedXML.Excel;
-using Krypton.Toolkit;
 using Microsoft.Data.Sqlite;
 using System.Data;
 using System.Diagnostics;
 using System.Globalization;
-using System.Text;
 using static PhanMemThiDua2026.Module_KhenThuongCaNhanChung;
 namespace PhanMemThiDua2026
 {

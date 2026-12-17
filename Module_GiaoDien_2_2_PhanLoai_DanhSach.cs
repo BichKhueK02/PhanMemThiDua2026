@@ -931,41 +931,10 @@ namespace PhanMemThiDua2026
             b.Margin = margin;
             b.Height = 32;
         }
+        // Thân giống hệt Module_GiaoDienChung.KieuNutVienDeuTrangThai (Form2_3/2_10 cũng dùng bản chung)
         private static void KieuNut(Krypton.Toolkit.KryptonButton b, Font font,
             (Color Nen, Color Hover, Color Down, Color Vien, Color Chu) m)
-        {
-            b.StateCommon.Back.ColorStyle = Krypton.Toolkit.PaletteColorStyle.Solid;
-            b.StateCommon.Border.Rounding = 8F;
-            b.StateCommon.Border.Width = 1;
-            b.StateCommon.Content.ShortText.Font = font;
-            b.StateCommon.Content.ShortText.Color1 = m.Chu;
-            b.StateNormal.Back.Color1 = m.Nen; b.StateNormal.Back.Color2 = m.Nen;
-            b.StateNormal.Border.Color1 = m.Vien; b.StateNormal.Border.Color2 = m.Vien;
-            b.StateNormal.Content.ShortText.Color1 = m.Chu;
-            b.StateTracking.Back.Color1 = m.Hover; b.StateTracking.Back.Color2 = m.Hover;
-            b.StateTracking.Border.Color1 = m.Vien; b.StateTracking.Border.Color2 = m.Vien;
-            b.StateTracking.Border.Rounding = 8F;
-            b.StateTracking.Content.ShortText.Color1 = m.Chu;
-            b.StatePressed.Back.Color1 = m.Down; b.StatePressed.Back.Color2 = m.Down;
-            b.StatePressed.Border.Color1 = m.Vien; b.StatePressed.Border.Color2 = m.Vien;
-            b.StatePressed.Content.ShortText.Color1 = m.Chu;
-            // Trạng thái có FOCUS (sau khi bấm nút, nút giữ focus; khi form ẩn/hiện lại Krypton vẽ bằng OverrideFocus/OverrideDefault).
-            // Nếu không đặt, nó rơi về nền trắng của theme -> chữ trắng trên nền trắng, nhìn như nút trống.
-            foreach (var ov in new[] { b.OverrideFocus, b.OverrideDefault })
-            {
-                ov.Back.ColorStyle = Krypton.Toolkit.PaletteColorStyle.Solid;
-                ov.Back.Color1 = m.Nen; ov.Back.Color2 = m.Nen;
-                ov.Border.Color1 = m.Vien; ov.Border.Color2 = m.Vien;
-                ov.Border.Rounding = 8F;
-                ov.Border.Width = 1;
-                ov.Content.ShortText.Color1 = m.Chu;
-                ov.Content.ShortText.Color2 = m.Chu;
-            }
-            // Trạng thái vô hiệu hóa (khi đang làm mới/xử lý): xám nhạt, vẫn đọc được chữ
-            b.StateDisabled.Back.Color1 = Color.FromArgb(241, 245, 249); b.StateDisabled.Back.Color2 = Color.FromArgb(241, 245, 249);
-            b.StateDisabled.Border.Color1 = Color.FromArgb(226, 232, 240); b.StateDisabled.Border.Color2 = Color.FromArgb(226, 232, 240);
-            b.StateDisabled.Content.ShortText.Color1 = Color.FromArgb(148, 163, 184);
-        }
+            => Module_GiaoDienChung.KieuNutVienDeuTrangThai(b, m, font);
         // =====================================================================================
         //  4) LỚP PHỤ TRỢ TRÌNH BÀY
         // =====================================================================================

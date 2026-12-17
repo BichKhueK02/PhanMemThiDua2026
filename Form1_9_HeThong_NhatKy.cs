@@ -27,8 +27,6 @@ namespace PhanMemThiDua2026
         private bool _sortAsc = false;
         // Icon cột Hành động: tự vẽ + cache dùng chung ở Module_IconLuoi (không giải mã ảnh Resources, không co ảnh mỗi lần vẽ ô)
         // 🔥 BIẾN CACHE FONT TĨNH (Tối ưu RAM & Handle GDI+, dùng chung biến tên Font từ Module_HeThong)
-        private static readonly Font _fontGridHeader = new Font(Module_HeThong.TenFontHeThong, 9F, FontStyle.Bold);
-        private static readonly Font _fontGridCell = new Font(Module_HeThong.TenFontHeThong, 9F, FontStyle.Regular);
         private static readonly Font _fontStatus = new Font(Module_HeThong.TenFontHeThong, 9F, FontStyle.Regular);
         // Đổi các biến toàn cục DataTable thành List
         private List<NhatKyModel> _listFull = new List<NhatKyModel>();

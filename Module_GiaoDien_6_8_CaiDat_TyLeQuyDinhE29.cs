@@ -1,5 +1,4 @@
 ﻿using System.Diagnostics;
-using System.Drawing.Drawing2D;
 using System.Reflection;
 using Color = System.Drawing.Color;
 using Font = System.Drawing.Font;

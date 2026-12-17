@@ -69,9 +69,11 @@ namespace PhanMemThiDua2026
                 // Fallback an toàn nếu có lỗi
                 try
                 {
-                    if (PictureBox2 != null && Properties.Resources.ac != null)
+                    // Mỗi lần đọc Properties.Resources.ac tạo 1 Bitmap mới: đọc 1 lần, chép rồi hủy bản tạm
+                    using var anhTam = Properties.Resources.ac;
+                    if (PictureBox2 != null && anhTam != null)
                     {
-                        PictureBox2.Image = new Bitmap(Properties.Resources.ac);
+                        PictureBox2.Image = new Bitmap(anhTam);
                         PictureBox2.SizeMode = PictureBoxSizeMode.StretchImage;
                     }
                 }
@@ -110,7 +112,7 @@ namespace PhanMemThiDua2026
                     System.Diagnostics.Debug.WriteLine("Lỗi đọc ảnh từ CSDL: " + ex.Message);
                 }
             }
-            var macDinh = Properties.Resources.ac;
+            using var macDinh = Properties.Resources.ac;   // bản tạm do Resources tạo: chép xong thì hủy
             return macDinh != null ? new Bitmap(macDinh) : null;
         }
         private static byte[]? DocDuLieuAnhLinhHoat(System.Data.Common.DbDataReader reader, int ordinal)

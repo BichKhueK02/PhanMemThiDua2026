@@ -26,8 +26,6 @@ namespace PhanMemThiDua2026
         // Đã phê duyệt: đếm sai + khóa tăng dần nằm ở Module_KhoaDangNhapTangDan (lưu bền trong csdl1)
         private System.Windows.Forms.Timer? _dongHoKhoa;   // đếm ngược trên nút Đăng nhập khi đang bị khóa
         // 🌟 UX: HIỆU ỨNG FOCUS CHUẨN WINDOWS 10/11
-        private static readonly Color FocusBorderColor = Color.FromArgb(0, 120, 215); // Xanh dương Win 11
-        private static readonly Color NormalBorderColor = Color.Silver;
         private const int FocusBorderWidth = 2;
         private const int NormalBorderWidth = 1;
         // Kiểu giao diện (Form6_1_CaiDat_TrangChinh > Tab 2 > mục 11): true = "Hiện đại" (kiểu web: Module_GiaoDien_1_1_HeThong_DangNhapWeb),

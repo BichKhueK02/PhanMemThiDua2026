@@ -24,7 +24,6 @@ namespace PhanMemThiDua2026
         private static readonly Color MauChu = Color.FromArgb(35, 47, 62);
         private static readonly Color MauPhu = Color.FromArgb(105, 119, 138);
         private static readonly Color MauXanh = Color.FromArgb(37, 99, 235);
-        private static readonly Color MauXanhLa = Color.FromArgb(5, 150, 105);
         private static readonly Color MauVien = Color.FromArgb(225, 232, 241);
         private static string FontUI
         {

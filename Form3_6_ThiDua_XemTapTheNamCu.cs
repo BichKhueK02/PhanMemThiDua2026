@@ -63,12 +63,6 @@ namespace PhanMemThiDua2026
             dgv.RowHeadersVisible = false;
             dgv.RowTemplate.Height = 36;
         }
-        private void DatTieuDeForm()
-        {
-            string tenDonVi = LayTenTieuDoan();
-            if (string.IsNullOrWhiteSpace(tenDonVi)) tenDonVi = "ĐƠN VỊ";
-            this.Text = $"Thống kê phân loại thi đua tập thể - {tenDonVi} - {_namHienThi}";
-        }
         private string LayTenTieuDoan()
         {
             try

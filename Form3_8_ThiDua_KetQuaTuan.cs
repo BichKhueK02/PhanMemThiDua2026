@@ -1,7 +1,5 @@
-﻿using DocumentFormat.OpenXml.Bibliography;
-using Microsoft.Data.Sqlite;
+﻿using Microsoft.Data.Sqlite;
 using System.Diagnostics;
-using static PhanMemThiDua2026.Module_IconLuoi;
 namespace PhanMemThiDua2026
 {
     /// <summary>

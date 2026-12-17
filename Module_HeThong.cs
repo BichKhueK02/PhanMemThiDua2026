@@ -684,23 +684,30 @@ namespace PhanMemThiDua2026
             try
             {
                 bool isExternalConn = conn != null;
-                if (!isExternalConn)
+                try
                 {
-                    string dbPath = Module_DanduongGPS.DuongDanCSDL2;
-                    if (string.IsNullOrWhiteSpace(dbPath) || !File.Exists(dbPath)) return false;
-                    conn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(dbPath));
-                    await conn.OpenAsync();
-                }
-                using (var cmd = conn!.CreateCommand())
-                {
-                    if (tran != null) cmd.Transaction = tran;
-                    cmd.CommandText = $@"
+                    if (!isExternalConn)
+                    {
+                        string dbPath = Module_DanduongGPS.DuongDanCSDL2;
+                        if (string.IsNullOrWhiteSpace(dbPath) || !File.Exists(dbPath)) return false;
+                        conn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(dbPath));
+                        await conn.OpenAsync();
+                    }
+                    using (var cmd = conn!.CreateCommand())
+                    {
+                        if (tran != null) cmd.Transaction = tran;
+                        cmd.CommandText = $@"
                 INSERT OR REPLACE INTO {Module_CheDoDoiTuong.CBCS_CheDoXetNam} (ID, ChoPhepCheDoXetThiDuaNam)
                 VALUES (1, @val);";
-                    cmd.Parameters.AddWithValue("@val", valToSave);
-                    await cmd.ExecuteNonQueryAsync();
+                        cmd.Parameters.AddWithValue("@val", valToSave);
+                        await cmd.ExecuteNonQueryAsync();
+                    }
                 }
-                if (!isExternalConn) conn.Dispose();
+                finally
+                {
+                    // Lỗi khi mở/ghi (vd. CSDL đang khóa) vẫn đóng kết nối tự mở; kết nối nơi gọi truyền vào thì không đụng
+                    if (!isExternalConn) conn?.Dispose();
+                }
                 // Ghi trong giao dịch của nơi gọi (CHƯA commit): không đụng bộ đệm, không báo. Form khác nghe sự kiện mà đọc
                 // CSDL lúc này vẫn thấy giá trị CŨ; giao dịch bị hủy thì bộ đệm sai. Nơi gọi commit xong tự đọc lại + báo.
                 if (tran != null) return true;
@@ -892,17 +899,7 @@ namespace PhanMemThiDua2026
                 popup.Show(formCha);
             }
             // ===================== Helper bo góc =====================
-            private static GraphicsPath RoundedRect(Rectangle r, int radius)
-            {
-                int d = radius * 2;
-                var path = new GraphicsPath();
-                path.AddArc(r.X, r.Y, d, d, 180, 90);
-                path.AddArc(r.Right - d, r.Y, d, d, 270, 90);
-                path.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
-                path.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
-                path.CloseFigure();
-                return path;
-            }
+            private static GraphicsPath RoundedRect(Rectangle r, int radius) => Module_HinhVe.BoGocBanKinh(r, radius);
             // ===================== Nút bo tròn =====================
             private class RoundedButton : Control
             {

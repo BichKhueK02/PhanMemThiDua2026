@@ -110,7 +110,7 @@ namespace PhanMemThiDua2026
                     var g = e.Graphics;
                     g.SmoothingMode = SmoothingMode.AntiAlias;
                     using var pen = new Pen(MauVien);
-                    using var path = HinhBoTron(new Rectangle(0, 0, c.Width - 1, c.Height - 1), 8);
+                    using var path = Module_HinhVe.BoGocBanKinh(new Rectangle(0, 0, c.Width - 1, c.Height - 1), 8);
                     g.DrawPath(pen, path);
                 };
             }
@@ -126,17 +126,6 @@ namespace PhanMemThiDua2026
                 lb.Font = LayFont(9.5f, FontStyle.Regular);
                 lb.ForeColor = MauChuPhu;
             }
-        }
-        private static GraphicsPath HinhBoTron(Rectangle r, int bk)
-        {
-            int d = bk * 2;
-            var p = new GraphicsPath();
-            p.AddArc(r.X, r.Y, d, d, 180, 90);
-            p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
-            p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
-            p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
-            p.CloseFigure();
-            return p;
         }
         private static void ChinhKhung(Form f)
         {

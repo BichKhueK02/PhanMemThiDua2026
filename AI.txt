@@ -1,128 +1,407 @@
-Rà soát hành vi dễ bị phần mềm diệt virus nhận nhầm
+Rà rò rỉ bộ nhớ, khai báo thừa, hàm trùng — bản d723036 (17/12/2026 14:12)
 
-Bản rà: PhanMemThiDua2026 7372739 (17/12/2026 13:30, "Cập nhật phần mềm"), Uninstall_PhanMemThiDua2026 3cc0d41 (15/12), ServiceData 6b1606d (15/12), ServiceBackup 7041e8f (16/12, đã thay bằng ServiceData).
-Cách rà: đọc mã nguồn tĩnh. Không build, không chạy trên Windows, không quét bằng Defender/BKAV/Kaspersky/VirusTotal thật (xem mục 6).
+Repo: BichKhueK02/PhanMemThiDua2026, nhánh master, commit d723036 Cập nhật. Cách làm: đọc mã + build bản sao có bật bộ phân tích Roslyn (IDE0051/0052/0060/0005/0059, CA1823, CA2000, CA2213, CS0162) rồi kiểm từng cảnh báo bằng tay. Không sửa repo, không push.
 
-1. Kết luận
+Kết luận: không có rò rỉ nặng (RAM tăng mãi theo thời gian). Có 3 chỗ nhỏ nên vá, 24 khai báo thừa nên xóa (vô hại khi xóa), còn hàm "trùng" thì phần lớn không nên gộp. Bản vá 0019-ro-ri-va-khai-bao-thua.patch (chưa áp) gồm đúng các mục "Nên sửa" dưới đây; build thử trên bản sao: 0 lỗi.
 
-Không thấy hành vi độc hại thật: không mạng, không Run key, không scheduled task, không service, không ghi registry, không cmd/powershell, không hook bàn phím, không chụp toàn màn hình, không nạp mã từ byte (Assembly.Load/VirtualAlloc). Mã hóa chỉ đụng tệp CSDL của chính phần mềm.
+Độ chắc: Cao = đã đọc mã + trình biên dịch xác nhận; TB = đọc mã, phụ thuộc cách chạy thực tế.
 
-Nguy cơ bị báo nhầm vẫn cao, chủ yếu do 3 điểm P1:
+1. Rò rỉ bộ nhớ / tài nguyên
+Nên sửa (có trong bản vá 0019)
+#	Vị trí	Bằng chứng	Vì sao	Độ chắc
+1.1	Module_HeThong.cs:681-715 LuuCheDoXetThiDuaNamAsync	Tự mở SqliteConnection rồi conn.Dispose() ở cuối khối try, không nằm trong finally.	Nếu OpenAsync/ExecuteNonQueryAsync ném lỗi (vd. CSDL đang khóa) thì kết nối + handle tệp không được đóng tới khi GC chạy; có thể giữ khóa tệp. Sửa: bọc try/finally, chỉ hủy kết nối tự mở. Nghiệp vụ giữ nguyên.	Cao
+1.2	Form3_4_ThiDua_CaNhanNamCu.cs:25-27, 84, 733-736	_timKiemTimer, _rowHeaderBrush, _rowHeaderFormat không bao giờ được hủy; form không có Disposed. Form đối ứng Form3_2 có Disposed += ... GoSuKienVaTimer() (:114, :186-195).	Mỗi lần form năm cũ bị hủy để lại 1 timer + 1 brush + 1 StringFormat chờ finalizer. Sửa: thêm Disposed += ... trong constructor (không đụng Designer).	Cao
+1.3	Form1_3_HeThong_QuenMatKhau.cs:72-74, 113	Mỗi lần đọc Properties.Resources.ac sinh 1 Bitmap mới; mã đọc 2 lần (kiểm null + chép) và không hủy bản tạm.	1–2 ảnh GDI+ thừa mỗi lần mở form/khi lỗi ảnh. Sửa: using var anhTam = Properties.Resources.ac; rồi chép.	Cao
+Không cần / không nên sửa
+Vị trí	Nhận xét	Kết luận
+Form7_6_CongCu_MayTinh.cs:90, :126 (~21 new Font gán cho nút)	Form tạo lại mỗi lần mở, font không hủy nhưng GC/finalizer thu hồi; không tích lũy.	Không cần (ưu tiên rất thấp)
+Module_BieuTuong.cs:373-387, :520 _iconForm	XoaBoDemBieuTuongForm xóa từ điển không DestroyIcon; chỉ 3 icon, chỉ khi đổi kiểu icon. Hủy icon có thể làm mất icon tiêu đề form đang mở.	Không nên sửa
+Module_GiaoDien_1_1_HeThong_DangNhap.cs:364-390 NutChinh/NutVien	Tạo Font mỗi lần gọi, nhưng gọi 1 lần/form đăng nhập.	Không cần
+Module_GiaoDien_2_11 :339-340 _chuoiDungChung, _chiMuc	Bộ đệm có giới hạn (theo số hiệu/tệp), thay khi đổi mốc.	Không cần
+Module_XuatTongHop.cs:44 MoCsdl	Mở lỗi không Dispose ngay; chỉ xảy ra khi tệp hỏng, GC dọn.	Không cần
+Timer tĩnh: Module_GoiY._hen, Module_HieuNangGiaoDien._nhip, Module_MenuChuotPhai._timerGiamSat, Module_ThongBao._timer	Sống suốt phiên app theo thiết kế, không tạo lại.	Không phải rò rỉ
+SemaphoreSlim trường của form (Form1_6._reloadLock, Form1_8._loadLock, Form2_2._reloadGate, Form5_2._khoaDongBo, Form6_1._sqliteLock)	CA2213 báo chưa hủy, nhưng không giữ tài nguyên hệ điều hành; hủy khi còn tác vụ chờ sẽ gây ObjectDisposedException.	Không nên sửa
+Form7_5._chanConTro	Báo "không đọc", thực ra giữ NativeWindow sống (bảng handle dùng tham chiếu yếu). Xóa sẽ làm mất chặn con trỏ.	Không nên sửa
 
-#	Mức	Điểm	Vị trí
-A1	P1	Toàn bộ exe/dll/bộ cài không ký số (Authenticode)	mọi repo
-A2	P1	e_sqlite3.dll nhúng trong exe, khi thiếu thì ghi ra đĩa rồi LoadLibrary (mẫu "dropper")	PhanMemThiDua2026.csproj:76–84; Module_KhoiTaoCSDL.cs:948–975 (gọi ở 930)
-A3	P1	Trình gỡ tự chép sang %TEMP% rồi chạy bản chép + ép tắt ứng dụng khác (Excel, trình đọc PDF...) đang giữ tệp, không hỏi	Uninstall Module_GoCaiDat.cs:135–155, 194, 430–465, 604
+Đã kiểm và ổn: 10 sự kiện tĩnh (OnNhatKyDaThayDoi, LichThayDoi, OnQuyDinhBCHChanged, OnPhienBanThayDoi, OnQuyDinhChanged, KhoNamCuThayDoi, SuKienThayDoiTenDonVi, SuKienThayDoiCheDoXetThiDua, SuKienThayDoiThoiGianHeThong, OnThoiGianChanged) đều có -= tương ứng; message filter (2_10, HieuNangGiaoDien, DoHieuNang); HGlobal, GetHbitmap/GetHicon ↔ DeleteObject/DestroyIcon, CreateCompatibleDC ↔ DeleteDC 10/10, AssignHandle ↔ ReleaseHandle 7/7; CTS (Form5_2, Form2_2, BaoVeDuLieu); Region gán lại (setter tự hủy cái cũ); từ điển Form ở Module_HoSoThiDua tự gỡ khi Disposed; các hàm mở kết nối dùng chung đều catch { Dispose; throw; }. Các báo CA2213 khác (font trong _font/_ownedFonts, _fontDam, ảnh nút Designer) là báo nhầm.
 
-So với lần rà 13/12: đã bỏ CopyFromScreen, đã bỏ tệp data9 không đuôi, ServiceData đã thôi kill phần mềm mẹ, uninstaller đã có app.manifest và thông tin phiên bản. Điểm A2 là mới (thêm ngày 15/12).
+2. Khai báo không dùng
+Nên xóa (có trong bản vá 0019, trình biên dịch xác nhận không ai dùng)
+Vị trí	Khai báo
+Form1_1_HeThong_DangNhap.cs:29-30	FocusBorderColor, NormalBorderColor
+Form1_9_HeThong_NhatKy.cs:30-31	_fontGridHeader, _fontGridCell (2 Font tĩnh tạo ra rồi bỏ; _fontStatus vẫn dùng, giữ)
+Form3_15_ThiDua_NapQuyetDinh.cs:116	hàm Nhan(string)
+Form3_6_ThiDua_XemTapTheNamCu.cs:66	hàm DatTieuDeForm() (LayTenTieuDoan vẫn dùng, giữ)
+Module_TrangThaiHeThong.cs:27	MauXanhLa
+19 dòng using thừa (không có #if trong các tệp này)	Form1_2_HeThong_DangKyTaiKhoan:1 Krypton.Toolkit; Form1_8:7 System.Reflection; Form2_9:8 System.Reflection; Form3_8:1 DocumentFormat.OpenXml.Bibliography (tự thêm nhầm), Form3_8:4 using static Module_IconLuoi; Form4_2:5, Form4_3:2, Form4_4:5 Krypton.Toolkit; Form4_4:10 System.Text; Form4_6:4 System.Diagnostics; Form6_13_CaiDat_PhienBanVaLienHe:3 System.Security.Cryptography; Form7_1:7, Module_ChuyenGiaoDuLieu:6 System.Runtime.InteropServices; Module_GiaoDien_3_7:2 System.Drawing, :4 System.Reflection, :7 System.Threading; Module_GiaoDien_6_12_CaiDat_BoQuaCanhBaoTyLe:4 System.Globalization; Module_GiaoDien_6_8:2, 6_9:2 System.Drawing.Drawing2D
+Không nên sửa
+Vị trí	Lý do
+Module_DinhDangKhoa.cs:41-43 TEN_THU_MUC_KHOA, DATABASE, DATABASE_BACKUP	Hằng public là "hợp đồng" định dạng khóa dùng chung với công cụ cấp khóa; xóa dễ lệch giữa các dự án.
+Module_BaoMatAES.cs:122 _tatDongCo	Tệp mã hóa; cờ chỉ phục vụ đo hiệu năng, vô hại. Không đụng phần mã hóa V1–V5.
+Module_BaNhat.cs:565, Module_GiaoDien_7_3:244 (CS0162 mã không chạy tới)	Do công tắc const cố ý (GhiBangCongThuc, DungComboBoTron) để bật/tắt tính năng.
+Module_GiaoDien_1_1:364/379 tham số k; :434 _dangNhap; Module_GiaoDien_7_3:531 HienPhanTram	Lợi ích gần 0, đổi chữ ký hàm phải sửa nơi gọi.
+IDE0059 (6_14:159, 6_1:513, ThuGonCSDL:125)	Chỉ là kiểu viết (gán giá trị đầu trước out), không ảnh hưởng.
+Form7_5._chanConTro	Xem mục 1 (cố ý giữ tham chiếu).
 
-2. Chi tiết P1
-A1. Không ký số
-Vì sao bị nghi: exe lạ, không chữ ký, ít người tải → SmartScreen "Windows protected your PC", Defender cloud và AV nội địa chấm điểm nghi ngờ cao hơn hẳn. Ký số là yếu tố giảm báo nhầm mạnh nhất.
-Cách sửa: mua chứng thư Authenticode OV (hoặc EV nếu cần SmartScreen sạch ngay) đứng tên đơn vị, ký có timestamp RFC 3161 cho: PhanMemThiDua2026.exe, PhanMemThiDua2026.dll, ServiceData.exe, Uninstall_PhanMemThiDua2026.exe, công cụ cấp khóa, pdfium.dll tự biên dịch, và bộ cài. Lệnh mẫu:
-signtool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /a <tệp>
+Ngoài các mục trên, quét toàn bộ trường/hàm private/internal không còn khai báo thừa nào khác.
 
-Ký sau khi publish (với single-file thì ký tệp exe cuối). Không ký lại e_sqlite3.dll/thư viện Microsoft (đã có chữ ký gốc).
+3. Hàm / biến trùng có thể dùng chung
 
-Sửa luôn metadata cho khớp chứng thư: Company, Authors, Copyright đang là tên cá nhân "TrungKien", Description chứa số điện thoại (csproj:28–31; ServiceData, Uninstall tương tự). Đặt tên đơn vị, bỏ số điện thoại khỏi Description (để trong cửa sổ Giới thiệu).
-A2. DLL nhúng trong exe rồi ghi ra đĩa và nạp
-Vì sao bị nghi: một PE (DLL) nằm trong resource của exe, lúc chạy được đọc ra, ghi xuống đĩa rồi NativeLibrary.TryLoad là đúng kịch bản "dropper". Scanner tĩnh thấy PE lồng trong PE; scanner hành vi thấy "tạo .dll mới rồi nạp ngay". Thêm GhiNhatKyNeuDungThuVienDuPhong (982–1017) chép DLL ra cạnh exe lúc chạy: cũng là hành vi "tự đặt DLL cạnh tệp thực thi".
-Cách sửa (khuyên): bỏ bản nhúng, giữ cơ chế dự phòng trong kho (tệp tên thật, khớp mã băm, đã có sẵn); bỏ việc tự chép ra cạnh exe, chỉ ghi nhật ký và hướng dẫn chép lại bộ cài. Không đụng CSDL, mã hóa, khóa.
-PhanMemThiDua2026.csproj: xóa nguyên target NhungSqliteDuPhong (dòng 74–84 cùng chú thích). Giữ target GhiMaBamSqlite.
-Module_KhoiTaoCSDL.cs: xóa hàm GhiThuVienTuBanNhung (948–975) và hằng TEN_TAI_NGUYEN_SQLITE_NHUNG (nếu không còn chỗ dùng), thay NapThuVienSqlite bằng:
-csharp
-private static IntPtr NapThuVienSqlite(string ten, System.Reflection.Assembly asm, DllImportSearchPath? duongTim)
-{
-    if (_dangNapThuVien ||
-        !(ten.Equals("e_sqlite3", StringComparison.OrdinalIgnoreCase) || ten.Equals(TEN_THU_VIEN_SQLITE, StringComparison.OrdinalIgnoreCase)))
-        return IntPtr.Zero;   // để runtime tự nạp như bình thường
-    IntPtr daNap = _hThuVienSqlite;
-    if (daNap != IntPtr.Zero) return daNap;
-    _dangNapThuVien = true;
-    try
-    {
-        lock (_khoaNapThuVien)
-        {
-            if (_hThuVienSqlite != IntPtr.Zero) return _hThuVienSqlite;
-            // 1. Cách nạp bình thường (bản chính): y hệt trước đây, không tính mã băm => không chậm thêm
-            if (NativeLibrary.TryLoad(ten, asm, duongTim, out IntPtr h)) return _hThuVienSqlite = h;
-            // 2. Bản chính thiếu/hỏng: nạp bản dự phòng tại chỗ nếu khớp mã băm.
-            //    Không còn bản nhúng trong exe (mẫu "ghi DLL ra đĩa rồi nạp" hay bị phần mềm diệt virus nhận nhầm).
-            foreach (string p in new[] { ThuVienDuPhongTrongDatabase(), ThuVienDuPhongTrongBackup() })
-            {
-                if (KhopMaBamSqlite(p) && NativeLibrary.TryLoad(p, out h))
-                {
-                    _thuVienDuPhongDangDung = p;
-                    return _hThuVienSqlite = h;
-                }
-            }
-        }
-    }
-    catch (Exception ex) { Debug.WriteLine("[NapThuVienSqlite] " + ex.Message); }
-    finally { _dangNapThuVien = false; }
-    return IntPtr.Zero;
-}
-Thay GhiNhatKyNeuDungThuVienDuPhong để chỉ ghi nhật ký, không chép DLL ra cạnh exe:
-csharp
-private static void GhiNhatKyNeuDungThuVienDuPhong()
-{
-    try
-    {
-        // Bảo đảm SQLite đã được nạp (luồng làm nóng có thể chưa chạy tới) rồi mới xem đang dùng bản nào
-        using (var cn = new SqliteConnection("Data Source=:memory:")) cn.Open();
-        string? p = _thuVienDuPhongDangDung;
-        if (p == null) return;
-        string dich = Path.Combine(AppContext.BaseDirectory, TEN_THU_VIEN_SQLITE);
-        // Không tự chép DLL ra cạnh exe (hành vi "tự đặt DLL cạnh tệp thực thi" hay bị phần mềm diệt virus nhận nhầm).
-        Module_NhatKy.GhiNhatKy(TEN_TAI_KHOAN_HE_THONG, "CẢNH BÁO - Thiếu thư viện " + TEN_THU_VIEN_SQLITE,
-            $"Tệp {TEN_THU_VIEN_SQLITE} cạnh phần mềm ('{dich}') bị thiếu hoặc hỏng. Lượt này chạy bằng bản dự phòng đã kiểm mã băm: {p}. " +
-            "Hãy chép lại bộ cài phần mềm (giữ nguyên thư mục Database); nếu phần mềm diệt virus đã xóa/chặn tệp này, hãy kiểm tra lại cảnh báo của nó.");
-    }
-    catch (Exception ex) { Debug.WriteLine("[GhiNhatKyNeuDungThuVienDuPhong] " + ex.Message); }
-}
+Quét tự động thân hàm giống nhau giữa các tệp rồi so tay. Đa số cặp "giống" hóa ra khác thông số (tỷ lệ cột, lời chú thích, đường dẫn khác) hoặc dùng font/màu riêng từng module — gộp sẽ đổi giao diện.
 
-KiemTraThuVienDuPhong (giữ 2 bản trong kho) có thể giữ: chỉ chép vào kho dữ liệu, không ra cạnh exe, mức P3.
+Nhóm	Nhận xét	Kết luận
+DangKyNgat ở Module_ThuGonCSDL.cs:459 và Module_BaoVeDuLieu.cs:132	Thân giống hệt về hành vi (đăng ký sqlite3_interrupt khi hủy). Có thể chuyển 1 bản sang Module_KetNoiCSDL dạng internal static.	Cần anh quyết — an toàn, nhưng chỉ bớt 12 dòng và đụng 2 module bảo trì/sao lưu; tôi nghiêng về để nguyên. Chưa đưa vào bản vá.
+Cặp năm hiện tại / năm cũ: Form4_2 ↔ Form4_4 (~20 hàm giống: ApDungBoLoc, CapNhatComboBoxTuList, GhiTepThongKeSoLieu…), Form3_2 ↔ Form3_4, Form4_3 ↔ Form4_5	Đã có quyết định giữ riêng từng cặp để sửa năm cũ không ảnh hưởng năm hiện tại.	Không nên gộp
+SafeDecrypt (~30 bản; Form4_3:223 và Form4_5:311 giống hệt)	Các bản khác nhau về giá trị trả khi lỗi/khóa cũ; dính mã hóa V1–V5.	Không nên gộp
+DinhNhan (16 module Module_GiaoDien_*), DatDongRo (5), VeTieuDe (3), DapKieu, DinhThanhTrangThai, StyleKrypton…	Thân giống chữ nhưng dùng FontNhan/MauChuNhan/lề riêng của từng module; một số có tham số khác (k, khe, leTrai).	Không nên gộp
+Form3_1.TaiDuLieuAsync ↔ Form4_1.TaiDuLieuAsync; Module_GiaoDien_6_8 ↔ 6_9 (DinhBangNhap, DinhChanTrang)	Khác chi tiết (cờ dungLuotDangCo, tỷ lệ cột 22/21%, 24/25%).	Không nên gộp
+Các hàm mở kết nối (MoKetNoi, MoChiDoc, MoCsdl, Module_KetNoiCSDL)	Khác chế độ (chỉ đọc/ghi, pooling, thời gian chờ). Đã nêu trong báo cáo LamGon_DeBaoTri.md.	Không gộp mù
+Bản vá 0019 (chưa áp)
 
-Đánh đổi: nếu cả bản cạnh exe lẫn 2 bản trong kho đều mất thì phần mềm không mở được CSDL và phải chép lại bộ cài (trước đây tự cứu được). Trường hợp này hiếm và thường chính là do AV đã xóa, nên tự ghi lại sẽ chỉ bị xóa tiếp.
-ServiceData (Module_NhatKy.cs:37–70) đã đúng kiểu này: chỉ nạp tại chỗ bản dự phòng khớp băm, không nhúng, không chép. Giữ nguyên.
-A3. Trình gỡ cài đặt
-Vì sao bị nghi: tổ hợp "exe single-file không ký + tự chép chính nó vào %TEMP%\PMTD_GoCaiDat_xxx rồi chạy bản chép với dữ liệu qua stdin + liệt kê mọi tiến trình (OpenProcess/QueryFullProcessImageName) + Kill + xóa thư mục và lối tắt" rất giống mẫu dropper/wiper. Riêng việc dùng Restart Manager tìm ứng dụng khác (Excel, trình đọc PDF) đang giữ tệp rồi Kill không hỏi (EpDongTienTrinhGiuTep, gọi ở 194) là điểm nặng nhất, và còn làm người dùng mất dữ liệu chưa lưu trong Excel.
-Cách sửa (từ tốt nhất):
-Dùng bộ cài chuẩn (Inno Setup hoặc WiX/MSI), đã ký số: nó tự lo phần gỡ, tự chép trình gỡ sang thư mục tạm theo cách Windows/AV đã quen, đăng ký mục "Apps & features", và dùng Restart Manager có hỏi người dùng. Khi đó bỏ hẳn exe gỡ tự viết.
-Nếu giữ exe gỡ tự viết:
-Với ứng dụng khác đang giữ tệp: không Kill. Hiện danh sách tên ứng dụng (đã có strAppName) và nút "Thử lại" / "Bỏ qua tệp này"; tệp còn bị giữ thì để lại và báo người dùng xóa sau. Chỉ ép đóng tiến trình có exe nằm trong chính thư mục cài (EpDongUngDungTrongThuMuc) và nên hỏi xác nhận một lần trước đó.
-Bước tự chép sang %TEMP% là cách làm phổ biến của trình gỡ, có thể giữ nhưng bắt buộc ký số cả exe gỡ; ghi rõ trong hộp thoại "Đang gỡ cài đặt Phần mềm Thi đua 2026".
-Danh sách thư mục quét lối tắt có Startup (dòng 820). Mã chỉ xóa lối tắt trỏ vào thư mục cài, nên an toàn; nhưng phần mềm chính không hề tạo lối tắt Startup, có thể bỏ khỏi danh sách để giảm "chạm vào vùng tự khởi động" (P3).
-Single-file self-contained: chấp nhận được nếu ký số; giữ EnableCompressionInSingleFile=false (đúng).
-3. Mức P2 (nên sửa)
-#	Điểm	Vị trí	Vì sao bị nghi	Cách sửa hợp lệ
-B1	Tự tạo/đổi tên lối tắt Desktop (riêng và chung) mỗi lần chạy, chạy ngầm	Program.cs:409 → Module_LoiTatDesktop.CapNhatNgam (27, 52, 186–187)	Tự đặt .lnk lên Desktop không hỏi là hành vi adware/persistence thường gặp	Để bộ cài tạo lối tắt; trong app chỉ tạo một lần (ghi dấu) hoặc khi người dùng bấm "Tạo lối tắt". Không ghi vào CommonDesktop (cần quyền quản trị, càng đáng ngờ)
-B2	Tự ghi desktop.ini + đặt icon/ini Hidden+System, thư mục ReadOnly, mỗi lần chạy	Program.cs:412 → Module_HeThong.CapNhatBieuTuongThuMucPhanMem (202), SetAttributes 152, 164, 280	Tệp ẩn+hệ thống do exe không ký tạo ra là dấu hiệu "ẩn mình"	Để bộ cài làm, hoặc chỉ làm một lần khi chưa có; desktop.ini chỉ cần Hidden+System trên chính tệp ini, icon không cần Hidden+System
-B3	Dọn/xóa hàng loạt tệp "lạ" theo danh sách trắng và đặt ReadOnly hàng loạt lúc khởi động	Program.cs:411 → ChinhSachLamSach (1277), DonDepVungQuanLy (1302), TieuDietTepLa (1815), BaoTriSauKhoiDong (377), XoaThuMucWindowCu (405)	Liệt kê rồi xóa/đổi thuộc tính nhiều tệp ngay sau khi chạy giống hành vi wiper/ransomware với AV hành vi	Đã có chốt an toàn tốt (chỉ trong thư mục cài, không qua junction, LaThuMucAnToanDeDon:164). Nên: chuyển tệp lạ vào thư mục cách ly (vd Database\CachLy\yyyyMMdd) thay vì xóa; chạy theo lịch (1 lần/ngày, ghi dấu) thay vì mỗi lần mở; giới hạn số tệp mỗi lượt
-B4	Exe chính không có app.manifest	PhanMemThiDua2026.csproj (không có ApplicationManifest)	Thiếu khai báo asInvoker, supportedOS là một điểm trừ heuristic nhỏ, và Windows có thể đoán quyền	Thêm app.manifest như uninstaller (asInvoker, supportedOS Win10/11, longPathAware, dpiAware khớp HighDpiMode) và <ApplicationManifest>app.manifest</ApplicationManifest>
-B5	ServiceData: single-file self-contained, không manifest, không ký, nhận khóa qua stdin, tự mở lại exe chính	ServiceData pubxml; Module_NhanKhoa.cs:77; Form1_KhoiPhuc.cs:153; Form1_SaoLuu.cs:319	Exe nhỏ lẻ không ký được exe khác gọi với dữ liệu nhị phân qua stdin	Ký số; thêm app.manifest asInvoker; thông tin phiên bản đã có (Version 2.0.0) thì giữ. Cơ chế stdin hợp lệ, giữ
-B6	Metadata cá nhân	csproj các repo: Company/Authors "TrungKien", SĐT trong Description	Không khớp nhà phát hành, giảm uy tín	Đặt tên đơn vị, khớp tên trên chứng thư (xem A1)
-4. Mức P3 (thấp, chủ yếu ghi nhận)
-Tự diệt chính mình khi thoát treo Module_ThoatAnToan.cs:179 (Process.GetCurrentProcess().Kill() sau thời gian chờ): chỉ chính mình, bình thường.
-Ép đóng Word/Excel do chính phần mềm mở Module_GiaoDien_7_4_CongCu_XuatTepPdf.cs:1200–1283 (theo PID tự mở) và chạy LibreOffice ẩn cửa sổ: chấp nhận được. Giữ đúng nguyên tắc chỉ đóng PID mình tạo.
-PrintWindow/BitBlt cửa sổ của chính phần mềm (Module_HieuNangGiaoDien:133/169, Module_MenuChuotPhai sau 354, Module_GiaoDien_1_5:355): không chụp màn hình người khác. GetDC(0) chỉ dùng cho layered window.
-Chạy tiến trình con: ServiceData/công cụ cấp khóa qua stdin (Module_CapKhoaDichVu:106–114, Form_CapKhoa:145–157), tự khởi động lại (Module_KhoiDongLai:32–47), mở công cụ CSDL (Form7_2:189), trình gỡ (Module_GoCaiDat.KhoiChay, có kiểm chữ ký tệp đi kèm), explorer/Shell.Application để mở thư mục (Form7_3:1416/1462, Form1_6:2934/2959/3049), mở trình duyệt (Module_HuongDanSuDung:302–349). Đều là thao tác người dùng bấm. Sau khi ký số thì gần như không ảnh hưởng.
-NativeLibrary.Load pdfium.dll (Form7_5:592–630): tệp đi kèm bộ cài, nạp bằng đường dẫn đầy đủ. Ký pdfium.dll cùng chứng thư (A1).
-Đọc registry (chỉ đọc ProgID .xlsx, App Paths): bình thường. Không ghi registry.
-Mã máy từ MachineName + số serial ổ đĩa (GetVolumeInformationW): không dùng WMI, bình thường.
-ProfileOptimization, SetThreadPriority(BACKGROUND), Mutex, Debugger.IsAttached (chỉ để bỏ qua việc khi gỡ lỗi): bình thường.
-Mã hóa CSDL cấp tệp (Module_KhoiTaoCSDL 221–277, 422): chỉ tệp của phần mềm, không đổi đuôi, không đụng tệp người dùng → không giống ransomware. Giữ nguyên (tương thích V1–V5).
-Tên hàm/biến lạ (HanhTrinhToiColombiaAsync, LoiChaoTuSiberia, HoaVanNoTrenDuongRaChienDich256v1...): không ảnh hưởng AV đáng kể (AV không đọc tên hàm .NET để chấm điểm theo kiểu này). Không đổi vì dính tương thích mã hóa.
-PublishReadyToRun: không gây báo nhầm. Không dùng UPX, không obfuscator, không nén single-file: giữ như vậy.
-ServiceBackup: đã thay bằng ServiceData; mã nguồn vẫn single-file. Danh sách trắng còn tên ServiceBackup.exe (Module_KhoiTaoCSDL:1451) chỉ để không xóa nhầm, không cần phát hành nữa.
-5. Ngoài mã nguồn: đóng gói và báo nhầm
-Đóng gói bằng Inno Setup hoặc WiX (MSI), ký số bộ cài và mọi exe/dll bên trong. Phát hành bộ cài, không gửi thư mục/zip exe rời.
-Ổn định nhà phát hành: dùng một chứng thư lâu dài; uy tín SmartScreen gắn với chứng thư nên đừng đổi chứng thư mỗi đợt.
-Gửi báo nhầm khi có máy báo virus: Microsoft (Submit a file for malware analysis, chọn "Software developer", "Incorrectly detected"), BKAV, Kaspersky, Avast/AVG, ESET... kèm tệp đã ký và mô tả phần mềm. Mỗi bản mới nên gửi Microsoft trước khi phát hành rộng.
-Kiểm trước khi phát hành: quét bằng Defender (MpCmdRun -Scan -ScanType 3 -File <thư mục>) và một AV nội địa cơ quan đang dùng. Chỉ đưa bộ cài lên VirusTotal nếu chấp nhận tệp trở thành công khai với các hãng (bộ cài có kèm khóa kiểm tra nhúng KiemTraKhoaGoc.txt).
-Không dùng obfuscation, packer, nén single-file hay đổi tên để "né" scanner: các cách này làm tăng báo nhầm và vi phạm chính sách của các hãng.
-6. Điều không kiểm được
-Không build, không chạy trên Windows, nên không quan sát hành vi thật và không đo SmartScreen.
-Không quét bằng Defender/BKAV/Kaspersky/VirusTotal; mức P1/P2/P3 là đánh giá theo heuristic phổ biến, không phải kết quả quét.
-Không kiểm nội dung nhị phân pdfium.dll và công cụ cấp khóa (chỉ đọc mã gọi).
-Chưa áp bản vá nào, chưa push gì.
+Tệp: 0019-ro-ri-va-khai-bao-thua.patch (23 tệp, +35/−53 dòng, không đụng *.Designer.cs, không đụng mã hóa/CSDL). Áp: trong thư mục repo chạy git apply 0019-ro-ri-va-khai-bao-thua.patch. Build thử trên bản sao (.NET SDK 10.0.116): 0 lỗi. Nên chạy thử: mở/đóng Form3_4 vài lần, mở Form1_3 (Quên mật khẩu), lưu chế độ xét thi đua năm ở Form1_6.
+diff --git a/Form1_1_HeThong_DangNhap.cs b/Form1_1_HeThong_DangNhap.cs
+index df82c30..9b8a4c0 100644
+--- a/Form1_1_HeThong_DangNhap.cs
++++ b/Form1_1_HeThong_DangNhap.cs
+@@ -26,8 +26,6 @@ namespace PhanMemThiDua2026
+         // Đã phê duyệt: đếm sai + khóa tăng dần nằm ở Module_KhoaDangNhapTangDan (lưu bền trong csdl1)
+         private System.Windows.Forms.Timer? _dongHoKhoa;   // đếm ngược trên nút Đăng nhập khi đang bị khóa
+         // 🌟 UX: HIỆU ỨNG FOCUS CHUẨN WINDOWS 10/11
+-        private static readonly Color FocusBorderColor = Color.FromArgb(0, 120, 215); // Xanh dương Win 11
+-        private static readonly Color NormalBorderColor = Color.Silver;
+         private const int FocusBorderWidth = 2;
+         private const int NormalBorderWidth = 1;
+         // Kiểu giao diện (Form6_1_CaiDat_TrangChinh > Tab 2 > mục 11): true = "Hiện đại" (kiểu web: Module_GiaoDien_1_1_HeThong_DangNhapWeb),
+diff --git a/Form1_2_HeThong_DangKyTaiKhoan.cs b/Form1_2_HeThong_DangKyTaiKhoan.cs
+index e6ffbf7..e42a32f 100644
+--- a/Form1_2_HeThong_DangKyTaiKhoan.cs
++++ b/Form1_2_HeThong_DangKyTaiKhoan.cs
+@@ -1,5 +1,4 @@
+-﻿using Krypton.Toolkit;
+-using Microsoft.Data.Sqlite;
++﻿using Microsoft.Data.Sqlite;
+ using System.Diagnostics;
+ namespace PhanMemThiDua2026
+ {
+diff --git a/Form1_3_HeThong_QuenMatKhau.cs b/Form1_3_HeThong_QuenMatKhau.cs
+index 50d44fb..0db80c7 100644
+--- a/Form1_3_HeThong_QuenMatKhau.cs
++++ b/Form1_3_HeThong_QuenMatKhau.cs
+@@ -69,9 +69,11 @@ namespace PhanMemThiDua2026
+                 // Fallback an toàn nếu có lỗi
+                 try
+                 {
+-                    if (PictureBox2 != null && Properties.Resources.ac != null)
++                    // Mỗi lần đọc Properties.Resources.ac tạo 1 Bitmap mới: đọc 1 lần, chép rồi hủy bản tạm
++                    using var anhTam = Properties.Resources.ac;
++                    if (PictureBox2 != null && anhTam != null)
+                     {
+-                        PictureBox2.Image = new Bitmap(Properties.Resources.ac);
++                        PictureBox2.Image = new Bitmap(anhTam);
+                         PictureBox2.SizeMode = PictureBoxSizeMode.StretchImage;
+                     }
+                 }
+@@ -110,7 +112,7 @@ namespace PhanMemThiDua2026
+                     System.Diagnostics.Debug.WriteLine("Lỗi đọc ảnh từ CSDL: " + ex.Message);
+                 }
+             }
+-            var macDinh = Properties.Resources.ac;
++            using var macDinh = Properties.Resources.ac;   // bản tạm do Resources tạo: chép xong thì hủy
+             return macDinh != null ? new Bitmap(macDinh) : null;
+         }
+         private static byte[]? DocDuLieuAnhLinhHoat(System.Data.Common.DbDataReader reader, int ordinal)
+diff --git a/Form1_8_HeThong_TaiKhoanDaDangKy.cs b/Form1_8_HeThong_TaiKhoanDaDangKy.cs
+index 0532b3a..4c253c8 100644
+--- a/Form1_8_HeThong_TaiKhoanDaDangKy.cs
++++ b/Form1_8_HeThong_TaiKhoanDaDangKy.cs
+@@ -4,7 +4,6 @@
+ using Microsoft.Data.Sqlite;
+ using System.Data;
+ using System.Diagnostics;
+-using System.Reflection;
+ namespace PhanMemThiDua2026
+ {
+     //TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026
+diff --git a/Form1_9_HeThong_NhatKy.cs b/Form1_9_HeThong_NhatKy.cs
+index a9dd2eb..ac4905c 100644
+--- a/Form1_9_HeThong_NhatKy.cs
++++ b/Form1_9_HeThong_NhatKy.cs
+@@ -27,8 +27,6 @@ namespace PhanMemThiDua2026
+         private bool _sortAsc = false;
+         // Icon cột Hành động: tự vẽ + cache dùng chung ở Module_IconLuoi (không giải mã ảnh Resources, không co ảnh mỗi lần vẽ ô)
+         // 🔥 BIẾN CACHE FONT TĨNH (Tối ưu RAM & Handle GDI+, dùng chung biến tên Font từ Module_HeThong)
+-        private static readonly Font _fontGridHeader = new Font(Module_HeThong.TenFontHeThong, 9F, FontStyle.Bold);
+-        private static readonly Font _fontGridCell = new Font(Module_HeThong.TenFontHeThong, 9F, FontStyle.Regular);
+         private static readonly Font _fontStatus = new Font(Module_HeThong.TenFontHeThong, 9F, FontStyle.Regular);
+         // Đổi các biến toàn cục DataTable thành List
+         private List<NhatKyModel> _listFull = new List<NhatKyModel>();
+diff --git a/Form2_9_PhanLoai_TrungTen.cs b/Form2_9_PhanLoai_TrungTen.cs
+index 01183f2..9d83dfe 100644
+--- a/Form2_9_PhanLoai_TrungTen.cs
++++ b/Form2_9_PhanLoai_TrungTen.cs
+@@ -5,7 +5,6 @@ using Microsoft.Data.Sqlite;
+ using System.ComponentModel;
+ using System.Drawing.Drawing2D;
+ using System.Globalization;
+-using System.Reflection;
+ using System.Runtime.InteropServices;
+ using System.Text;
+ namespace PhanMemThiDua2026
+diff --git a/Form3_15_ThiDua_NapQuyetDinh.cs b/Form3_15_ThiDua_NapQuyetDinh.cs
+index e78890d..33cfdf4 100644
+--- a/Form3_15_ThiDua_NapQuyetDinh.cs
++++ b/Form3_15_ThiDua_NapQuyetDinh.cs
+@@ -113,11 +113,6 @@
+             Text = chu, Dock = DockStyle.Top, Height = Px(30), ForeColor = Module_GiaoDienCapKhoa.XanhDam,
+             Font = Module_GiaoDienXanhLa.FontTieuDeThe, TextAlign = ContentAlignment.MiddleLeft, BackColor = Color.White
+         };
+-        private Label Nhan(string chu) => new()
+-        {
+-            Text = chu, Dock = DockStyle.Fill, Font = Module_GiaoDienXanhLa.FontNhan, ForeColor = MauPhu,
+-            TextAlign = ContentAlignment.BottomLeft, BackColor = Color.White, Margin = new Padding(0, Px(2), 0, Px(2))
+-        };
+         private Control BangThongTin()
+         {
+             var luoi = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, BackColor = Color.White };
+diff --git a/Form3_4_ThiDua_CaNhanNamCu.cs b/Form3_4_ThiDua_CaNhanNamCu.cs
+index d9cb968..01ad94a 100644
+--- a/Form3_4_ThiDua_CaNhanNamCu.cs
++++ b/Form3_4_ThiDua_CaNhanNamCu.cs
+@@ -88,6 +88,14 @@ namespace PhanMemThiDua2026
+                 _timKiemTimer.Stop();
+                 Module_HenLocThichUng.Chay(_timKiemTimer, ApplyFilter);
+             };
++            // Giải phóng timer + cọ/định dạng vẽ số thứ tự khi form bị hủy (giống Form3_2_ThiDua_CaNhan)
++            Disposed += (_, _) =>
++            {
++                _timKiemTimer?.Stop();
++                _timKiemTimer?.Dispose();
++                _rowHeaderBrush?.Dispose();
++                _rowHeaderFormat?.Dispose();
++            };
+             InitToolTips();
+             _isInitialized = true;
+             // Quét tệp năm cũ + nạp lưới (chạy nền) - ĐÚNG 1 lần; trước đây nạp 2 lần khi mở form
+diff --git a/Form3_6_ThiDua_XemTapTheNamCu.cs b/Form3_6_ThiDua_XemTapTheNamCu.cs
+index 672f8a0..ac35ba0 100644
+--- a/Form3_6_ThiDua_XemTapTheNamCu.cs
++++ b/Form3_6_ThiDua_XemTapTheNamCu.cs
+@@ -63,12 +63,6 @@ namespace PhanMemThiDua2026
+             dgv.RowHeadersVisible = false;
+             dgv.RowTemplate.Height = 36;
+         }
+-        private void DatTieuDeForm()
+-        {
+-            string tenDonVi = LayTenTieuDoan();
+-            if (string.IsNullOrWhiteSpace(tenDonVi)) tenDonVi = "ĐƠN VỊ";
+-            this.Text = $"Thống kê phân loại thi đua tập thể - {tenDonVi} - {_namHienThi}";
+-        }
+         private string LayTenTieuDoan()
+         {
+             try
+diff --git a/Form3_8_ThiDua_KetQuaTuan.cs b/Form3_8_ThiDua_KetQuaTuan.cs
+index ba75c5e..b84d8ba 100644
+--- a/Form3_8_ThiDua_KetQuaTuan.cs
++++ b/Form3_8_ThiDua_KetQuaTuan.cs
+@@ -1,7 +1,5 @@
+-﻿using DocumentFormat.OpenXml.Bibliography;
+-using Microsoft.Data.Sqlite;
++﻿using Microsoft.Data.Sqlite;
+ using System.Diagnostics;
+-using static PhanMemThiDua2026.Module_IconLuoi;
+ namespace PhanMemThiDua2026
+ {
+     /// <summary>
+diff --git a/Form4_2_KhenThuong_CaNhan.cs b/Form4_2_KhenThuong_CaNhan.cs
+index df2b637..17ddc12 100644
+--- a/Form4_2_KhenThuong_CaNhan.cs
++++ b/Form4_2_KhenThuong_CaNhan.cs
+@@ -2,7 +2,6 @@
+ ///
+ ///TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026
+ using ClosedXML.Excel;
+-using Krypton.Toolkit;
+ using Microsoft.Data.Sqlite;
+ using System.Data;
+ using System.Diagnostics;
+diff --git a/Form4_3_KhenThuong_TapThe.cs b/Form4_3_KhenThuong_TapThe.cs
+index 97a7957..4d340cf 100644
+--- a/Form4_3_KhenThuong_TapThe.cs
++++ b/Form4_3_KhenThuong_TapThe.cs
+@@ -1,5 +1,4 @@
+ ﻿///TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026
+-using Krypton.Toolkit;
+ using Microsoft.Data.Sqlite;
+ using System.Data;
+ namespace PhanMemThiDua2026
+diff --git a/Form4_4_KhenThuong_CaNhanNamCu.cs b/Form4_4_KhenThuong_CaNhanNamCu.cs
+index b6f7b9b..6633db1 100644
+--- a/Form4_4_KhenThuong_CaNhanNamCu.cs
++++ b/Form4_4_KhenThuong_CaNhanNamCu.cs
+@@ -2,12 +2,10 @@
+ ///
+ ///TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026
+ using ClosedXML.Excel;
+-using Krypton.Toolkit;
+ using Microsoft.Data.Sqlite;
+ using System.Data;
+ using System.Diagnostics;
+ using System.Globalization;
+-using System.Text;
+ using static PhanMemThiDua2026.Module_KhenThuongCaNhanChung;
+ namespace PhanMemThiDua2026
+ {
+diff --git a/Form4_6_KhenThuong_ChiTiet.cs b/Form4_6_KhenThuong_ChiTiet.cs
+index 308bb07..9f52d47 100644
+--- a/Form4_6_KhenThuong_ChiTiet.cs
++++ b/Form4_6_KhenThuong_ChiTiet.cs
+@@ -1,7 +1,6 @@
+ ﻿///TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026
+ using Microsoft.Data.Sqlite;
+ using System.Data;
+-using System.Diagnostics;
+ namespace PhanMemThiDua2026
+ {
+     //TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026
+diff --git a/Form6_13_CaiDat_PhienBanVaLienHe.cs b/Form6_13_CaiDat_PhienBanVaLienHe.cs
+index 7307d65..c4c98a9 100644
+--- a/Form6_13_CaiDat_PhienBanVaLienHe.cs
++++ b/Form6_13_CaiDat_PhienBanVaLienHe.cs
+@@ -1,6 +1,5 @@
+ ﻿///TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026
+ using Krypton.Toolkit;
+-using System.Security.Cryptography;
+ using System.Security.Cryptography.X509Certificates;
+ // ==== HẰNG SỐ DÙNG CHUNG (TRÁNH MAGIC STRING RẢI RÁC) ====
+ namespace PhanMemThiDua2026
+diff --git a/Form7_1_CongCu_SucKhoeCSDL.cs b/Form7_1_CongCu_SucKhoeCSDL.cs
+index 3618cef..4af33e7 100644
+--- a/Form7_1_CongCu_SucKhoeCSDL.cs
++++ b/Form7_1_CongCu_SucKhoeCSDL.cs
+@@ -4,7 +4,6 @@ using Microsoft.Data.Sqlite;
+ using System.Collections.Concurrent;
+ using System.Data;
+ using System.Diagnostics;
+-using System.Runtime.InteropServices;
+ using System.Text;
+ namespace PhanMemThiDua2026
+ {
+diff --git a/Module_ChuyenGiaoDuLieu.cs b/Module_ChuyenGiaoDuLieu.cs
+index 4e28ca2..f7c5406 100644
+--- a/Module_ChuyenGiaoDuLieu.cs
++++ b/Module_ChuyenGiaoDuLieu.cs
+@@ -3,7 +3,6 @@ using System.Buffers;
+ using System.Collections.Concurrent;
+ using System.Diagnostics;
+ using System.Globalization;
+-using System.Runtime.InteropServices;
+ using System.Text.Encodings.Web;
+ using System.Text.Json;
+ using System.Text.Unicode;
+diff --git a/Module_GiaoDien_3_7_ThiDua_HoSoCBCS.cs b/Module_GiaoDien_3_7_ThiDua_HoSoCBCS.cs
+index f690ae0..2d0ffb7 100644
+--- a/Module_GiaoDien_3_7_ThiDua_HoSoCBCS.cs
++++ b/Module_GiaoDien_3_7_ThiDua_HoSoCBCS.cs
+@@ -1,10 +1,7 @@
+ ﻿using Krypton.Toolkit;
+-using System.Drawing;
+ using System.Drawing.Drawing2D;
+-using System.Reflection;
+ using System.Runtime.InteropServices;
+ using System.Text;
+-using System.Threading;
+ using System.Windows.Forms;
+ 
+ namespace PhanMemThiDua2026
+diff --git a/Module_GiaoDien_6_12_CaiDat_BoQuaCanhBaoTyLe.cs b/Module_GiaoDien_6_12_CaiDat_BoQuaCanhBaoTyLe.cs
+index 3781925..c11d972 100644
+--- a/Module_GiaoDien_6_12_CaiDat_BoQuaCanhBaoTyLe.cs
++++ b/Module_GiaoDien_6_12_CaiDat_BoQuaCanhBaoTyLe.cs
+@@ -1,7 +1,6 @@
+ ﻿///TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026
+ #nullable enable
+ using System.Drawing.Drawing2D;
+-using System.Globalization;
+ using System.Text;
+ using Mf40 = PhanMemThiDua2026.Module_GiaoDien_6_12_CaiDat_BoQuaCanhBaoTyLe;
+ namespace PhanMemThiDua2026
+diff --git a/Module_GiaoDien_6_8_CaiDat_TyLeQuyDinhE29.cs b/Module_GiaoDien_6_8_CaiDat_TyLeQuyDinhE29.cs
+index 3751f8b..67283d1 100644
+--- a/Module_GiaoDien_6_8_CaiDat_TyLeQuyDinhE29.cs
++++ b/Module_GiaoDien_6_8_CaiDat_TyLeQuyDinhE29.cs
+@@ -1,5 +1,4 @@
+ ﻿using System.Diagnostics;
+-using System.Drawing.Drawing2D;
+ using System.Reflection;
+ using Color = System.Drawing.Color;
+ using Font = System.Drawing.Font;
+diff --git a/Module_GiaoDien_6_9_CaiDat_TyLeBanChiHuy.cs b/Module_GiaoDien_6_9_CaiDat_TyLeBanChiHuy.cs
+index c731303..a5ab6a5 100644
+--- a/Module_GiaoDien_6_9_CaiDat_TyLeBanChiHuy.cs
++++ b/Module_GiaoDien_6_9_CaiDat_TyLeBanChiHuy.cs
+@@ -1,5 +1,4 @@
+ ﻿using System.Diagnostics;
+-using System.Drawing.Drawing2D;
+ using System.Reflection;
+ using Color = System.Drawing.Color;
+ using Font = System.Drawing.Font;
+diff --git a/Module_HeThong.cs b/Module_HeThong.cs
+index 0beeb93..83d1045 100644
+--- a/Module_HeThong.cs
++++ b/Module_HeThong.cs
+@@ -684,23 +684,30 @@ namespace PhanMemThiDua2026
+             try
+             {
+                 bool isExternalConn = conn != null;
+-                if (!isExternalConn)
+-                {
+-                    string dbPath = Module_DanduongGPS.DuongDanCSDL2;
+-                    if (string.IsNullOrWhiteSpace(dbPath) || !File.Exists(dbPath)) return false;
+-                    conn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(dbPath));
+-                    await conn.OpenAsync();
+-                }
+-                using (var cmd = conn!.CreateCommand())
++                try
+                 {
+-                    if (tran != null) cmd.Transaction = tran;
+-                    cmd.CommandText = $@"
++                    if (!isExternalConn)
++                    {
++                        string dbPath = Module_DanduongGPS.DuongDanCSDL2;
++                        if (string.IsNullOrWhiteSpace(dbPath) || !File.Exists(dbPath)) return false;
++                        conn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(dbPath));
++                        await conn.OpenAsync();
++                    }
++                    using (var cmd = conn!.CreateCommand())
++                    {
++                        if (tran != null) cmd.Transaction = tran;
++                        cmd.CommandText = $@"
+                 INSERT OR REPLACE INTO {Module_CheDoDoiTuong.CBCS_CheDoXetNam} (ID, ChoPhepCheDoXetThiDuaNam)
+                 VALUES (1, @val);";
+-                    cmd.Parameters.AddWithValue("@val", valToSave);
+-                    await cmd.ExecuteNonQueryAsync();
++                        cmd.Parameters.AddWithValue("@val", valToSave);
++                        await cmd.ExecuteNonQueryAsync();
++                    }
++                }
++                finally
++                {
++                    // Lỗi khi mở/ghi (vd. CSDL đang khóa) vẫn đóng kết nối tự mở; kết nối nơi gọi truyền vào thì không đụng
++                    if (!isExternalConn) conn?.Dispose();
+                 }
+-                if (!isExternalConn) conn.Dispose();
+                 // Ghi trong giao dịch của nơi gọi (CHƯA commit): không đụng bộ đệm, không báo. Form khác nghe sự kiện mà đọc
+                 // CSDL lúc này vẫn thấy giá trị CŨ; giao dịch bị hủy thì bộ đệm sai. Nơi gọi commit xong tự đọc lại + báo.
+                 if (tran != null) return true;
+diff --git a/Module_TrangThaiHeThong.cs b/Module_TrangThaiHeThong.cs
+index b9b096f..f479d3a 100644
+--- a/Module_TrangThaiHeThong.cs
++++ b/Module_TrangThaiHeThong.cs
+@@ -24,7 +24,6 @@ namespace PhanMemThiDua2026
+         private static readonly Color MauChu = Color.FromArgb(35, 47, 62);
+         private static readonly Color MauPhu = Color.FromArgb(105, 119, 138);
+         private static readonly Color MauXanh = Color.FromArgb(37, 99, 235);
+-        private static readonly Color MauXanhLa = Color.FromArgb(5, 150, 105);
+         private static readonly Color MauVien = Color.FromArgb(225, 232, 241);
+         private static string FontUI
+         {

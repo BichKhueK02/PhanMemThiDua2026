@@ -113,11 +113,6 @@
             Text = chu, Dock = DockStyle.Top, Height = Px(30), ForeColor = Module_GiaoDienCapKhoa.XanhDam,
             Font = Module_GiaoDienXanhLa.FontTieuDeThe, TextAlign = ContentAlignment.MiddleLeft, BackColor = Color.White
         };
-        private Label Nhan(string chu) => new()
-        {
-            Text = chu, Dock = DockStyle.Fill, Font = Module_GiaoDienXanhLa.FontNhan, ForeColor = MauPhu,
-            TextAlign = ContentAlignment.BottomLeft, BackColor = Color.White, Margin = new Padding(0, Px(2), 0, Px(2))
-        };
         private Control BangThongTin()
         {
             var luoi = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, BackColor = Color.White };
