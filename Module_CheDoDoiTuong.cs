@@ -210,7 +210,8 @@ namespace PhanMemThiDua2026
         {
             if (c == CheDoDoiTuong.CBCS || string.IsNullOrWhiteSpace(soHieu)) return false;
             string s = soHieu.Trim(), tt = TienToMaTam(c);
-            return s.Length > tt.Length && s.StartsWith(tt, StringComparison.OrdinalIgnoreCase) && s.Skip(tt.Length).All(char.IsAsciiDigit);
+            // >= 5 chữ số như mã phần mềm cấp (TB00001): Số hiệu CBCS thật 6 ký tự kiểu "TB1234" không bị coi là mã tạm
+            return s.Length >= tt.Length + 5 && s.StartsWith(tt, StringComparison.OrdinalIgnoreCase) && s.Skip(tt.Length).All(char.IsAsciiDigit);
         }
         /// <summary>Chuẩn hóa mã người dùng gõ: "5" -> "TB00005"; "tb5" -> "TB00005"; mã cũ "ID00005" giữ nguyên.</summary>
         public static string ChuanHoaMaTam(CheDoDoiTuong c, string? nhap)

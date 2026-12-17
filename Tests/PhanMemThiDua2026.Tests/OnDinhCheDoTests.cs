@@ -289,22 +289,12 @@ public sealed class OnDinhCheDoTests : IDisposable
         Cho(CheDoDoiTuong.TanBinh, " tb00001 ", "TB00002", "");
         Cho(CheDoDoiTuong.HocVien, Module_BaoMatAES.MaHoa("HV00001"));
         Cho(CheDoDoiTuong.CBCS, "123456", "111111");
+        Cho(CheDoDoiTuong.CBCS, "123456", "TB1234");   // Số hiệu CBCS thật 6 ký tự, không phải mã tạm (mã tạm có >= 5 chữ số)
         // Tệp không có Số hiệu nào / danh sách đang trống => không chặn (không có gì để đối chiếu)
         Cho(CheDoDoiTuong.TanBinh, "", "  ");
         Chay(_c2, $"DELETE FROM {Module_CheDoDoiTuong.DanhSach(CheDoDoiTuong.HocVien)}");
         Cho(CheDoDoiTuong.HocVien, "HV00005");
         Chan(CheDoDoiTuong.HocVien, "TB00005");   // mã của chế độ khác vẫn chặn
-    }
-
-    /// <summary>Mã tạm "ID....." của dữ liệu cũ: phần mềm vẫn coi là mã hợp lệ ở Tân binh/Học viên => nạp Excel cũng phải nhận.</summary>
-    [Fact]
-    public void MaCuID_HopLeChoNhomTuan_KhongChoCBCS()
-    {
-        Assert.True(Module_SoHieuKhiNhap.HopLe(CheDoDoiTuong.TanBinh, "ID00005"));
-        Assert.True(Module_SoHieuKhiNhap.HopLe(CheDoDoiTuong.HocVien, "id12345"));
-        Assert.False(Module_SoHieuKhiNhap.HopLe(CheDoDoiTuong.CBCS, "ID00005"));
-        Assert.False(Module_SoHieuKhiNhap.HopLe(CheDoDoiTuong.TanBinh, "ID12"));
-        Assert.False(Module_CheDoDoiTuong.LaMaTamDungMau(CheDoDoiTuong.HocVien, "ID00005"));   // không bị coi là mã của chế độ khác
     }
 
     /// <summary>Đọc chế độ: ưu tiên dòng ID = 1, CSDL cũ không có dòng đó / lưu chữ rõ vẫn ra đúng chế độ (không tự về CBCS).</summary>

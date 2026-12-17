@@ -975,14 +975,14 @@ PRAGMA busy_timeout=15000;
                 HoiDongPhanMemDeApDungGiaoDien();
             }
         }
+        /// <summary>Một trong 3 đối tượng phần mềm (đúng chữ của ô chọn).</summary>
+        private static bool LaDoiTuongHopLe(string? dt) =>
+            dt == Module_CheDoDoiTuong.TEN_CBCS || dt == Module_CheDoDoiTuong.TEN_TANBINH || dt == Module_CheDoDoiTuong.TEN_HOCVIEN;
         /// <summary>
         /// Gọi sau MỖI lần lưu thành công ("Lưu thông tin" và "Lưu cấu hình" đều ghi cả tab 1 + tab 2): báo cho những nơi đang
         /// giữ giá trị cũ áp dụng ngay trong phiên này. Các giá trị còn lại của tab 2 được đọc thẳng CSDL lúc dùng (gợi ý tên
         /// tài khoản / mật khẩu: Form1_1_HeThong_DangNhap; sự kiện thoát, chế độ xem hướng dẫn: Form1_5_HeThong_KhungChinh) nên không cần báo.
         /// </summary>
-        /// <summary>Một trong 3 đối tượng phần mềm (đúng chữ của ô chọn).</summary>
-        private static bool LaDoiTuongHopLe(string? dt) =>
-            dt == Module_CheDoDoiTuong.TEN_CBCS || dt == Module_CheDoDoiTuong.TEN_TANBINH || dt == Module_CheDoDoiTuong.TEN_HOCVIEN;
         private void ApDungCauHinhDaLuu(string doiTuongMoi)
         {
             Module_TaiKhoan.XoaBoDemPhienBan(); // PhienBan_DoiTuong vừa ghi -> bảng DanhSach/DanhSachTanBinh chọn lại ngay
