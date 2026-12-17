@@ -136,6 +136,191 @@ public sealed class OnDinhCheDoTests : IDisposable
     }
 
     [Fact]
+    public void NapExcel_DanhSachCoSoHieuHong_ChiXoaHetRoiNapMoiDuocGhi()
+    {
+        DatCheDo(Module_CheDoDoiTuong.TEN_CBCS);
+        string bang = Module_CheDoDoiTuong.DanhSach(CheDoDoiTuong.CBCS);
+        ThemNguoi(CheDoDoiTuong.CBCS, "Cán bộ A", "123456");
+        char[] c = M("654321").ToCharArray(); c[25] = c[25] == 'A' ? 'B' : 'A';
+        Chay(_c2, $"INSERT INTO {bang} (STT, HoVaTen, SoHieu, NamSinh, DonVi) VALUES (2, @p0, @p1, @p2, @p3)", M("Cán bộ B"), new string(c), M("1990"), M("Đơn vị A"));
+        string tep = Path.Combine(_thuMuc, "nap.xlsx");
+        using (var wb = new ClosedXML.Excel.XLWorkbook())
+        {
+            var ws = wb.Worksheets.Add("DSCBCS_PhanMemThiDua2026");
+            string[] tieuDe = { "STT", "Họ và tên", "Số hiệu", "Năm sinh", "Quê quán", "Ngày vào CAND", "Cấp bậc", "Chức vụ", "Đơn vị", "Phân loại", "Ghi chú" };
+            for (int i = 0; i < tieuDe.Length; i++) ws.Cell(1, i + 1).Value = tieuDe[i];
+            string[] dong = { "1", "Cán bộ C", "777777", "1995", "Hà Nội", "01/2015", "Thượng úy", "Cán bộ", "Đơn vị A", "Loại 2", "" };
+            for (int i = 0; i < dong.Length; i++) ws.Cell(2, i + 1).Value = dong[i];
+            wb.SaveAs(tep);
+        }
+        foreach (var cach in new[] { CachNapExcel.NapThem, CachNapExcel.ChiCapNhat })
+            Assert.Throws<InvalidDataException>(() => Module_XuatNhapDuLieuThiDua.NhapDanhSachExcel(tep, cach, dongYCanhBao: true));
+        Assert.Equal(2L, Chay(_c2, $"SELECT COUNT(*) FROM {bang}"));   // chưa ghi gì
+        var kq = Module_XuatNhapDuLieuThiDua.NhapDanhSachExcel(tep, CachNapExcel.XoaHetRoiNap, dongYCanhBao: true);
+        Assert.Equal(1, kq.SoDongNap);
+        Assert.Equal(1L, Chay(_c2, $"SELECT COUNT(*) FROM {bang}"));
+    }
+
+    private static readonly string[] TieuDeDanhSach = { "STT", "Họ và tên", "Số hiệu", "Năm sinh", "Quê quán", "Ngày vào CAND", "Cấp bậc", "Chức vụ", "Đơn vị", "Phân loại", "Ghi chú" };
+    private static string SheetDanhSach(CheDoDoiTuong c) => c switch
+    {
+        CheDoDoiTuong.TanBinh => "DSTanBinh_PhanMemThiDua2026",
+        CheDoDoiTuong.HocVien => "DSHocVien_PhanMemThiDua2026",
+        _ => "DSCBCS_PhanMemThiDua2026"
+    };
+    private string TaoTepDanhSach(string ten, string sheet, params string[][] dong)
+    {
+        string tep = Path.Combine(_thuMuc, ten);
+        using var wb = new ClosedXML.Excel.XLWorkbook();
+        var ws = wb.Worksheets.Add(sheet);
+        for (int i = 0; i < TieuDeDanhSach.Length; i++) ws.Cell(1, i + 1).Value = TieuDeDanhSach[i];
+        for (int r = 0; r < dong.Length; r++)
+            for (int i = 0; i < dong[r].Length; i++) ws.Cell(r + 2, i + 1).Value = dong[r][i];
+        wb.SaveAs(tep);
+        return tep;
+    }
+    /// <summary>(Họ tên, Số hiệu) đã giải mã của bảng danh sách một chế độ.</summary>
+    private List<(string Ten, string SoHieu)> DocDanhSach(CheDoDoiTuong c)
+    {
+        var ds = new List<(string, string)>();
+        using var cn = Module_KetNoiCSDL.MoKetNoi(_c2, pooling: false);
+        using var cmd = cn.CreateCommand();
+        cmd.CommandText = $"SELECT HoVaTen, SoHieu FROM {Module_CheDoDoiTuong.DanhSach(c)} ORDER BY STT";
+        using var rd = cmd.ExecuteReader();
+        while (rd.Read()) ds.Add((Module_BaoMatAES.GiaiMa(rd.GetString(0)), Module_BaoMatAES.GiaiMa(rd.GetString(1))));
+        return ds;
+    }
+    /// <summary>Xuất danh sách bằng đúng hàm dựng tệp của phần mềm (không qua hộp lưu tệp).</summary>
+    private string XuatDanhSach(string ten, bool laNhomTuan)
+    {
+        var ham = typeof(Module_XuatNhapDuLieuThiDua).GetMethod("TaoWorkbookDanhSach", BindingFlags.NonPublic | BindingFlags.Static)!;
+        var thamSo = new object?[] { laNhomTuan, false, 0 };
+        using var wb = (ClosedXML.Excel.XLWorkbook)ham.Invoke(null, thamSo)!;
+        string tep = Path.Combine(_thuMuc, ten);
+        wb.SaveAs(tep);
+        return tep;
+    }
+
+    /// <summary>
+    /// Tân binh / Học viên: nạp tệp gõ tay (chưa có Số hiệu) => cấp mã tạm đúng chế độ; xuất ra rồi nạp lại không đổi người, không đổi mã;
+    /// tệp này đem sang chế độ kia hoặc CBCS thì bị từ chối; dữ liệu của 2 chế độ còn lại không bị đụng.
+    /// </summary>
+    [Theory]
+    [InlineData(Module_CheDoDoiTuong.TEN_TANBINH, CheDoDoiTuong.TanBinh, Module_CheDoDoiTuong.TEN_HOCVIEN, CheDoDoiTuong.HocVien)]
+    [InlineData(Module_CheDoDoiTuong.TEN_HOCVIEN, CheDoDoiTuong.HocVien, Module_CheDoDoiTuong.TEN_TANBINH, CheDoDoiTuong.TanBinh)]
+    public void XuatNapExcelDanhSach_NhomTuan_KhuHoiDungCheDo_KhongLanSangCheDoKhac(string ten, CheDoDoiTuong c, string tenKhac, CheDoDoiTuong khac)
+    {
+        ThemNguoi(CheDoDoiTuong.CBCS, "Cán bộ giữ nguyên", "123456");
+        ThemNguoi(khac, "Người chế độ kia", Module_CheDoDoiTuong.TaoMaTam(khac, 1));
+        DatCheDo(ten);
+        Assert.Equal(c, Module_CheDoDoiTuong.Hien);
+
+        // 1. Tệp gõ tay, chưa có Số hiệu
+        string tep1 = TaoTepDanhSach("go_tay.xlsx", SheetDanhSach(c),
+            new[] { "1", "Nguyễn Văn An", "", "2005", "Hà Nội", "", "Binh nhì", "", "Đại đội 1", "", "" },
+            new[] { "2", "Trần Thị Bình", "", "2006", "Nam Định", "", "Binh nhì", "", "Đại đội 1", "", "" },
+            new[] { "3", "Lê Văn Cường", "", "2005", "Thái Bình", "", "Binh nhì", "", "Đại đội 2", "", "" });
+        var kq = Module_XuatNhapDuLieuThiDua.NhapDanhSachExcel(tep1, CachNapExcel.XoaHetRoiNap, dongYCanhBao: true);
+        Assert.Equal(3, kq.SoDongNap);
+        var sau1 = DocDanhSach(c);
+        Assert.Equal(3, sau1.Count);
+        Assert.All(sau1, x => Assert.True(Module_CheDoDoiTuong.LaMaTamDungMau(c, x.SoHieu), x.SoHieu));
+        Assert.Equal(3, sau1.Select(x => x.SoHieu).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+
+        // 2. Xuất bằng hàm của phần mềm: đúng sheet của chế độ, đủ 3 người + mã
+        string tep2 = XuatDanhSach("xuat.xlsx", laNhomTuan: true);
+        using (var wb = new ClosedXML.Excel.XLWorkbook(tep2))
+        {
+            Assert.True(wb.Worksheets.Contains(SheetDanhSach(c)));
+            var ws = wb.Worksheet(SheetDanhSach(c));
+            var maTrongTep = Enumerable.Range(2, 3).Select(r => ws.Cell(r, 3).GetString().Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            Assert.True(maTrongTep.SetEquals(sau1.Select(x => x.SoHieu)));
+        }
+        // 3. Nạp lại tệp vừa xuất: "Chỉ cập nhật" và "Nạp thêm" không sinh người / mã mới
+        Module_XuatNhapDuLieuThiDua.NhapDanhSachExcel(tep2, CachNapExcel.ChiCapNhat, dongYCanhBao: true);
+        Assert.Equal(sau1, DocDanhSach(c));
+        var kqThem = Module_XuatNhapDuLieuThiDua.NhapDanhSachExcel(tep2, CachNapExcel.NapThem, dongYCanhBao: true);
+        Assert.Equal(0, kqThem.SoDongNap);
+        Assert.Equal(sau1, DocDanhSach(c));
+        // "Xóa hết rồi nạp" bằng tệp đã xuất: giữ đúng mã cũ (không cấp lại)
+        Module_XuatNhapDuLieuThiDua.NhapDanhSachExcel(tep2, CachNapExcel.XoaHetRoiNap, dongYCanhBao: true);
+        Assert.Equal(sau1, DocDanhSach(c));
+
+        // 4. Đem tệp sang chế độ kia / CBCS: từ chối, không ghi gì
+        DatCheDo(tenKhac);
+        foreach (var cach in Enum.GetValues<CachNapExcel>())
+            Assert.Throws<InvalidDataException>(() => Module_XuatNhapDuLieuThiDua.NhapDanhSachExcel(tep2, cach, dongYCanhBao: true));
+        DatCheDo(Module_CheDoDoiTuong.TEN_CBCS);
+        foreach (var cach in Enum.GetValues<CachNapExcel>())
+            Assert.Throws<InvalidDataException>(() => Module_XuatNhapDuLieuThiDua.NhapDanhSachExcel(tep2, cach, dongYCanhBao: true));
+
+        // 5. Tệp mang mã tạm của chế độ kia nhưng đặt đúng tên sheet: từng dòng bị từ chối, không lẫn vào
+        DatCheDo(ten);
+        string tepLan = TaoTepDanhSach("lan.xlsx", SheetDanhSach(c),
+            new[] { "1", "Người lạc chế độ", Module_CheDoDoiTuong.TaoMaTam(khac, 7), "2005", "Hà Nội", "", "", "", "Đại đội 1", "", "" });
+        var kqLan = Module_XuatNhapDuLieuThiDua.NhapDanhSachExcel(tepLan, CachNapExcel.NapThem, dongYCanhBao: true);
+        Assert.Equal(0, kqLan.SoDongNap);
+        Assert.Contains(kqLan.DongLoi, l => l.Contains(Module_CheDoDoiTuong.TaoMaTam(khac, 7)));
+        Assert.Equal(sau1, DocDanhSach(c));
+
+        // Hai chế độ còn lại nguyên vẹn
+        Assert.Equal(new[] { ("Cán bộ giữ nguyên", "123456") }, DocDanhSach(CheDoDoiTuong.CBCS));
+        Assert.Equal(new[] { ("Người chế độ kia", Module_CheDoDoiTuong.TaoMaTam(khac, 1)) }, DocDanhSach(khac));
+    }
+
+    /// <summary>Nạp Excel thi đua ở chế độ tương thích (tệp mất dấu phiên bản) XÓA HẾT bảng rồi ghi: tệp của chế độ khác phải bị chặn.</summary>
+    [Fact]
+    public void NapThiDuaTuongThich_TepCheDoKhac_BiChan()
+    {
+        ThemNguoi(CheDoDoiTuong.TanBinh, "Tân binh A", "TB00001");
+        ThemNguoi(CheDoDoiTuong.HocVien, "Học viên A", "HV00001");
+        ThemNguoi(CheDoDoiTuong.CBCS, "Cán bộ A", "123456");
+        void Chan(CheDoDoiTuong c, params string[] tep) =>
+            Assert.Throws<InvalidDataException>(() => Module_XuatNhapDuLieuThiDua.KiemTraSoHieuTepThiDua(tep, c, _c2));
+        void Cho(CheDoDoiTuong c, params string[] tep) => Module_XuatNhapDuLieuThiDua.KiemTraSoHieuTepThiDua(tep, c, _c2);
+        // Mã tạm của chế độ khác
+        Chan(CheDoDoiTuong.HocVien, "HV00001", "TB00001");
+        Chan(CheDoDoiTuong.TanBinh, "TB00001", "hv00002");
+        Chan(CheDoDoiTuong.CBCS, "123456", "TB00009");
+        // Không ai khớp danh sách của chế độ đang chạy
+        Chan(CheDoDoiTuong.TanBinh, "TB00077");
+        Chan(CheDoDoiTuong.CBCS, "654321");
+        // Đúng chế độ (kể cả Số hiệu đang mã hóa, có khoảng trắng, khác hoa/thường) => cho nạp
+        Cho(CheDoDoiTuong.TanBinh, " tb00001 ", "TB00002", "");
+        Cho(CheDoDoiTuong.HocVien, Module_BaoMatAES.MaHoa("HV00001"));
+        Cho(CheDoDoiTuong.CBCS, "123456", "111111");
+        // Tệp không có Số hiệu nào / danh sách đang trống => không chặn (không có gì để đối chiếu)
+        Cho(CheDoDoiTuong.TanBinh, "", "  ");
+        Chay(_c2, $"DELETE FROM {Module_CheDoDoiTuong.DanhSach(CheDoDoiTuong.HocVien)}");
+        Cho(CheDoDoiTuong.HocVien, "HV00005");
+        Chan(CheDoDoiTuong.HocVien, "TB00005");   // mã của chế độ khác vẫn chặn
+    }
+
+    /// <summary>Mã tạm "ID....." của dữ liệu cũ: phần mềm vẫn coi là mã hợp lệ ở Tân binh/Học viên => nạp Excel cũng phải nhận.</summary>
+    [Fact]
+    public void MaCuID_HopLeChoNhomTuan_KhongChoCBCS()
+    {
+        Assert.True(Module_SoHieuKhiNhap.HopLe(CheDoDoiTuong.TanBinh, "ID00005"));
+        Assert.True(Module_SoHieuKhiNhap.HopLe(CheDoDoiTuong.HocVien, "id12345"));
+        Assert.False(Module_SoHieuKhiNhap.HopLe(CheDoDoiTuong.CBCS, "ID00005"));
+        Assert.False(Module_SoHieuKhiNhap.HopLe(CheDoDoiTuong.TanBinh, "ID12"));
+        Assert.False(Module_CheDoDoiTuong.LaMaTamDungMau(CheDoDoiTuong.HocVien, "ID00005"));   // không bị coi là mã của chế độ khác
+    }
+
+    /// <summary>Đọc chế độ: ưu tiên dòng ID = 1, CSDL cũ không có dòng đó / lưu chữ rõ vẫn ra đúng chế độ (không tự về CBCS).</summary>
+    [Fact]
+    public void DocCheDo_DongKhacID1HoacChuRo_VanDungCheDo()
+    {
+        Chay(_c2, "DELETE FROM PhienBan_DoiTuong");
+        Chay(_c2, "INSERT INTO PhienBan_DoiTuong (ID, DoiTuong) VALUES (5, @p0)", M(Module_CheDoDoiTuong.TEN_HOCVIEN));
+        Module_TaiKhoan.XoaBoDemPhienBan();
+        Assert.Equal(CheDoDoiTuong.HocVien, Module_CheDoDoiTuong.Hien);
+        Chay(_c2, "INSERT INTO PhienBan_DoiTuong (ID, DoiTuong) VALUES (1, @p0)", Module_CheDoDoiTuong.TEN_TANBINH);   // chữ rõ, ID = 1 được ưu tiên
+        Module_TaiKhoan.XoaBoDemPhienBan();
+        Assert.Equal(CheDoDoiTuong.TanBinh, Module_CheDoDoiTuong.Hien);
+    }
+
+    [Fact]
     public void ChiMucSoHieuCu_DuocBo_DuLieuGiuNguyen()
     {
         Chay(_c4, "INSERT INTO ThiDuaThang_CBCS (HoVaTen, SoHieu) VALUES (@p0, @p1); CREATE INDEX idx_SoHieu_ThiDua ON ThiDuaThang_CBCS (SoHieu);", M("A"), M("123456"));

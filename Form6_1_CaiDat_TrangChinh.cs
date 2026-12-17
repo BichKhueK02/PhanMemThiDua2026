@@ -346,6 +346,15 @@ namespace PhanMemThiDua2026
         }
         private static void DocThongTin(SqliteConnection cn, DuLieuKhoiTao d)
         {
+            // Đối tượng phần mềm đọc RIÊNG, trước ThongTin: bảng ThongTin chưa có dòng / đọc lỗi không được làm ô chế độ trống
+            try
+            {
+                using var cmdDt = cn.CreateCommand();
+                cmdDt.CommandText = "SELECT DoiTuong FROM PhienBan_DoiTuong WHERE ID=1";
+                var dt = cmdDt.ExecuteScalar();
+                d.DoiTuong = dt != null && dt != DBNull.Value ? SafeDecrypt(dt) : "";
+            }
+            catch (Exception ex) { Debug.WriteLine($"[LOAD_ERROR] Đối tượng phần mềm: {ex.Message}"); }
             try
             {
                 using (var cmd = cn.CreateCommand())
@@ -360,12 +369,6 @@ namespace PhanMemThiDua2026
                     d.GoiYAnh = SafeDecrypt(reader["ChoPhepDupChuotVaoAnh_GoiYMatKhau"]);
                     d.TenTDDong1 = SafeDecrypt(reader["textBox1_TenTrungDoanDong1"]);
                     d.KyHieuBC = SafeDecrypt(reader["KyHieuBaoCao"]);
-                }
-                using (var cmd2 = cn.CreateCommand())
-                {
-                    cmd2.CommandText = "SELECT DoiTuong FROM PhienBan_DoiTuong WHERE ID=1";
-                    var dt = cmd2.ExecuteScalar();
-                    d.DoiTuong = dt != null ? SafeDecrypt(dt) : "";
                 }
                 d.CoThongTin = true;
             }
@@ -827,8 +830,12 @@ PRAGMA busy_timeout=15000;
                     cmdBatch.Transaction = tran;
                     StringBuilder sqlBatch = new StringBuilder();
                     // Đối tượng phần mềm
-                    sqlBatch.AppendLine("INSERT INTO PhienBan_DoiTuong (ID, DoiTuong) VALUES (1, @DoiTuong) ON CONFLICT(ID) DO UPDATE SET DoiTuong = excluded.DoiTuong;");
-                    cmdBatch.Parameters.AddWithValue("@DoiTuong", SafeEncrypt(uiData.DoiTuongPhanMem));
+                    // chỉ ghi khi là 1 trong 3 giá trị hợp lệ: ô trống do đọc lỗi thì GIỮ NGUYÊN CSDL (chuỗi rỗng sẽ bị hiểu là CBCS)
+                    if (LaDoiTuongHopLe(uiData.DoiTuongPhanMem))
+                    {
+                        sqlBatch.AppendLine("INSERT INTO PhienBan_DoiTuong (ID, DoiTuong) VALUES (1, @DoiTuong) ON CONFLICT(ID) DO UPDATE SET DoiTuong = excluded.DoiTuong;");
+                        cmdBatch.Parameters.AddWithValue("@DoiTuong", SafeEncrypt(uiData.DoiTuongPhanMem));
+                    }
                     // Ký hiệu đơn vị
                     sqlBatch.AppendLine("UPDATE KyHieu_DonVi SET KyHieu_TrungDoan = @k1, KyHieu_TieuDoan = @k2 WHERE ID = 1;");
                     cmdBatch.Parameters.AddWithValue("@k1", SafeEncrypt(uiData.KyHieuTrungDoan));
@@ -973,6 +980,9 @@ PRAGMA busy_timeout=15000;
         /// giữ giá trị cũ áp dụng ngay trong phiên này. Các giá trị còn lại của tab 2 được đọc thẳng CSDL lúc dùng (gợi ý tên
         /// tài khoản / mật khẩu: Form1_1_HeThong_DangNhap; sự kiện thoát, chế độ xem hướng dẫn: Form1_5_HeThong_KhungChinh) nên không cần báo.
         /// </summary>
+        /// <summary>Một trong 3 đối tượng phần mềm (đúng chữ của ô chọn).</summary>
+        private static bool LaDoiTuongHopLe(string? dt) =>
+            dt == Module_CheDoDoiTuong.TEN_CBCS || dt == Module_CheDoDoiTuong.TEN_TANBINH || dt == Module_CheDoDoiTuong.TEN_HOCVIEN;
         private void ApDungCauHinhDaLuu(string doiTuongMoi)
         {
             Module_TaiKhoan.XoaBoDemPhienBan(); // PhienBan_DoiTuong vừa ghi -> bảng DanhSach/DanhSachTanBinh chọn lại ngay
@@ -996,6 +1006,7 @@ PRAGMA busy_timeout=15000;
                 _namDangApDung = namMoi;
                 formCha?.ApDungNamHeThongMoi(namMoi);
             }
+            if (!LaDoiTuongHopLe(doiTuongMoi)) return;   // không ghi vào CSDL (xem SaveToSQLiteCore) => chế độ không đổi
             if (string.Equals(doiTuongMoi, _doiTuongBanDau, StringComparison.Ordinal)) return;
             // 3. Đổi chế độ sử dụng
             _doiTuongBanDau = doiTuongMoi;
@@ -1576,7 +1587,16 @@ PRAGMA busy_timeout=15000;
             try
             {
                 NapOChongDoMatKhau();   // csdl1: nạp cả khi bảng ThongTin chưa có dữ liệu
-                if (!d.CoThongTin) return;
+                if (!d.CoThongTin)
+                {
+                    // ThongTin chưa có dòng / đọc lỗi: ô đối tượng vẫn phải hiện đúng chế độ đang lưu
+                    if (IsDisposed || !IsHandleCreated) return;
+                    comboBox_DoiTuongPhanMem.TextChanged -= comboBox_DoiTuongPhanMem_TextChanged;
+                    comboBox_DoiTuongPhanMem.Text = d.DoiTuong;
+                    _doiTuongBanDau = comboBox_DoiTuongPhanMem.Text?.Trim() ?? "";
+                    comboBox_DoiTuongPhanMem.TextChanged += comboBox_DoiTuongPhanMem_TextChanged;
+                    return;
+                }
                 if (IsDisposed || !IsHandleCreated) return;
                 // Gán NGAY (trước đây qua BeginInvoke nên trang vẽ xong rồi các ô tab 1/2 mới hiện chữ)
                 comboBox_DoiTuongPhanMem.TextChanged -= comboBox_DoiTuongPhanMem_TextChanged;

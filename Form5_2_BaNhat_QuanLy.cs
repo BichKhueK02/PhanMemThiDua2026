@@ -682,9 +682,12 @@ namespace PhanMemThiDua2026
                 var nguon = new Dictionary<string, (int Stt, string ShEnc, string[] V)>(StringComparer.OrdinalIgnoreCase);
                 // Có Số hiệu / Phân loại không giải mã được => không biết chắc ai đã ra khỏi Loại 1: lượt này không xóa ai (giữ Đề nghị, Thành tích)
                 bool nguonCoOHong = false;
+                // Người Loại 1 CHƯA có Số hiệu: không ghép được (Sổ vàng, nạp Excel Ba nhất, xuất tổng hợp đều khóa theo Số hiệu; ghép theo
+                // tên dễ nhầm người trùng tên) => bỏ qua. Trước đây mọi người như vậy dồn về 1 khóa "" (chỉ còn người cuối).
+                int soThieuSoHieu = 0;
                 using (var cmd = cn.CreateCommand())
                 {
-                    cmd.CommandText = $"SELECT STT, SoHieu, HoVaTen, NamSinh, QueQuan, NgayVaoCAND, CapBac, ChucVu, DonVi, PhanLoai, GhiChu FROM [{bangGoc}] WHERE ID <> -1";
+                    cmd.CommandText = $"SELECT STT, SoHieu, HoVaTen, NamSinh, QueQuan, NgayVaoCAND, CapBac, ChucVu, DonVi, PhanLoai, GhiChu FROM [{bangGoc}] WHERE ID <> -1 ORDER BY ID";
                     using var rd = cmd.ExecuteReader();
                     while (rd.Read())
                     {
@@ -698,7 +701,9 @@ namespace PhanMemThiDua2026
                         for (int i = 0; i < 9; i++) v[i] = DocChuoi(rd, i + 2);
                         string shEnc = DocChuoi(rd, 1);
                         int stt = rd.IsDBNull(0) ? 0 : rd.GetInt32(0);
-                        nguon[SafeGiaiMa(shEnc)] = (stt, shEnc, v);
+                        string khoaNguon = SafeGiaiMa(shEnc).Trim();
+                        if (khoaNguon.Length == 0) { soThieuSoHieu++; continue; }
+                        nguon.TryAdd(khoaNguon, (stt, shEnc, v));   // Số hiệu trùng trong danh sách gốc: lấy dòng ĐẦU (cùng luật Form3_2 / Form3_9)
                     }
                 }
                 // 2. Đích: đọc 1 lần. Trùng Số hiệu thì giữ dòng đầu (ID nhỏ nhất), các dòng thừa đưa vào danh sách xóa
@@ -711,8 +716,11 @@ namespace PhanMemThiDua2026
                     while (rd.Read())
                     {
                         int id = rd.GetInt32(0);
-                        string sh = DocGiai(rd, 1);
+                        string sh = DocGiai(rd, 1).Trim();
                         if (sh.Length == 0 && Module_BaoMatAES.LaOHong(DocChuoi(rd, 1))) continue;   // không rõ của ai: giữ nguyên dòng
+                        // Dòng không Số hiệu (dữ liệu cũ): còn người Loại 1 thiếu Số hiệu thì giữ nguyên (không mất Đề nghị/Thành tích);
+                        // nguồn không còn ai như vậy thì dòng thừa này được xóa như trước
+                        if (sh.Length == 0 && soThieuSoHieu > 0) continue;
                         if (dich.ContainsKey(sh)) { canXoa.Add(id); continue; }
                         var v = new string[9];
                         for (int i = 0; i < 9; i++) v[i] = DocChuoi(rd, i + 2);

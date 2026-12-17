@@ -498,9 +498,17 @@ namespace PhanMemThiDua2026
             using var conn = MoKetNoi(Csdl2Path);
             using var tran = conn.BeginTransaction(); // thoát không Commit => tự Rollback, dữ liệu cũ còn nguyên
             // Quyết định từng dòng TRƯỚC khi xóa/ghi
+            var cu = DocDanhSachCu(conn, tran, bang, out int soOHong);
+            // Ô Số hiệu không giải mã được = không biết người đó mang số nào: so khớp sẽ coi như "chưa có số"
+            // => cấp mã tạm mới đè lên (mất liên kết thi đua/khen thưởng) hoặc nạp trùng người. Dừng, không đoán.
+            if (soOHong > 0 && cach != CachNapExcel.XoaHetRoiNap)
+                throw new InvalidDataException(
+                    $"Danh sách hiện có {soOHong:N0} dòng có Số hiệu không giải mã được (ô bị hỏng).\n" +
+                    "Để tránh cấp trùng hoặc ghi đè Số hiệu, phần mềm chưa nạp tệp này.\n" +
+                    "Hãy sửa các dòng đó ở trang Phân loại, hoặc chọn cách nạp \"Xóa hết rồi nạp\".");
             var kq = Module_SoHieuKhiNhap.PhanTich(cheDo,
                 data.ConvertAll(m => new Module_SoHieuKhiNhap.DongNhap(m.DongExcel, m.HoVaTen, m.SoHieu, m.NamSinh, m.QueQuan, m.DonVi)),
-                DocDanhSachCu(conn, tran, bang), DocSoHieuDaDung(conn, tran, cheDo), cach);
+                cu, DocSoHieuDaDung(conn, tran, cheDo), cach);
             if (kq.SoDongNap == 0 || (kq.CanhBao.Count > 0 && !dongYCanhBao)) return kq;
             if (cach == CachNapExcel.ChiCapNhat)
             {
@@ -559,14 +567,66 @@ namespace PhanMemThiDua2026
             object? kq = cmd.ExecuteScalar();
             return kq is null or DBNull ? 1 : Convert.ToInt32(kq, CultureInfo.InvariantCulture) + 1;
         }
-        private static List<Module_SoHieuKhiNhap.NguoiCu> DocDanhSachCu(SqliteConnection conn, SqliteTransaction tran, string bang)
+        private static List<Module_SoHieuKhiNhap.NguoiCu> DocDanhSachCu(SqliteConnection conn, SqliteTransaction tran, string bang, out int soOHong)
         {
+            soOHong = 0;
             var ds = new List<Module_SoHieuKhiNhap.NguoiCu>();
             using var cmd = TaoLenh(conn, tran, $"SELECT HoVaTen, SoHieu, NamSinh, QueQuan, DonVi, ID FROM {bang} ORDER BY STT ASC");
             using var rd = cmd.ExecuteReader();
             while (rd.Read())
+            {
+                if (!rd.IsDBNull(1) && Module_BaoMatAES.LaOHong(rd.GetString(1))) soOHong++;
                 ds.Add(new(GiaiMaO(rd, 0), GiaiMaO(rd, 1), GiaiMaO(rd, 2), GiaiMaO(rd, 3), GiaiMaO(rd, 4), rd.GetInt32(5)));
+            }
             return ds;
+        }
+        /// <summary>
+        /// Nạp Excel thi đua cá nhân ở CHẾ ĐỘ TƯƠNG THÍCH (tệp mất dấu phiên bản / tiêu đề ở dòng 1 => không biết tệp của chế độ nào).
+        /// Thao tác nạp XÓA HẾT bảng thi đua rồi ghi lại, nên phải chặn tệp của chế độ khác trước khi ghi:
+        ///  1. có Số hiệu đúng mẫu mã tạm của chế độ khác (đang ở Học viên mà tệp có "TB00012", đang ở CBCS mà tệp có "HV00003");
+        ///  2. danh sách của chế độ đang chạy có người mà KHÔNG Số hiệu nào trong tệp khớp (tệp của bộ dữ liệu khác).
+        /// Ném <see cref="InvalidDataException"/> kèm lời giải thích; hợp lệ thì không làm gì.
+        /// </summary>
+        internal static void KiemTraSoHieuTepThiDua(IEnumerable<string?> soHieuTrongTep, CheDoDoiTuong cheDo, string csdl2Path)
+        {
+            var tep = new List<string>();
+            foreach (string? o in soHieuTrongTep)
+            {
+                string s = (o ?? "").Trim();
+                if (s.Length > 0 && Module_BaoMatAES.LaChuoiMa(s))
+                {
+                    try { s = Module_BaoMatAES.GiaiMa(s).Trim(); } catch (Exception) { s = ""; }
+                }
+                if (s.Length > 0) tep.Add(s);
+            }
+            if (tep.Count == 0) return;
+            string tenCheDo = Module_CheDoDoiTuong.TenDoiTuong(cheDo);
+            foreach (CheDoDoiTuong khac in Enum.GetValues<CheDoDoiTuong>())
+            {
+                if (khac == cheDo) continue;
+                string? sai = tep.FirstOrDefault(s => Module_CheDoDoiTuong.LaMaTamDungMau(khac, s));
+                if (sai != null)
+                    throw new InvalidDataException($"Tệp Excel này có Số hiệu \"{sai}\" là mã của chế độ {Module_CheDoDoiTuong.TenDoiTuong(khac)}, " +
+                        $"trong khi phần mềm đang ở chế độ {tenCheDo}.\n\nChưa nạp tệp này (nạp sẽ xóa dữ liệu thi đua {tenCheDo} hiện có).");
+            }
+            var goc = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            using (var cn = Module_KetNoiCSDL.MoKetNoi(csdl2Path, chiDoc: true, khongTaoMoi: true))
+            using (var cmd = cn.CreateCommand())
+            {
+                cmd.CommandText = $"SELECT SoHieu FROM [{Module_CheDoDoiTuong.DanhSach(cheDo)}]";
+                using var rd = cmd.ExecuteReader();
+                while (rd.Read())
+                {
+                    if (rd.IsDBNull(0)) continue;
+                    string tho = rd.GetString(0);
+                    if (Module_BaoMatAES.LaOHong(tho)) continue;
+                    string s = Module_BaoMatAES.GiaiMa(tho).Trim();
+                    if (s.Length > 0) goc.Add(s);
+                }
+            }
+            if (goc.Count > 0 && !tep.Any(goc.Contains))
+                throw new InvalidDataException($"Không Số hiệu nào trong tệp Excel khớp với danh sách {tenCheDo} hiện có ({goc.Count} người).\n" +
+                    $"Tệp này có thể thuộc chế độ khác hoặc khóa trước.\n\nChưa nạp tệp này (nạp sẽ xóa dữ liệu thi đua {tenCheDo} hiện có).");
         }
         /// <summary>
         /// Số hiệu đang gắn với dữ liệu ở nơi khác (Ba nhất, Sổ vàng, thi đua, khen thưởng) của chế độ này: không được cấp cho

@@ -291,7 +291,7 @@ namespace PhanMemThiDua2026
                         Module_KetNoiCSDL.ChuoiKetNoi(_csdl2Path, chiDoc: true));
                     conn.Open();
                     using var cmd = new SqliteCommand(
-                        $"SELECT SoHieu, GhiChu FROM {Module_TaiKhoan.BangDanhSach}",
+                        $"SELECT SoHieu, GhiChu FROM {Module_TaiKhoan.BangDanhSach} ORDER BY rowid",   // trùng Số hiệu: "dòng đầu" phải cố định
                         conn);
                     using var rd = cmd.ExecuteReader();
                     while (rd.Read())
@@ -824,6 +824,7 @@ namespace PhanMemThiDua2026
                 AddColumn(dgv, "SoHieu", Module_HeThong.TieuDeCot.SoHieu, 60, DataGridViewContentAlignment.MiddleCenter, "SoHieu");
                 AddColumn(dgv, "DonVi", Module_HeThong.TieuDeCot.DonVi, 60, DataGridViewContentAlignment.MiddleCenter, "DonVi");
                 AddColumn(dgv, "TinhTrang", "Tình trạng", 60, DataGridViewContentAlignment.MiddleCenter, "TinhTrang");
+                if (_isTanBinh) dgv.Columns["TinhTrang"]!.Visible = false;   // TB/HV: không theo dõi tình trạng công tác
                 for (int i = 1; i <= 4; i++)
                 {
                     AddColumn(dgv, $"CotGiaTri{i}", $"Giá trị {i}", 60, DataGridViewContentAlignment.MiddleCenter);
@@ -1095,6 +1096,8 @@ namespace PhanMemThiDua2026
             comboBox_TimKiemTinhTrang.Items.Clear();
             comboBox_TimKiemTinhTrang.Items.AddRange(new string[] { Module_HeThong.Tat_Ca, Module_HeThong.TT_DANG_CONG_TAC, Module_HeThong.TT_CHUYEN_CONG_TAC });
             comboBox_TimKiemTinhTrang.SelectedIndex = 0;
+            // Tân binh / Học viên: không theo dõi tình trạng công tác (khóa huấn luyện ngắn rồi giải tán) => ẩn ô lọc + cột
+            Module_BoCucThichUng.AnCapTrongHang(label1, comboBox_TimKiemTinhTrang, _isTanBinh);
             comboBox_LocGhiChu.Items.Clear();
             comboBox_LocGhiChu.Items.Add(Module_HeThong.Tat_Ca);   // danh sách ghi chú do ApDungBoLoc nạp
             comboBox_LocGhiChu.SelectedIndex = 0;

@@ -1520,8 +1520,8 @@ namespace PhanMemThiDua2026
         }
         public void CapNhatTieuDe(string text)
         {
-            // Cập nhật text cho Label1
-            Label1.Text = text;
+            // Tiêu đề trang theo chế độ đang chạy: "CBCS" -> "Tân binh"/"Học viên" (CBCS giữ nguyên chữ)
+            Label1.Text = Module_CheDoDoiTuong.DoiChuCBCS(text);
         }
         /// <summary>
         /// Rời trang Hướng dẫn. Mặc định KHÔNG hủy form PDF: OpenChildForm sẽ ẩn nó như mọi trang khác,

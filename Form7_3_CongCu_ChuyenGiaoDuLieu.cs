@@ -731,10 +731,28 @@ namespace PhanMemThiDua2026
             prb_TienTrinhChuyenGiao.HoanTat(trangThai, chayDen100: !kq.BiHuy);
             CapNhatTrangThaiHoatDong(trangThaiChu);
             await GhiNhatKyAnToanAsync(hanhDongLog, ghiChuLog);
-            if (_yeuCauDongForm) return; // người dùng đang đóng form: bỏ qua hộp thoại
+            // Đã nạp vào CSDL (dù chỉ một phần): mọi bộ đệm, trang dựng sẵn và CHẾ ĐỘ đang chạy vẫn giữ bản cũ (gói có thể của
+            // máy chế độ khác, kèm PhienBan_DoiTuong) => khởi động lại như Khôi phục / Reset, không để dữ liệu 2 chế độ lẫn trên màn hình
+            bool canKhoiDongLai = moTa.GhiVaoCSDL && kq.ThanhCong > 0;
+            if (_yeuCauDongForm || DaHuy)
+            {
+                if (canKhoiDongLai) Module_KhoiDongLai.KhoiDongLaiPhanMem();
+                return; // người dùng đang đóng form: bỏ qua hộp thoại
+            }
             await Task.Delay(THOI_GIAN_CHO_THANH_DEN_100_MS);
-            if (DaHuy) return;
+            if (DaHuy)
+            {
+                if (canKhoiDongLai) Module_KhoiDongLai.KhoiDongLaiPhanMem();
+                return;
+            }
             MessageBox.Show(this, noiDung, tieuDe, MessageBoxButtons.OK, icon);
+            if (canKhoiDongLai)
+            {
+                Module_HopThoaiXanhLa.Hien(this, "Chuyển giao dữ liệu", "Đã nạp dữ liệu vào phần mềm", "Phần mềm sẽ khởi động lại",
+                    "Dữ liệu vừa nạp thay cho dữ liệu đang hiển thị. Phần mềm khởi động lại để mọi trang đọc dữ liệu mới (và đúng đối tượng sử dụng nếu gói đến từ máy khác chế độ).",
+                    "Khởi động lại");
+                Module_KhoiDongLai.KhoiDongLaiPhanMem();
+            }
         }
         /// <summary>"3/3 bảng", hoặc "3/3 bảng và 2/2 tệp lưu trữ", hoặc chỉ "2/2 tệp lưu trữ" khi chỉ xử lý thư mục lưu trữ.</summary>
         private static string MoTaSoLuong(KetQuaTacVu kq)

@@ -430,6 +430,9 @@ namespace PhanMemThiDua2026
         }
         private void KhoiTaoBoLocComboBox(bool laTanBinh)
         {
+            // Tân binh / Học viên: ẩn nhãn + ô lọc Tình trạng (đơn vị chỉ dùng trong khóa huấn luyện rồi giải tán)
+            try { Module_BoCucThichUng.AnCapTrongHang(label1, comboBox1_TinhTrang, laTanBinh); }
+            catch (Exception ex) { Debug.WriteLine("[Form3_4_ThiDua_CaNhanNamCu] Ẩn lọc Tình trạng: " + ex.Message); }
             // Chặn lọc trong lúc nạp combo bằng cờ (gỡ/gắn sự kiện từng làm sự kiện bị gắn trùng => lọc 2 lần)
             _dangNapComboLoc = true;
             try
@@ -542,7 +545,7 @@ namespace PhanMemThiDua2026
                 bool hasGC = gcFilter.Length > 0;
                 bool hasTen = tu.Length > 0;
                 bool hasDV = !string.IsNullOrWhiteSpace(dvFilter) && dvFilter != Module_HeThong.Tat_Ca;
-                bool hasTT = !string.IsNullOrWhiteSpace(tinhTrangFilter) && tinhTrangFilter != Module_HeThong.Tat_Ca;
+                bool hasTT = !string.IsNullOrWhiteSpace(tinhTrangFilter) && tinhTrangFilter != Module_HeThong.Tat_Ca && !_laTanBinhHienTai;
                 bool hasPL = !string.IsNullOrWhiteSpace(plFilter) && plFilter != Module_HeThong.Tat_Ca;
                 bool laTanBinh = _laTanBinhHienTai;
                 string khoaDvLoc = hasDV ? Module_DonVi.GiaTriSoKhop(dvFilter) : "";
@@ -830,6 +833,7 @@ namespace PhanMemThiDua2026
             if (grid.Columns.Contains("TinhTrang"))
             {
                 var col = grid.Columns["TinhTrang"];
+                col.Visible = !laTanBinh;   // Tân binh / Học viên: không theo dõi tình trạng công tác (khóa ngắn rồi giải tán)
                 col.Width = 140;
                 col.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
             }
@@ -1016,6 +1020,7 @@ namespace PhanMemThiDua2026
                     {
                         // cột thời gian ngoài lịch xét đã bị ẩn trên lưới => không xuất
                         if (selectedFile.LaTanBinh && Module_LichXet.LaCotThoiGian(c.Name) && !c.Visible) return false;
+                        if (selectedFile.LaTanBinh && c.Name.Equals("TinhTrang", StringComparison.OrdinalIgnoreCase)) return false;   // TB/HV: không xuất Tình trạng
                         return true;
                     })
                     .Select(c => new ColumnExportMeta { Name = c.Name, HeaderText = c.HeaderText })

@@ -67,15 +67,7 @@ namespace PhanMemThiDua2026
             var namThiDuaTruoc = namHienTai - 1;
             groupBox1_ThongTinNamCu.Text = $"1. Thông tin thi đua năm cũ (Năm {namThiDuaTruoc})";
             groupBox2_ThongTinThiDuaKhenThuongNamHienTai.Text = $"2. Thông tin kết quả xét thi đua năm {namHienTai}";
-            if (!string.IsNullOrWhiteSpace(TinhTrang) &&
-                TinhTrang.Equals(Module_HeThong.TT_CHUYEN_CONG_TAC, StringComparison.OrdinalIgnoreCase))
-            {
-                toolStripLabel1.Text = $"Tình trạng công tác: {TinhTrang} - Đơn vị công tác cũ là {LayTenDonViHienThi(DonVi)}";
-            }
-            else
-            {
-                toolStripLabel1.Text = $"Tình trạng công tác: {TinhTrang}";
-            }
+            DatDongTinhTrang(macDinhDang: false);
             label_Thang_12_NamCu.Text = $"Tháng 12/{namThiDuaTruoc}";
             for (int i = 1; i <= 11; i++)
             {
@@ -223,16 +215,22 @@ namespace PhanMemThiDua2026
         private void SetStatusDisplay()
         {
             // Logic: Nếu là "Chuyển công tác" Module_HeThong.TT_CHUYEN_CONG_TAC thì hiện thông tin đơn vị cũ, ngược lại mặc định là Đang công tác
+            DatDongTinhTrang(macDinhDang: true);
+        }
+        /// <summary>
+        /// Dòng tình trạng công tác ở thanh trên. Tân binh / Học viên: đơn vị chỉ dùng trong khóa huấn luyện rồi giải tán
+        /// => không hiện tình trạng. <paramref name="macDinhDang"/>: mở từ danh sách thì luôn ghi "Đang công tác".
+        /// </summary>
+        private void DatDongTinhTrang(bool macDinhDang)
+        {
+            if (Module_CheDoDoiTuong.LaNhomTuan(Module_CheDoDoiTuong.Hien)) { toolStripLabel1.Text = ""; return; }
             if (!string.IsNullOrWhiteSpace(TinhTrang) &&
                 TinhTrang.Equals(Module_HeThong.TT_CHUYEN_CONG_TAC, StringComparison.OrdinalIgnoreCase))
-            {
                 toolStripLabel1.Text = $"Tình trạng công tác: {TinhTrang} - Đơn vị công tác cũ là {LayTenDonViHienThi(DonVi)}";
-            }
+            else if (macDinhDang)
+                toolStripLabel1.Text = $"Tình trạng: " + Module_HeThong.TT_DANG_CONG_TAC;   // mở từ danh sách Form 6
             else
-            {
-                // ⭐ Đáp ứng yêu cầu: Luôn hiển thị Module_HeThong.TT_DANG_CONG_TAC khi mở từ danh sách Form 6
-                toolStripLabel1.Text = $"Tình trạng: " + Module_HeThong.TT_DANG_CONG_TAC;
-            }
+                toolStripLabel1.Text = $"Tình trạng công tác: {TinhTrang}";
         }
         /// <summary>
         /// Áp dụng chế độ chỉ xem nếu được gọi từ Form 6
@@ -293,15 +291,7 @@ namespace PhanMemThiDua2026
                 var namThiDuaTruoc = namHienTai - 1;
                 groupBox1_ThongTinNamCu.Text = $"1. Thông tin thi đua năm cũ (Năm {namThiDuaTruoc})";
                 groupBox2_ThongTinThiDuaKhenThuongNamHienTai.Text = $"2. Thông tin kết quả xét thi đua năm {namHienTai}";
-                if (!string.IsNullOrWhiteSpace(TinhTrang) &&
-                    TinhTrang.Equals(Module_HeThong.TT_CHUYEN_CONG_TAC, StringComparison.OrdinalIgnoreCase))
-                {
-                    toolStripLabel1.Text = $"Tình trạng công tác: {TinhTrang} - Đơn vị công tác cũ là {LayTenDonViHienThi(DonVi)}";
-                }
-                else
-                {
-                    toolStripLabel1.Text = $"Tình trạng công tác: {TinhTrang}";
-                }
+                DatDongTinhTrang(macDinhDang: false);
                 label_Thang_12_NamCu.Text = $"Tháng 12/{namThiDuaTruoc}";
                 for (int i = 1; i <= 11; i++)
                 {

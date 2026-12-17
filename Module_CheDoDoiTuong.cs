@@ -202,6 +202,16 @@ namespace PhanMemThiDua2026
             return s.StartsWith(TienToMaTam(c), StringComparison.OrdinalIgnoreCase)
                 || s.StartsWith("ID", StringComparison.OrdinalIgnoreCase);
         }
+        /// <summary>
+        /// Đúng mẫu mã tạm phần mềm cấp cho chế độ <paramref name="c"/> (tiền tố + chỉ chữ số, vd. "HV00012"). Chặt hơn
+        /// <see cref="LaMaTam"/> (không nhận "ID...") để nhận ra dữ liệu của chế độ KHÁC lẫn vào. CBCS không có mã tạm => false.
+        /// </summary>
+        public static bool LaMaTamDungMau(CheDoDoiTuong c, string? soHieu)
+        {
+            if (c == CheDoDoiTuong.CBCS || string.IsNullOrWhiteSpace(soHieu)) return false;
+            string s = soHieu.Trim(), tt = TienToMaTam(c);
+            return s.Length > tt.Length && s.StartsWith(tt, StringComparison.OrdinalIgnoreCase) && s.Skip(tt.Length).All(char.IsAsciiDigit);
+        }
         /// <summary>Chuẩn hóa mã người dùng gõ: "5" -> "TB00005"; "tb5" -> "TB00005"; mã cũ "ID00005" giữ nguyên.</summary>
         public static string ChuanHoaMaTam(CheDoDoiTuong c, string? nhap)
         {

@@ -14,6 +14,27 @@ namespace PhanMemThiDua2026
         /// <summary>Chuỗi đánh dấu ô giải mã lỗi (SafeDecrypt trả về). Ghi chú mang chuỗi này không được đưa vào combo lọc Ghi chú.</summary>
         internal const string LOI_GIAI_MA = "[LỖI GIẢI MÃ]";
         internal static bool GhiChuHopLe(string s) => s != LOI_GIAI_MA;
+        /// <summary>
+        /// Tân binh / Học viên: đơn vị chỉ dùng phần mềm trong khóa huấn luyện (vài tháng) rồi giải tán => Tình trạng công tác
+        /// không có ý nghĩa, ẩn khỏi lưới, ô lọc, ô chi tiết, thanh trạng thái và tệp Excel xuất ra. Dữ liệu trong CSDL giữ nguyên.
+        /// </summary>
+        internal static bool AnTinhTrang => Module_CheDoDoiTuong.LaNhomTuan(Module_CheDoDoiTuong.Hien);
+        /// <summary>Ẩn / hiện mọi chỗ hiển thị Tình trạng trên trang khen thưởng cá nhân theo chế độ đang chạy.</summary>
+        internal static void ApTinhTrangTheoCheDo(DataGridView grid, Label nhanLoc, Control oLoc, Label nhanChiTiet, Control oChiTiet,
+            ToolStripItem? trangThaiDang, ToolStripItem? trangThaiChuyen)
+        {
+            bool an = AnTinhTrang;
+            try
+            {
+                if (grid.Columns["TinhTrang"] is { } cot) cot.Visible = !an;
+                Module_BoCucThichUng.AnCapTrongHang(nhanLoc, oLoc, an);
+                Module_BoCucThichUng.AnCapTrongHang(nhanChiTiet, oChiTiet, an);
+                if (an && oLoc is ComboBox cb && cb.Items.Count > 0 && cb.SelectedIndex != 0) cb.SelectedIndex = 0;   // không còn lọc ngầm
+                if (trangThaiDang != null) trangThaiDang.Visible = !an;
+                if (trangThaiChuyen != null) trangThaiChuyen.Visible = !an;
+            }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("[Module_KhenThuongCaNhanChung] Ẩn Tình trạng: " + ex.Message); }
+        }
         internal static void NapItemsVaKhoiPhuc(ComboBox cb, List<string> items)
         {
             string luuCu = cb.Text?.Trim() ?? "";

@@ -7,10 +7,11 @@ namespace PhanMemThiDua2026
     internal static class Module_DonVi
     {
         //TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026
-        private static List<string>? _cacheDonVi;
+        // Khóa + danh sách gán CÙNG MỘT LẦN (một đối tượng không đổi): 2 luồng nạp song song không ghép nhầm khóa chế độ này với danh sách chế độ kia
+        private sealed record BoDemDonVi(string Khoa, List<string> DanhSach);
+        private static volatile BoDemDonVi? _boDem;
         // Bộ đệm nạp từ bảng nào / CSDL nào: đổi phiên bản (DanhSach_DonVi_CBCS <-> DanhSach_DonVi_TanBinh) hoặc đổi CSDL thì tự đọc lại.
         // (Trước đây đổi CBCS -> Tân binh vẫn trả đơn vị CBCS => Form2_8_PhanLoai_PhanTichQuanSo/Form3_2_ThiDua_CaNhan/Form1_6_HeThong_TrangChu không khớp đơn vị nào.)
-        private static string _cacheKhoa = "";
         // Thứ tự đơn vị đã khai báo (theo ID trong bảng đơn vị của chế độ đang chạy), tra theo chuỗi tên nguyên văn.
         // Dựng lại mỗi khi nạp lại danh sách; đọc từ luồng nền an toàn (đối tượng không đổi sau khi tạo).
         private static volatile BangThuTuDonVi _bangThuTu = BangThuTuDonVi.Rong;
@@ -26,9 +27,9 @@ namespace PhanMemThiDua2026
             string csdl2Path = Module_DanduongGPS.DuongDanCSDL2;
             string tenBang = LayTenBangDonVi(); // Gọi hàm tự nhận diện bảng
             string khoa = tenBang + "|" + csdl2Path;
-            var cache = _cacheDonVi;
-            if (cache != null && !forceReload && khoa == _cacheKhoa)
-                return new List<string>(cache);
+            var cache = _boDem;
+            if (cache != null && !forceReload && cache.Khoa == khoa)
+                return new List<string>(cache.DanhSach);
             var result = new List<string>();
             if (string.IsNullOrWhiteSpace(csdl2Path)) return result;
             try
@@ -52,16 +53,15 @@ namespace PhanMemThiDua2026
                         if (val.Length > 0) result.Add(val);
                     }
                 }
-                _cacheKhoa = khoa;
-                _cacheDonVi = result;
+                _boDem = new BoDemDonVi(khoa, result);
             }
             catch
             {
-                _cacheKhoa = "";   // lỗi đọc: lần sau thử lại
-                _cacheDonVi = new List<string>();
+                result = new List<string>();
+                _boDem = null;   // lỗi đọc: lần sau thử lại
             }
-            _bangThuTu = new BangThuTuDonVi(_cacheDonVi);
-            return new List<string>(_cacheDonVi);
+            _bangThuTu = new BangThuTuDonVi(result);
+            return new List<string>(result);
         }
         // Trả về mảng string để dùng toàn hệ thống
         public static string[] LayDanhSachDonViUuTienArray()
@@ -73,7 +73,7 @@ namespace PhanMemThiDua2026
         // Xóa cache để reload nếu cần
         public static void Reload()
         {
-            _cacheDonVi = null;
+            _boDem = null;
         }
         // HÀM KHOI TAO (giữ tương thích code cũ)
         public static void KhoiTao()

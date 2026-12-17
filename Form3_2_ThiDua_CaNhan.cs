@@ -239,6 +239,9 @@ namespace PhanMemThiDua2026
                 if (Controls.Find("the_groupBox1", true).FirstOrDefault() is TheBoGocF4 the) the.TieuDe = tieuDe;
                 else if (groupBox1 != null && !groupBox1.IsDisposed) groupBox1.Text = tieuDe;
                 xoaDuLieu_ToolStripMenuItem.Text = Module_CheDoDoiTuong.DoiChuCBCS("Xóa dữ liệu CBCS");
+                // Tân binh / Học viên: đơn vị chỉ dùng trong khóa huấn luyện (vài tháng) rồi giải tán => Tình trạng công tác
+                // không có ý nghĩa: ẩn ô lọc (cột trên lưới ẩn ở DinhDangCot, bỏ khỏi Excel ở XuatExcel). CBCS giữ nguyên.
+                Module_BoCucThichUng.AnCapTrongHang(label1, comboBox1_TinhTrang, Module_CheDoDoiTuong.LaNhomTuan(Module_CheDoDoiTuong.Hien));
             }
             catch (Exception ex) { Debug.WriteLine("[Form3_2_ThiDua_CaNhan] Đổi nhãn theo chế độ: " + ex.Message); }
         }
@@ -354,7 +357,7 @@ namespace PhanMemThiDua2026
                     using (var cn2 = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(_csdl2Path)))
                     {
                         cn2.Open();
-                        using var cmd = new SqliteCommand(dungSTT ? $"SELECT SoHieu, GhiChu, STT FROM {Module_TaiKhoan.BangDanhSach}" : $"SELECT SoHieu, GhiChu FROM {Module_TaiKhoan.BangDanhSach}", cn2);
+                        using var cmd = new SqliteCommand(dungSTT ? $"SELECT SoHieu, GhiChu, STT FROM {Module_TaiKhoan.BangDanhSach} ORDER BY rowid" : $"SELECT SoHieu, GhiChu FROM {Module_TaiKhoan.BangDanhSach} ORDER BY rowid", cn2);
                         using var rd = cmd.ExecuteReader();
                         while (rd.Read())
                         {
@@ -1032,7 +1035,8 @@ namespace PhanMemThiDua2026
             b.CoDv = !string.IsNullOrWhiteSpace(dv) && dv != Module_HeThong.Tat_Ca;
             b.DvKey = b.CoDv ? ChuanHoaDonViSoSanh(dv) : "";
             string tt = comboBox1_TinhTrang.Text?.Trim() ?? "";
-            b.CoTT = !string.IsNullOrWhiteSpace(tt) && tt != Module_HeThong.Tat_Ca;
+            // Tân binh / Học viên: ô lọc Tình trạng bị ẩn => không lọc theo nó (kể cả khi còn giữ lựa chọn từ lúc ở CBCS)
+            b.CoTT = !string.IsNullOrWhiteSpace(tt) && tt != Module_HeThong.Tat_Ca && !Module_CheDoDoiTuong.LaNhomTuan(Module_CheDoDoiTuong.Hien);
             b.TinhTrang = tt;
             (b.CoGC, b.GCTrong, b.GCKey) = LayBoLocGhiChu();
             return b;
@@ -1971,6 +1975,7 @@ namespace PhanMemThiDua2026
                     if (theoTen.TryGetValue(kv.Key, out var c)) c.HeaderText = kv.Value;
                 // ẨN CÁC CỘT THỪA
                 if (theoTen.ContainsKey("ID")) theoTen["ID"].Visible = false;
+                if (theoTen.TryGetValue("TinhTrang", out var cotTinhTrang)) cotTinhTrang.Visible = !laTanBinh;   // TB/HV: không theo dõi tình trạng công tác
                 if (laTanBinh)
                 {
                     // cột thời gian có trong lược đồ nhưng ngoài lịch đang dùng (Tân binh: Thang_2, Tuan_x_T6; Học viên: đợt chưa dùng)
@@ -3017,6 +3022,7 @@ namespace PhanMemThiDua2026
                         .Where(c =>
                         {
                             if (laTanBinh && Module_LichXet.LaCotKhongDung(Module_CheDoDoiTuong.Hien, c.Name)) return false;
+                            if (laTanBinh && c.Name.Equals("TinhTrang", StringComparison.OrdinalIgnoreCase)) return false;   // TB/HV: không xuất Tình trạng
                             return true;
                         })
                         .ToList();
@@ -3542,8 +3548,9 @@ namespace PhanMemThiDua2026
                 if (ofd.ShowDialog() != DialogResult.OK) return;
                 filePath = ofd.FileName;
             }
-            bool laTanBinh = LaTanBinhHienTai();
-            string tenBang = (laTanBinh ? Module_CheDoDoiTuong.BangThiDuaThang : Module_CheDoDoiTuong.ThiDuaThang(CheDoDoiTuong.CBCS));
+            var cheDoNap = Module_CheDoDoiTuong.Hien;   // chốt 1 lần: kiểm tệp + bảng ghi cùng một chế độ
+            bool laTanBinh = Module_CheDoDoiTuong.LaNhomTuan(cheDoNap);
+            string tenBang = (laTanBinh ? Module_CheDoDoiTuong.ThiDuaThang(cheDoNap) : Module_CheDoDoiTuong.ThiDuaThang(CheDoDoiTuong.CBCS));
             string[] tatCaCotDb = laTanBinh
                 ? new[] { "ID", "HoVaTen", "SoHieu", "DonVi", "TinhTrang" }.Concat(Module_LichXet.CotVatLy(Module_CheDoDoiTuong.Hien))
                     .Concat(new[] { "TS_Loai1", "TS_Loai2", "TS_Loai3", "TS_Loai4" }).ToArray()
@@ -3662,7 +3669,7 @@ namespace PhanMemThiDua2026
                     {
                         bool isExcelCBCS = decryptedVersionText.Contains("CBCS", StringComparison.OrdinalIgnoreCase);
                         // Tân binh và Học viên là 2 bộ dữ liệu riêng: tệp của chế độ này không được nạp vào chế độ kia
-                        if (laTanBinh && decryptedVersionText.LayCheDo() != Module_CheDoDoiTuong.Hien) throw new Exception($"Bạn đang cố nạp sai File! Tệp Excel này là: {decryptedVersionText}");
+                        if (laTanBinh && decryptedVersionText.LayCheDo() != cheDoNap) throw new Exception($"Bạn đang cố nạp sai File! Tệp Excel này là: {decryptedVersionText}");
                         if (!laTanBinh && !isExcelCBCS) throw new Exception($"Bạn đang cố nạp sai File! Tệp Excel này là: {decryptedVersionText}");
                     }
                     else
@@ -3682,6 +3689,15 @@ namespace PhanMemThiDua2026
                     mappingCot = tempMapping;
                     if (mappingCot.Count == 0)
                         throw new Exception("File Excel không chứa dữ liệu của các cột đang hiển thị trên màn hình hiện tại.");
+                    // Không có dấu phiên bản => chưa biết tệp của chế độ nào: đối chiếu Số hiệu trước khi cho xóa + ghi lại cả bảng
+                    int cotSoHieu = mappingCot.FirstOrDefault(x => x.Value.Equals("SoHieu", StringComparison.OrdinalIgnoreCase)).Key;
+                    if (cotSoHieu > 0)
+                    {
+                        int dongCuoi = ws.LastRowUsed()?.RowNumber() ?? excelHeaderRow;
+                        var soHieuTep = new List<string>();
+                        for (int r = excelHeaderRow + 1; r <= dongCuoi; r++) soHieuTep.Add(ws.Cell(r, cotSoHieu).GetString());
+                        Module_XuatNhapDuLieuThiDua.KiemTraSoHieuTepThiDua(soHieuTep, cheDoNap, _csdl2Path);
+                    }
                 }
             }
             // Sai cấu trúc => từ chối ngay, không hỏi mật khẩu quản trị / không làm các bước sau

@@ -1088,7 +1088,9 @@ namespace PhanMemThiDua2026
             return Module_XuatNhapDuLieuThiDua.DocSoHieuDaDung(cn2, null, _cheDo)
                 .Select(x => x.SoHieu.Trim()).Where(s => s.Length > 0).ToHashSet(StringComparer.OrdinalIgnoreCase);
         }
-        private HashSet<string> LayMaDaDung()
+        /// <summary>null = không đọc được (CSDL đang khóa...): KHÔNG được cấp mã, nếu không mã của người đã xóa
+        /// (còn dữ liệu thi đua / khen thưởng / Ba nhất) sẽ bị cấp lại cho người mới.</summary>
+        private HashSet<string>? LayMaDaDung()
         {
             if (!KiemTraLaTanBinh()) return new HashSet<string>();
             // Lượt đọc nền lỗi (CSDL đang khóa) thì đọc lại 1 lần
@@ -1101,11 +1103,12 @@ namespace PhanMemThiDua2026
                     Debug.WriteLine("[Form2_3_PhanLoai_NhapCBCS] Đọc mã đã dùng: " + ex.Message);
                 }
             }
-            return new HashSet<string>();
+            return null;
         }
         /// <summary>
         /// Sinh mã ID tân binh tiếp theo. Mặc định dò trên RAM (tập số hiệu gốc + bảng đang làm việc) -> không đụng CSDL.
         /// Nếu truyền connectionString riêng hoặc dữ liệu chưa nạp thì dùng đường CSDL như bản cũ.
+        /// Trả "" khi chưa đọc được danh sách mã đã dùng (nơi gọi không được thêm người với Số hiệu rỗng).
         /// </summary>
         public string SinhSoHieuTanBinhTiepTheo(string? connectionStringForm = null)
         {
@@ -1159,7 +1162,9 @@ namespace PhanMemThiDua2026
                 }
                 catch { }
             }
-            soHieuDaTonTai.UnionWith(LayMaDaDung());
+            var maDaDung = LayMaDaDung();
+            if (maDaDung == null) return string.Empty;   // không đoán: thà chưa cấp còn hơn cấp trùng mã đã có dữ liệu
+            soHieuDaTonTai.UnionWith(maDaDung);
             int chiSo = 1;
             string maMoi;
             do
@@ -2004,7 +2009,16 @@ SET STT = (SELECT NewSTT FROM Ranked WHERE Ranked.ID = {BangGoc}.ID),
             if (!_daNapXong || _dangThem || _dangDong || _dtGoc == null) return;
             bool laTanBinh = KiemTraLaTanBinh();
             // Tân binh: LUÔN cấp ID mới (dò trên RAM, tức thì)
-            if (laTanBinh) textBox_SoHieu.Text = SinhSoHieuTanBinhTiepTheo();
+            if (laTanBinh)
+            {
+                textBox_SoHieu.Text = SinhSoHieuTanBinhTiepTheo();
+                if (textBox_SoHieu.Text.Length == 0)
+                {
+                    MessageBox.Show("Chưa đọc được danh sách mã đã dùng ở thi đua / khen thưởng / Ba nhất (cơ sở dữ liệu đang bận).\n" +
+                                    "Vui lòng bấm Thêm mới lại sau giây lát.", "Chưa cấp được mã", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+            }
             var dto = LayDuLieuTuForm();
             if (string.IsNullOrWhiteSpace(dto.HoVaTen))
             {

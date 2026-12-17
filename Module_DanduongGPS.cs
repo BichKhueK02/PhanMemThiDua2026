@@ -462,12 +462,15 @@ namespace PhanMemThiDua2026
                 if (string.IsNullOrWhiteSpace(db) || !File.Exists(db)) return null;
                 using var cn = Module_DanduongGPS.MoKetNoiDoc(db);
                 using var cmd = cn.CreateCommand();
-                cmd.CommandText = "SELECT DoiTuong FROM PhienBan_DoiTuong LIMIT 1";
+                // Ưu tiên dòng ID = 1 (dòng trang Cài đặt đọc/ghi); CSDL cũ không có dòng đó thì vẫn lấy dòng đang có (không tự về CBCS)
+                cmd.CommandText = "SELECT DoiTuong FROM PhienBan_DoiTuong ORDER BY (ID = 1) DESC, ID LIMIT 1";
                 object? result = cmd.ExecuteScalar();
                 if (result == null || result == DBNull.Value) return "";
                 string chuoi = (Convert.ToString(result, CultureInfo.InvariantCulture) ?? "").Trim();
                 if (chuoi.Length == 0) return "";
+                // Chữ rõ (không mã hóa) thì dùng nguyên văn - cùng cách trang Cài đặt hiển thị, để 2 nơi không báo 2 chế độ khác nhau
                 string doiTuong = GiaiMaAnToan(chuoi).Trim();
+                if (doiTuong.Length == 0 && !Module_BaoMatAES.LaChuoiMa(chuoi)) doiTuong = chuoi;
                 if (doiTuong.Length == 0 && Module_BaoMatAES.LaChuoiMa(chuoi)) return null;   // có dữ liệu nhưng không giải mã được
                 if (doiTuong.Equals(Module_CheDoDoiTuong.TEN_TANBINH, StringComparison.OrdinalIgnoreCase))
                     return "Phần mềm: " + Module_CheDoDoiTuong.TEN_TANBINH;

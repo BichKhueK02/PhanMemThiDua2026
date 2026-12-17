@@ -187,6 +187,49 @@
             f.DpiChangedAfterParent += (_, _) => Dat();
         }
 
+        /// <summary>Cặp (nhãn, ô) đang bị ẩn trong một hàng <see cref="MotHangNhanVaO"/> + hàm căn lại hàng đó.</summary>
+        private sealed class TrangThaiHang
+        {
+            public readonly HashSet<Control> NhanAn = new();
+            public Action? CanLai;
+        }
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<TableLayoutPanel, TrangThaiHang> _hang = new();
+        /// <summary>
+        /// Ẩn / hiện một cặp nhãn + ô trong một hàng lọc / hàng chi tiết (dựng bằng <see cref="MotHangNhanVaO"/>, <see cref="NhanTrenO"/>
+        /// hoặc bảng thường): cột của cặp bị ẩn co về 0,
+        /// phần chỗ trống chia lại cho các ô còn lại (không để khoảng hở giữa hàng).
+        /// Không dùng Control.Visible để dò vì nó trả false cả khi form chưa hiện.
+        /// </summary>
+        public static void AnCapTrongHang(Label nhan, Control o, bool an)
+        {
+            nhan.Visible = !an;
+            o.Visible = !an;
+            if (o.Parent is not TableLayoutPanel t) return;
+            // Luôn ghi nhận: nếu hàng được dựng bằng MotHangNhanVaO SAU lúc này thì nó vẫn biết cặp nào đang ẩn
+            var tt = _hang.GetValue(t, _ => new TrangThaiHang());
+            if (an) tt.NhanAn.Add(nhan); else tt.NhanAn.Remove(nhan);
+            if (tt.CanLai != null) { tt.CanLai(); return; }
+            // Bảng thường (vd. NhanTrenO: nhãn trên ô cùng cột): co cột của cặp về 0, hiện lại thì trả độ rộng gốc.
+            // Cột AutoSize tự co khi control ẩn nên không cần đổi.
+            var goc = _rongCotGoc.GetValue(t, _ => new Dictionary<int, float>());
+            var cacCot = new HashSet<int> { t.GetColumn(o) };
+            if (nhan.Parent == t) cacCot.Add(t.GetColumn(nhan));
+            t.SuspendLayout();
+            try
+            {
+                foreach (int cot in cacCot)
+                {
+                    if (cot < 0 || cot >= t.ColumnStyles.Count) continue;
+                    var kieu = t.ColumnStyles[cot];
+                    if (kieu.SizeType == SizeType.AutoSize) continue;
+                    if (!goc.ContainsKey(cot)) goc[cot] = kieu.Width;
+                    float rong = an ? 0F : goc[cot];
+                    if (Math.Abs(kieu.Width - rong) > 0.01F) kieu.Width = rong;
+                }
+            }
+            finally { t.ResumeLayout(true); }
+        }
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<TableLayoutPanel, Dictionary<int, float>> _rongCotGoc = new();
         /// <summary>
         /// Hàng "nhãn | ô | nhãn | ô | ... | nút" giữ NHÃN CÙNG HÀNG VỚI Ô (không đưa nhãn lên trên), nút Cập nhật SÁT MÉP PHẢI.
         /// Cột nhãn tự co theo chữ, cột ô chia theo trọng số nhưng không rộng quá toiDaPx[i] (màn hình rộng: phần dư dồn vào 1 cột đệm
@@ -194,6 +237,7 @@
         /// </summary>
         public static void MotHangNhanVaO(TableLayoutPanel t, float[] trongSo, float[] toiDaPx, float rongNutPx)
         {
+            var trangThai = _hang.GetValue(t, _ => new TrangThaiHang());
             int cap = (t.ColumnCount - 1) / 2;
             if (cap < 1 || trongSo.Length < cap || toiDaPx.Length < cap) return;
             int cotNut = 2 * cap;
@@ -226,21 +270,27 @@
             {
                 if (t.IsDisposed || t.ClientSize.Width <= 0) return;
                 float nhan = 0f;
+                var an = new bool[cap];
                 for (int i = 0; i < cap; i++)
-                    if (t.GetControlFromPosition(2 * i, 0) is Label lb) nhan += lb.PreferredSize.Width + lb.Margin.Horizontal;
+                {
+                    int cotNhan = 2 * i;
+                    an[i] = trangThai.NhanAn.Any(l => !l.IsDisposed && l.Parent == t && t.GetColumn(l) == cotNhan);   // nhãn ẩn có thể không được GetControlFromPosition trả về
+                    if (!an[i] && t.GetControlFromPosition(cotNhan, 0) is Label lb) nhan += lb.PreferredSize.Width + lb.Margin.Horizontal;
+                }
                 float con = t.ClientSize.Width - Px(t, rongNutPx) - nhan - Px(t, 8);
-                float tong = trongSo.Take(cap).Sum();
+                float tong = Enumerable.Range(0, cap).Where(i => !an[i]).Sum(i => trongSo[i]);
+                if (tong <= 0f) tong = 1f;
                 t.SuspendLayout();
                 try
                 {
                     float toiThieu = Px(t, 30);
                     var rong = new float[cap];
-                    for (int i = 0; i < cap; i++) rong[i] = Math.Max(toiThieu, Math.Min(con * trongSo[i] / tong, Px(t, toiDaPx[i])));
+                    for (int i = 0; i < cap; i++) rong[i] = an[i] ? 0f : Math.Max(toiThieu, Math.Min(con * trongSo[i] / tong, Px(t, toiDaPx[i])));
                     float du = rong.Sum() - con;   // ô tối thiểu làm tổng vượt chỗ có: bớt đều phần trên mức tối thiểu của các ô còn lại
                     if (du > 0)
                     {
-                        float coThe = rong.Sum(r => r - toiThieu);
-                        if (coThe > 0) for (int i = 0; i < cap; i++) rong[i] -= du * (rong[i] - toiThieu) / coThe;
+                        float coThe = Enumerable.Range(0, cap).Where(i => !an[i]).Sum(i => rong[i] - toiThieu);
+                        if (coThe > 0) for (int i = 0; i < cap; i++) if (!an[i]) rong[i] -= du * (rong[i] - toiThieu) / coThe;
                     }
                     for (int i = 0; i < cap; i++)
                     {
@@ -253,6 +303,7 @@
                 }
                 finally { t.ResumeLayout(true); }
             }
+            trangThai.CanLai = Can;
             t.SizeChanged += (_, _) => Can();
             t.DpiChangedAfterParent += (_, _) => Can();
             t.HandleCreated += (_, _) => Can();

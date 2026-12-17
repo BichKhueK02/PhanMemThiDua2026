@@ -431,6 +431,8 @@ namespace PhanMemThiDua2026
         public Task ReloadDuLieu()
         {
             if (IsDisposed || Disposing) return Task.CompletedTask;
+            if (!InvokeRequired)
+                ApTinhTrangTheoCheDo(kryptonDataGridView1_DanhSachCBCS, label5, comboBox_TinhTrangCongTac, label10, kryptonTextBox1_TinhTrang, toolStripStatusLabel2, toolStripStatusLabel3);
             if (_taiHienTai is { IsCompleted: false })
             {
                 _canTaiLai = true;
@@ -1409,6 +1411,7 @@ namespace PhanMemThiDua2026
             using var workbook = new XLWorkbook();
             var worksheet = workbook.Worksheets.Add("DS Khen Thuong");
             string[] headers = { "STT", Module_HeThong.TieuDeCot.HoVaTen, Module_HeThong.TieuDeCot.SoHieu, Module_HeThong.TieuDeCot.DonVi, "Tình trạng công tác", "Tổng số lần khen thưởng", Module_HeThong.TieuDeCot.GhiChu };
+            bool anTinhTrang = AnTinhTrang;   // Tân binh / Học viên: ẩn cột Tình trạng (cột 5)
             for (int i = 0; i < headers.Length; i++) worksheet.Cell(1, i + 1).Value = headers[i];
             var vungTieuDe = worksheet.Range(1, 1, 1, headers.Length);
             vungTieuDe.Style.Font.Bold = true;
@@ -1426,6 +1429,7 @@ namespace PhanMemThiDua2026
             Module_ExcelAnToan.KeVien(Module_ExcelAnToan.NapDong(worksheet, 2, 1, dong));
             Module_ExcelAnToan.DatDoRongCot(worksheet, dong, 1, headers);
             worksheet.SheetView.FreezeRows(1);   // cuộn 6.000 dòng vẫn thấy tiêu đề
+            if (anTinhTrang) worksheet.Column(5).Hide();
             Module_BanQuyen.DongDauExcel(workbook);
             Module_ExcelAnToan.LuuAnToan(workbook, filePath);
         }

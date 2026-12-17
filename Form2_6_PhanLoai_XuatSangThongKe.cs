@@ -302,7 +302,7 @@ namespace PhanMemThiDua2026
         private void GhiThiDuaThang(SqliteConnection cn2, SqliteConnection cn4, string tenBang, string tenCot)
         {
             // Lấy dữ liệu 2 bên (cùng theo thứ tự ID). KHÔNG gộp người trùng Số hiệu.
-            var danhSach = LayDanhSachCBCS(cn2);
+            var danhSach = LayDanhSachCBCS(cn2, Module_CheDoDoiTuong.DanhSach(_cheDo));   // nguồn cùng chế độ với bảng đích tenBang
             var dich = LayDanhSachDich(cn4, tenBang);
             // Ghép MỘT-MỘT bằng đúng quy tắc của Form3_2_ThiDua_CaNhan (Module_DongBoThiDua): có rồi thì cập nhật, chưa có mới thêm
             int[] ghep = Module_DongBoThiDua.GhepMotMot(
@@ -349,10 +349,10 @@ VALUES(@hvt,@sh,@dv,@tt,'0','0','0','0',@gt)", cn4, tran);
         // Bảng đích có cột cần ghi (tránh ghi sai lược đồ, vd lịch xét đổi nhưng bảng chưa nâng cấp)
         private static string DocChuoi(SqliteDataReader rd, int i)
             => rd.IsDBNull(i) ? "" : (rd.GetString(i) ?? "");
-        private static List<RecordCBCS> LayDanhSachCBCS(SqliteConnection cn)
+        private static List<RecordCBCS> LayDanhSachCBCS(SqliteConnection cn, string bangGoc)
         {
             List<RecordCBCS> list = new();
-            using var cmd = new SqliteCommand($"SELECT HoVaTen,SoHieu,DonVi,PhanLoai FROM {Module_TaiKhoan.BangDanhSach} ORDER BY ID", cn);
+            using var cmd = new SqliteCommand($"SELECT HoVaTen,SoHieu,DonVi,PhanLoai FROM {bangGoc} ORDER BY ID", cn);
             using var rd = cmd.ExecuteReader();
             while (rd.Read())
             {
@@ -363,6 +363,8 @@ VALUES(@hvt,@sh,@dv,@tt,'0','0','0','0',@gt)", cn4, tran);
                 // Giải mã an toàn: GiaiMa trả "" khi không giải được nên dùng lại chuỗi gốc (TryDec cũ không bao giờ vào nhánh catch)
                 string hoTen = Module_DongBoThiDua.GiaiMaAnToan(rawHoTen);
                 string soHieu = Module_DongBoThiDua.GiaiMaAnToan(rawSoHieu);
+                // Có Số hiệu nhưng không giải mã được: không biết là ai => không ghép theo tên rồi chèn thêm dòng trùng (cùng luật Form3_2_ThiDua_CaNhan)
+                if (soHieu.Length == 0 && Module_BaoMatAES.LaChuoiMa(rawSoHieu)) continue;
                 if (Module_DongBoThiDua.BoQua(hoTen, soHieu)) continue; // cùng luật với Form3_2_ThiDua_CaNhan
                 list.Add(new RecordCBCS
                 {

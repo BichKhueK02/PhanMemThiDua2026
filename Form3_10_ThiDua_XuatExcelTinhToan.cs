@@ -183,7 +183,7 @@ namespace PhanMemThiDua2026
             var canTim = new HashSet<string>(dong.Select(d => d.SoHieu.Trim()).Where(s => s.Length > 0), StringComparer.OrdinalIgnoreCase);
             using var conn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(dbPath, chiDoc: true, cacheChung: true, thoiGianCho: 15));
             conn.Open();
-            using var cmd = new SqliteCommand($"SELECT SoHieu, GhiChu FROM {Module_TaiKhoan.BangDanhSach} WHERE LENGTH(TRIM(IFNULL(GhiChu, ''))) > 0", conn);
+            using var cmd = new SqliteCommand($"SELECT SoHieu, GhiChu FROM {Module_TaiKhoan.BangDanhSach} ORDER BY rowid", conn);
             using var rd = cmd.ExecuteReader();
             while (rd.Read())
             {

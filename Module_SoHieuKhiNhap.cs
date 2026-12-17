@@ -54,6 +54,9 @@ namespace PhanMemThiDua2026
         private static partial System.Text.RegularExpressions.Regex _maTanBinh { get; }
         [System.Text.RegularExpressions.GeneratedRegex(@"^HV[0-9]{4,}$", KieuSoSanh)]
         private static partial System.Text.RegularExpressions.Regex _maHocVien { get; }
+        // Mã tạm "ID....." của dữ liệu cũ (Module_CheDoDoiTuong.LaMaTam vẫn coi là mã hợp lệ): nạp lại tệp đã xuất không được bị từ chối
+        [System.Text.RegularExpressions.GeneratedRegex(@"^ID[0-9]{4,}$", KieuSoSanh)]
+        private static partial System.Text.RegularExpressions.Regex _maCu { get; }
 
         /// <summary>
         /// Số hiệu (đã qua <see cref="LamSachSoHieu"/>) hợp lệ: đúng 6 chữ cái / chữ số không dấu (725792, 092912, H40769);
@@ -62,7 +65,8 @@ namespace PhanMemThiDua2026
         public static bool HopLe(CheDoDoiTuong cheDo, string soHieu) =>
             (soHieu.Length == DoDaiSoHieu && soHieu.All(char.IsAsciiLetterOrDigit))
             || (cheDo == CheDoDoiTuong.TanBinh && _maTanBinh.IsMatch(soHieu))
-            || (cheDo == CheDoDoiTuong.HocVien && _maHocVien.IsMatch(soHieu));
+            || (cheDo == CheDoDoiTuong.HocVien && _maHocVien.IsMatch(soHieu))
+            || (Module_CheDoDoiTuong.LaNhomTuan(cheDo) && _maCu.IsMatch(soHieu));
 
         // Khóa so sánh (không phân biệt hoa/thường)
         private static string Khoa(string? soHieu) => LamSachSoHieu(soHieu).ToUpperInvariant();
