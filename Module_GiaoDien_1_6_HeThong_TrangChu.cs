@@ -78,6 +78,30 @@ namespace PhanMemThiDua2026
             // Mọi kích thước phụ thuộc màn hình (cỡ cửa sổ + tỷ lệ 100/125/150%) canh ở CanBoCuc
             Module_BoCucThichUng.CuonKhiQuaNho(f, RongToiThieu, CaoToiThieu);
             Module_BoCucThichUng.CanLaiKhiDoiCo(f, () => CanBoCuc(f));
+            RongDeNghiTheoDiaDiem(f);
+        }
+        /// <summary>
+        /// Ô "Đề nghị" (hàng 2) rộng bằng ô địa điểm (hàng 1, cùng mép trái) thay vì giãn hết hàng; nhãn Loại 1/2/3 đứng ngay sau,
+        /// cột cuối nhận phần thừa. Bám theo mỗi lần ô địa điểm đổi cỡ (cửa sổ, tỷ lệ màn hình); không hẹp hơn chữ dài nhất trong danh sách.
+        /// </summary>
+        private static void RongDeNghiTheoDiaDiem(Form f)
+        {
+            var t16 = Tim<TableLayoutPanel>(f, "tableLayoutPanel16");
+            var diaDiem = Tim<ComboBox>(f, "comboBox_DiaDiem");
+            var deNghi = Tim<ComboBox>(f, "com_DeNghi");
+            if (t16 == null || diaDiem == null || deNghi == null || t16.ColumnStyles.Count < 5 || t16.GetColumn(deNghi) != 1) return;
+            t16.ColumnStyles[4] = new ColumnStyle(SizeType.Percent, 100F);
+            void Can()
+            {
+                if (t16.IsDisposed || diaDiem.IsDisposed || deNghi.IsDisposed || diaDiem.Width <= 0) return;
+                int chuDaiNhat = 0;
+                foreach (var muc in deNghi.Items)
+                    chuDaiNhat = Math.Max(chuDaiNhat, TextRenderer.MeasureText(muc?.ToString() ?? "", deNghi.Font).Width);
+                int toiThieu = chuDaiNhat + (int)Math.Round(34 * Module_BoCucThichUng.HeSo(f));   // chữ + mũi tên + lề trong
+                DatCotRong(t16, 1, Math.Max(diaDiem.Width, toiThieu) + deNghi.Margin.Horizontal);
+            }
+            diaDiem.SizeChanged += (_, _) => Can();
+            Can();
         }
         // =====================================================================================
         //  BỐ CỤC THÍCH ỨNG (px thiết kế 96 DPI, nhân DPI thật của form)
