@@ -36,6 +36,8 @@ namespace PhanMemThiDua2026
 
         public static void ApDung(Form f)
         {
+            // 17/12: chụp trước khi module đặt px 100% => HieuChinh nhân đúng tỷ lệ DPI phần đã đổi (form gọi module trước Module_BieuTuongNut)
+            var chupDpi = Module_TyLeDpi.Chup(f);
             f.SuspendLayout();
             try
             {
@@ -54,6 +56,7 @@ namespace PhanMemThiDua2026
             {
                 f.ResumeLayout(true);
             }
+            Module_TyLeDpi.HieuChinh(f, chupDpi);   // 125%/150%: hàng/cột/nút/lưới/ClientSize/nhãn đặt bằng px 100% => nhân DPI; 100% không đổi
         }
         private static void An(Action viec, string ten)
         {

@@ -30,7 +30,7 @@ namespace PhanMemThiDua2026
                 t2.BackColor = MauNen;
                 t2.Padding = new Padding(14, 10, 14, 8);
                 t2.RowStyles.Clear();
-                t2.RowStyles.Add(new RowStyle(SizeType.Absolute, 52F));
+                t2.RowStyles.Add(new RowStyle(SizeType.Absolute, f.LogicalToDeviceUnits(52)));   // 17/12: px thiết kế => nhân DPI
                 t2.RowStyles.Add(new RowStyle(SizeType.Percent, 46F));
                 t2.RowStyles.Add(new RowStyle(SizeType.Percent, 54F));
                 DinhDauTrang(f, t1);
@@ -64,9 +64,9 @@ namespace PhanMemThiDua2026
             t1.BackColor = MauNen;
             t1.Margin = new Padding(0);
             t1.ColumnStyles.Clear();
-            t1.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 52F));
+            t1.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, f.LogicalToDeviceUnits(52)));
             t1.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-            t1.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 130F));
+            t1.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, f.LogicalToDeviceUnits(130)));
             t1.RowStyles.Clear();
             t1.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
             var pic = Tim<PictureBox>(f, "pictureBox1");

@@ -12,7 +12,8 @@ namespace PhanMemThiDua2026
     ///     TableLayoutPanel, chiều cao dòng/tiêu đề lưới, ClientSize của form.
     ///  2) HieuChinh(f, chup) lúc Load: giá trị nào KHÁC bản chụp => do module đặt bằng px 100% => nhân tỷ lệ DPI.
     ///     Giá trị không đổi (đã được Windows co giãn) giữ nguyên => không nhân 2 lần. Ở 100% (96 DPI) không làm gì.
-    /// Chỉ dùng cho form có module KHÔNG tự nhân DPI (danh sách trong Module_BieuTuongNut).
+    /// Chỉ dùng cho form có module KHÔNG tự nhân DPI (danh sách trong Module_BieuTuongNut), hoặc module tự gọi Chup/HieuChinh
+    /// quanh phần đặt px 100% của mình (3_8, 6_7, 6_8, 6_9: form gọi module trước Module_BieuTuongNut / module còn thêm phần đã nhân DPI).
     /// </summary>
     internal static class Module_TyLeDpi
     {
@@ -22,6 +23,7 @@ namespace PhanMemThiDua2026
             public readonly Dictionary<Control, (Size Co, Size Min, Size Max)> Nut = new();
             public readonly Dictionary<DataGridView, (int Dong, int TieuDe)> Luoi = new();
             public readonly Dictionary<SplitContainer, int> Chia = new();
+            public readonly Dictionary<Control, (Size Min, Size Max)> Nhan = new();   // nhãn: module hay đặt MaximumSize (vd. 460,0) để ngắt dòng
             public Size ClientSize;
         }
         public static BanChup Chup(Form f)
@@ -45,6 +47,9 @@ namespace PhanMemThiDua2026
                             break;
                         case SplitContainer sc:
                             c.Chia[sc] = sc.SplitterDistance;
+                            break;
+                        case Label or KryptonLabel:
+                            c.Nhan[x] = (x.MinimumSize, x.MaximumSize);
                             break;
                     }
                     if (x.HasChildren) Duyet(x);
@@ -120,6 +125,13 @@ namespace PhanMemThiDua2026
                     try { sc.SplitterDistance = Math.Min(S(sc.SplitterDistance), Math.Max(sc.Panel1MinSize, sc.Height - sc.Panel2MinSize - sc.SplitterWidth)); }
                     catch (ArgumentException) { }
                 }
+                // Nhãn: chỉ Min/MaxSize (bề rộng ngắt dòng). Size của nhãn AutoSize tự theo chữ nên không đụng.
+                foreach (var (x, (min, max)) in c.Nhan)
+                {
+                    if (x.IsDisposed) continue;
+                    if (x.MinimumSize != min) x.MinimumSize = new Size(S(x.MinimumSize.Width), S(x.MinimumSize.Height));
+                    if (x.MaximumSize != max) x.MaximumSize = new Size(S(x.MaximumSize.Width), S(x.MaximumSize.Height));
+                }
                 foreach (var (d, (dong, tieuDe)) in c.Luoi)
                 {
                     if (d.IsDisposed) continue;
@@ -155,12 +167,17 @@ namespace PhanMemThiDua2026
                     dpiX = graphics.DpiX;
                 }
                 float scalePercentage = (dpiX / 96f) * 100f; // 100% = 96 DPI
-                if (scalePercentage >= 150f)
+                // 17/12: giao diện đã tự co giãn theo DPI và tự cuộn khi thiếu chỗ => 150% trên màn 1920x1080 vẫn đủ (1280x720 điểm).
+                // Chỉ cảnh báo khi vùng làm việc QUY VỀ 100% quá chật (vd. laptop 1366x768 để 150% => ~910x480), không cảnh báo theo % đơn thuần.
+                var vung = Screen.PrimaryScreen?.WorkingArea ?? Rectangle.Empty;
+                float k = dpiX / 96f;
+                int rongLogic = (int)(vung.Width / k), caoLogic = (int)(vung.Height / k);
+                if (vung.Width > 0 && (rongLogic < RongLogicToiThieu || caoLogic < CaoLogicToiThieu))
                 {
                     MessageBox.Show(
-                        $"Hệ thống phát hiện tỷ lệ hiển thị màn hình (Scale/Zoom) của máy tính đang ở mức {Math.Round(scalePercentage)}%.\n\n" +
-                        "Điều này có thể làm một số giao diện của phần mềm bị phóng to quá mức, che khuất nút bấm hoặc hiển thị không chính xác.\n\n" +
-                        "Khuyến nghị: Nhấn chuột phải vào màn hình Desktop -> Chọn 'Display settings' -> Chỉnh mục 'Scale' về mức 100% hoặc tối đa 125% để có trải nghiệm tốt nhất.",
+                        $"Màn hình chính đang ở tỷ lệ hiển thị (Scale) {Math.Round(scalePercentage)}% nên vùng hiển thị chỉ còn tương đương {rongLogic} x {caoLogic} điểm ở mức 100%.\n\n" +
+                        "Phần mềm vẫn dùng được (các trang sẽ có thanh cuộn), nhưng hiển thị sẽ chật.\n\n" +
+                        "Khuyến nghị: Nhấn chuột phải vào màn hình Desktop -> Chọn 'Display settings' -> Giảm mục 'Scale' xuống một mức (vd. 125% hoặc 100%) để có trải nghiệm tốt nhất.",
                         "Cảnh báo tỷ lệ màn hình",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Warning);
@@ -171,5 +188,7 @@ namespace PhanMemThiDua2026
                 Debug.WriteLine("Lỗi kiểm tra DPI màn hình: " + ex.Message);
             }
         }
+        // Vùng làm việc tối thiểu (điểm ở 100%) để trang chính không phải cuộn quá nhiều: 1366x768 ở 125% (~1092x582) vẫn đạt.
+        private const int RongLogicToiThieu = 960, CaoLogicToiThieu = 540;
     }
 }

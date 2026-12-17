@@ -143,13 +143,13 @@ namespace PhanMemThiDua2026
             tableLayoutPanel1.BackColor = MauNenTrang;
             tableLayoutPanel1.Padding = new Padding(12, 10, 12, 8);
             tableLayoutPanel1.RowStyles.Clear();
-            tableLayoutPanel1.RowStyles.Add(new RowStyle(SizeType.Absolute, 100F));  // tìm kiếm + lệnh
-            tableLayoutPanel1.RowStyles.Add(new RowStyle(SizeType.Absolute, 228F));  // thẻ nhập liệu (8 + 34 tiêu đề + 3 hàng + hàng nút)
+            tableLayoutPanel1.RowStyles.Add(new RowStyle(SizeType.Absolute, _f.LogicalToDeviceUnits(100)));  // tìm kiếm + lệnh (17/12: nhân DPI như nút)
+            tableLayoutPanel1.RowStyles.Add(new RowStyle(SizeType.Absolute, _f.LogicalToDeviceUnits(228)));  // thẻ nhập liệu (8 + 34 tiêu đề + 3 hàng + hàng nút)
             tableLayoutPanel1.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));   // lưới ăn hết phần còn lại
-            tableLayoutPanel1.RowStyles.Add(new RowStyle(SizeType.Absolute, 30F));   // thanh trạng thái
+            tableLayoutPanel1.RowStyles.Add(new RowStyle(SizeType.Absolute, _f.LogicalToDeviceUnits(30)));   // thanh trạng thái
             tableLayoutPanel2.Margin = new Padding(0);
             tableLayoutPanel2.ColumnStyles.Clear();
-            tableLayoutPanel2.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 88F));
+            tableLayoutPanel2.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, _f.LogicalToDeviceUnits(88)));
             tableLayoutPanel2.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 66F));
             tableLayoutPanel2.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 34F));
             pictureBox1.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
@@ -218,7 +218,7 @@ namespace PhanMemThiDua2026
             tableLayoutPanel5.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 30F));
             tableLayoutPanel5.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             tableLayoutPanel5.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 30F));
-            tableLayoutPanel5.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 50F));
+            tableLayoutPanel5.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, _f.LogicalToDeviceUnits(50)));
             DinhNhan(label3, true); DinhNhan(label4); DinhNhan(label_LocGhiChu);
             DinhODauVao(textBox_TimKiemTheoTen); DinhODauVao(comboBox_TimKiemDonVi); DinhODauVao(comboBox_LocGhiChu);
             KieuNut(kryptonButton_LamMoiCacOTimKiem, NutVien);
@@ -248,7 +248,7 @@ namespace PhanMemThiDua2026
                 t.Margin = new Padding(0);
             tableLayoutPanel9.ForeColor = MauChuDam;   // (trước đây xanh đậm 0,0,192)
             tableLayoutPanel3.RowStyles.Clear();
-            for (int i = 0; i < 3; i++) tableLayoutPanel3.RowStyles.Add(new RowStyle(SizeType.Absolute, 42F));
+            for (int i = 0; i < 3; i++) tableLayoutPanel3.RowStyles.Add(new RowStyle(SizeType.Absolute, _f.LogicalToDeviceUnits(42)));
             tableLayoutPanel3.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
             // Cột nhãn đầu mỗi hàng rộng bằng nhau -> các ô nhập thẳng hàng giữa 3 hàng
             DatCot(tableLayoutPanel8, (86, true), (30, false), (0, false), (14, false), (0, false), (12, false), (0, false), (44, false));
@@ -268,9 +268,9 @@ namespace PhanMemThiDua2026
             // Hàng nút: [ trống ........ ][Lên][Xuống][Thêm mới]
             tableLayoutPanel7.ColumnStyles.Clear();
             tableLayoutPanel7.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-            tableLayoutPanel7.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 184F));
-            tableLayoutPanel7.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 184F));
-            tableLayoutPanel7.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 184F));
+            tableLayoutPanel7.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, _f.LogicalToDeviceUnits(184)));
+            tableLayoutPanel7.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, _f.LogicalToDeviceUnits(184)));
+            tableLayoutPanel7.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, _f.LogicalToDeviceUnits(184)));
             KieuNut(kryptonButton1_DiChuyenDataCBCSLen, NutVien);
             KieuNut(kryptonButton1_DiChuyenDataCBCSXuong, NutVien);
             KieuNut(btnThemMoi, NutXanhLa);
@@ -285,7 +285,7 @@ namespace PhanMemThiDua2026
             foreach (var c in cot)
             {
                 if (c.Rong == 0) t.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-                else t.ColumnStyles.Add(c.TuyetDoi ? new ColumnStyle(SizeType.Absolute, c.Rong) : new ColumnStyle(SizeType.Percent, c.Rong));
+                else t.ColumnStyles.Add(c.TuyetDoi ? new ColumnStyle(SizeType.Absolute, t.LogicalToDeviceUnits(c.Rong)) : new ColumnStyle(SizeType.Percent, c.Rong));   // cột tuyệt đối: px thiết kế => nhân DPI
             }
         }
         private void DinhComboBoTron()
@@ -373,7 +373,7 @@ namespace PhanMemThiDua2026
         {
             b.Anchor = AnchorStyles.Left | AnchorStyles.Right;
             b.Margin = margin;
-            b.Height = 32;
+            b.Height = b.LogicalToDeviceUnits(32);
         }
         private static void KieuNut(Krypton.Toolkit.KryptonButton b, (Color Nen, Color Hover, Color Down, Color Vien, Color Chu) m)
             => Module_GiaoDienChung.KieuNutVienDeuTrangThai(b, m, FontNut);
@@ -382,7 +382,24 @@ namespace PhanMemThiDua2026
         {
             private string _tieuDe = "";
             [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
-            public string TieuDe { get => _tieuDe; set { _tieuDe = value ?? ""; Invalidate(); } }
+            public string TieuDe { get => _tieuDe; set { _tieuDe = value ?? ""; DamBaoDemTieuDe(); Invalidate(); } }
+            // 17/12: Padding.Top do module đặt px 100% (34) mà tiêu đề vẽ ở y = 10 x tỷ lệ => ở 150% nội dung đè chân chữ. Chỉ NỚI khi thiếu.
+            private void DamBaoDemTieuDe()
+            {
+                if (_tieuDe.Length == 0) return;
+                int can = Module_BoCucThichUng.DemTieuDeToiThieu(this, FontTieuDeThe, 10F);
+                if (Padding.Top < can) Padding = new Padding(Padding.Left, can, Padding.Right, Padding.Bottom);
+            }
+            protected override void OnPaddingChanged(EventArgs e)
+            {
+                DamBaoDemTieuDe();   // đặt lại Padding => gọi lại đúng 1 lần, lần sau đã đủ nên dừng
+                base.OnPaddingChanged(e);
+            }
+            protected override void OnDpiChangedAfterParent(EventArgs e)
+            {
+                base.OnDpiChangedAfterParent(e);
+                DamBaoDemTieuDe();
+            }
             public TheBoGocF60()
             {
                 SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw | ControlStyles.UserPaint, true);

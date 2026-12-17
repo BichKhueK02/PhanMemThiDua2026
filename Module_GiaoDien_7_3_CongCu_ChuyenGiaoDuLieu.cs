@@ -403,10 +403,27 @@ namespace PhanMemThiDua2026
             public string TieuDe
             {
                 get => _tieuDe;
-                set { _tieuDe = value ?? ""; Invalidate(); }
+                set { _tieuDe = value ?? ""; DamBaoDemTieuDe(); Invalidate(); }
             }
             [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
             public bool LaHeader { get; set; }
+            // 17/12: Padding.Top do module đặt px 100% (34) mà tiêu đề vẽ ở y = 11 x tỷ lệ => ở 150% nội dung đè chân chữ. Chỉ NỚI khi thiếu.
+            private void DamBaoDemTieuDe()
+            {
+                if (_tieuDe.Length == 0 || LaHeader) return;
+                int can = Module_BoCucThichUng.DemTieuDeToiThieu(this, FontTieuDeThe, 11F);
+                if (Padding.Top < can) Padding = new Padding(Padding.Left, can, Padding.Right, Padding.Bottom);
+            }
+            protected override void OnPaddingChanged(EventArgs e)
+            {
+                DamBaoDemTieuDe();   // đặt lại Padding => gọi lại đúng 1 lần, lần sau đã đủ nên dừng
+                base.OnPaddingChanged(e);
+            }
+            protected override void OnDpiChangedAfterParent(EventArgs e)
+            {
+                base.OnDpiChangedAfterParent(e);
+                DamBaoDemTieuDe();
+            }
             public TheF31()
             {
                 SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |

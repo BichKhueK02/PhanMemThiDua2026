@@ -10,6 +10,15 @@
         public static float HeSo(Control c) => Math.Max(1f, c.DeviceDpi / 96f);
         public static int Px(Control c, float v) => (int)Math.Round(v * HeSo(c));
 
+        // ───────────── Thẻ bo góc tự vẽ tiêu đề (17/12) ─────────────
+        // Thẻ vẽ tiêu đề ở y = viTriChu x tỷ lệ, nhưng module đặt Padding.Top bằng px 100% (34/36/46) => ở 150% nội dung đè chân chữ.
+        // Trả về Padding.Top tối thiểu cho chữ tiêu đề THẬT ở DPI hiện tại; thẻ chỉ NỚI khi thiếu (giống TheBoGocF4), 100%/125% không đổi.
+        public static int DemTieuDeToiThieu(Control the, Font font, float viTriChu, float demDuoi = 4F)
+        {
+            float k = the.DeviceDpi / 96f;
+            return (int)(viTriChu * k) + (int)Math.Ceiling(font.GetHeight(the.DeviceDpi)) + (int)Math.Round(demDuoi * k);
+        }
+
         // ───────────── Lề ô nhập Krypton bị nhân lặp khi tỷ lệ màn hình ≠ 100% (đo 16/12) ─────────────
         // Mỗi lần một khung con trong InitializeComponent gọi ResumeLayout, WinForms co giãn lại cả cây con. Ô nhập Krypton
         // (chiều cao do phông quyết định) không xóa cờ "cần co giãn" => lề bị nhân lại MỖI lượt với cùng hệ số:
@@ -17,12 +26,20 @@
         // Hệ số mỗi lượt = cỡ chữ hiện tại / AutoScaleDimensions thiết kế (7x15, mọi form có ô Krypton). Lề là số nhỏ (0-12)
         // nên suy ngược được: tìm (giá trị thiết kế, số lượt) khớp cả 4 cạnh rồi đặt lại = giá trị thiết kế co giãn ĐÚNG 1 lượt.
         // Không khớp hoặc khớp với 1 lượt (lề đúng) => giữ nguyên. Gọi ngay sau InitializeComponent (Module_BieuTuongNut.ApDung).
-        private static readonly SizeF CoThietKe = new(7F, 15F);
+        // AutoScaleDimensions lúc chạy đã bằng cỡ hiện tại => suy cỡ thiết kế từ phông form (phông tính bằng pt, không đổi theo DPI):
+        //   57 form phông mặc định (Segoe UI 9pt) = 7x15; Form1_4, Form5_4 (Segoe UI 9.5pt) = 7x17; Form1_6 (MS Sans Serif 8.25pt) = 6x13.
+        private static SizeF CoThietKe(Form f)
+        {
+            var p = f.Font;
+            if (p.Name.Contains("Sans Serif", StringComparison.OrdinalIgnoreCase)) return new SizeF(6F, 13F);
+            return p.SizeInPoints >= 9.4f ? new SizeF(7F, 17F) : new SizeF(7F, 15F);
+        }
         public static void SuaLeNhanLapONhap(Form f)
         {
             if (f.AutoScaleMode != AutoScaleMode.Font) return;
             var hienTai = f.CurrentAutoScaleDimensions;
-            float fx = hienTai.Width / CoThietKe.Width, fy = hienTai.Height / CoThietKe.Height;
+            var coThietKe = CoThietKe(f);
+            float fx = hienTai.Width / coThietKe.Width, fy = hienTai.Height / coThietKe.Height;
             if (fx <= 1.01f && fy <= 1.01f) return;   // 100%: không có nhân lặp
             void Duyet(Control goc)
             {

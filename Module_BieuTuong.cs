@@ -31,7 +31,10 @@ namespace PhanMemThiDua2026
         private static readonly HashSet<string> FormCanHieuChinhDpi = new(StringComparer.Ordinal)
         {
             "Form1_9_HeThong_NhatKy", "Form3_2_ThiDua_CaNhan", "Form6_2_CaiDat_DanhSachDonVi", "Form6_4_CaiDat_DanhSachChucVu", "Form4_2_KhenThuong_CaNhan",
-            "Form5_2_BaNhat_QuanLy", "Form5_3_BaNhat_SoVang", "Form6_3_CaiDat_DonViTrucThuoc", "Form6_6_CaiDat_TinhThanhPho"
+            "Form5_2_BaNhat_QuanLy", "Form5_3_BaNhat_SoVang", "Form6_3_CaiDat_DonViTrucThuoc", "Form6_6_CaiDat_TinhThanhPho",
+            // 17/12: module đặt hàng/cột/nút/lưới/ClientSize/MaximumSize nhãn bằng px 100%, không tự nhân DPI, gọi SAU Module_BieuTuongNut
+            "Form1_8_HeThong_TaiKhoanDaDangKy", "Form2_6_PhanLoai_XuatSangThongKe", "Form6_11_CaiDat_TyLeXetThiDuaNam",
+            "Form7_1_CongCu_SucKhoeCSDL", "Form7_3_CongCu_ChuyenGiaoDuLieu"
             // Form3_5_ThiDua_TapTheNamCu (11/12): bố cục dùng chung Module_GiaoDien_3_3 đã tự nhân DPI => không hiệu chỉnh thêm
         };
         // Trang đã tự gọi Module_BoCucThichUng.CuonKhiQuaNho trong module giao diện riêng => không gắn thêm cuộn tự động

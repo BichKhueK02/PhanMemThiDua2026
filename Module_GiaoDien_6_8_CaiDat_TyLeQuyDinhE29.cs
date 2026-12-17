@@ -53,6 +53,8 @@ namespace PhanMemThiDua2026
         // Trong Module_GiaoDien_6_8_CaiDat_TyLeQuyDinhE29.cs
         public static void ApDung(Form f)
         {
+            // 17/12: chụp trước khi module đặt px 100%; HieuChinh ngay sau (TRƯỚC ThemPhanSoLuong - phần đó tự nhân DPI) => không nhân 2 lần
+            var chupDpi = Module_TyLeDpi.Chup(f);
             // Tạm dừng dàn trang cả cây control: chỉ dàn 1 lượt khi xong (đo 16/12: tránh dàn lại sau từng lần gán lề/phông/cột)
             Module_TamDungBoCuc.ChayKhongDanTrang(f, () =>
             {
@@ -72,6 +74,7 @@ namespace PhanMemThiDua2026
                     f.ResumeLayout(true);
                 }
             });
+            Module_TyLeDpi.HieuChinh(f, chupDpi);   // 125%/150%: hàng/cột/nút/lưới/ClientSize/nhãn đặt bằng px 100% => nhân DPI; 100% không đổi
         }
         private static void DinhBangNhap(Form f)
         {
@@ -109,7 +112,7 @@ namespace PhanMemThiDua2026
                         break;
                     case Krypton.Toolkit.KryptonTextBox tb:
                         tb.Anchor = AnchorStyles.None;
-                        tb.Width = 84;
+                        tb.Width = Module_BoCucThichUng.Px(f, 84);   // ô nhập không nằm trong bản chụp DPI => nhân trực tiếp
                         tb.Margin = new Padding(3);
                         tb.StateCommon.Back.Color1 = Color.White;
                         KieuOKrypton(tb.StateCommon.Border, tb.StateActive.Border);

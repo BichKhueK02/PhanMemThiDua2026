@@ -1,407 +1,534 @@
-Rà rò rỉ bộ nhớ, khai báo thừa, hàm trùng — bản d723036 (17/12/2026 14:12)
+Rà soát lại giao diện để khi ở các tỷ lệ màn hình khác nhau thì sẽ không bị bóp méo, cắt, ở các tỷ lệ màn hình 100, 125, 150 bạn á, hoặc các trường hợp rớt dòng, cần thuật toán có thể tự động nhận dạng và co dãn theo chiều rộng và cao của màn hình á, để chuyên nghiệp và đẹp hơn, vì ở màn hình Laptop, màn hình máy bàn, màn hình rời giao diện bị lệch, bị cố định không thể phóng to theo diện tích màn hình to, hoặc các nút, combobox quá to khi gặp màn hình nhỏ mà không co dãn được
+Rõ, mình cho rà giao diện ở các mức 100, 125, 150% và các cỡ màn hình để tìm chỗ bị méo, cắt, rớt dòng hay không co giãn.
+Bản vá 0023 đã sẵn sàng để bạn áp và thử ở 125/150%. Mình chưa áp hay đẩy gì lên repo.
 
-Repo: BichKhueK02/PhanMemThiDua2026, nhánh master, commit d723036 Cập nhật. Cách làm: đọc mã + build bản sao có bật bộ phân tích Roslyn (IDE0051/0052/0060/0005/0059, CA1823, CA2000, CA2213, CS0162) rồi kiểm từng cảnh báo bằng tay. Không sửa repo, không push.
+Lỗi chính: ~12 trang đặt lại hàng, cột, nút, lưới và độ rộng nhãn theo kích thước ở 100% sau khi Windows đã co giãn. Vì vậy ở 125/150% chữ bị cắt, rớt dòng và tiêu đề thẻ bị đè. Phần nền thì đã đúng (PerMonitorV2, có sẵn bộ co giãn riêng), nên không cần viết lại hay thêm thư viện.
 
-Kết luận: không có rò rỉ nặng (RAM tăng mãi theo thời gian). Có 3 chỗ nhỏ nên vá, 24 khai báo thừa nên xóa (vô hại khi xóa), còn hàm "trùng" thì phần lớn không nên gộp. Bản vá 0019-ro-ri-va-khai-bao-thua.patch (chưa áp) gồm đúng các mục "Nên sửa" dưới đây; build thử trên bản sao: 0 lỗi.
+Cách sửa: mình mở rộng bộ hiệu chỉnh DPI sẵn có sang các trang còn thiếu, kể cả độ rộng ngắt dòng của nhãn, và cho thẻ tự nới chỗ cho tiêu đề. Cảnh báo lúc mở phần mềm giờ chỉ hiện khi màn hình thực sự chật, ví dụ 1366x768 để 150%.
+Build: 0 lỗi. Bản vá áp chung được với 0015–0017 và 0020–0022.
+Chưa thử trên Windows thật: cách thử ở 100/125/150% trên laptop, máy bàn và 2 màn hình nằm ở mục 5 của báo cáo. Nhớ đăng xuất rồi đăng nhập lại sau khi đổi Scale.
 
-Độ chắc: Cao = đã đọc mã + trình biên dịch xác nhận; TB = đọc mã, phụ thuộc cách chạy thực tế.
+Chưa có bước thu nhỏ phông chữ trên màn hình nhỏ, vì có thể làm lệch phông Krypton. Mình đề xuất để giai đoạn 2, sau khi bản này chạy ổn.
 
-1. Rò rỉ bộ nhớ / tài nguyên
-Nên sửa (có trong bản vá 0019)
-#	Vị trí	Bằng chứng	Vì sao	Độ chắc
-1.1	Module_HeThong.cs:681-715 LuuCheDoXetThiDuaNamAsync	Tự mở SqliteConnection rồi conn.Dispose() ở cuối khối try, không nằm trong finally.	Nếu OpenAsync/ExecuteNonQueryAsync ném lỗi (vd. CSDL đang khóa) thì kết nối + handle tệp không được đóng tới khi GC chạy; có thể giữ khóa tệp. Sửa: bọc try/finally, chỉ hủy kết nối tự mở. Nghiệp vụ giữ nguyên.	Cao
-1.2	Form3_4_ThiDua_CaNhanNamCu.cs:25-27, 84, 733-736	_timKiemTimer, _rowHeaderBrush, _rowHeaderFormat không bao giờ được hủy; form không có Disposed. Form đối ứng Form3_2 có Disposed += ... GoSuKienVaTimer() (:114, :186-195).	Mỗi lần form năm cũ bị hủy để lại 1 timer + 1 brush + 1 StringFormat chờ finalizer. Sửa: thêm Disposed += ... trong constructor (không đụng Designer).	Cao
-1.3	Form1_3_HeThong_QuenMatKhau.cs:72-74, 113	Mỗi lần đọc Properties.Resources.ac sinh 1 Bitmap mới; mã đọc 2 lần (kiểm null + chép) và không hủy bản tạm.	1–2 ảnh GDI+ thừa mỗi lần mở form/khi lỗi ảnh. Sửa: using var anhTam = Properties.Resources.ac; rồi chép.	Cao
-Không cần / không nên sửa
-Vị trí	Nhận xét	Kết luận
-Form7_6_CongCu_MayTinh.cs:90, :126 (~21 new Font gán cho nút)	Form tạo lại mỗi lần mở, font không hủy nhưng GC/finalizer thu hồi; không tích lũy.	Không cần (ưu tiên rất thấp)
-Module_BieuTuong.cs:373-387, :520 _iconForm	XoaBoDemBieuTuongForm xóa từ điển không DestroyIcon; chỉ 3 icon, chỉ khi đổi kiểu icon. Hủy icon có thể làm mất icon tiêu đề form đang mở.	Không nên sửa
-Module_GiaoDien_1_1_HeThong_DangNhap.cs:364-390 NutChinh/NutVien	Tạo Font mỗi lần gọi, nhưng gọi 1 lần/form đăng nhập.	Không cần
-Module_GiaoDien_2_11 :339-340 _chuoiDungChung, _chiMuc	Bộ đệm có giới hạn (theo số hiệu/tệp), thay khi đổi mốc.	Không cần
-Module_XuatTongHop.cs:44 MoCsdl	Mở lỗi không Dispose ngay; chỉ xảy ra khi tệp hỏng, GC dọn.	Không cần
-Timer tĩnh: Module_GoiY._hen, Module_HieuNangGiaoDien._nhip, Module_MenuChuotPhai._timerGiamSat, Module_ThongBao._timer	Sống suốt phiên app theo thiết kế, không tạo lại.	Không phải rò rỉ
-SemaphoreSlim trường của form (Form1_6._reloadLock, Form1_8._loadLock, Form2_2._reloadGate, Form5_2._khoaDongBo, Form6_1._sqliteLock)	CA2213 báo chưa hủy, nhưng không giữ tài nguyên hệ điều hành; hủy khi còn tác vụ chờ sẽ gây ObjectDisposedException.	Không nên sửa
-Form7_5._chanConTro	Báo "không đọc", thực ra giữ NativeWindow sống (bảng handle dùng tham chiếu yếu). Xóa sẽ làm mất chặn con trỏ.	Không nên sửa
+Rà soát giao diện co giãn theo màn hình và tỷ lệ DPI (100/125/150%)
 
-Đã kiểm và ổn: 10 sự kiện tĩnh (OnNhatKyDaThayDoi, LichThayDoi, OnQuyDinhBCHChanged, OnPhienBanThayDoi, OnQuyDinhChanged, KhoNamCuThayDoi, SuKienThayDoiTenDonVi, SuKienThayDoiCheDoXetThiDua, SuKienThayDoiThoiGianHeThong, OnThoiGianChanged) đều có -= tương ứng; message filter (2_10, HieuNangGiaoDien, DoHieuNang); HGlobal, GetHbitmap/GetHicon ↔ DeleteObject/DestroyIcon, CreateCompatibleDC ↔ DeleteDC 10/10, AssignHandle ↔ ReleaseHandle 7/7; CTS (Form5_2, Form2_2, BaoVeDuLieu); Region gán lại (setter tự hủy cái cũ); từ điển Form ở Module_HoSoThiDua tự gỡ khi Disposed; các hàm mở kết nối dùng chung đều catch { Dispose; throw; }. Các báo CA2213 khác (font trong _font/_ownedFonts, _fontDam, ảnh nút Designer) là báo nhầm.
+Ngày: 17/12/2026 · Repo: PhanMemThiDua2026, HEAD 6ec03be · Bản vá: 0023-GiaoDien_CoGianTheoDpi.patch (chưa áp, chưa đẩy)
 
-2. Khai báo không dùng
-Nên xóa (có trong bản vá 0019, trình biên dịch xác nhận không ai dùng)
-Vị trí	Khai báo
-Form1_1_HeThong_DangNhap.cs:29-30	FocusBorderColor, NormalBorderColor
-Form1_9_HeThong_NhatKy.cs:30-31	_fontGridHeader, _fontGridCell (2 Font tĩnh tạo ra rồi bỏ; _fontStatus vẫn dùng, giữ)
-Form3_15_ThiDua_NapQuyetDinh.cs:116	hàm Nhan(string)
-Form3_6_ThiDua_XemTapTheNamCu.cs:66	hàm DatTieuDeForm() (LayTenTieuDoan vẫn dùng, giữ)
-Module_TrangThaiHeThong.cs:27	MauXanhLa
-19 dòng using thừa (không có #if trong các tệp này)	Form1_2_HeThong_DangKyTaiKhoan:1 Krypton.Toolkit; Form1_8:7 System.Reflection; Form2_9:8 System.Reflection; Form3_8:1 DocumentFormat.OpenXml.Bibliography (tự thêm nhầm), Form3_8:4 using static Module_IconLuoi; Form4_2:5, Form4_3:2, Form4_4:5 Krypton.Toolkit; Form4_4:10 System.Text; Form4_6:4 System.Diagnostics; Form6_13_CaiDat_PhienBanVaLienHe:3 System.Security.Cryptography; Form7_1:7, Module_ChuyenGiaoDuLieu:6 System.Runtime.InteropServices; Module_GiaoDien_3_7:2 System.Drawing, :4 System.Reflection, :7 System.Threading; Module_GiaoDien_6_12_CaiDat_BoQuaCanhBaoTyLe:4 System.Globalization; Module_GiaoDien_6_8:2, 6_9:2 System.Drawing.Drawing2D
-Không nên sửa
-Vị trí	Lý do
-Module_DinhDangKhoa.cs:41-43 TEN_THU_MUC_KHOA, DATABASE, DATABASE_BACKUP	Hằng public là "hợp đồng" định dạng khóa dùng chung với công cụ cấp khóa; xóa dễ lệch giữa các dự án.
-Module_BaoMatAES.cs:122 _tatDongCo	Tệp mã hóa; cờ chỉ phục vụ đo hiệu năng, vô hại. Không đụng phần mã hóa V1–V5.
-Module_BaNhat.cs:565, Module_GiaoDien_7_3:244 (CS0162 mã không chạy tới)	Do công tắc const cố ý (GhiBangCongThuc, DungComboBoTron) để bật/tắt tính năng.
-Module_GiaoDien_1_1:364/379 tham số k; :434 _dangNhap; Module_GiaoDien_7_3:531 HienPhanTram	Lợi ích gần 0, đổi chữ ký hàm phải sửa nơi gọi.
-IDE0059 (6_14:159, 6_1:513, ThuGonCSDL:125)	Chỉ là kiểu viết (gán giá trị đầu trước out), không ảnh hưởng.
-Form7_5._chanConTro	Xem mục 1 (cố ý giữ tham chiếu).
+1. Kết luận ngắn
+Nền tảng đã đúng: PerMonitorV2 trong csproj + ApplicationConfiguration.Initialize(), 60/63 form AutoScaleMode.Font, khung chính Form1_5 mở tối đa, trang con Dock = Fill, đã có bộ co giãn riêng (Module_TyLeDpi, Module_BoCucThichUng, Module_LuoiTuDanCot) và tự cuộn khi màn hình nhỏ. Không cần viết lại, không cần thư viện mới.
+Lỗi chính (gây cắt chữ / rớt dòng / chồng chữ ở 125–150%): Windows chỉ co giãn kích thước một lần ở cuối InitializeComponent. Các Module_GiaoDien_* chạy sau đó và đặt lại hàng/cột/nút/lưới/ClientSize/MaximumSize bằng px 100% → ở 150% chữ to 1,5 lần nhưng ô vẫn cỡ cũ. Bộ hiệu chỉnh Module_TyLeDpi đã giải quyết đúng việc này nhưng chỉ bật cho 9 form; còn ~12 trang chưa được bảo vệ.
+Bản vá 0023: mở rộng đúng cơ chế sẵn có cho các trang còn thiếu, thêm hiệu chỉnh MaximumSize của nhãn, sửa tiêu đề thẻ bị đè ở 150%, sửa cảnh báo khởi động. Build .NET 10: 0 lỗi, 62 cảnh báo (không cảnh báo mới), áp chung được với 0015–0017, 0020–0022.
+2. Phát hiện, xếp theo mức ảnh hưởng
+#	Chỗ (theo HEAD 6ec03be)	Hiện tượng ở 125/150%	Nguyên nhân	Sửa trong 0023
+1	Module_GiaoDien_6_8_CaiDat_TyLeQuyDinhE29.cs:68, 6_9_CaiDat_TyLeBanChiHuy.cs:115 (ClientSize 870x352 / 838x352), cột 200F, nút 184x34, ô nhập Width = 84, nhãn MaximumSize 600/560	Form chật, ô số bị cắt, thông báo rớt dòng sớm	px 100% đặt sau autoscale; không thể đưa vào danh sách chung vì ThemPhanSoLuong sau đó đã tự nhân DPI (sẽ nhân 2 lần)	Module tự Chup đầu ApDung và HieuChinh cuối ApDung (trước ThemPhanSoLuong); ô nhập nhân trực tiếp
+2	Module_GiaoDien_6_7_CaiDat_LichXet.cs:51 ClientSize 806x640, nhãn MaximumSize 700/760 (:146, :244), tiêu đề lưới 40	Hộp thoại nhỏ so với chữ, cảnh báo rớt dòng nhiều	Như trên; form gọi module trước Module_BieuTuongNut nên danh sách chung không chụp kịp	Chup/HieuChinh trong module
+3	Module_GiaoDien_3_8_ThiDua_KetQuaTuan.cs:144-145 (dòng 36, tiêu đề 46), nút 170x36 (:167)	Dòng lưới thấp hơn chữ, nút cắt chữ	Như #2	Chup/HieuChinh trong module
+4	Module_GiaoDien_6_11_CaiDat_TyLeXetThiDuaNam.cs:79 ClientSize 1280x510, cột 92/200/110, nút 184x34, nhãn mới MaximumSize 460 (:145, :156)	Chú thích rớt dòng, cột nhãn hẹp	px 100%, form không nằm trong danh sách hiệu chỉnh	Thêm vào danh sách; nhãn tạo mới nhân DPI trực tiếp
+5	Module_GiaoDien_2_6_PhanLoai_XuatSangThongKe.cs:70 ClientSize 760x310, hàng 66/32/50/46, nút 196x42 (:212)	Nút xuất bị cắt chữ, form thấp	px 100%	Thêm vào danh sách
+6	Module_GiaoDien_1_8_HeThong_TaiKhoanDaDangKy.cs:77 hàng 62, cột 70/150, nút 130x34, tiêu đề lưới 50 (:173)	Đầu trang, tiêu đề lưới cắt chữ	px 100%	Thêm vào danh sách
+7	Module_GiaoDien_7_3_CongCu_ChuyenGiaoDuLieu.cs:153 hàng 76/214, cột 64/150/170/170, nút cao 34; thẻ TheF31 vẽ tiêu đề ở y=11×tỷ lệ nhưng Padding.Top = 34 px 100%	Nội dung thẻ đè lên chữ tiêu đề ở 150%	px 100%	Thêm vào danh sách + thẻ tự nới Padding.Top khi thiếu
+8	Module_GiaoDien_7_1_CongCu_SucKhoeCSDL.cs:187 tiêu đề lưới 42, dòng 38, cột 56	Lưới tiêu đề cắt chữ	px 100%	Thêm vào danh sách
+9	Module_GiaoDien_2_3_PhanLoai_NhapCBCS.cs:146-149 hàng 100/228/30, cột 88/50/86/184, nút cao 32 (:376); thẻ TheBoGocF60	Thẻ nhập liệu thiếu chỗ, nút cắt chữ, tiêu đề thẻ bị đè	Module trộn: chỗ đã LogicalToDeviceUnits, chỗ px 100% → không được đưa vào danh sách (nhân 2 lần)	Sửa trực tiếp bằng LogicalToDeviceUnits + thẻ tự nới tiêu đề
+10	Module_GiaoDien_2_5_*.cs:41, :95 (hàng 68, cột 72); 2_8_*.cs:33, :67-69 (hàng 52, cột 52/130); thẻ TheF16 Padding.Top = 46 (2_5:71, 2_8:50)	Bảng đè tiêu đề thẻ ở 150%	Như #9	Sửa trực tiếp + TheF16 tự nới tiêu đề
+11	Module_BoCucThichUng.cs:20 CoThietKe = 7x15 cố định	Form1_4 (7x17) có ô Krypton bị lề "nhân lặp" không được sửa	Hệ số suy ngược sai với form thiết kế 7x17	Suy cỡ thiết kế từ phông form (9pt→7x15, 9.5pt→7x17, MS Sans Serif→6x13)
+12	Module_TyLeDpi.cs:158 cảnh báo mỗi lần khởi động khi ≥150%	Máy 1920x1080 để 150% (mặc định laptop 15") luôn bị nhắc hạ Scale dù giao diện đủ chỗ	Chỉ xét %, không xét diện tích	Chỉ cảnh báo khi vùng làm việc quy về 100% nhỏ hơn 960x540 (vd. 1366x768 để 150%); lời nhắc mới nói rõ vẫn dùng được, có thanh cuộn
 
-Ngoài các mục trên, quét toàn bộ trường/hàm private/internal không còn khai báo thừa nào khác.
+Lỗi nhỏ, chưa sửa (ghi nhận): Form1_5_HeThong_KhungChinh.cs:1853 ước lượng vùng chứa bằng màn hình chính (chỉ dùng cho nạp trước, không ảnh hưởng hiển thị); Form2_9_PhanLoai_TrungTen.cs dựng giao diện bằng code với RowTemplate.Height = 38 (đã được autoscale cùng form, ổn); trang nằm trong kho chỉ được co giãn lại khi hiện ra lúc kéo form sang màn hình khác DPI (U3 trong báo cáo .NET 10 trước).
 
-3. Hàm / biến trùng có thể dùng chung
+3. Cơ chế co giãn tự động (sau bản vá)
+Windows + WinForms (PerMonitorV2, AutoScaleMode.Font): co giãn toàn bộ Designer theo DPI của màn hình, tự co giãn lại khi kéo form sang màn hình khác tỷ lệ.
+Module_TyLeDpi (bộ hiệu chỉnh px 100%): chụp kích thước ngay sau Designer, lúc Load giá trị nào module đã đổi thì nhân tỷ lệ DPI. Bản vá thêm Min/MaxSize của nhãn (bề rộng ngắt dòng). Giá trị không đổi giữ nguyên → không bao giờ nhân 2 lần; ở 100% không làm gì → không tốn CPU.
+Module_BoCucThichUng: màn hình nhỏ thì form/trang tự thu vừa vùng làm việc và hiện thanh cuộn thay vì bị cắt; màn hình lớn thì trang Dock = Fill + cột Percent tự giãn theo bề rộng.
+Thẻ tự vẽ (TheBoGocF4, nay thêm TheBoGocF60, TheF31, TheF16): tự nới vùng tiêu đề theo chiều cao chữ thật ở DPI hiện tại, cả khi đổi màn hình.
 
-Quét tự động thân hàm giống nhau giữa các tệp rồi so tay. Đa số cặp "giống" hóa ra khác thông số (tỷ lệ cột, lời chú thích, đường dẫn khác) hoặc dùng font/màu riêng từng module — gộp sẽ đổi giao diện.
+Chi phí: một lần duyệt cây control lúc mở form (đã có từ trước, nay thêm một từ điển nhãn), 0 tác vụ nền, 0 bộ đếm giờ, 0 thư viện mới, không ghi registry/AppData.
 
-Nhóm	Nhận xét	Kết luận
-DangKyNgat ở Module_ThuGonCSDL.cs:459 và Module_BaoVeDuLieu.cs:132	Thân giống hệt về hành vi (đăng ký sqlite3_interrupt khi hủy). Có thể chuyển 1 bản sang Module_KetNoiCSDL dạng internal static.	Cần anh quyết — an toàn, nhưng chỉ bớt 12 dòng và đụng 2 module bảo trì/sao lưu; tôi nghiêng về để nguyên. Chưa đưa vào bản vá.
-Cặp năm hiện tại / năm cũ: Form4_2 ↔ Form4_4 (~20 hàm giống: ApDungBoLoc, CapNhatComboBoxTuList, GhiTepThongKeSoLieu…), Form3_2 ↔ Form3_4, Form4_3 ↔ Form4_5	Đã có quyết định giữ riêng từng cặp để sửa năm cũ không ảnh hưởng năm hiện tại.	Không nên gộp
-SafeDecrypt (~30 bản; Form4_3:223 và Form4_5:311 giống hệt)	Các bản khác nhau về giá trị trả khi lỗi/khóa cũ; dính mã hóa V1–V5.	Không nên gộp
-DinhNhan (16 module Module_GiaoDien_*), DatDongRo (5), VeTieuDe (3), DapKieu, DinhThanhTrangThai, StyleKrypton…	Thân giống chữ nhưng dùng FontNhan/MauChuNhan/lề riêng của từng module; một số có tham số khác (k, khe, leTrai).	Không nên gộp
-Form3_1.TaiDuLieuAsync ↔ Form4_1.TaiDuLieuAsync; Module_GiaoDien_6_8 ↔ 6_9 (DinhBangNhap, DinhChanTrang)	Khác chi tiết (cờ dungLuotDangCo, tỷ lệ cột 22/21%, 24/25%).	Không nên gộp
-Các hàm mở kết nối (MoKetNoi, MoChiDoc, MoCsdl, Module_KetNoiCSDL)	Khác chế độ (chỉ đọc/ghi, pooling, thời gian chờ). Đã nêu trong báo cáo LamGon_DeBaoTri.md.	Không gộp mù
-Bản vá 0019 (chưa áp)
+4. Không đụng (và lý do)
+Tệp *.Designer.cs: giữ nguyên theo yêu cầu; mọi sửa nằm trong module giao diện.
+Chế độ "thu gọn khi màn hình nhỏ" (đổi phông toàn ứng dụng): chưa làm. Đổi Application.SetDefaultFont sẽ lệch phông bảng màu Krypton, lệch các Px() trong module và giả định của Module_TyLeDpi. Đề xuất làm giai đoạn 2 nếu cần, sau khi bản này chạy ổn.
+Không thêm form vào danh sách hiệu chỉnh khi module đã tự nhân DPI một phần (2_3, 2_5, 2_8, 6_8, 6_9): sẽ nhân 2 lần → sửa trực tiếp hoặc chụp trong module.
+Module_GiaoDien_1_6: bản vá 0021 đang sửa tệp này; TheBoGocF4 trong đó đã tự sửa tiêu đề, không cần đổi.
+Mã hóa, CSDL, nghiệp vụ: không đổi dòng nào.
+5. Chưa kiểm thử trên Windows thật
 
-Tệp: 0019-ro-ri-va-khai-bao-thua.patch (23 tệp, +35/−53 dòng, không đụng *.Designer.cs, không đụng mã hóa/CSDL). Áp: trong thư mục repo chạy git apply 0019-ro-ri-va-khai-bao-thua.patch. Build thử trên bản sao (.NET SDK 10.0.116): 0 lỗi. Nên chạy thử: mở/đóng Form3_4 vài lần, mở Form1_3 (Quên mật khẩu), lưu chế độ xét thi đua năm ở Form1_6.
-diff --git a/Form1_1_HeThong_DangNhap.cs b/Form1_1_HeThong_DangNhap.cs
-index df82c30..9b8a4c0 100644
---- a/Form1_1_HeThong_DangNhap.cs
-+++ b/Form1_1_HeThong_DangNhap.cs
-@@ -26,8 +26,6 @@ namespace PhanMemThiDua2026
-         // Đã phê duyệt: đếm sai + khóa tăng dần nằm ở Module_KhoaDangNhapTangDan (lưu bền trong csdl1)
-         private System.Windows.Forms.Timer? _dongHoKhoa;   // đếm ngược trên nút Đăng nhập khi đang bị khóa
-         // 🌟 UX: HIỆU ỨNG FOCUS CHUẨN WINDOWS 10/11
--        private static readonly Color FocusBorderColor = Color.FromArgb(0, 120, 215); // Xanh dương Win 11
--        private static readonly Color NormalBorderColor = Color.Silver;
-         private const int FocusBorderWidth = 2;
-         private const int NormalBorderWidth = 1;
-         // Kiểu giao diện (Form6_1_CaiDat_TrangChinh > Tab 2 > mục 11): true = "Hiện đại" (kiểu web: Module_GiaoDien_1_1_HeThong_DangNhapWeb),
-diff --git a/Form1_2_HeThong_DangKyTaiKhoan.cs b/Form1_2_HeThong_DangKyTaiKhoan.cs
-index e6ffbf7..e42a32f 100644
---- a/Form1_2_HeThong_DangKyTaiKhoan.cs
-+++ b/Form1_2_HeThong_DangKyTaiKhoan.cs
-@@ -1,5 +1,4 @@
--﻿using Krypton.Toolkit;
--using Microsoft.Data.Sqlite;
-+﻿using Microsoft.Data.Sqlite;
- using System.Diagnostics;
- namespace PhanMemThiDua2026
- {
-diff --git a/Form1_3_HeThong_QuenMatKhau.cs b/Form1_3_HeThong_QuenMatKhau.cs
-index 50d44fb..0db80c7 100644
---- a/Form1_3_HeThong_QuenMatKhau.cs
-+++ b/Form1_3_HeThong_QuenMatKhau.cs
-@@ -69,9 +69,11 @@ namespace PhanMemThiDua2026
-                 // Fallback an toàn nếu có lỗi
-                 try
-                 {
--                    if (PictureBox2 != null && Properties.Resources.ac != null)
-+                    // Mỗi lần đọc Properties.Resources.ac tạo 1 Bitmap mới: đọc 1 lần, chép rồi hủy bản tạm
-+                    using var anhTam = Properties.Resources.ac;
-+                    if (PictureBox2 != null && anhTam != null)
-                     {
--                        PictureBox2.Image = new Bitmap(Properties.Resources.ac);
-+                        PictureBox2.Image = new Bitmap(anhTam);
-                         PictureBox2.SizeMode = PictureBoxSizeMode.StretchImage;
-                     }
-                 }
-@@ -110,7 +112,7 @@ namespace PhanMemThiDua2026
-                     System.Diagnostics.Debug.WriteLine("Lỗi đọc ảnh từ CSDL: " + ex.Message);
-                 }
-             }
--            var macDinh = Properties.Resources.ac;
-+            using var macDinh = Properties.Resources.ac;   // bản tạm do Resources tạo: chép xong thì hủy
-             return macDinh != null ? new Bitmap(macDinh) : null;
-         }
-         private static byte[]? DocDuLieuAnhLinhHoat(System.Data.Common.DbDataReader reader, int ordinal)
-diff --git a/Form1_8_HeThong_TaiKhoanDaDangKy.cs b/Form1_8_HeThong_TaiKhoanDaDangKy.cs
-index 0532b3a..4c253c8 100644
---- a/Form1_8_HeThong_TaiKhoanDaDangKy.cs
-+++ b/Form1_8_HeThong_TaiKhoanDaDangKy.cs
-@@ -4,7 +4,6 @@
- using Microsoft.Data.Sqlite;
- using System.Data;
- using System.Diagnostics;
--using System.Reflection;
- namespace PhanMemThiDua2026
- {
-     //TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026
-diff --git a/Form1_9_HeThong_NhatKy.cs b/Form1_9_HeThong_NhatKy.cs
-index a9dd2eb..ac4905c 100644
---- a/Form1_9_HeThong_NhatKy.cs
-+++ b/Form1_9_HeThong_NhatKy.cs
-@@ -27,8 +27,6 @@ namespace PhanMemThiDua2026
-         private bool _sortAsc = false;
-         // Icon cột Hành động: tự vẽ + cache dùng chung ở Module_IconLuoi (không giải mã ảnh Resources, không co ảnh mỗi lần vẽ ô)
-         // 🔥 BIẾN CACHE FONT TĨNH (Tối ưu RAM & Handle GDI+, dùng chung biến tên Font từ Module_HeThong)
--        private static readonly Font _fontGridHeader = new Font(Module_HeThong.TenFontHeThong, 9F, FontStyle.Bold);
--        private static readonly Font _fontGridCell = new Font(Module_HeThong.TenFontHeThong, 9F, FontStyle.Regular);
-         private static readonly Font _fontStatus = new Font(Module_HeThong.TenFontHeThong, 9F, FontStyle.Regular);
-         // Đổi các biến toàn cục DataTable thành List
-         private List<NhatKyModel> _listFull = new List<NhatKyModel>();
-diff --git a/Form2_9_PhanLoai_TrungTen.cs b/Form2_9_PhanLoai_TrungTen.cs
-index 01183f2..9d83dfe 100644
---- a/Form2_9_PhanLoai_TrungTen.cs
-+++ b/Form2_9_PhanLoai_TrungTen.cs
-@@ -5,7 +5,6 @@ using Microsoft.Data.Sqlite;
- using System.ComponentModel;
- using System.Drawing.Drawing2D;
- using System.Globalization;
--using System.Reflection;
- using System.Runtime.InteropServices;
- using System.Text;
- namespace PhanMemThiDua2026
-diff --git a/Form3_15_ThiDua_NapQuyetDinh.cs b/Form3_15_ThiDua_NapQuyetDinh.cs
-index e78890d..33cfdf4 100644
---- a/Form3_15_ThiDua_NapQuyetDinh.cs
-+++ b/Form3_15_ThiDua_NapQuyetDinh.cs
-@@ -113,11 +113,6 @@
-             Text = chu, Dock = DockStyle.Top, Height = Px(30), ForeColor = Module_GiaoDienCapKhoa.XanhDam,
-             Font = Module_GiaoDienXanhLa.FontTieuDeThe, TextAlign = ContentAlignment.MiddleLeft, BackColor = Color.White
+Build chỉ chạy trên máy ảo Linux (EnableWindowsTargeting), chưa mở giao diện thật ở 125/150%. Cần thử trên máy Windows:
+
+Máy	Tỷ lệ	Trang cần xem
+Laptop 1366x768	100%, 125%	Khung chính, 2_3 Nhập CBCS, 6_8, 6_9, 6_7, 6_11
+Màn 1920x1080	125%, 150%	Tất cả trang ở bảng mục 2, thêm 1_8, 2_6, 7_1, 7_3, 3_8, 2_5, 2_8
+2 màn khác tỷ lệ (vd. laptop 150% + màn rời 100%)	kéo form qua lại	6_8, 7_3, 2_3: tiêu đề thẻ, nút, lưới không méo
+1366x768 để 150%		Phải hiện cảnh báo một lần lúc mở; 1920x1080 để 150% thì không
+
+Đổi tỷ lệ: chuột phải Desktop → Display settings → Scale, đăng xuất rồi đăng nhập lại trước khi mở phần mềm (để DPI hệ thống đúng). Tiêu chí đạt: không chữ bị cắt ở nút/ô/tiêu đề lưới, tiêu đề thẻ không bị đè, nhãn dài không rớt dòng sớm hơn ở 100%, form không vượt màn hình.
+
+Thử nhanh trên máy 100%: đặt Module_TyLeDpi.TyLeGiaLap = 1.5f trong Program.cs chỉ để xem nút/hàng có được nhân hay không (không giả lập được cỡ chữ thật, nhớ bỏ trước khi phát hành).
+
+6. Cách áp
+git apply --check 0023-GiaoDien_CoGianTheoDpi.patch
+git apply 0023-GiaoDien_CoGianTheoDpi.patch
+
+Thứ tự đã thử: 0015 → 0016 → 0017 → 0020 → 0021 → 0022 → 0023, tất cả áp sạch, build 0 lỗi. Áp 0023 một mình trên HEAD 6ec03be cũng được.
+
+Tệp đổi (12): Module_TyLeDpi.cs, Module_BoCucThichUng.cs, Module_BieuTuong.cs, Module_GiaoDien_2_3, 2_5, 2_8, 3_8, 6_7, 6_8, 6_9, 6_11, 7_3.
+diff --git a/Module_BieuTuong.cs b/Module_BieuTuong.cs
+index d60d052..d61f1c9 100644
+--- a/Module_BieuTuong.cs
++++ b/Module_BieuTuong.cs
+@@ -31,7 +31,10 @@ namespace PhanMemThiDua2026
+         private static readonly HashSet<string> FormCanHieuChinhDpi = new(StringComparer.Ordinal)
+         {
+             "Form1_9_HeThong_NhatKy", "Form3_2_ThiDua_CaNhan", "Form6_2_CaiDat_DanhSachDonVi", "Form6_4_CaiDat_DanhSachChucVu", "Form4_2_KhenThuong_CaNhan",
+-            "Form5_2_BaNhat_QuanLy", "Form5_3_BaNhat_SoVang", "Form6_3_CaiDat_DonViTrucThuoc", "Form6_6_CaiDat_TinhThanhPho"
++            "Form5_2_BaNhat_QuanLy", "Form5_3_BaNhat_SoVang", "Form6_3_CaiDat_DonViTrucThuoc", "Form6_6_CaiDat_TinhThanhPho",
++            // 17/12: module đặt hàng/cột/nút/lưới/ClientSize/MaximumSize nhãn bằng px 100%, không tự nhân DPI, gọi SAU Module_BieuTuongNut
++            "Form1_8_HeThong_TaiKhoanDaDangKy", "Form2_6_PhanLoai_XuatSangThongKe", "Form6_11_CaiDat_TyLeXetThiDuaNam",
++            "Form7_1_CongCu_SucKhoeCSDL", "Form7_3_CongCu_ChuyenGiaoDuLieu"
+             // Form3_5_ThiDua_TapTheNamCu (11/12): bố cục dùng chung Module_GiaoDien_3_3 đã tự nhân DPI => không hiệu chỉnh thêm
          };
--        private Label Nhan(string chu) => new()
--        {
--            Text = chu, Dock = DockStyle.Fill, Font = Module_GiaoDienXanhLa.FontNhan, ForeColor = MauPhu,
--            TextAlign = ContentAlignment.BottomLeft, BackColor = Color.White, Margin = new Padding(0, Px(2), 0, Px(2))
--        };
-         private Control BangThongTin()
-         {
-             var luoi = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, BackColor = Color.White };
-diff --git a/Form3_4_ThiDua_CaNhanNamCu.cs b/Form3_4_ThiDua_CaNhanNamCu.cs
-index d9cb968..01ad94a 100644
---- a/Form3_4_ThiDua_CaNhanNamCu.cs
-+++ b/Form3_4_ThiDua_CaNhanNamCu.cs
-@@ -88,6 +88,14 @@ namespace PhanMemThiDua2026
-                 _timKiemTimer.Stop();
-                 Module_HenLocThichUng.Chay(_timKiemTimer, ApplyFilter);
-             };
-+            // Giải phóng timer + cọ/định dạng vẽ số thứ tự khi form bị hủy (giống Form3_2_ThiDua_CaNhan)
-+            Disposed += (_, _) =>
-+            {
-+                _timKiemTimer?.Stop();
-+                _timKiemTimer?.Dispose();
-+                _rowHeaderBrush?.Dispose();
-+                _rowHeaderFormat?.Dispose();
-+            };
-             InitToolTips();
-             _isInitialized = true;
-             // Quét tệp năm cũ + nạp lưới (chạy nền) - ĐÚNG 1 lần; trước đây nạp 2 lần khi mở form
-diff --git a/Form3_6_ThiDua_XemTapTheNamCu.cs b/Form3_6_ThiDua_XemTapTheNamCu.cs
-index 672f8a0..ac35ba0 100644
---- a/Form3_6_ThiDua_XemTapTheNamCu.cs
-+++ b/Form3_6_ThiDua_XemTapTheNamCu.cs
-@@ -63,12 +63,6 @@ namespace PhanMemThiDua2026
-             dgv.RowHeadersVisible = false;
-             dgv.RowTemplate.Height = 36;
-         }
--        private void DatTieuDeForm()
--        {
--            string tenDonVi = LayTenTieuDoan();
--            if (string.IsNullOrWhiteSpace(tenDonVi)) tenDonVi = "ĐƠN VỊ";
--            this.Text = $"Thống kê phân loại thi đua tập thể - {tenDonVi} - {_namHienThi}";
--        }
-         private string LayTenTieuDoan()
-         {
-             try
-diff --git a/Form3_8_ThiDua_KetQuaTuan.cs b/Form3_8_ThiDua_KetQuaTuan.cs
-index ba75c5e..b84d8ba 100644
---- a/Form3_8_ThiDua_KetQuaTuan.cs
-+++ b/Form3_8_ThiDua_KetQuaTuan.cs
-@@ -1,7 +1,5 @@
--﻿using DocumentFormat.OpenXml.Bibliography;
--using Microsoft.Data.Sqlite;
-+﻿using Microsoft.Data.Sqlite;
- using System.Diagnostics;
--using static PhanMemThiDua2026.Module_IconLuoi;
- namespace PhanMemThiDua2026
- {
-     /// <summary>
-diff --git a/Form4_2_KhenThuong_CaNhan.cs b/Form4_2_KhenThuong_CaNhan.cs
-index df2b637..17ddc12 100644
---- a/Form4_2_KhenThuong_CaNhan.cs
-+++ b/Form4_2_KhenThuong_CaNhan.cs
-@@ -2,7 +2,6 @@
- ///
- ///TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026
- using ClosedXML.Excel;
--using Krypton.Toolkit;
- using Microsoft.Data.Sqlite;
- using System.Data;
- using System.Diagnostics;
-diff --git a/Form4_3_KhenThuong_TapThe.cs b/Form4_3_KhenThuong_TapThe.cs
-index 97a7957..4d340cf 100644
---- a/Form4_3_KhenThuong_TapThe.cs
-+++ b/Form4_3_KhenThuong_TapThe.cs
-@@ -1,5 +1,4 @@
- ﻿///TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026
--using Krypton.Toolkit;
- using Microsoft.Data.Sqlite;
- using System.Data;
- namespace PhanMemThiDua2026
-diff --git a/Form4_4_KhenThuong_CaNhanNamCu.cs b/Form4_4_KhenThuong_CaNhanNamCu.cs
-index b6f7b9b..6633db1 100644
---- a/Form4_4_KhenThuong_CaNhanNamCu.cs
-+++ b/Form4_4_KhenThuong_CaNhanNamCu.cs
-@@ -2,12 +2,10 @@
- ///
- ///TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026
- using ClosedXML.Excel;
--using Krypton.Toolkit;
- using Microsoft.Data.Sqlite;
- using System.Data;
- using System.Diagnostics;
- using System.Globalization;
--using System.Text;
- using static PhanMemThiDua2026.Module_KhenThuongCaNhanChung;
- namespace PhanMemThiDua2026
- {
-diff --git a/Form4_6_KhenThuong_ChiTiet.cs b/Form4_6_KhenThuong_ChiTiet.cs
-index 308bb07..9f52d47 100644
---- a/Form4_6_KhenThuong_ChiTiet.cs
-+++ b/Form4_6_KhenThuong_ChiTiet.cs
-@@ -1,7 +1,6 @@
- ﻿///TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026
- using Microsoft.Data.Sqlite;
- using System.Data;
--using System.Diagnostics;
- namespace PhanMemThiDua2026
- {
-     //TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026
-diff --git a/Form6_13_CaiDat_PhienBanVaLienHe.cs b/Form6_13_CaiDat_PhienBanVaLienHe.cs
-index 7307d65..c4c98a9 100644
---- a/Form6_13_CaiDat_PhienBanVaLienHe.cs
-+++ b/Form6_13_CaiDat_PhienBanVaLienHe.cs
-@@ -1,6 +1,5 @@
- ﻿///TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026
- using Krypton.Toolkit;
--using System.Security.Cryptography;
- using System.Security.Cryptography.X509Certificates;
- // ==== HẰNG SỐ DÙNG CHUNG (TRÁNH MAGIC STRING RẢI RÁC) ====
- namespace PhanMemThiDua2026
-diff --git a/Form7_1_CongCu_SucKhoeCSDL.cs b/Form7_1_CongCu_SucKhoeCSDL.cs
-index 3618cef..4af33e7 100644
---- a/Form7_1_CongCu_SucKhoeCSDL.cs
-+++ b/Form7_1_CongCu_SucKhoeCSDL.cs
-@@ -4,7 +4,6 @@ using Microsoft.Data.Sqlite;
- using System.Collections.Concurrent;
- using System.Data;
- using System.Diagnostics;
--using System.Runtime.InteropServices;
- using System.Text;
- namespace PhanMemThiDua2026
- {
-diff --git a/Module_ChuyenGiaoDuLieu.cs b/Module_ChuyenGiaoDuLieu.cs
-index 4e28ca2..f7c5406 100644
---- a/Module_ChuyenGiaoDuLieu.cs
-+++ b/Module_ChuyenGiaoDuLieu.cs
-@@ -3,7 +3,6 @@ using System.Buffers;
- using System.Collections.Concurrent;
- using System.Diagnostics;
- using System.Globalization;
--using System.Runtime.InteropServices;
- using System.Text.Encodings.Web;
- using System.Text.Json;
- using System.Text.Unicode;
-diff --git a/Module_GiaoDien_3_7_ThiDua_HoSoCBCS.cs b/Module_GiaoDien_3_7_ThiDua_HoSoCBCS.cs
-index f690ae0..2d0ffb7 100644
---- a/Module_GiaoDien_3_7_ThiDua_HoSoCBCS.cs
-+++ b/Module_GiaoDien_3_7_ThiDua_HoSoCBCS.cs
-@@ -1,10 +1,7 @@
- ﻿using Krypton.Toolkit;
--using System.Drawing;
- using System.Drawing.Drawing2D;
--using System.Reflection;
- using System.Runtime.InteropServices;
- using System.Text;
--using System.Threading;
- using System.Windows.Forms;
+         // Trang đã tự gọi Module_BoCucThichUng.CuonKhiQuaNho trong module giao diện riêng => không gắn thêm cuộn tự động
+diff --git a/Module_BoCucThichUng.cs b/Module_BoCucThichUng.cs
+index d56709c..b12d6ab 100644
+--- a/Module_BoCucThichUng.cs
++++ b/Module_BoCucThichUng.cs
+@@ -10,6 +10,15 @@
+         public static float HeSo(Control c) => Math.Max(1f, c.DeviceDpi / 96f);
+         public static int Px(Control c, float v) => (int)Math.Round(v * HeSo(c));
  
- namespace PhanMemThiDua2026
-diff --git a/Module_GiaoDien_6_12_CaiDat_BoQuaCanhBaoTyLe.cs b/Module_GiaoDien_6_12_CaiDat_BoQuaCanhBaoTyLe.cs
-index 3781925..c11d972 100644
---- a/Module_GiaoDien_6_12_CaiDat_BoQuaCanhBaoTyLe.cs
-+++ b/Module_GiaoDien_6_12_CaiDat_BoQuaCanhBaoTyLe.cs
-@@ -1,7 +1,6 @@
- ﻿///TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026
- #nullable enable
- using System.Drawing.Drawing2D;
--using System.Globalization;
- using System.Text;
- using Mf40 = PhanMemThiDua2026.Module_GiaoDien_6_12_CaiDat_BoQuaCanhBaoTyLe;
- namespace PhanMemThiDua2026
-diff --git a/Module_GiaoDien_6_8_CaiDat_TyLeQuyDinhE29.cs b/Module_GiaoDien_6_8_CaiDat_TyLeQuyDinhE29.cs
-index 3751f8b..67283d1 100644
---- a/Module_GiaoDien_6_8_CaiDat_TyLeQuyDinhE29.cs
-+++ b/Module_GiaoDien_6_8_CaiDat_TyLeQuyDinhE29.cs
-@@ -1,5 +1,4 @@
- ﻿using System.Diagnostics;
--using System.Drawing.Drawing2D;
- using System.Reflection;
- using Color = System.Drawing.Color;
- using Font = System.Drawing.Font;
-diff --git a/Module_GiaoDien_6_9_CaiDat_TyLeBanChiHuy.cs b/Module_GiaoDien_6_9_CaiDat_TyLeBanChiHuy.cs
-index c731303..a5ab6a5 100644
---- a/Module_GiaoDien_6_9_CaiDat_TyLeBanChiHuy.cs
-+++ b/Module_GiaoDien_6_9_CaiDat_TyLeBanChiHuy.cs
-@@ -1,5 +1,4 @@
- ﻿using System.Diagnostics;
--using System.Drawing.Drawing2D;
- using System.Reflection;
- using Color = System.Drawing.Color;
- using Font = System.Drawing.Font;
-diff --git a/Module_HeThong.cs b/Module_HeThong.cs
-index 0beeb93..83d1045 100644
---- a/Module_HeThong.cs
-+++ b/Module_HeThong.cs
-@@ -684,23 +684,30 @@ namespace PhanMemThiDua2026
++        // ───────────── Thẻ bo góc tự vẽ tiêu đề (17/12) ─────────────
++        // Thẻ vẽ tiêu đề ở y = viTriChu x tỷ lệ, nhưng module đặt Padding.Top bằng px 100% (34/36/46) => ở 150% nội dung đè chân chữ.
++        // Trả về Padding.Top tối thiểu cho chữ tiêu đề THẬT ở DPI hiện tại; thẻ chỉ NỚI khi thiếu (giống TheBoGocF4), 100%/125% không đổi.
++        public static int DemTieuDeToiThieu(Control the, Font font, float viTriChu, float demDuoi = 4F)
++        {
++            float k = the.DeviceDpi / 96f;
++            return (int)(viTriChu * k) + (int)Math.Ceiling(font.GetHeight(the.DeviceDpi)) + (int)Math.Round(demDuoi * k);
++        }
++
+         // ───────────── Lề ô nhập Krypton bị nhân lặp khi tỷ lệ màn hình ≠ 100% (đo 16/12) ─────────────
+         // Mỗi lần một khung con trong InitializeComponent gọi ResumeLayout, WinForms co giãn lại cả cây con. Ô nhập Krypton
+         // (chiều cao do phông quyết định) không xóa cờ "cần co giãn" => lề bị nhân lại MỖI lượt với cùng hệ số:
+@@ -17,12 +26,20 @@
+         // Hệ số mỗi lượt = cỡ chữ hiện tại / AutoScaleDimensions thiết kế (7x15, mọi form có ô Krypton). Lề là số nhỏ (0-12)
+         // nên suy ngược được: tìm (giá trị thiết kế, số lượt) khớp cả 4 cạnh rồi đặt lại = giá trị thiết kế co giãn ĐÚNG 1 lượt.
+         // Không khớp hoặc khớp với 1 lượt (lề đúng) => giữ nguyên. Gọi ngay sau InitializeComponent (Module_BieuTuongNut.ApDung).
+-        private static readonly SizeF CoThietKe = new(7F, 15F);
++        // AutoScaleDimensions lúc chạy đã bằng cỡ hiện tại => suy cỡ thiết kế từ phông form (phông tính bằng pt, không đổi theo DPI):
++        //   57 form phông mặc định (Segoe UI 9pt) = 7x15; Form1_4, Form5_4 (Segoe UI 9.5pt) = 7x17; Form1_6 (MS Sans Serif 8.25pt) = 6x13.
++        private static SizeF CoThietKe(Form f)
++        {
++            var p = f.Font;
++            if (p.Name.Contains("Sans Serif", StringComparison.OrdinalIgnoreCase)) return new SizeF(6F, 13F);
++            return p.SizeInPoints >= 9.4f ? new SizeF(7F, 17F) : new SizeF(7F, 15F);
++        }
+         public static void SuaLeNhanLapONhap(Form f)
+         {
+             if (f.AutoScaleMode != AutoScaleMode.Font) return;
+             var hienTai = f.CurrentAutoScaleDimensions;
+-            float fx = hienTai.Width / CoThietKe.Width, fy = hienTai.Height / CoThietKe.Height;
++            var coThietKe = CoThietKe(f);
++            float fx = hienTai.Width / coThietKe.Width, fy = hienTai.Height / coThietKe.Height;
+             if (fx <= 1.01f && fy <= 1.01f) return;   // 100%: không có nhân lặp
+             void Duyet(Control goc)
+             {
+diff --git a/Module_GiaoDien_2_3_PhanLoai_NhapCBCS.cs b/Module_GiaoDien_2_3_PhanLoai_NhapCBCS.cs
+index e4056b8..1eb769a 100644
+--- a/Module_GiaoDien_2_3_PhanLoai_NhapCBCS.cs
++++ b/Module_GiaoDien_2_3_PhanLoai_NhapCBCS.cs
+@@ -143,13 +143,13 @@ namespace PhanMemThiDua2026
+             tableLayoutPanel1.BackColor = MauNenTrang;
+             tableLayoutPanel1.Padding = new Padding(12, 10, 12, 8);
+             tableLayoutPanel1.RowStyles.Clear();
+-            tableLayoutPanel1.RowStyles.Add(new RowStyle(SizeType.Absolute, 100F));  // tìm kiếm + lệnh
+-            tableLayoutPanel1.RowStyles.Add(new RowStyle(SizeType.Absolute, 228F));  // thẻ nhập liệu (8 + 34 tiêu đề + 3 hàng + hàng nút)
++            tableLayoutPanel1.RowStyles.Add(new RowStyle(SizeType.Absolute, _f.LogicalToDeviceUnits(100)));  // tìm kiếm + lệnh (17/12: nhân DPI như nút)
++            tableLayoutPanel1.RowStyles.Add(new RowStyle(SizeType.Absolute, _f.LogicalToDeviceUnits(228)));  // thẻ nhập liệu (8 + 34 tiêu đề + 3 hàng + hàng nút)
+             tableLayoutPanel1.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));   // lưới ăn hết phần còn lại
+-            tableLayoutPanel1.RowStyles.Add(new RowStyle(SizeType.Absolute, 30F));   // thanh trạng thái
++            tableLayoutPanel1.RowStyles.Add(new RowStyle(SizeType.Absolute, _f.LogicalToDeviceUnits(30)));   // thanh trạng thái
+             tableLayoutPanel2.Margin = new Padding(0);
+             tableLayoutPanel2.ColumnStyles.Clear();
+-            tableLayoutPanel2.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 88F));
++            tableLayoutPanel2.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, _f.LogicalToDeviceUnits(88)));
+             tableLayoutPanel2.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 66F));
+             tableLayoutPanel2.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 34F));
+             pictureBox1.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+@@ -218,7 +218,7 @@ namespace PhanMemThiDua2026
+             tableLayoutPanel5.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 30F));
+             tableLayoutPanel5.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+             tableLayoutPanel5.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 30F));
+-            tableLayoutPanel5.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 50F));
++            tableLayoutPanel5.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, _f.LogicalToDeviceUnits(50)));
+             DinhNhan(label3, true); DinhNhan(label4); DinhNhan(label_LocGhiChu);
+             DinhODauVao(textBox_TimKiemTheoTen); DinhODauVao(comboBox_TimKiemDonVi); DinhODauVao(comboBox_LocGhiChu);
+             KieuNut(kryptonButton_LamMoiCacOTimKiem, NutVien);
+@@ -248,7 +248,7 @@ namespace PhanMemThiDua2026
+                 t.Margin = new Padding(0);
+             tableLayoutPanel9.ForeColor = MauChuDam;   // (trước đây xanh đậm 0,0,192)
+             tableLayoutPanel3.RowStyles.Clear();
+-            for (int i = 0; i < 3; i++) tableLayoutPanel3.RowStyles.Add(new RowStyle(SizeType.Absolute, 42F));
++            for (int i = 0; i < 3; i++) tableLayoutPanel3.RowStyles.Add(new RowStyle(SizeType.Absolute, _f.LogicalToDeviceUnits(42)));
+             tableLayoutPanel3.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+             // Cột nhãn đầu mỗi hàng rộng bằng nhau -> các ô nhập thẳng hàng giữa 3 hàng
+             DatCot(tableLayoutPanel8, (86, true), (30, false), (0, false), (14, false), (0, false), (12, false), (0, false), (44, false));
+@@ -268,9 +268,9 @@ namespace PhanMemThiDua2026
+             // Hàng nút: [ trống ........ ][Lên][Xuống][Thêm mới]
+             tableLayoutPanel7.ColumnStyles.Clear();
+             tableLayoutPanel7.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+-            tableLayoutPanel7.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 184F));
+-            tableLayoutPanel7.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 184F));
+-            tableLayoutPanel7.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 184F));
++            tableLayoutPanel7.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, _f.LogicalToDeviceUnits(184)));
++            tableLayoutPanel7.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, _f.LogicalToDeviceUnits(184)));
++            tableLayoutPanel7.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, _f.LogicalToDeviceUnits(184)));
+             KieuNut(kryptonButton1_DiChuyenDataCBCSLen, NutVien);
+             KieuNut(kryptonButton1_DiChuyenDataCBCSXuong, NutVien);
+             KieuNut(btnThemMoi, NutXanhLa);
+@@ -285,7 +285,7 @@ namespace PhanMemThiDua2026
+             foreach (var c in cot)
+             {
+                 if (c.Rong == 0) t.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+-                else t.ColumnStyles.Add(c.TuyetDoi ? new ColumnStyle(SizeType.Absolute, c.Rong) : new ColumnStyle(SizeType.Percent, c.Rong));
++                else t.ColumnStyles.Add(c.TuyetDoi ? new ColumnStyle(SizeType.Absolute, t.LogicalToDeviceUnits(c.Rong)) : new ColumnStyle(SizeType.Percent, c.Rong));   // cột tuyệt đối: px thiết kế => nhân DPI
+             }
+         }
+         private void DinhComboBoTron()
+@@ -373,7 +373,7 @@ namespace PhanMemThiDua2026
+         {
+             b.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+             b.Margin = margin;
+-            b.Height = 32;
++            b.Height = b.LogicalToDeviceUnits(32);
+         }
+         private static void KieuNut(Krypton.Toolkit.KryptonButton b, (Color Nen, Color Hover, Color Down, Color Vien, Color Chu) m)
+             => Module_GiaoDienChung.KieuNutVienDeuTrangThai(b, m, FontNut);
+@@ -382,7 +382,24 @@ namespace PhanMemThiDua2026
+         {
+             private string _tieuDe = "";
+             [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
+-            public string TieuDe { get => _tieuDe; set { _tieuDe = value ?? ""; Invalidate(); } }
++            public string TieuDe { get => _tieuDe; set { _tieuDe = value ?? ""; DamBaoDemTieuDe(); Invalidate(); } }
++            // 17/12: Padding.Top do module đặt px 100% (34) mà tiêu đề vẽ ở y = 10 x tỷ lệ => ở 150% nội dung đè chân chữ. Chỉ NỚI khi thiếu.
++            private void DamBaoDemTieuDe()
++            {
++                if (_tieuDe.Length == 0) return;
++                int can = Module_BoCucThichUng.DemTieuDeToiThieu(this, FontTieuDeThe, 10F);
++                if (Padding.Top < can) Padding = new Padding(Padding.Left, can, Padding.Right, Padding.Bottom);
++            }
++            protected override void OnPaddingChanged(EventArgs e)
++            {
++                DamBaoDemTieuDe();   // đặt lại Padding => gọi lại đúng 1 lần, lần sau đã đủ nên dừng
++                base.OnPaddingChanged(e);
++            }
++            protected override void OnDpiChangedAfterParent(EventArgs e)
++            {
++                base.OnDpiChangedAfterParent(e);
++                DamBaoDemTieuDe();
++            }
+             public TheBoGocF60()
+             {
+                 SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw | ControlStyles.UserPaint, true);
+diff --git a/Module_GiaoDien_2_5_PhanLoai_LamMoiKetQua.cs b/Module_GiaoDien_2_5_PhanLoai_LamMoiKetQua.cs
+index 2f1312c..072b45c 100644
+--- a/Module_GiaoDien_2_5_PhanLoai_LamMoiKetQua.cs
++++ b/Module_GiaoDien_2_5_PhanLoai_LamMoiKetQua.cs
+@@ -38,7 +38,7 @@ namespace PhanMemThiDua2026
+                     t1.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+                     t1.RowStyles.Clear();
+                     t1.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+-                    t1.RowStyles.Add(new RowStyle(SizeType.Absolute, 68F));
++                    t1.RowStyles.Add(new RowStyle(SizeType.Absolute, f.LogicalToDeviceUnits(68)));   // 17/12: px thiết kế => nhân DPI
+                 }
+                 var t4 = Tim<TableLayoutPanel>(f, "tableLayoutPanel4");
+                 if (t4 != null)
+@@ -92,7 +92,7 @@ namespace PhanMemThiDua2026
+                 t3.BackColor = Color.White;
+                 t3.Margin = new Padding(0);
+                 t3.ColumnStyles.Clear();
+-                t3.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 72F));
++                t3.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, f.LogicalToDeviceUnits(72)));
+                 t3.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+                 t3.RowStyles.Clear();
+                 t3.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+@@ -336,7 +336,24 @@ namespace PhanMemThiDua2026
+         private static readonly Font FontTieuDe = new Font(Module_HeThong.TenFontHeThongDam, 11.5F, FontStyle.Regular, GraphicsUnit.Point);
+         private string _tieuDe = "";
+         [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
+-        public string TieuDe { get => _tieuDe; set { _tieuDe = value; Invalidate(); } }
++        public string TieuDe { get => _tieuDe; set { _tieuDe = value; DamBaoDemTieuDe(); Invalidate(); } }
++        // 17/12: tiêu đề vẽ trong dải y = 12..38 (x tỷ lệ) nhưng module đặt Padding.Top = 46 px 100% => ở 150% bảng đè chữ tiêu đề. Chỉ NỚI khi thiếu.
++        private void DamBaoDemTieuDe()
++        {
++            if (string.IsNullOrEmpty(_tieuDe)) return;
++            int can = LogicalToDeviceUnits(46);
++            if (Padding.Top < can) Padding = new Padding(Padding.Left, can, Padding.Right, Padding.Bottom);
++        }
++        protected override void OnPaddingChanged(EventArgs e)
++        {
++            DamBaoDemTieuDe();   // đặt lại Padding => gọi lại đúng 1 lần, lần sau đã đủ nên dừng
++            base.OnPaddingChanged(e);
++        }
++        protected override void OnDpiChangedAfterParent(EventArgs e)
++        {
++            base.OnDpiChangedAfterParent(e);
++            DamBaoDemTieuDe();
++        }
+         public TheF16()
+         {
+             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+diff --git a/Module_GiaoDien_2_8_PhanLoai_PhanTichQuanSo.cs b/Module_GiaoDien_2_8_PhanLoai_PhanTichQuanSo.cs
+index 88c0a2d..0168b5f 100644
+--- a/Module_GiaoDien_2_8_PhanLoai_PhanTichQuanSo.cs
++++ b/Module_GiaoDien_2_8_PhanLoai_PhanTichQuanSo.cs
+@@ -30,7 +30,7 @@ namespace PhanMemThiDua2026
+                 t2.BackColor = MauNen;
+                 t2.Padding = new Padding(14, 10, 14, 8);
+                 t2.RowStyles.Clear();
+-                t2.RowStyles.Add(new RowStyle(SizeType.Absolute, 52F));
++                t2.RowStyles.Add(new RowStyle(SizeType.Absolute, f.LogicalToDeviceUnits(52)));   // 17/12: px thiết kế => nhân DPI
+                 t2.RowStyles.Add(new RowStyle(SizeType.Percent, 46F));
+                 t2.RowStyles.Add(new RowStyle(SizeType.Percent, 54F));
+                 DinhDauTrang(f, t1);
+@@ -64,9 +64,9 @@ namespace PhanMemThiDua2026
+             t1.BackColor = MauNen;
+             t1.Margin = new Padding(0);
+             t1.ColumnStyles.Clear();
+-            t1.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 52F));
++            t1.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, f.LogicalToDeviceUnits(52)));
+             t1.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+-            t1.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 130F));
++            t1.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, f.LogicalToDeviceUnits(130)));
+             t1.RowStyles.Clear();
+             t1.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+             var pic = Tim<PictureBox>(f, "pictureBox1");
+diff --git a/Module_GiaoDien_3_8_ThiDua_KetQuaTuan.cs b/Module_GiaoDien_3_8_ThiDua_KetQuaTuan.cs
+index d168dcb..b388c98 100644
+--- a/Module_GiaoDien_3_8_ThiDua_KetQuaTuan.cs
++++ b/Module_GiaoDien_3_8_ThiDua_KetQuaTuan.cs
+@@ -35,6 +35,8 @@ namespace PhanMemThiDua2026
+ 
+         public static void ApDung(Form f)
+         {
++            // 17/12: chụp trước khi module đặt px 100% => HieuChinh nhân đúng tỷ lệ DPI phần đã đổi (form gọi module trước Module_BieuTuongNut)
++            var chupDpi = Module_TyLeDpi.Chup(f);
+             // Tạm dừng dàn trang cả cây control: chỉ dàn 1 lượt khi xong (đo 16/12: tránh dàn lại sau từng lần gán lề/phông/cột)
+             Module_TamDungBoCuc.ChayKhongDanTrang(f, () =>
+             {
+@@ -53,6 +55,7 @@ namespace PhanMemThiDua2026
+                     f.ResumeLayout(true);
+                 }
+             });
++            Module_TyLeDpi.HieuChinh(f, chupDpi);   // 125%/150%: hàng/cột/nút/lưới/ClientSize/nhãn đặt bằng px 100% => nhân DPI; 100% không đổi
+         }
+         private static void An(Action viec, string ten)
+         {
+diff --git a/Module_GiaoDien_6_11_CaiDat_TyLeXetThiDuaNam.cs b/Module_GiaoDien_6_11_CaiDat_TyLeXetThiDuaNam.cs
+index c9ab79f..6ea50b9 100644
+--- a/Module_GiaoDien_6_11_CaiDat_TyLeXetThiDuaNam.cs
++++ b/Module_GiaoDien_6_11_CaiDat_TyLeXetThiDuaNam.cs
+@@ -142,7 +142,7 @@ namespace PhanMemThiDua2026
+                 {
+                     Name = "label_QuyTacTyLe",
+                     AutoSize = true,
+-                    MaximumSize = new Size(460, 0), // <-- Tăng từ 290 lên 460 để chữ không bị rớt dòng
++                    MaximumSize = new Size(Module_BoCucThichUng.Px(f, 460), 0), // <-- Tăng từ 290 lên 460 để chữ không bị rớt dòng
+                     Font = FontNhan,
+                     ForeColor = MauChuNhan,
+                     BackColor = Color.White,
+@@ -153,7 +153,7 @@ namespace PhanMemThiDua2026
+                 {
+                     Name = "label_TrangThaiTyLe",
+                     AutoSize = true,
+-                    MaximumSize = new Size(460, 0), // <-- Tăng từ 290 lên 460
++                    MaximumSize = new Size(Module_BoCucThichUng.Px(f, 460), 0), // <-- Tăng từ 290 lên 460
+                     Font = FontNhanDam,
+                     ForeColor = MauChuNhan,
+                     BackColor = Color.White,
+diff --git a/Module_GiaoDien_6_7_CaiDat_LichXet.cs b/Module_GiaoDien_6_7_CaiDat_LichXet.cs
+index dcceffb..a6c4102 100644
+--- a/Module_GiaoDien_6_7_CaiDat_LichXet.cs
++++ b/Module_GiaoDien_6_7_CaiDat_LichXet.cs
+@@ -36,6 +36,8 @@ namespace PhanMemThiDua2026
+ 
+         public static void ApDung(Form f)
+         {
++            // 17/12: chụp trước khi module đặt px 100% => HieuChinh nhân đúng tỷ lệ DPI phần đã đổi (form gọi module trước Module_BieuTuongNut)
++            var chupDpi = Module_TyLeDpi.Chup(f);
+             f.SuspendLayout();
              try
              {
-                 bool isExternalConn = conn != null;
--                if (!isExternalConn)
--                {
--                    string dbPath = Module_DanduongGPS.DuongDanCSDL2;
--                    if (string.IsNullOrWhiteSpace(dbPath) || !File.Exists(dbPath)) return false;
--                    conn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(dbPath));
--                    await conn.OpenAsync();
--                }
--                using (var cmd = conn!.CreateCommand())
-+                try
-                 {
--                    if (tran != null) cmd.Transaction = tran;
--                    cmd.CommandText = $@"
-+                    if (!isExternalConn)
-+                    {
-+                        string dbPath = Module_DanduongGPS.DuongDanCSDL2;
-+                        if (string.IsNullOrWhiteSpace(dbPath) || !File.Exists(dbPath)) return false;
-+                        conn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(dbPath));
-+                        await conn.OpenAsync();
-+                    }
-+                    using (var cmd = conn!.CreateCommand())
-+                    {
-+                        if (tran != null) cmd.Transaction = tran;
-+                        cmd.CommandText = $@"
-                 INSERT OR REPLACE INTO {Module_CheDoDoiTuong.CBCS_CheDoXetNam} (ID, ChoPhepCheDoXetThiDuaNam)
-                 VALUES (1, @val);";
--                    cmd.Parameters.AddWithValue("@val", valToSave);
--                    await cmd.ExecuteNonQueryAsync();
-+                        cmd.Parameters.AddWithValue("@val", valToSave);
-+                        await cmd.ExecuteNonQueryAsync();
-+                    }
-+                }
-+                finally
-+                {
-+                    // Lỗi khi mở/ghi (vd. CSDL đang khóa) vẫn đóng kết nối tự mở; kết nối nơi gọi truyền vào thì không đụng
-+                    if (!isExternalConn) conn?.Dispose();
-                 }
--                if (!isExternalConn) conn.Dispose();
-                 // Ghi trong giao dịch của nơi gọi (CHƯA commit): không đụng bộ đệm, không báo. Form khác nghe sự kiện mà đọc
-                 // CSDL lúc này vẫn thấy giá trị CŨ; giao dịch bị hủy thì bộ đệm sai. Nơi gọi commit xong tự đọc lại + báo.
-                 if (tran != null) return true;
-diff --git a/Module_TrangThaiHeThong.cs b/Module_TrangThaiHeThong.cs
-index b9b096f..f479d3a 100644
---- a/Module_TrangThaiHeThong.cs
-+++ b/Module_TrangThaiHeThong.cs
-@@ -24,7 +24,6 @@ namespace PhanMemThiDua2026
-         private static readonly Color MauChu = Color.FromArgb(35, 47, 62);
-         private static readonly Color MauPhu = Color.FromArgb(105, 119, 138);
-         private static readonly Color MauXanh = Color.FromArgb(37, 99, 235);
--        private static readonly Color MauXanhLa = Color.FromArgb(5, 150, 105);
-         private static readonly Color MauVien = Color.FromArgb(225, 232, 241);
-         private static string FontUI
+@@ -54,6 +56,7 @@ namespace PhanMemThiDua2026
+             {
+                 f.ResumeLayout(true);
+             }
++            Module_TyLeDpi.HieuChinh(f, chupDpi);   // 125%/150%: hàng/cột/nút/lưới/ClientSize/nhãn đặt bằng px 100% => nhân DPI; 100% không đổi
+         }
+         private static void An(Action viec, string ten)
          {
+diff --git a/Module_GiaoDien_6_8_CaiDat_TyLeQuyDinhE29.cs b/Module_GiaoDien_6_8_CaiDat_TyLeQuyDinhE29.cs
+index 67283d1..599b653 100644
+--- a/Module_GiaoDien_6_8_CaiDat_TyLeQuyDinhE29.cs
++++ b/Module_GiaoDien_6_8_CaiDat_TyLeQuyDinhE29.cs
+@@ -53,6 +53,8 @@ namespace PhanMemThiDua2026
+         // Trong Module_GiaoDien_6_8_CaiDat_TyLeQuyDinhE29.cs
+         public static void ApDung(Form f)
+         {
++            // 17/12: chụp trước khi module đặt px 100%; HieuChinh ngay sau (TRƯỚC ThemPhanSoLuong - phần đó tự nhân DPI) => không nhân 2 lần
++            var chupDpi = Module_TyLeDpi.Chup(f);
+             // Tạm dừng dàn trang cả cây control: chỉ dàn 1 lượt khi xong (đo 16/12: tránh dàn lại sau từng lần gán lề/phông/cột)
+             Module_TamDungBoCuc.ChayKhongDanTrang(f, () =>
+             {
+@@ -72,6 +74,7 @@ namespace PhanMemThiDua2026
+                     f.ResumeLayout(true);
+                 }
+             });
++            Module_TyLeDpi.HieuChinh(f, chupDpi);   // 125%/150%: hàng/cột/nút/lưới/ClientSize/nhãn đặt bằng px 100% => nhân DPI; 100% không đổi
+         }
+         private static void DinhBangNhap(Form f)
+         {
+@@ -109,7 +112,7 @@ namespace PhanMemThiDua2026
+                         break;
+                     case Krypton.Toolkit.KryptonTextBox tb:
+                         tb.Anchor = AnchorStyles.None;
+-                        tb.Width = 84;
++                        tb.Width = Module_BoCucThichUng.Px(f, 84);   // ô nhập không nằm trong bản chụp DPI => nhân trực tiếp
+                         tb.Margin = new Padding(3);
+                         tb.StateCommon.Back.Color1 = Color.White;
+                         KieuOKrypton(tb.StateCommon.Border, tb.StateActive.Border);
+diff --git a/Module_GiaoDien_6_9_CaiDat_TyLeBanChiHuy.cs b/Module_GiaoDien_6_9_CaiDat_TyLeBanChiHuy.cs
+index a5ab6a5..fe35c3d 100644
+--- a/Module_GiaoDien_6_9_CaiDat_TyLeBanChiHuy.cs
++++ b/Module_GiaoDien_6_9_CaiDat_TyLeBanChiHuy.cs
+@@ -100,6 +100,8 @@ namespace PhanMemThiDua2026
+         // Trong Module_GiaoDien_6_9_CaiDat_TyLeBanChiHuy.cs
+         public static void ApDung(Form f)
+         {
++            // 17/12: chụp trước khi module đặt px 100%; HieuChinh ngay sau (TRƯỚC ThemPhanSoLuong - phần đó tự nhân DPI) => không nhân 2 lần
++            var chupDpi = Module_TyLeDpi.Chup(f);
+             // Tạm dừng dàn trang cả cây control: chỉ dàn 1 lượt khi xong (đo 16/12: tránh dàn lại sau từng lần gán lề/phông/cột)
+             Module_TamDungBoCuc.ChayKhongDanTrang(f, () =>
+             {
+@@ -119,6 +121,7 @@ namespace PhanMemThiDua2026
+                     f.ResumeLayout(true);
+                 }
+             });
++            Module_TyLeDpi.HieuChinh(f, chupDpi);   // 125%/150%: hàng/cột/nút/lưới/ClientSize/nhãn đặt bằng px 100% => nhân DPI; 100% không đổi
+         }
+         private static void DinhBangNhap(Form f)
+         {
+@@ -156,7 +159,7 @@ namespace PhanMemThiDua2026
+                         break;
+                     case Krypton.Toolkit.KryptonTextBox tb:
+                         tb.Anchor = AnchorStyles.None;
+-                        tb.Width = 84;
++                        tb.Width = Module_BoCucThichUng.Px(f, 84);   // ô nhập không nằm trong bản chụp DPI => nhân trực tiếp
+                         tb.Margin = new Padding(3);
+                         tb.StateCommon.Back.Color1 = Color.White;
+                         KieuOKrypton(tb.StateCommon.Border, tb.StateActive.Border);
+diff --git a/Module_GiaoDien_7_3_CongCu_ChuyenGiaoDuLieu.cs b/Module_GiaoDien_7_3_CongCu_ChuyenGiaoDuLieu.cs
+index 2ae89ee..3ddce03 100644
+--- a/Module_GiaoDien_7_3_CongCu_ChuyenGiaoDuLieu.cs
++++ b/Module_GiaoDien_7_3_CongCu_ChuyenGiaoDuLieu.cs
+@@ -403,10 +403,27 @@ namespace PhanMemThiDua2026
+             public string TieuDe
+             {
+                 get => _tieuDe;
+-                set { _tieuDe = value ?? ""; Invalidate(); }
++                set { _tieuDe = value ?? ""; DamBaoDemTieuDe(); Invalidate(); }
+             }
+             [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
+             public bool LaHeader { get; set; }
++            // 17/12: Padding.Top do module đặt px 100% (34) mà tiêu đề vẽ ở y = 11 x tỷ lệ => ở 150% nội dung đè chân chữ. Chỉ NỚI khi thiếu.
++            private void DamBaoDemTieuDe()
++            {
++                if (_tieuDe.Length == 0 || LaHeader) return;
++                int can = Module_BoCucThichUng.DemTieuDeToiThieu(this, FontTieuDeThe, 11F);
++                if (Padding.Top < can) Padding = new Padding(Padding.Left, can, Padding.Right, Padding.Bottom);
++            }
++            protected override void OnPaddingChanged(EventArgs e)
++            {
++                DamBaoDemTieuDe();   // đặt lại Padding => gọi lại đúng 1 lần, lần sau đã đủ nên dừng
++                base.OnPaddingChanged(e);
++            }
++            protected override void OnDpiChangedAfterParent(EventArgs e)
++            {
++                base.OnDpiChangedAfterParent(e);
++                DamBaoDemTieuDe();
++            }
+             public TheF31()
+             {
+                 SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
+diff --git a/Module_TyLeDpi.cs b/Module_TyLeDpi.cs
+index 03d16d7..c87551f 100644
+--- a/Module_TyLeDpi.cs
++++ b/Module_TyLeDpi.cs
+@@ -12,7 +12,8 @@ namespace PhanMemThiDua2026
+     ///     TableLayoutPanel, chiều cao dòng/tiêu đề lưới, ClientSize của form.
+     ///  2) HieuChinh(f, chup) lúc Load: giá trị nào KHÁC bản chụp => do module đặt bằng px 100% => nhân tỷ lệ DPI.
+     ///     Giá trị không đổi (đã được Windows co giãn) giữ nguyên => không nhân 2 lần. Ở 100% (96 DPI) không làm gì.
+-    /// Chỉ dùng cho form có module KHÔNG tự nhân DPI (danh sách trong Module_BieuTuongNut).
++    /// Chỉ dùng cho form có module KHÔNG tự nhân DPI (danh sách trong Module_BieuTuongNut), hoặc module tự gọi Chup/HieuChinh
++    /// quanh phần đặt px 100% của mình (3_8, 6_7, 6_8, 6_9: form gọi module trước Module_BieuTuongNut / module còn thêm phần đã nhân DPI).
+     /// </summary>
+     internal static class Module_TyLeDpi
+     {
+@@ -22,6 +23,7 @@ namespace PhanMemThiDua2026
+             public readonly Dictionary<Control, (Size Co, Size Min, Size Max)> Nut = new();
+             public readonly Dictionary<DataGridView, (int Dong, int TieuDe)> Luoi = new();
+             public readonly Dictionary<SplitContainer, int> Chia = new();
++            public readonly Dictionary<Control, (Size Min, Size Max)> Nhan = new();   // nhãn: module hay đặt MaximumSize (vd. 460,0) để ngắt dòng
+             public Size ClientSize;
+         }
+         public static BanChup Chup(Form f)
+@@ -46,6 +48,9 @@ namespace PhanMemThiDua2026
+                         case SplitContainer sc:
+                             c.Chia[sc] = sc.SplitterDistance;
+                             break;
++                        case Label or KryptonLabel:
++                            c.Nhan[x] = (x.MinimumSize, x.MaximumSize);
++                            break;
+                     }
+                     if (x.HasChildren) Duyet(x);
+                 }
+@@ -120,6 +125,13 @@ namespace PhanMemThiDua2026
+                     try { sc.SplitterDistance = Math.Min(S(sc.SplitterDistance), Math.Max(sc.Panel1MinSize, sc.Height - sc.Panel2MinSize - sc.SplitterWidth)); }
+                     catch (ArgumentException) { }
+                 }
++                // Nhãn: chỉ Min/MaxSize (bề rộng ngắt dòng). Size của nhãn AutoSize tự theo chữ nên không đụng.
++                foreach (var (x, (min, max)) in c.Nhan)
++                {
++                    if (x.IsDisposed) continue;
++                    if (x.MinimumSize != min) x.MinimumSize = new Size(S(x.MinimumSize.Width), S(x.MinimumSize.Height));
++                    if (x.MaximumSize != max) x.MaximumSize = new Size(S(x.MaximumSize.Width), S(x.MaximumSize.Height));
++                }
+                 foreach (var (d, (dong, tieuDe)) in c.Luoi)
+                 {
+                     if (d.IsDisposed) continue;
+@@ -155,12 +167,17 @@ namespace PhanMemThiDua2026
+                     dpiX = graphics.DpiX;
+                 }
+                 float scalePercentage = (dpiX / 96f) * 100f; // 100% = 96 DPI
+-                if (scalePercentage >= 150f)
++                // 17/12: giao diện đã tự co giãn theo DPI và tự cuộn khi thiếu chỗ => 150% trên màn 1920x1080 vẫn đủ (1280x720 điểm).
++                // Chỉ cảnh báo khi vùng làm việc QUY VỀ 100% quá chật (vd. laptop 1366x768 để 150% => ~910x480), không cảnh báo theo % đơn thuần.
++                var vung = Screen.PrimaryScreen?.WorkingArea ?? Rectangle.Empty;
++                float k = dpiX / 96f;
++                int rongLogic = (int)(vung.Width / k), caoLogic = (int)(vung.Height / k);
++                if (vung.Width > 0 && (rongLogic < RongLogicToiThieu || caoLogic < CaoLogicToiThieu))
+                 {
+                     MessageBox.Show(
+-                        $"Hệ thống phát hiện tỷ lệ hiển thị màn hình (Scale/Zoom) của máy tính đang ở mức {Math.Round(scalePercentage)}%.\n\n" +
+-                        "Điều này có thể làm một số giao diện của phần mềm bị phóng to quá mức, che khuất nút bấm hoặc hiển thị không chính xác.\n\n" +
+-                        "Khuyến nghị: Nhấn chuột phải vào màn hình Desktop -> Chọn 'Display settings' -> Chỉnh mục 'Scale' về mức 100% hoặc tối đa 125% để có trải nghiệm tốt nhất.",
++                        $"Màn hình chính đang ở tỷ lệ hiển thị (Scale) {Math.Round(scalePercentage)}% nên vùng hiển thị chỉ còn tương đương {rongLogic} x {caoLogic} điểm ở mức 100%.\n\n" +
++                        "Phần mềm vẫn dùng được (các trang sẽ có thanh cuộn), nhưng hiển thị sẽ chật.\n\n" +
++                        "Khuyến nghị: Nhấn chuột phải vào màn hình Desktop -> Chọn 'Display settings' -> Giảm mục 'Scale' xuống một mức (vd. 125% hoặc 100%) để có trải nghiệm tốt nhất.",
+                         "Cảnh báo tỷ lệ màn hình",
+                         MessageBoxButtons.OK,
+                         MessageBoxIcon.Warning);
+@@ -171,5 +188,7 @@ namespace PhanMemThiDua2026
+                 Debug.WriteLine("Lỗi kiểm tra DPI màn hình: " + ex.Message);
+             }
+         }
++        // Vùng làm việc tối thiểu (điểm ở 100%) để trang chính không phải cuộn quá nhiều: 1366x768 ở 125% (~1092x582) vẫn đạt.
++        private const int RongLogicToiThieu = 960, CaoLogicToiThieu = 540;
+     }
+ }

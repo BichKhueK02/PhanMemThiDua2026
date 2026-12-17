@@ -142,7 +142,7 @@ namespace PhanMemThiDua2026
                 {
                     Name = "label_QuyTacTyLe",
                     AutoSize = true,
-                    MaximumSize = new Size(460, 0), // <-- Tăng từ 290 lên 460 để chữ không bị rớt dòng
+                    MaximumSize = new Size(Module_BoCucThichUng.Px(f, 460), 0), // <-- Tăng từ 290 lên 460 để chữ không bị rớt dòng
                     Font = FontNhan,
                     ForeColor = MauChuNhan,
                     BackColor = Color.White,
@@ -153,7 +153,7 @@ namespace PhanMemThiDua2026
                 {
                     Name = "label_TrangThaiTyLe",
                     AutoSize = true,
-                    MaximumSize = new Size(460, 0), // <-- Tăng từ 290 lên 460
+                    MaximumSize = new Size(Module_BoCucThichUng.Px(f, 460), 0), // <-- Tăng từ 290 lên 460
                     Font = FontNhanDam,
                     ForeColor = MauChuNhan,
                     BackColor = Color.White,

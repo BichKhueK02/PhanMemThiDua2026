@@ -38,7 +38,7 @@ namespace PhanMemThiDua2026
                     t1.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
                     t1.RowStyles.Clear();
                     t1.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-                    t1.RowStyles.Add(new RowStyle(SizeType.Absolute, 68F));
+                    t1.RowStyles.Add(new RowStyle(SizeType.Absolute, f.LogicalToDeviceUnits(68)));   // 17/12: px thiết kế => nhân DPI
                 }
                 var t4 = Tim<TableLayoutPanel>(f, "tableLayoutPanel4");
                 if (t4 != null)
@@ -92,7 +92,7 @@ namespace PhanMemThiDua2026
                 t3.BackColor = Color.White;
                 t3.Margin = new Padding(0);
                 t3.ColumnStyles.Clear();
-                t3.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 72F));
+                t3.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, f.LogicalToDeviceUnits(72)));
                 t3.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
                 t3.RowStyles.Clear();
                 t3.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
@@ -336,7 +336,24 @@ namespace PhanMemThiDua2026
         private static readonly Font FontTieuDe = new Font(Module_HeThong.TenFontHeThongDam, 11.5F, FontStyle.Regular, GraphicsUnit.Point);
         private string _tieuDe = "";
         [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
-        public string TieuDe { get => _tieuDe; set { _tieuDe = value; Invalidate(); } }
+        public string TieuDe { get => _tieuDe; set { _tieuDe = value; DamBaoDemTieuDe(); Invalidate(); } }
+        // 17/12: tiêu đề vẽ trong dải y = 12..38 (x tỷ lệ) nhưng module đặt Padding.Top = 46 px 100% => ở 150% bảng đè chữ tiêu đề. Chỉ NỚI khi thiếu.
+        private void DamBaoDemTieuDe()
+        {
+            if (string.IsNullOrEmpty(_tieuDe)) return;
+            int can = LogicalToDeviceUnits(46);
+            if (Padding.Top < can) Padding = new Padding(Padding.Left, can, Padding.Right, Padding.Bottom);
+        }
+        protected override void OnPaddingChanged(EventArgs e)
+        {
+            DamBaoDemTieuDe();   // đặt lại Padding => gọi lại đúng 1 lần, lần sau đã đủ nên dừng
+            base.OnPaddingChanged(e);
+        }
+        protected override void OnDpiChangedAfterParent(EventArgs e)
+        {
+            base.OnDpiChangedAfterParent(e);
+            DamBaoDemTieuDe();
+        }
         public TheF16()
         {
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
