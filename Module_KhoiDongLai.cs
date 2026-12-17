@@ -38,7 +38,9 @@ namespace PhanMemThiDua2026
                     if (string.Equals(Path.GetFileNameWithoutExtension(exe), "dotnet", StringComparison.OrdinalIgnoreCase))
                     {
                         psi.FileName = exe;
-                        psi.ArgumentList.Add(typeof(Module_KhoiDongLai).Assembly.Location);
+                        // Không dùng Assembly.Location (rỗng khi đóng gói 1 tệp, cảnh báo IL3000)
+                        psi.ArgumentList.Add(Path.Combine(AppContext.BaseDirectory,
+                            typeof(Module_KhoiDongLai).Assembly.GetName().Name + ".dll"));
                     }
                     else psi.FileName = exe;
                     psi.ArgumentList.Add(TienToThamSo + pid);

@@ -247,18 +247,24 @@ namespace PhanMemThiDua2026
             headerStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
             luoi.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             luoi.DefaultCellStyle.Font = _fontOLuoi;
-            luoi.Columns["STT"].FillWeight = 20;
-            luoi.Columns["Ten"].FillWeight = 50;
-            luoi.Columns["ThoiGian"].FillWeight = 30;
-            luoi.Columns["STT"].HeaderText = "STT";
-            luoi.Columns["Ten"].HeaderText = _loai.NhanTen;
-            luoi.Columns["ThoiGian"].HeaderText = "Thời gian";
-            // Chừa lề trái 22px cho biểu tượng đồng hồ 16px (vẽ ở CellPainting)
-            luoi.Columns["ThoiGian"].DefaultCellStyle.Padding = new Padding(22, 0, 0, 0);
-            luoi.Columns["ID"].Visible = false;
-            luoi.Columns["STT"].DisplayIndex = 0;
-            luoi.Columns["Ten"].DisplayIndex = 1;
-            luoi.Columns["ThoiGian"].DisplayIndex = 2;
+            // Dữ liệu thiếu cột nào thì bỏ qua định dạng cột đó, không báo lỗi
+            var cotStt = luoi.Columns["STT"];
+            var cotTen = luoi.Columns["Ten"];
+            var cotThoiGian = luoi.Columns["ThoiGian"];
+            var cotId = luoi.Columns["ID"];
+            if (cotStt != null) { cotStt.FillWeight = 20; cotStt.HeaderText = "STT"; }
+            if (cotTen != null) { cotTen.FillWeight = 50; cotTen.HeaderText = _loai.NhanTen; }
+            if (cotThoiGian != null)
+            {
+                cotThoiGian.FillWeight = 30;
+                cotThoiGian.HeaderText = "Thời gian";
+                // Chừa lề trái 22px cho biểu tượng đồng hồ 16px (vẽ ở CellPainting)
+                cotThoiGian.DefaultCellStyle.Padding = new Padding(22, 0, 0, 0);
+            }
+            if (cotId != null) cotId.Visible = false;
+            if (cotStt != null) cotStt.DisplayIndex = 0;
+            if (cotTen != null) cotTen.DisplayIndex = Math.Min(1, luoi.Columns.Count - 1);
+            if (cotThoiGian != null) cotThoiGian.DisplayIndex = Math.Min(2, luoi.Columns.Count - 1);
             luoi.AllowUserToAddRows = false;
             luoi.ReadOnly = true;
             luoi.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
@@ -266,8 +272,11 @@ namespace PhanMemThiDua2026
             int chon = -1;
             if (selectID.HasValue)
             {
-                foreach (DataGridViewRow row in luoi.Rows)
-                    if (row.Cells["ID"].Value != null && Convert.ToInt32(row.Cells["ID"].Value) == selectID.Value) { chon = row.Index; break; }
+                if (cotId != null)
+                {
+                    foreach (DataGridViewRow row in luoi.Rows)
+                        if (row.Cells[cotId.Index].Value != null && Convert.ToInt32(row.Cells[cotId.Index].Value) == selectID.Value) { chon = row.Index; break; }
+                }
             }
             else chon = luoi.Rows.Count - 1;
             if (chon >= 0)

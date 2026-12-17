@@ -1,139 +1,128 @@
-Rà soát xung đột 3 chế độ CBCS / Tân binh / Học viên
-Repo: BichKhueK02/PhanMemThiDua2026, nhánh master, commit f48e12c (17/12/2026 07:44).
-Cách rà: đọc mã tĩnh 278 tệp .cs (không tính Designer). Không build, không chạy trên Windows, không có CSDL thật để thử.
-Chưa sửa gì trong repo, chưa đẩy gì lên GitHub.
-Kết luận
+Rà soát hành vi dễ bị phần mềm diệt virus nhận nhầm
 
-Không có lỗi P1. Phần lõi tách chế độ đúng: mọi tên bảng đi qua Module_CheDoDoiTuong (không thấy chỗ nào tự ghép _TanBinh/_HocVien), tệp năm cũ tách theo ThiDua_{CBCS|TanBinh|HocVien}_Nam*.db, các khóa đồng bộ đều theo Số hiệu, nạp Excel có chặn tệp sai chế độ.
+Bản rà: PhanMemThiDua2026 7372739 (17/12/2026 13:30, "Cập nhật phần mềm"), Uninstall_PhanMemThiDua2026 3cc0d41 (15/12), ServiceData 6b1606d (15/12), ServiceBackup 7041e8f (16/12, đã thay bằng ServiceData).
+Cách rà: đọc mã nguồn tĩnh. Không build, không chạy trên Windows, không quét bằng Defender/BKAV/Kaspersky/VirusTotal thật (xem mục 6).
 
-Có 2 lỗi P2 làm phần mềm có thể lặng lẽ chạy sai chế độ, và 4 nhóm P3 (nhãn ghi "CBCS" khi đang ở Tân binh/Học viên, mã cũ "ID…" bị từ chối khi nạp Excel, hai cách đọc chế độ không giống nhau, bộ đệm không được xóa sau chuyển giao).
+1. Kết luận
 
-P2-1. Lưu Cài đặt khi ô "Đối tượng sử dụng" đang trống làm phần mềm tự về CBCS
+Không thấy hành vi độc hại thật: không mạng, không Run key, không scheduled task, không service, không ghi registry, không cmd/powershell, không hook bàn phím, không chụp toàn màn hình, không nạp mã từ byte (Assembly.Load/VirtualAlloc). Mã hóa chỉ đụng tệp CSDL của chính phần mềm.
 
-Vị trí
+Nguy cơ bị báo nhầm vẫn cao, chủ yếu do 3 điểm P1:
 
-Form6_1_CaiDat_TrangChinh.cs:424-450 (DocThongTin): if (!reader.Read()) return; trên bảng ThongTin chạy trước khi đọc PhienBan_DoiTuong; lỗi đọc thì rơi vào catch, CoThongTin = false.
-Form6_1_CaiDat_TrangChinh.cs:1712 (ApThongTinTuCSDL): if (!d.CoThongTin) return; nên comboBox_DoiTuongPhanMem để trống. Đường cũ LoadFromSQLite (761-812) có cùng kiểu thoát sớm.
-Form6_1_CaiDat_TrangChinh.cs:102 lấy comboBox_DoiTuongPhanMem.Text (có thể là ""), dòng 935-936 ghi thẳng SafeEncrypt("") vào PhienBan_DoiTuong (không kiểm tra).
-Form6_1_CaiDat_TrangChinh.cs:1106: doiTuongMoi == _doiTuongBanDau (cả hai đều "") nên không phát sự kiện đổi chế độ.
+#	Mức	Điểm	Vị trí
+A1	P1	Toàn bộ exe/dll/bộ cài không ký số (Authenticode)	mọi repo
+A2	P1	e_sqlite3.dll nhúng trong exe, khi thiếu thì ghi ra đĩa rồi LoadLibrary (mẫu "dropper")	PhanMemThiDua2026.csproj:76–84; Module_KhoiTaoCSDL.cs:948–975 (gọi ở 930)
+A3	P1	Trình gỡ tự chép sang %TEMP% rồi chạy bản chép + ép tắt ứng dụng khác (Excel, trình đọc PDF...) đang giữ tệp, không hỏi	Uninstall Module_GoCaiDat.cs:135–155, 194, 430–465, 604
 
-Nguyên nhân: chế độ được đọc ké sau bảng ThongTin; hễ không đọc được dòng ThongTin ID=1 (CSDL đang khóa lúc mở trang, dòng bị thiếu, hoặc chuỗi chế độ đã lưu không khớp 3 mục của ô chọn) thì ô chọn trống. Lưu lúc đó ghi chuỗi rỗng, Module_CheDoDoiTuong.TuChuoi("") hiểu là CBCS.
+So với lần rà 13/12: đã bỏ CopyFromScreen, đã bỏ tệp data9 không đuôi, ServiceData đã thôi kill phần mềm mẹ, uninstaller đã có app.manifest và thông tin phiên bản. Điểm A2 là mới (thêm ngày 15/12).
 
-Người dùng thấy gì: máy đang chạy Tân binh/Học viên, vào Cài đặt bấm Lưu (vì sửa việc khác) thì sau khoảng 5 giây danh sách, thi đua, khen thưởng chuyển sang đọc bảng CBCS (thường trống). Các trang đang mở vẫn giữ giao diện Tân binh vì không có sự kiện đổi chế độ, nên hai loại dữ liệu lẫn trên màn hình đến khi mở lại phần mềm. Dữ liệu bảng Tân binh không mất, chọn lại chế độ là về.
+2. Chi tiết P1
+A1. Không ký số
+Vì sao bị nghi: exe lạ, không chữ ký, ít người tải → SmartScreen "Windows protected your PC", Defender cloud và AV nội địa chấm điểm nghi ngờ cao hơn hẳn. Ký số là yếu tố giảm báo nhầm mạnh nhất.
+Cách sửa: mua chứng thư Authenticode OV (hoặc EV nếu cần SmartScreen sạch ngay) đứng tên đơn vị, ký có timestamp RFC 3161 cho: PhanMemThiDua2026.exe, PhanMemThiDua2026.dll, ServiceData.exe, Uninstall_PhanMemThiDua2026.exe, công cụ cấp khóa, pdfium.dll tự biên dịch, và bộ cài. Lệnh mẫu:
+signtool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /a <tệp>
 
-Cách sửa (giữ nguyên tên hàm, không đổi CSDL):
+Ký sau khi publish (với single-file thì ký tệp exe cuối). Không ký lại e_sqlite3.dll/thư viện Microsoft (đã có chữ ký gốc).
 
-DocThongTin: đọc PhienBan_DoiTuong trong một try riêng, trước khối ThongTin, gán d.DoiTuong dù ThongTin không có dòng.
-ApThongTinTuCSDL (và LoadFromSQLite): gán comboBox_DoiTuongPhanMem.Text = d.DoiTuong trước dòng if (!d.CoThongTin) return;.
-SaveToSQLiteCore: chỉ thêm câu INSERT INTO PhienBan_DoiTuong … khi uiData.DoiTuongPhanMem là một trong TEN_CBCS / TEN_TANBINH / TEN_HOCVIEN; nếu trống thì bỏ qua câu đó (giữ giá trị đang có trong CSDL).
-Ở 2 nút Lưu (1023, 1132): nếu ô trống thì báo "Chưa chọn đối tượng sử dụng phần mềm" và dừng.
-
-Đoạn cho bước 3 (thay dòng 934-936):
-
+Sửa luôn metadata cho khớp chứng thư: Company, Authors, Copyright đang là tên cá nhân "TrungKien", Description chứa số điện thoại (csproj:28–31; ServiceData, Uninstall tương tự). Đặt tên đơn vị, bỏ số điện thoại khỏi Description (để trong cửa sổ Giới thiệu).
+A2. DLL nhúng trong exe rồi ghi ra đĩa và nạp
+Vì sao bị nghi: một PE (DLL) nằm trong resource của exe, lúc chạy được đọc ra, ghi xuống đĩa rồi NativeLibrary.TryLoad là đúng kịch bản "dropper". Scanner tĩnh thấy PE lồng trong PE; scanner hành vi thấy "tạo .dll mới rồi nạp ngay". Thêm GhiNhatKyNeuDungThuVienDuPhong (982–1017) chép DLL ra cạnh exe lúc chạy: cũng là hành vi "tự đặt DLL cạnh tệp thực thi".
+Cách sửa (khuyên): bỏ bản nhúng, giữ cơ chế dự phòng trong kho (tệp tên thật, khớp mã băm, đã có sẵn); bỏ việc tự chép ra cạnh exe, chỉ ghi nhật ký và hướng dẫn chép lại bộ cài. Không đụng CSDL, mã hóa, khóa.
+PhanMemThiDua2026.csproj: xóa nguyên target NhungSqliteDuPhong (dòng 74–84 cùng chú thích). Giữ target GhiMaBamSqlite.
+Module_KhoiTaoCSDL.cs: xóa hàm GhiThuVienTuBanNhung (948–975) và hằng TEN_TAI_NGUYEN_SQLITE_NHUNG (nếu không còn chỗ dùng), thay NapThuVienSqlite bằng:
 csharp
-// Đối tượng phần mềm: chỉ ghi khi là 1 trong 3 giá trị hợp lệ (ô trống do đọc lỗi thì giữ nguyên CSDL)
-string dt = uiData.DoiTuongPhanMem;
-if (dt == Module_CheDoDoiTuong.TEN_CBCS || dt == Module_CheDoDoiTuong.TEN_TANBINH || dt == Module_CheDoDoiTuong.TEN_HOCVIEN)
+private static IntPtr NapThuVienSqlite(string ten, System.Reflection.Assembly asm, DllImportSearchPath? duongTim)
 {
-    sqlBatch.AppendLine("INSERT INTO PhienBan_DoiTuong (ID, DoiTuong) VALUES (1, @DoiTuong) ON CONFLICT(ID) DO UPDATE SET DoiTuong = excluded.DoiTuong;");
-    cmdBatch.Parameters.AddWithValue("@DoiTuong", SafeEncrypt(dt));
+    if (_dangNapThuVien ||
+        !(ten.Equals("e_sqlite3", StringComparison.OrdinalIgnoreCase) || ten.Equals(TEN_THU_VIEN_SQLITE, StringComparison.OrdinalIgnoreCase)))
+        return IntPtr.Zero;   // để runtime tự nạp như bình thường
+    IntPtr daNap = _hThuVienSqlite;
+    if (daNap != IntPtr.Zero) return daNap;
+    _dangNapThuVien = true;
+    try
+    {
+        lock (_khoaNapThuVien)
+        {
+            if (_hThuVienSqlite != IntPtr.Zero) return _hThuVienSqlite;
+            // 1. Cách nạp bình thường (bản chính): y hệt trước đây, không tính mã băm => không chậm thêm
+            if (NativeLibrary.TryLoad(ten, asm, duongTim, out IntPtr h)) return _hThuVienSqlite = h;
+            // 2. Bản chính thiếu/hỏng: nạp bản dự phòng tại chỗ nếu khớp mã băm.
+            //    Không còn bản nhúng trong exe (mẫu "ghi DLL ra đĩa rồi nạp" hay bị phần mềm diệt virus nhận nhầm).
+            foreach (string p in new[] { ThuVienDuPhongTrongDatabase(), ThuVienDuPhongTrongBackup() })
+            {
+                if (KhopMaBamSqlite(p) && NativeLibrary.TryLoad(p, out h))
+                {
+                    _thuVienDuPhongDangDung = p;
+                    return _hThuVienSqlite = h;
+                }
+            }
+        }
+    }
+    catch (Exception ex) { Debug.WriteLine("[NapThuVienSqlite] " + ex.Message); }
+    finally { _dangNapThuVien = false; }
+    return IntPtr.Zero;
 }
-P2-2. Chuyển giao dữ liệu (Form7_3) nạp đè CSDL2 ngay trong phiên, không làm mới chế độ
-
-Vị trí
-
-Form7_3_CongCu_ChuyenGiaoDuLieu.cs:1185 gọi Module_ChuyenGiaoDuLieu.NhapDuLieuVaoCSDL cho từng bảng; danh sách bảng lấy từ sqlite_master (Module_ChuyenGiaoDuLieu.cs:211-224) nên có cả PhienBan_DoiTuong. Ghi bằng INSERT OR REPLACE (:522), có thể DELETE trước (:486).
-Form7_3_CongCu_ChuyenGiaoDuLieu.cs:690-736 (HienThiKetQuaAsync): xong chỉ hiện hộp thoại. Không khởi động lại, không XoaBoDemPhienBan, không Module_DataCache.Clear, không ThongBaoPhienBanThayDoi. (Ngược lại, Khôi phục và Reset ở Form6_1 đều thoát hoặc khởi động lại: :1943, :2071, :2120.)
-Module_CheDoDoiTuong.XoaBoDemDamBao() (:339-346) có ghi chú "gọi sau khôi phục/chuyển giao" nhưng không chỗ nào gọi. Bộ đệm Module_LichXet, Module_ChiTieuSoLuong khóa theo chế độ chứ không theo tệp.
-
-Người dùng thấy gì: nhận gói chuyển giao từ máy chế độ khác (ví dụ máy CBCS nhận gói của máy Tân binh) thì sau tối đa 5 giây chế độ đổi theo gói, nhưng trang đang mở, Trang chủ, bảng tỷ lệ vẫn giữ dữ liệu và giao diện chế độ cũ; lịch xét/chỉ tiêu vẫn theo cấu hình cũ. Cùng chế độ thì vẫn bị số cũ trên màn hình đến khi mở lại trang.
-
-Cách sửa: cuối luồng nạp vào CSDL (khi moTa.GhiVaoCSDL và có ít nhất 1 bảng nạp thành công), sau hộp thoại kết quả:
-
+Thay GhiNhatKyNeuDungThuVienDuPhong để chỉ ghi nhật ký, không chép DLL ra cạnh exe:
 csharp
-// Dữ liệu CSDL vừa bị thay ngay trong phiên: mọi bộ đệm và trang dựng sẵn đang giữ bản cũ => khởi động lại như Khôi phục/Reset
-Module_HopThoaiXanhLa.Hien(this, "Chuyển giao dữ liệu", "Đã nạp xong dữ liệu", "Phần mềm sẽ khởi động lại", "", "Khởi động lại");
-Module_KhoiDongLai.KhoiDongLaiPhanMem();
-
-Nếu không muốn khởi động lại: gọi lần lượt Module_TaiKhoan.XoaBoDemPhienBan(), Module_CheDoDoiTuong.XoaBoDemDamBao(), Module_DataCache.Clear(), Module_ChuKyCSDL.DanhDauThayDoi(), và nếu chế độ đọc lại khác chế độ trước khi nạp thì gọi formCha.CapNhatGiaoDienTheoPhienBan() + Module_TaiKhoan.ThongBaoPhienBanThayDoi() như Form6_1.ApDungCauHinhDaLuu. Cách khởi động lại an toàn hơn vì đồng bộ với Khôi phục.
-
-P3
-
-P3-1. Nhãn ghi "CBCS" khi chạy Tân binh / Học viên
-
-Form3_1_ThiDua_Vo.cs:424 "…thi đua CBCS phong trào…", :428 "…thi đua CBCS năm cũ"; menu "Thi đua CBCS" (Form3_1_ThiDua_Vo.Designer.cs:75). Form3_1 không gọi ApNhanTheoCheDo.
-Form2_2_PhanLoai_DanhSach.cs:3328 "Trang CBCS trong diện quản lý", :3372 "Trang quản lý CBCS trùng tên".
-Các form không có mã đổi nhãn: Form5_2 ("Lưu CBCS vào Sổ vàng", "Tìm kiếm thông tin CBCS"), Form5_3, Form3_7 ("Kết quả xếp loại CBCS"), Form2_10 ("Tên CBCS", "Lọc thông tin CBCS").
-Hiện chỉ Form4_1…4_6 và Form6_12 gọi ApNhanTheoCheDo(this).
-
-Sửa gọn nhất, 2 dòng:
-
-csharp
-// Form1_5_HeThong_KhungChinh.cs:1536
-public void CapNhatTieuDe(string text)
+private static void GhiNhatKyNeuDungThuVienDuPhong()
 {
-    Label1.Text = Module_CheDoDoiTuong.DoiChuCBCS(text);   // tiêu đề trang theo chế độ đang chạy
+    try
+    {
+        // Bảo đảm SQLite đã được nạp (luồng làm nóng có thể chưa chạy tới) rồi mới xem đang dùng bản nào
+        using (var cn = new SqliteConnection("Data Source=:memory:")) cn.Open();
+        string? p = _thuVienDuPhongDangDung;
+        if (p == null) return;
+        string dich = Path.Combine(AppContext.BaseDirectory, TEN_THU_VIEN_SQLITE);
+        // Không tự chép DLL ra cạnh exe (hành vi "tự đặt DLL cạnh tệp thực thi" hay bị phần mềm diệt virus nhận nhầm).
+        Module_NhatKy.GhiNhatKy(TEN_TAI_KHOAN_HE_THONG, "CẢNH BÁO - Thiếu thư viện " + TEN_THU_VIEN_SQLITE,
+            $"Tệp {TEN_THU_VIEN_SQLITE} cạnh phần mềm ('{dich}') bị thiếu hoặc hỏng. Lượt này chạy bằng bản dự phòng đã kiểm mã băm: {p}. " +
+            "Hãy chép lại bộ cài phần mềm (giữ nguyên thư mục Database); nếu phần mềm diệt virus đã xóa/chặn tệp này, hãy kiểm tra lại cảnh báo của nó.");
+    }
+    catch (Exception ex) { Debug.WriteLine("[GhiNhatKyNeuDungThuVienDuPhong] " + ex.Message); }
 }
 
-và thêm Module_CheDoDoiTuong.ApNhanTheoCheDo(this); trong hàm dựng của Form3_1, Form5_2, Form5_3, Form3_7, Form2_10 (sau InitializeComponent(), giống Form4_1). Form3_1 không bị hủy khi đổi chế độ, nên trong OnPhienBanThayDoiHandler (:178-197) gọi lại ApNhanTheoCheDo(this); muốn đổi ngược về CBCS thì cần lưu nhãn gốc (hoặc đặt lại menu bằng DoiChuCBCS("Thi đua CBCS")).
+KiemTraThuVienDuPhong (giữ 2 bản trong kho) có thể giữ: chỉ chép vào kho dữ liệu, không ra cạnh exe, mức P3.
 
-P3-2. Số hiệu cũ "ID00005" của Tân binh/Học viên bị từ chối khi nạp Excel
-
-Module_SoHieuKhiNhap.cs:62-65 (HopLe) chỉ nhận 6 ký tự, TB####, HV####; trong khi Module_CheDoDoiTuong.LaMaTam (:198-204) vẫn coi "ID…" là mã hợp lệ của dữ liệu cũ.
-Hệ quả: đơn vị Tân binh còn mã "ID…" xuất danh sách rồi nạp lại (Module_SoHieuKhiNhap.cs:142) hoặc nạp Ba nhất (Module_BaNhat.cs:740) thì các dòng đó bị báo "Số hiệu sai quy định" và bỏ qua. Không hỏng dữ liệu, chỉ thiếu người.
-Sửa: thêm || (Module_CheDoDoiTuong.LaNhomTuan(cheDo) && _maCu.IsMatch(soHieu)) với [GeneratedRegex(@"^ID[0-9]{4,}$", KieuSoSanh)] private static partial Regex _maCu { get; }. Chưa biết dữ liệu thật còn bao nhiêu mã "ID…".
-
-P3-3. Hai cách đọc chế độ không giống nhau
-
-Module_DanduongGPS.cs:465: SELECT DoiTuong FROM PhienBan_DoiTuong LIMIT 1 (không WHERE ID=1), giải mã bằng Module_BaoMatAES.GiaiMa (giải không được thì "").
-Form6_1_CaiDat_TrangChinh.cs:443/791 và Form2_8_PhanLoai_PhanTichQuanSo.cs:299: WHERE ID=1; Form6_1 giải bằng GiaiMaNhanDang (giải không được thì trả nguyên văn, Module_BaoMatAES.cs:962-990).
-Khi bảng có dòng ID khác 1, hoặc giá trị lưu dạng chữ thường (không mã hóa), trang Cài đặt có thể hiện "tân binh" trong khi phần mềm chạy CBCS. Sửa: thêm WHERE ID = 1 ở Module_DanduongGPS.cs:465; dùng chung một hàm giải mã cho chế độ.
-
-P3-4. XoaBoDemDamBao() không được gọi ở đâu
-
-Hiện vô hại vì Khôi phục/Reset đều khởi động lại, còn _daDamBao khóa theo đường dẫn tệp. Sẽ thành lỗi nếu sau này có luồng thay CSDL mà không khởi động lại. Nên gọi trong cách sửa P2-2.
-
-Nhỏ
-
-Module_XuatNhapDuLieuThiDua.cs:393 và :493 đọc Module_CheDoDoiTuong.Hien hai lần trong một lượt nạp; nên đọc một lần rồi truyền cheDo vào GhiVaoCsdl để chọn sheet và bảng chắc chắn cùng chế độ.
-Module_DonVi.cs ghi _cacheKhoa và _cacheDonVi tách rời (có thể lệch khi hai luồng cùng nạp); nên gom thành một đối tượng gán một lần.
-Đã kiểm, không thấy lỗi
-Tên bảng/CSDL: chỉ Module_CheDoDoiTuong dựng tên; hằng _CBCS trong Module_DamBaoCauTruc.cs:29-46 là bảng chung CBCS, đúng.
-Tệp năm cũ: Form3_4 lọc ThiDua_{MaTep(cheDo)}_Nam*.db; chữ ký nạp lại có chế độ; cột Tân binh và Học viên giống nhau nên dùng CotVatLy(TanBinh) cho cả hai là đúng.
-Nạp Excel danh sách: sheet DSCBCS_ / DSTanBinh_ / DSHocVien_ theo chế độ; nạp kết quả đơn vị chặn tệp khác chế độ (Module_NapKetQuaTuDonVi.cs:566-568).
-Khóa dữ liệu: đồng bộ thông tin và thi đua khóa theo Số hiệu (SH|SoHieu, chỉ khi thiếu số hiệu mới dùng tên + đơn vị); ghi chú xuất Excel tra theo Số hiệu.
-Bộ đệm: Module_DataCache có số phiên; Module_TyLeBang2._hien gắn chế độ; Module_ThongKeQuanSo, Module_GiaoDien_6_8 khóa theo chế độ; đổi chế độ ở Cài đặt hủy Form2_1, 3_2, 4_1, 4_2 và các trang trong khung.
-Sao lưu/khôi phục khen thưởng: tên sheet theo chế độ.
-Chưa kiểm được
-Không chạy được trên Windows nên chưa thử thực tế các kịch bản trên.
-Chưa có CSDL thật để biết còn mã "ID…" hay dòng PhienBan_DoiTuong ID khác 1 không.
-Chưa rà hết từng câu SQL trong các form xuất báo cáo lớn (Form2_6, Module_XuatTongHop); đã rà theo mẫu tìm kiếm, không thấy tên bảng viết tay.
-Phần 2 (17/12, commit 21bb61f): truy vấn theo Số hiệu ở cả 3 chế độ
-
-GitHub đã có 2 commit mới sau f48e12c (885e5ca, 21bb61f lúc 10:42). Cả 9 chỗ sửa trong nhật ký phiên làm việc trên máy anh/chị đã nằm trong 21bb61f (Form3_2, 3_7, 3_8, 3_9, 3_10, Form5_2, Module_BaNhat, Module_HoTroLuuDataTheoNamCu, Module_XuatNhapDuLieuThiDua, kèm test mới). Phần này rà lại chúng và rà thêm.
-
-Cách phần mềm khớp Số hiệu (để hiểu các nhận xét)
-
-Cột SoHieu được mã hóa với nonce ngẫu nhiên, nên cùng một Số hiệu cho ra chuỗi mã khác nhau. Vì vậy không thể WHERE SoHieu = @x; mọi nơi đều đọc cả bảng, giải mã, rồi khớp trong RAM. Rà toàn repo chỉ còn 1 câu SQL so Số hiệu trực tiếp: Form2_3_PhanLoai_NhapCBCS.cs WHERE TRIM(SoHieu) = TRIM($SoHieu) COLLATE NOCASE trên bảng DanhSach_Nhap (bảng làm việc chữ thường), đúng. Ô tìm kiếm LIKE ở Form2_3 là RowFilter trên DataTable đã giải mã, có thoát ký tự, đúng.
-
-Đánh giá 9 chỗ đã sửa
-Đúng và cần thiết: chốt chế độ một lần (Form5_2.DongBoLoai1, Module_BaNhat 2 hàm nạp, LuuTruDuLieuThiDuaNam, NhapDanhSachExcel); khóa Ghi chú theo Số hiệu đã Trim, không phân biệt hoa thường (từ điển dùng OrdinalIgnoreCase, đã kiểm); Form3_7/3_8 Trim đầu vào (phía CSDL đã Trim + OrdinalIgnoreCase, dòng 107-108, 360-361).
-Đổi hành vi, chấp nhận được: ô Số hiệu hỏng làm cả lượt không xóa "Đã đề nghị" (Module_BaNhat:918-946) và không chuyển ai sang "Chuyển công tác" (Module_HoTroLuuDataTheoNamCu:645-680, 738-782). An toàn hơn (không xóa nhầm), nhưng nếu ô hỏng nằm mãi thì người đã chuyển đi cũng không bao giờ được đánh dấu. Có ghi nhật ký chung qua Module_BaoMatAES.KhiGapOHong (Program.cs:254), nhưng người dùng không thấy trên màn hình. Gợi ý: hiện một dòng cảnh báo ở trang liên quan khi có ô hỏng.
-Chưa hoàn toàn nhất quán (P3): "lấy dòng đầu" khi trùng Số hiệu: Module_HoTroLuuDataTheoNamCu có ORDER BY rowid (:465), còn Form3_9 (:293) và Form3_10 (:186) và Form3_2 (:357) đọc không ORDER BY. SQLite thường trả theo rowid nhưng không bảo đảm. Sửa: thêm ORDER BY rowid vào 3 câu đó.
-Chưa chốt chế độ (P3): Form3_9 (:293), Form3_10 (:186), Form3_2 (:357) vẫn đọc Module_TaiKhoan.BangDanhSach tại thời điểm chạy thay vì bảng theo chế độ của dữ liệu đang tính. Chỉ lệch nếu đổi chế độ đúng lúc đang tính. Sửa: dùng Module_CheDoDoiTuong.DanhSach(cheDo) với cheDo chốt khi bắt đầu.
-Form5_2.DongBoLoai1 chưa theo luật mới (P3): khóa nguồn nguon[SafeGiaiMa(shEnc)] = … (:696) không Trim và dòng sau đè dòng trước; khóa đích DocGiai(rd,1) cũng không Trim. Khác với luật "Trim + lấy dòng đầu" vừa áp ở nơi khác. Sửa: string k = SafeGiaiMa(shEnc).Trim(); if (k.Length == 0) { … xem dưới … } nguon.TryAdd(k, …) và Trim phía đích.
-Câu hỏi còn ngỏ: người Loại 1 không có Số hiệu ở DongBoLoai1
-
-Hiện tất cả người như vậy dồn về khóa "" nên chỉ còn một dòng ở bảng Ba nhất (người cuối cùng). Tôi khuyên bỏ qua họ khi đồng bộ và báo số lượng, không ghép theo Họ tên + Đơn vị:
-
-Nạp Excel Ba nhất đã từ chối dòng thiếu Số hiệu ("thiếu Số hiệu quân số"), Sổ vàng và xuất tổng hợp đều khóa theo Số hiệu, nên ghép theo tên chỉ tạo dòng mà các bước sau không dùng được.
-Họ tên + Đơn vị có thể trùng (Form2_9 có hẳn trang trùng tên).
-Khi bỏ qua: giữ nguyên dòng khóa "" đang có ở bảng đích (không xóa), để không mất Đề nghị/Thành tích đã nhập; hiện cảnh báo "N người Loại 1 chưa có Số hiệu, chưa đưa vào Ba nhất".
-Rà thêm, không thấy lỗi
-Nạp kết quả từ đơn vị: chuẩn hóa mã tạm TB/HV hai phía, Số hiệu trùng trong danh sách gốc bị đánh dấu không dùng (Module_NapKetQuaTuDonVi.cs:192-234).
-Khen thưởng (Form4_2, 4_4) và đồng bộ (Module_DongBo): khóa SoSanhSoHieu = OrdinalIgnoreCase.
-Form2_3 đồng bộ ngược sang danh sách gốc: Trim hai phía, người không Số hiệu khớp theo Họ tên + Năm sinh + Đơn vị, chế độ chốt khi dựng form (_cheDo, dòng 34).
-Số hiệu "092912" bị Excel đổi thành số 92912: không khớp sai mà bị báo lỗi (5 ký tự / không tìm thấy), không hỏng dữ liệu.
-Vẫn còn ở 21bb61f (từ phần 1)
-P2-1 (Form6_1 lưu khi ô chế độ trống): dòng nay là 329/355/671, 831, 999, 1579.
-P2-2 (Form7_3 chuyển giao không khởi động lại): không đổi.
+Đánh đổi: nếu cả bản cạnh exe lẫn 2 bản trong kho đều mất thì phần mềm không mở được CSDL và phải chép lại bộ cài (trước đây tự cứu được). Trường hợp này hiếm và thường chính là do AV đã xóa, nên tự ghi lại sẽ chỉ bị xóa tiếp.
+ServiceData (Module_NhatKy.cs:37–70) đã đúng kiểu này: chỉ nạp tại chỗ bản dự phòng khớp băm, không nhúng, không chép. Giữ nguyên.
+A3. Trình gỡ cài đặt
+Vì sao bị nghi: tổ hợp "exe single-file không ký + tự chép chính nó vào %TEMP%\PMTD_GoCaiDat_xxx rồi chạy bản chép với dữ liệu qua stdin + liệt kê mọi tiến trình (OpenProcess/QueryFullProcessImageName) + Kill + xóa thư mục và lối tắt" rất giống mẫu dropper/wiper. Riêng việc dùng Restart Manager tìm ứng dụng khác (Excel, trình đọc PDF) đang giữ tệp rồi Kill không hỏi (EpDongTienTrinhGiuTep, gọi ở 194) là điểm nặng nhất, và còn làm người dùng mất dữ liệu chưa lưu trong Excel.
+Cách sửa (từ tốt nhất):
+Dùng bộ cài chuẩn (Inno Setup hoặc WiX/MSI), đã ký số: nó tự lo phần gỡ, tự chép trình gỡ sang thư mục tạm theo cách Windows/AV đã quen, đăng ký mục "Apps & features", và dùng Restart Manager có hỏi người dùng. Khi đó bỏ hẳn exe gỡ tự viết.
+Nếu giữ exe gỡ tự viết:
+Với ứng dụng khác đang giữ tệp: không Kill. Hiện danh sách tên ứng dụng (đã có strAppName) và nút "Thử lại" / "Bỏ qua tệp này"; tệp còn bị giữ thì để lại và báo người dùng xóa sau. Chỉ ép đóng tiến trình có exe nằm trong chính thư mục cài (EpDongUngDungTrongThuMuc) và nên hỏi xác nhận một lần trước đó.
+Bước tự chép sang %TEMP% là cách làm phổ biến của trình gỡ, có thể giữ nhưng bắt buộc ký số cả exe gỡ; ghi rõ trong hộp thoại "Đang gỡ cài đặt Phần mềm Thi đua 2026".
+Danh sách thư mục quét lối tắt có Startup (dòng 820). Mã chỉ xóa lối tắt trỏ vào thư mục cài, nên an toàn; nhưng phần mềm chính không hề tạo lối tắt Startup, có thể bỏ khỏi danh sách để giảm "chạm vào vùng tự khởi động" (P3).
+Single-file self-contained: chấp nhận được nếu ký số; giữ EnableCompressionInSingleFile=false (đúng).
+3. Mức P2 (nên sửa)
+#	Điểm	Vị trí	Vì sao bị nghi	Cách sửa hợp lệ
+B1	Tự tạo/đổi tên lối tắt Desktop (riêng và chung) mỗi lần chạy, chạy ngầm	Program.cs:409 → Module_LoiTatDesktop.CapNhatNgam (27, 52, 186–187)	Tự đặt .lnk lên Desktop không hỏi là hành vi adware/persistence thường gặp	Để bộ cài tạo lối tắt; trong app chỉ tạo một lần (ghi dấu) hoặc khi người dùng bấm "Tạo lối tắt". Không ghi vào CommonDesktop (cần quyền quản trị, càng đáng ngờ)
+B2	Tự ghi desktop.ini + đặt icon/ini Hidden+System, thư mục ReadOnly, mỗi lần chạy	Program.cs:412 → Module_HeThong.CapNhatBieuTuongThuMucPhanMem (202), SetAttributes 152, 164, 280	Tệp ẩn+hệ thống do exe không ký tạo ra là dấu hiệu "ẩn mình"	Để bộ cài làm, hoặc chỉ làm một lần khi chưa có; desktop.ini chỉ cần Hidden+System trên chính tệp ini, icon không cần Hidden+System
+B3	Dọn/xóa hàng loạt tệp "lạ" theo danh sách trắng và đặt ReadOnly hàng loạt lúc khởi động	Program.cs:411 → ChinhSachLamSach (1277), DonDepVungQuanLy (1302), TieuDietTepLa (1815), BaoTriSauKhoiDong (377), XoaThuMucWindowCu (405)	Liệt kê rồi xóa/đổi thuộc tính nhiều tệp ngay sau khi chạy giống hành vi wiper/ransomware với AV hành vi	Đã có chốt an toàn tốt (chỉ trong thư mục cài, không qua junction, LaThuMucAnToanDeDon:164). Nên: chuyển tệp lạ vào thư mục cách ly (vd Database\CachLy\yyyyMMdd) thay vì xóa; chạy theo lịch (1 lần/ngày, ghi dấu) thay vì mỗi lần mở; giới hạn số tệp mỗi lượt
+B4	Exe chính không có app.manifest	PhanMemThiDua2026.csproj (không có ApplicationManifest)	Thiếu khai báo asInvoker, supportedOS là một điểm trừ heuristic nhỏ, và Windows có thể đoán quyền	Thêm app.manifest như uninstaller (asInvoker, supportedOS Win10/11, longPathAware, dpiAware khớp HighDpiMode) và <ApplicationManifest>app.manifest</ApplicationManifest>
+B5	ServiceData: single-file self-contained, không manifest, không ký, nhận khóa qua stdin, tự mở lại exe chính	ServiceData pubxml; Module_NhanKhoa.cs:77; Form1_KhoiPhuc.cs:153; Form1_SaoLuu.cs:319	Exe nhỏ lẻ không ký được exe khác gọi với dữ liệu nhị phân qua stdin	Ký số; thêm app.manifest asInvoker; thông tin phiên bản đã có (Version 2.0.0) thì giữ. Cơ chế stdin hợp lệ, giữ
+B6	Metadata cá nhân	csproj các repo: Company/Authors "TrungKien", SĐT trong Description	Không khớp nhà phát hành, giảm uy tín	Đặt tên đơn vị, khớp tên trên chứng thư (xem A1)
+4. Mức P3 (thấp, chủ yếu ghi nhận)
+Tự diệt chính mình khi thoát treo Module_ThoatAnToan.cs:179 (Process.GetCurrentProcess().Kill() sau thời gian chờ): chỉ chính mình, bình thường.
+Ép đóng Word/Excel do chính phần mềm mở Module_GiaoDien_7_4_CongCu_XuatTepPdf.cs:1200–1283 (theo PID tự mở) và chạy LibreOffice ẩn cửa sổ: chấp nhận được. Giữ đúng nguyên tắc chỉ đóng PID mình tạo.
+PrintWindow/BitBlt cửa sổ của chính phần mềm (Module_HieuNangGiaoDien:133/169, Module_MenuChuotPhai sau 354, Module_GiaoDien_1_5:355): không chụp màn hình người khác. GetDC(0) chỉ dùng cho layered window.
+Chạy tiến trình con: ServiceData/công cụ cấp khóa qua stdin (Module_CapKhoaDichVu:106–114, Form_CapKhoa:145–157), tự khởi động lại (Module_KhoiDongLai:32–47), mở công cụ CSDL (Form7_2:189), trình gỡ (Module_GoCaiDat.KhoiChay, có kiểm chữ ký tệp đi kèm), explorer/Shell.Application để mở thư mục (Form7_3:1416/1462, Form1_6:2934/2959/3049), mở trình duyệt (Module_HuongDanSuDung:302–349). Đều là thao tác người dùng bấm. Sau khi ký số thì gần như không ảnh hưởng.
+NativeLibrary.Load pdfium.dll (Form7_5:592–630): tệp đi kèm bộ cài, nạp bằng đường dẫn đầy đủ. Ký pdfium.dll cùng chứng thư (A1).
+Đọc registry (chỉ đọc ProgID .xlsx, App Paths): bình thường. Không ghi registry.
+Mã máy từ MachineName + số serial ổ đĩa (GetVolumeInformationW): không dùng WMI, bình thường.
+ProfileOptimization, SetThreadPriority(BACKGROUND), Mutex, Debugger.IsAttached (chỉ để bỏ qua việc khi gỡ lỗi): bình thường.
+Mã hóa CSDL cấp tệp (Module_KhoiTaoCSDL 221–277, 422): chỉ tệp của phần mềm, không đổi đuôi, không đụng tệp người dùng → không giống ransomware. Giữ nguyên (tương thích V1–V5).
+Tên hàm/biến lạ (HanhTrinhToiColombiaAsync, LoiChaoTuSiberia, HoaVanNoTrenDuongRaChienDich256v1...): không ảnh hưởng AV đáng kể (AV không đọc tên hàm .NET để chấm điểm theo kiểu này). Không đổi vì dính tương thích mã hóa.
+PublishReadyToRun: không gây báo nhầm. Không dùng UPX, không obfuscator, không nén single-file: giữ như vậy.
+ServiceBackup: đã thay bằng ServiceData; mã nguồn vẫn single-file. Danh sách trắng còn tên ServiceBackup.exe (Module_KhoiTaoCSDL:1451) chỉ để không xóa nhầm, không cần phát hành nữa.
+5. Ngoài mã nguồn: đóng gói và báo nhầm
+Đóng gói bằng Inno Setup hoặc WiX (MSI), ký số bộ cài và mọi exe/dll bên trong. Phát hành bộ cài, không gửi thư mục/zip exe rời.
+Ổn định nhà phát hành: dùng một chứng thư lâu dài; uy tín SmartScreen gắn với chứng thư nên đừng đổi chứng thư mỗi đợt.
+Gửi báo nhầm khi có máy báo virus: Microsoft (Submit a file for malware analysis, chọn "Software developer", "Incorrectly detected"), BKAV, Kaspersky, Avast/AVG, ESET... kèm tệp đã ký và mô tả phần mềm. Mỗi bản mới nên gửi Microsoft trước khi phát hành rộng.
+Kiểm trước khi phát hành: quét bằng Defender (MpCmdRun -Scan -ScanType 3 -File <thư mục>) và một AV nội địa cơ quan đang dùng. Chỉ đưa bộ cài lên VirusTotal nếu chấp nhận tệp trở thành công khai với các hãng (bộ cài có kèm khóa kiểm tra nhúng KiemTraKhoaGoc.txt).
+Không dùng obfuscation, packer, nén single-file hay đổi tên để "né" scanner: các cách này làm tăng báo nhầm và vi phạm chính sách của các hãng.
+6. Điều không kiểm được
+Không build, không chạy trên Windows, nên không quan sát hành vi thật và không đo SmartScreen.
+Không quét bằng Defender/BKAV/Kaspersky/VirusTotal; mức P1/P2/P3 là đánh giá theo heuristic phổ biến, không phải kết quả quét.
+Không kiểm nội dung nhị phân pdfium.dll và công cụ cấp khóa (chỉ đọc mã gọi).
+Chưa áp bản vá nào, chưa push gì.
