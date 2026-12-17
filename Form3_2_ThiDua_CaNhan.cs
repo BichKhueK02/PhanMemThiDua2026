@@ -102,6 +102,7 @@ namespace PhanMemThiDua2026
             InitializeComponent();
             Module_BieuTuongNut.ApDung(this);   // biểu tượng nút: Hiện đại = tự vẽ, Cổ điển = ảnh gốc nhúng trong exe
             Module_GiaoDien_3_2_ThiDua_CaNhan.ApDung(this);
+            CapNhatNhanTheoCheDo();
             _mauChuTrangThai = toolStripStatusLabel1.ForeColor;
             BatDoubleBufferDeQuy(this);   // giảm chớp khi layout/resize các container lồng nhau
             Module_TaiKhoan.OnPhienBanThayDoi += Module_TaiKhoan_OnPhienBanThayDoi;
@@ -217,6 +218,7 @@ namespace PhanMemThiDua2026
                 _sttCache = null; // STT/Ghi chú lấy từ bảng gốc khác (DanhSach <-> DanhSachTanBinh)
                 HuyTinhPhanLoaiThang();      // Form3_9_ThiDua_TinhPhanLoaiThang của chế độ cũ
                 CapNhatQuyenMenuTheoPhienBan();
+                CapNhatNhanTheoCheDo();
                 Module_HoTroLuuDataTheoNamCu.CapNhatAnHienMenuDongBo(dongBoKetQuaThiDuaNamTruocVeHienTaiToolStripMenuItem);
                 await LamMoiDuLieuAsync();
             }
@@ -224,6 +226,21 @@ namespace PhanMemThiDua2026
             {
                 Debug.WriteLine("Lỗi đổi phiên bản: " + ex.Message);
             }
+        }
+        /// <summary>
+        /// Trang này KHÔNG bị hủy khi đổi chế độ (nằm trong Form3_1_ThiDua_Vo) => nhãn "CBCS" đặt lại theo chế độ mỗi lần đổi,
+        /// không dùng ApNhanTheoCheDo (chỉ đổi một chiều). GroupBox tìm kiếm đã được giao diện hiện đại thay bằng thẻ "the_groupBox1".
+        /// </summary>
+        private void CapNhatNhanTheoCheDo()
+        {
+            try
+            {
+                string tieuDe = Module_CheDoDoiTuong.DoiChuCBCS("1. Tìm kiếm thông tin CBCS");
+                if (Controls.Find("the_groupBox1", true).FirstOrDefault() is TheBoGocF4 the) the.TieuDe = tieuDe;
+                else if (groupBox1 != null && !groupBox1.IsDisposed) groupBox1.Text = tieuDe;
+                xoaDuLieu_ToolStripMenuItem.Text = Module_CheDoDoiTuong.DoiChuCBCS("Xóa dữ liệu CBCS");
+            }
+            catch (Exception ex) { Debug.WriteLine("[Form3_2_ThiDua_CaNhan] Đổi nhãn theo chế độ: " + ex.Message); }
         }
         private void CapNhatQuyenMenuTheoPhienBan()
         {
@@ -358,11 +375,11 @@ namespace PhanMemThiDua2026
                     var kq = new DuLieuDanhSach();
                     for (int i = 0; i < raw.Count; i++)
                     {
-                        string sh = shGiaiMa[i];
-                        if (string.IsNullOrEmpty(sh)) continue;
-                        kq.GhiChu.TryAdd(sh, gcGiaiMa[i]); // số hiệu trùng thì lấy dòng đầu
-                        string shTrim = sh.Trim();
-                        if (shTrim.Length > 0) kq.STT.TryAdd(shTrim, raw[i].stt);
+                        // Khóa = Số hiệu đã Trim (cùng chuẩn với STT và mọi nơi ghép theo Số hiệu); số hiệu trùng thì lấy dòng đầu
+                        string shTrim = (shGiaiMa[i] ?? "").Trim();
+                        if (shTrim.Length == 0) continue;
+                        kq.GhiChu.TryAdd(shTrim, gcGiaiMa[i]);
+                        kq.STT.TryAdd(shTrim, raw[i].stt);
                     }
                     if (!dungSTT) _docDanhSachLoi = true;
                     return kq;
@@ -430,7 +447,7 @@ namespace PhanMemThiDua2026
                 string dv = SafeDecrypt(row[oDv]?.ToString());
                 string ht = SafeDecrypt(row[oHt]?.ToString());
                 int pri = dicUuTien.TryGetValue(dv, out int p) ? p : int.MaxValue;
-                string gc = dictGhiChu.TryGetValue(sh, out string? g) ? g : "";
+                string gc = dictGhiChu.TryGetValue(sh.Trim(), out string? g) ? g : "";
                 kq[i] = (ht, sh, dv, gc, pri, ChuanHoaDonViSoSanh(dv), BoLocDanhSach.ChuanHoaTimKiem(ht));
             });
             int cHt = oHt, cSh = oSh, cDv = oDv;
@@ -522,7 +539,9 @@ namespace PhanMemThiDua2026
         private static string TaoChuKyCot(DataTable bang, List<string> cotPhatSinh, bool laTanBinh)
         {
             var sb = new System.Text.StringBuilder(512);
-            sb.Append(laTanBinh ? 'T' : 'C').Append('|').Append(Module_HeThong.LayNamHeThong()).Append('|');
+            // Tân binh và Học viên cùng lược đồ cột nhưng khác lịch xét (nhãn cột + cột ẩn) => chữ ký phải phân biệt hai chế độ,
+            // nếu không đổi Tân binh <-> Học viên khi trang còn sống sẽ giữ nguyên tiêu đề cột của chế độ cũ.
+            sb.Append(laTanBinh ? Module_CheDoDoiTuong.MaTep(Module_CheDoDoiTuong.Hien) : "C").Append('|').Append(Module_HeThong.LayNamHeThong()).Append('|');
             foreach (DataColumn c in bang.Columns) sb.Append(c.ColumnName).Append(',');
             sb.Append('|');
             foreach (var p in cotPhatSinh) sb.Append(p).Append(',');
@@ -719,7 +738,7 @@ namespace PhanMemThiDua2026
                 it.DonViKey = ChuanHoaDonViSoSanh(it.DonViE);
                 it.HoTenE = SafeDecrypt(it.HoTenE);
                 it.SortPriority = dicUuTien.TryGetValue(it.DonViE, out int p) ? p : int.MaxValue;
-                it.GhiChu = gc != null && gc.TryGetValue(it.SoHieuE, out string? g) ? g : "";
+                it.GhiChu = gc != null && gc.TryGetValue(it.SoHieuE.Trim(), out string? g) ? g : "";
                 it.HoTenSearch = BoLocDanhSach.ChuanHoaTimKiem(it.HoTenE);
             });
             ds = ds.OrderBy(x => x.SortPriority).ThenBy(x => x.IdSo).ToList();
@@ -789,7 +808,7 @@ namespace PhanMemThiDua2026
                 it.DonViKey = ChuanHoaDonViSoSanh(it.DonViE);
                 it.HoTenE = SafeDecrypt(it.HoTenE);
                 it.SortPriority = dicUuTien.TryGetValue(it.DonViE, out int p) ? p : int.MaxValue;
-                it.GhiChu = gc != null && gc.TryGetValue(it.SoHieuE, out string? g) ? g : "";
+                it.GhiChu = gc != null && gc.TryGetValue(it.SoHieuE.Trim(), out string? g) ? g : "";
                 it.HoTenSearch = BoLocDanhSach.ChuanHoaTimKiem(it.HoTenE);
             });
             ds = ds.OrderBy(x => x.SortPriority).ThenBy(x => x.IdSo).ToList();
@@ -2172,7 +2191,7 @@ namespace PhanMemThiDua2026
         private bool ApDungGhiChuMoiVaoRam(Dictionary<string, string> banDo)
         {
             bool coThayDoi = false;
-            string Lay(string? soHieu) => !string.IsNullOrEmpty(soHieu) && banDo.TryGetValue(soHieu, out var gc) ? gc : "";
+            string Lay(string? soHieu) => !string.IsNullOrWhiteSpace(soHieu) && banDo.TryGetValue(soHieu.Trim(), out var gc) ? gc : "";
             if (_isDataMaxMode)
             {
                 foreach (var it in _dataCacheCBCS)
@@ -2504,12 +2523,12 @@ namespace PhanMemThiDua2026
                 }
                 else
                 {
-                    xoaDuLieu_ToolStripMenuItem.Text = "Xóa dữ liệu CBCS";
+                    xoaDuLieu_ToolStripMenuItem.Text = Module_CheDoDoiTuong.DoiChuCBCS("Xóa dữ liệu CBCS");
                 }
             }
             catch
             {
-                xoaDuLieu_ToolStripMenuItem.Text = "Xóa dữ liệu CBCS";
+                xoaDuLieu_ToolStripMenuItem.Text = Module_CheDoDoiTuong.DoiChuCBCS("Xóa dữ liệu CBCS");
             }
         }
         private void kryptonButton_LamMoiCacOTimKiem_Click(object? sender, EventArgs e)

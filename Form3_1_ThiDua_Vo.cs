@@ -189,6 +189,8 @@
         private void CapNhatGiaoDienTheoPhienBan()
         {
             bool laCBCS = Module_HoTroLuuDataTheoNamCu.LaPhienBanCBCS();
+            // Vỏ này không bị hủy khi đổi chế độ => đặt lại chữ mỗi lần (Designer: "Thi đua CBCS")
+            quanLyThiDuaCBCS_ToolStripMenuItem.Text = laCBCS ? "Thi đua CBCS" : $"Thi đua {Module_TaiKhoan.TenTB_Thuong}";
             quanLyThiDuaTapThe_ToolStripMenuItem.Available = laCBCS;
             traCuuQuyetDinh_ToolStripMenuItem.Available = laCBCS;   // quyết định thi đua chỉ dùng cho CBCS
             // Đang mở trang tập thể / tra cứu quyết định (chỉ CBCS) mà đổi sang Tân binh / Học viên => đưa về trang thống kê cá nhân

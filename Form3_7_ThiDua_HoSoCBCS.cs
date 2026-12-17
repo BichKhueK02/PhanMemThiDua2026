@@ -31,7 +31,7 @@ namespace PhanMemThiDua2026
             DatTepNamCu(string.IsNullOrEmpty(tepNamCu) || namTep <= 0 ? Module_DanduongGPS.DuongDanCSDL4 : tepNamCu,
                         string.IsNullOrEmpty(tepNamCu) ? 0 : namTep);
             ID_CBCS = id > 0 ? id : -1;
-            SoHieu = soHieu ?? "";
+            SoHieu = (soHieu ?? "").Trim();   // so với Số hiệu CSDL đã giải mã + Trim
             HoVaTen = hoTen ?? "";
             DonVi = donVi ?? "";
             TinhTrang = tinhTrang ?? "";

@@ -48,6 +48,7 @@ namespace PhanMemThiDua2026
         public Form5_3_BaNhat_SoVang()
         {
             InitializeComponent();
+            Module_CheDoDoiTuong.ApNhanTheoCheDo(this);   // nhãn "CBCS" -> "Tân binh"/"Học viên" (Form5_1_BaNhat_Vo bị hủy khi đổi chế độ; trước khi thẻ chép tiêu đề GroupBox)
             TaoNutCoChu();   // trước biểu tượng + module giao diện: được định kiểu và hiệu chỉnh DPI cùng các nút khác
             Module_BieuTuongNut.ApDung(this);   // biểu tượng nút: Hiện đại = tự vẽ, Cổ điển = ảnh gốc nhúng trong exe
             // Mọi chỉnh sửa giao diện sau InitializeComponent gom vào 1 lượt tạm dừng bố cục cả cây => dàn trang đúng 1 lần

@@ -336,10 +336,10 @@ namespace PhanMemThiDua2026
         }
         // 3 HÀM LƯU TRỮ ĐƯỢC CẬP NHẬT GỌN GÀNG VÀ CHUẨN XÁC
         /// <summary>Đường dẫn tệp lưu kết quả thi đua của NĂM HỆ THỐNG theo phiên bản đang dùng (ThiDua_CBCS_Nam2026.db...).</summary>
-        public static string DuongDanTepThiDuaNamHienTai()
+        public static string DuongDanTepThiDuaNamHienTai() => DuongDanTepThiDuaNamHienTai(Module_TaiKhoan.LayPhienBanPhanMem().LayCheDo());
+        private static string DuongDanTepThiDuaNamHienTai(CheDoDoiTuong cheDo)
         {
             int nam = Module_HeThong.LayNamHeThong();
-            var cheDo = Module_TaiKhoan.LayPhienBanPhanMem().LayCheDo();
             return Path.Combine(Module_DanduongGPS.ThuMucLichSuThiDua, $"ThiDua_{Module_CheDoDoiTuong.MaTep(cheDo)}_Nam{nam}.db");
         }
         /// <summary>
@@ -349,12 +349,12 @@ namespace PhanMemThiDua2026
         public static string LuuTruDuLieuThiDuaNam(bool capNhatTepDaCo = false)
         {
             int nam = Module_HeThong.LayNamHeThong();
-            bool laTanBinh = Module_TaiKhoan
-                .LayPhienBanPhanMem()
-                .LaCheDoTanBinh();
+            // Chốt chế độ MỘT lần: tệp đích, bảng thi đua và bảng gốc lấy Ghi chú (ghép theo Số hiệu) phải cùng một chế độ
+            var cheDo = Module_TaiKhoan.LayPhienBanPhanMem().LayCheDo();
+            bool laTanBinh = Module_CheDoDoiTuong.LaNhomTuan(cheDo);
             string sourcePath = Module_DanduongGPS.DuongDanCSDL4;
             string thuMucLuu = Module_DanduongGPS.ThuMucLichSuThiDua;
-            string targetPath = DuongDanTepThiDuaNamHienTai();
+            string targetPath = DuongDanTepThiDuaNamHienTai(cheDo);
             // Kiểm tra CSDL nguồn
             if (!File.Exists(sourcePath))
                 throw new FileNotFoundException(
@@ -367,14 +367,14 @@ namespace PhanMemThiDua2026
             if (tepDaCo && !capNhatTepDaCo)
                 throw new InvalidOperationException(
                     $"Dữ liệu lưu trữ năm {nam} đã tồn tại.");
-            string bangThiDua = Module_CheDoDoiTuong.ThiDuaThang(Module_TaiKhoan.LayPhienBanPhanMem().LayCheDo());
+            string bangThiDua = Module_CheDoDoiTuong.ThiDuaThang(cheDo);
             string[] tablesToBackup = laTanBinh
                 ? new[] { bangThiDua }
                 : new[] { bangThiDua, Module_CheDoDoiTuong.CBCS_PhanLoaiTapThe };
             try
             {
                 // Đọc Ghi chú TRƯỚC khi đụng tới tệp đích, rồi ghi trong CÙNG giao dịch với dữ liệu thi đua
-                var ghiChu = DocGhiChuTheoSoHieu(Module_DanduongGPS.DuongDanCSDL2);
+                var ghiChu = DocGhiChuTheoSoHieu(Module_DanduongGPS.DuongDanCSDL2, Module_CheDoDoiTuong.DanhSach(cheDo));
                 SaoChepBangVaDuLieuChuanXac(
                     sourcePath,
                     targetPath,
@@ -451,7 +451,7 @@ namespace PhanMemThiDua2026
             }
         }
         /// <summary>Ghi chú của danh sách gốc: Số hiệu (đã giải mã, Trim) -> Ghi chú (nguyên bản, còn mã hóa).</summary>
-        private static Dictionary<string, string> DocGhiChuTheoSoHieu(string pathCsdl2)
+        private static Dictionary<string, string> DocGhiChuTheoSoHieu(string pathCsdl2, string bangGoc)
         {
             var ghiChuTheoSoHieu = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             if (File.Exists(pathCsdl2))
@@ -460,7 +460,6 @@ namespace PhanMemThiDua2026
                 using (var cn2 = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(pathCsdl2, chiDoc: true)))
                 {
                     cn2.Open();
-                    string bangGoc = Module_TaiKhoan.BangDanhSach;
                     if (Module_HeThong.CoCot(cn2, bangGoc, "SoHieu") && Module_HeThong.CoCot(cn2, bangGoc, "GhiChu"))
                     {
                         using var cmd = new SqliteCommand($"SELECT SoHieu, GhiChu FROM [{bangGoc}] ORDER BY rowid", cn2);
@@ -642,6 +641,8 @@ namespace PhanMemThiDua2026
             try
             {
                 var hashSoHieuCsdl2 = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                // Danh sách gốc có Số hiệu không giải mã được => chưa kết luận ai đã chuyển công tác (cùng luật Form3_2_ThiDua_CaNhan / Khen thưởng)
+                bool gocCoOHong = false;
                 using (var cn2 = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(pathCsdl2, chiDoc: true)))
                 {
                     cn2.Open();
@@ -650,6 +651,7 @@ namespace PhanMemThiDua2026
                     while (rd.Read())
                     {
                         string encSh = rd["SoHieu"]?.ToString() ?? "";
+                        if (Module_BaoMatAES.LaOHong(encSh)) { gocCoOHong = true; continue; }
                         string? plainSh = SafeDecrypt(encSh)?.Trim();
                         if (!string.IsNullOrEmpty(plainSh))
                         {
@@ -675,7 +677,7 @@ namespace PhanMemThiDua2026
                         {
                             if (ttHienTai != Module_HeThong.TT_DANG_CONG_TAC) idDangCongTac.Add(id);
                         }
-                        else
+                        else if (!gocCoOHong && !Module_BaoMatAES.LaOHong(encSh))   // ô Số hiệu của chính dòng này hỏng: không biết là ai, giữ nguyên
                         {
                             if (ttHienTai != Module_HeThong.TT_CHUYEN_CONG_TAC) idChuyenCongTac.Add(id);
                         }
@@ -732,6 +734,8 @@ namespace PhanMemThiDua2026
             try
             {
                 var hashSoHieuCsdl2 = new HashSet<string>(10000, StringComparer.OrdinalIgnoreCase);
+                // Danh sách gốc có Số hiệu không giải mã được => chưa kết luận ai đã chuyển công tác (cùng luật Form3_2_ThiDua_CaNhan / Khen thưởng)
+                bool gocCoOHong = false;
                 using (var cn2 = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(pathCsdl2, chiDoc: true, cacheChung: true)))
                 {
                     cn2.Open();
@@ -740,6 +744,7 @@ namespace PhanMemThiDua2026
                     while (rd.Read())
                     {
                         string rawSh = rd.GetString(0);
+                        if (Module_BaoMatAES.LaOHong(rawSh)) { gocCoOHong = true; continue; }
                         string plainSh = SafeDecrypt(rawSh);
                         if (!string.IsNullOrWhiteSpace(plainSh))
                         {
@@ -773,6 +778,8 @@ namespace PhanMemThiDua2026
                             string ttMoi = (!string.IsNullOrEmpty(plainSh) && hashSoHieuCsdl2.Contains(plainSh))
                                 ? Module_HeThong.TT_DANG_CONG_TAC
                                 : Module_HeThong.TT_CHUYEN_CONG_TAC;
+                            // Không đủ căn cứ để chuyển sang "Chuyển công tác": gốc có ô hỏng, hoặc ô Số hiệu của chính dòng này hỏng
+                            if (ttMoi == Module_HeThong.TT_CHUYEN_CONG_TAC && (gocCoOHong || Module_BaoMatAES.LaOHong(rawSh))) continue;
                             if (!string.Equals(ttCu, ttMoi, StringComparison.OrdinalIgnoreCase))
                             {
                                 updateQueue.Add((id, ttMoi));
@@ -814,10 +821,9 @@ namespace PhanMemThiDua2026
         {
             try
             {
-                string phienBan = Module_TaiKhoan.LayPhienBanPhanMem() ?? string.Empty;
-                if (string.IsNullOrWhiteSpace(phienBan)) return false;
-                // Nếu KHÔNG chứa từ "tân binh" -> Là phiên bản CBCS
-                return !phienBan.LaCheDoTanBinh();
+                // Cùng nguồn với việc chọn bảng (CheDoHienTai): chưa đặt phiên bản = CBCS. Bản cũ trả false khi chuỗi rỗng
+                // => ẩn tính năng CBCS trong khi dữ liệu vẫn đọc/ghi bảng _CBCS (hai nơi hiểu chế độ khác nhau).
+                return Module_TaiKhoan.CheDoHienTai == CheDoDoiTuong.CBCS;
             }
             catch
             {

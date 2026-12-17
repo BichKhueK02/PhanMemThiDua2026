@@ -84,8 +84,9 @@ namespace PhanMemThiDua2026
         public Form2_2_PhanLoai_DanhSach()
         {
             InitializeComponent();
+            Module_CheDoDoiTuong.ApNhanTheoCheDo(this);   // nhãn "CBCS" -> "Tân binh"/"Học viên" (Form2_1_PhanLoai_Vo bị hủy khi đổi chế độ)
             Module_BieuTuongNut.ApDung(this);   // biểu tượng nút: Hiện đại = tự vẽ, Cổ điển = ảnh gốc nhúng trong exe
-            TaoBoLocGhiChu();                   // phải trước module web: module định cột + bo tròn cả combo này
+            TaoBoLocGhiChu();                  // phải trước module web: module định cột + bo tròn cả combo này
             Module_GiaoDien_2_2_PhanLoai_DanhSach.ApDung(this);                  // giao diện kiểu web (module GiaoDienPhanLoaiWeb.cs) - chỉ trình bày
             BatDoubleBufferDeQuy(this);                    // giảm chớp khi layout/resize các khối lồng nhau
             kryptonDataGridView1.EnableDoubleBuffered(true);   // bật sớm (trước đây chỉ bật trong Load)
@@ -1688,7 +1689,7 @@ namespace PhanMemThiDua2026
             var dsChon = LayCacDongDaChon();
             if (dsChon.Count == 0)
             {
-                MessageBox.Show(this, "Vui lòng chọn ít nhất một dòng CBCS cần xóa.\n(Giữ Ctrl/Shift và bấm chuột để chọn nhiều, Ctrl+A để chọn tất cả)",
+                MessageBox.Show(this, Module_CheDoDoiTuong.DoiChuCBCS("Vui lòng chọn ít nhất một dòng CBCS cần xóa.\n(Giữ Ctrl/Shift và bấm chuột để chọn nhiều, Ctrl+A để chọn tất cả)"),
                     "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
@@ -1754,7 +1755,7 @@ namespace PhanMemThiDua2026
             if (_dangXuLyXoa || _dangGanPhanLoai || IsDisposed || Disposing) return; // trạng thái có thể đổi trong lúc chờ hộp thoại
             _dangXuLyXoa = true;
             string? statusCu = toolStripStatusLabel1.Text;
-            toolStripStatusLabel1.Text = $"Đang xóa {dsChon.Count:N0} CBCS...";
+            toolStripStatusLabel1.Text = Module_CheDoDoiTuong.DoiChuCBCS($"Đang xóa {dsChon.Count:N0} CBCS...");
             this.UseWaitCursor = true;
             KhoaNutKhiDangXoa(true);
             bool giuCongNap = false;
@@ -1802,7 +1803,7 @@ namespace PhanMemThiDua2026
                     if (IsDisposed || !IsHandleCreated) return;
                 }
                 KiemTraDuLieu();
-                toolStripStatusLabel1.Text = $"Đã xóa {soDongDaXoa:N0} CBCS.";
+                toolStripStatusLabel1.Text = Module_CheDoDoiTuong.DoiChuCBCS($"Đã xóa {soDongDaXoa:N0} CBCS.");
                 kryptonDataGridView1.Update(); // vẽ xong lưới trước khi làm các việc phụ bên dưới
                 string tomTat = string.Join(", ", dsChon.Take(20).Select(d => d.HoTen)) + (dsChon.Count > 20 ? ", ..." : "");
                 _ = Task.Run(() =>
@@ -1851,7 +1852,7 @@ namespace PhanMemThiDua2026
                 }
             }
             if (!IsDisposed && IsHandleCreated)
-                MessageBox.Show(this, $"Đã xóa thành công {soDongDaXoa:N0} CBCS.", "Hoàn tất", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(this, Module_CheDoDoiTuong.DoiChuCBCS($"Đã xóa thành công {soDongDaXoa:N0} CBCS."), "Hoàn tất", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
         // Chỉ khóa các nút có thể ghi / nạp lại dữ liệu (khóa cả form làm toàn bộ control phải vẽ lại 2 lần)
         private void KhoaNutKhiDangXoa(bool khoa)
@@ -1920,7 +1921,7 @@ namespace PhanMemThiDua2026
             mnu.Available = coDuLieu;
             if (!coDuLieu) return;
             int soDong = grid.Rows.GetRowCount(DataGridViewElementStates.Selected);
-            mnu.Text = soDong > 1 ? $"Gán phân loại cho {soDong:N0} CBCS đã chọn" : "Gán phân loại cho CBCS đã chọn";
+            mnu.Text = soDong > 1 ? Module_CheDoDoiTuong.DoiChuCBCS($"Gán phân loại cho {soDong:N0} CBCS đã chọn") : Module_CheDoDoiTuong.DoiChuCBCS("Gán phân loại cho CBCS đã chọn");
             mnu.Enabled = soDong > 0 && !_dangGanPhanLoai && !_dangXuLyXoa;
             var cu = mnu.DropDownItems.Cast<ToolStripItem>().ToList();
             mnu.DropDownItems.Clear();
@@ -2081,7 +2082,7 @@ namespace PhanMemThiDua2026
             var dsChon = LayCacDongDaChonDeGan();
             if (dsChon.Count == 0)
             {
-                MessageBox.Show(this, "Vui lòng chọn ít nhất một CBCS.\n(Giữ Ctrl/Shift và bấm chuột để chọn nhiều, Ctrl+A để chọn tất cả)",
+                MessageBox.Show(this, Module_CheDoDoiTuong.DoiChuCBCS("Vui lòng chọn ít nhất một CBCS.\n(Giữ Ctrl/Shift và bấm chuột để chọn nhiều, Ctrl+A để chọn tất cả)"),
                     "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return false;
             }
@@ -2117,7 +2118,7 @@ namespace PhanMemThiDua2026
             }
             _dangGanPhanLoai = true;
             string? statusCu = toolStripStatusLabel1.Text;
-            toolStripStatusLabel1.Text = $"Đang lưu phân loại cho {dsCanGhi.Count:N0} CBCS...";
+            toolStripStatusLabel1.Text = Module_CheDoDoiTuong.DoiChuCBCS($"Đang lưu phân loại cho {dsCanGhi.Count:N0} CBCS...");
             UseWaitCursor = true;
             bool dangGiuCong = false;
             bool daGhiCsdl = false;
@@ -2570,7 +2571,7 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
             // Đang gán phân loại hàng loạt -> chờ xong (tránh ghi đè phân loại vừa gán bằng giá trị cũ trên ô)
             if (_dangGanPhanLoai)
             {
-                toolStripStatusLabel1.Text = "Đang lưu phân loại cho nhóm CBCS đã chọn, vui lòng bấm Lưu lại sau giây lát.";
+                toolStripStatusLabel1.Text = Module_CheDoDoiTuong.DoiChuCBCS("Đang lưu phân loại cho nhóm CBCS đã chọn, vui lòng bấm Lưu lại sau giây lát.");
                 return;
             }
             if (_dangXuLyXoa) return; // đang xóa: STT đang được đánh lại
@@ -2936,13 +2937,13 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
             string hoTen = dong?["HoVaTen"]?.ToString()?.Trim() ?? "";
             if (dong == null || hoTen.Length == 0)
             {
-                MessageBox.Show(this, "Vui lòng chọn một CBCS trong danh sách.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(this, Module_CheDoDoiTuong.DoiChuCBCS("Vui lòng chọn một CBCS trong danh sách."), "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
             string soHieu = GiaiMaSafeCoCache(dong["SoHieu"]?.ToString() ?? "").Trim();
             if (soHieu.Length == 0)
             {
-                MessageBox.Show(this, $"CBCS \"{hoTen}\" chưa có Số hiệu nên không tra cứu được dữ liệu năm cũ.", "Thông báo",
+                MessageBox.Show(this, Module_CheDoDoiTuong.DoiChuCBCS($"CBCS \"{hoTen}\" chưa có Số hiệu nên không tra cứu được dữ liệu năm cũ."), "Thông báo",
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
@@ -3072,7 +3073,7 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
             // 3. Chỉ cần 1 cái if này là đủ cho mọi trường hợp trống
             if (dsThucTe.Count == 0)
             {
-                MessageBox.Show("Cơ sở dữ liệu trống hoặc không có thông tin CBCS hợp lệ để xử lý!",
+                MessageBox.Show(Module_CheDoDoiTuong.DoiChuCBCS("Cơ sở dữ liệu trống hoặc không có thông tin CBCS hợp lệ để xử lý!"),
                     "Cảnh báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
@@ -3244,7 +3245,7 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Lỗi mở Form nhập liệu CBCS: {ex.Message}", "Lỗi hệ thống", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(Module_CheDoDoiTuong.DoiChuCBCS($"Lỗi mở Form nhập liệu CBCS: {ex.Message}"), "Lỗi hệ thống", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
         /// <summary>
@@ -3294,7 +3295,7 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
             // 3. Chỉ cần 1 cái if này là đủ cho mọi trường hợp trống
             if (dsThucTe.Count == 0)
             {
-                MessageBox.Show("Cơ sở dữ liệu trống hoặc không có thông tin CBCS hợp lệ để xử lý!",
+                MessageBox.Show(Module_CheDoDoiTuong.DoiChuCBCS("Cơ sở dữ liệu trống hoặc không có thông tin CBCS hợp lệ để xử lý!"),
                     "Cảnh báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
@@ -3310,7 +3311,7 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
             {
                 f = new Form2_10_PhanLoai_CBCSTrongDienQuanLy
                 {
-                    Text = "CBCS trong diện quản lý",
+                    Text = Module_CheDoDoiTuong.DoiChuCBCS("CBCS trong diện quản lý"),
                     TopLevel = false,
                     FormBorderStyle = FormBorderStyle.None,
                     Dock = DockStyle.Fill
@@ -3344,7 +3345,7 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
                 .ToList();
             if (dsThucTe.Count == 0)
             {
-                MessageBox.Show("Cơ sở dữ liệu trống hoặc không có thông tin CBCS hợp lệ để xử lý!", "Cảnh báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(Module_CheDoDoiTuong.DoiChuCBCS("Cơ sở dữ liệu trống hoặc không có thông tin CBCS hợp lệ để xử lý!"), "Cảnh báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             var formCha = Application.OpenForms.OfType<Form1_5_HeThong_KhungChinh>().FirstOrDefault();
@@ -3435,7 +3436,7 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
                 soDongTrongBang = dtDanhSachGoc.AsEnumerable().Count(r => !string.IsNullOrWhiteSpace(r.Field<string>("HoVaTen")));
             if (soDongTrongBang == 0)
             {
-                MessageBox.Show("Cơ sở dữ liệu hiện không có dữ liệu CBCS nào để xóa.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(Module_CheDoDoiTuong.DoiChuCBCS("Cơ sở dữ liệu hiện không có dữ liệu CBCS nào để xóa."), "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
             // Gọi form xác minh quyền admin
@@ -3596,7 +3597,7 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
                 .Any(r => !string.IsNullOrWhiteSpace(r.Field<string>("HoVaTen")));
             if (!coDuLieuThucTe)
             {
-                MessageBox.Show($"Danh sách chưa có thông tin CBCS hợp lệ để {tenTacVu}!",
+                MessageBox.Show(Module_CheDoDoiTuong.DoiChuCBCS($"Danh sách chưa có thông tin CBCS hợp lệ để {tenTacVu}!"),
                     "Cảnh báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return false;
             }

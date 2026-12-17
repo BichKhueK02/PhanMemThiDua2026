@@ -721,3 +721,67 @@ index 0000000..89b89b7
 +    }
 +}
 , 
+
+Rà soát độc lập – PhanMemThiDua2026 (bản f48e12c)
+Bản rà: nhánh master, commit f48e12c (17/12/2026 07:44 +07, "Cập nhật phần mềm"), phiên bản 1.3.382.0.
+Quy mô: 259 tệp .cs, khoảng 144.000 dòng (không tính *.Designer.cs).
+Cách làm: đọc mã tĩnh, đối chiếu từng điểm với dòng mã. KHÔNG build, KHÔNG chạy trên Windows (máy rà không có .NET SDK; việc cài gói NuGet mà dự án liệt kê cần anh cho phép). Mọi điểm "hiệu năng" là suy từ mã, chưa đo.
+Ràng buộc giữ nguyên khi đề xuất sửa: kiến trúc, tên biến/hàm, nghiệp vụ; tương thích CSDL cũ; giữ V1–V5 và khóa cũ; không chuyển đổi dữ liệu; không sửa *.Designer.cs.
+Kết luận
+
+Bản hiện tại không có lỗi mức P1 (mất dữ liệu hoặc sập) mà tôi xác minh được. Phần an toàn dữ liệu làm tốt: sao lưu bằng BackupDatabase / VACUUM INTO có kiểm chứng và tráo tệp an toàn, nạp/xóa đều trong giao dịch, các thao tác "xóa toàn bộ" đều qua xác minh quản trị, SQL dùng tham số.
+
+Các điểm cần xử lý chủ yếu nằm ở xác thực không thống nhất giữa 3 nơi kiểm mật khẩu (có 1 lỗ vượt qua thật với tài khoản BCrypt cũ), tài khoản chủ ẩn, và chi phí khởi động/thoát trên máy yếu.
+
+Mức	Số điểm
+P1 – phải sửa	0
+P2 – nên sửa	5
+P3 – nên làm khi tiện	8
+P2 – Nên sửa
+P2-1. Module_XacThucAdmin chấp nhận chính chuỗi băm BCrypt làm mật khẩu
+Vị trí: Module_XacThucAdmin.cs hàm GiaiMaHoacVanBan (khoảng dòng 92–100) và XacThuc (khoảng dòng 38–52).
+Dùng ở: Form7_2_CongCu_CauHinhCSDL.cs:111 (mở công cụ cấu hình CSDL) và Form6_14_CaiDat_GoCaiDat (gỡ cài đặt, tenNhap = null).
+Nguyên nhân: nếu Admin.MatKhau (ID=1) là hash BCrypt cũ ($2a$…), GiaiMa_CSDL1 trả rỗng, LaChuoiMa trả false → hàm trả nguyên chuỗi hash làm "mật khẩu". Hệ quả: (a) mật khẩu thật bị từ chối; (b) ai mở csdl1.db (phần mềm còn kèm sẵn DB Browser) chép được chuỗi hash là qua được bước xác thực gỡ cài đặt / cấu hình CSDL. Đúng loại lỗ mà chú thích trong mã nói đã chặn cho chuỗi v2|….
+Cách sửa (giữ tên hàm): trong GiaiMaHoacVanBan, nếu raw có dạng BCrypt ($2a$/$2b$/$2y$) thì trả về raw kèm cờ "là BCrypt"; trong XacThuc, khi là BCrypt thì so bằng BCrypt.Net.BCrypt.Verify(matKhauNhap, hash) (thử cả bản Trim như Form1_1.BcryptKhop), không so chuỗi. Không đổi dữ liệu trong CSDL.
+P2-2. Ba nơi kiểm mật khẩu cho kết quả khác nhau
+Form1_1_HeThong_DangNhap.cs XacThuc (khoảng 729–828): có tài khoản chủ, có BCrypt, mật khẩu Trim, tên phân biệt hoa/thường.
+Form1_4_HeThong_XacMinhAdmin.cs KiemTraAdmin (376–430): chỉ AES, không BCrypt, không chấp nhận tài khoản chủ, mật khẩu nhập không Trim nhưng bản lưu được Trim.
+Module_XacThucAdmin.cs: chỉ dòng ID=1, tên không phân biệt hoa/thường, xử lý BCrypt sai (P2-1).
+Hệ quả thực tế: người đăng nhập được bằng tài khoản BCrypt cũ (hoặc mật khẩu có khoảng trắng ở rìa) lại không xác minh được ở mọi thao tác "xóa toàn bộ / nạp Excel đè" (Form2_2, Form3_2, Form4_2, Form5_2…), và không mở được công cụ cấu hình CSDL.
+Cách sửa: tách 1 hàm so mật khẩu dùng chung (ví dụ đặt trong Module_XacThucAdmin, tên mới, không đổi tên cũ): nhận bản lưu thô + mật khẩu nhập, xử lý BCrypt (Verify, thử bản Trim và bản gốc) hoặc AES (GiaiMa_CSDL1 rồi so thời gian cố định). Ba nơi gọi lại hàm này, giữ nguyên luồng và thông báo hiện có.
+P2-3. Tài khoản chủ ẩn trong bảng Admin_DefaultValue
+Vị trí: Form1_1_HeThong_DangNhap.cs khoảng 729–778 (ghép đảo chuỗi encAdminUs/encAdminPa, giải mã bằng khóa gốc, so string.Equals).
+Rủi ro: là cửa đăng nhập quyền Admin không do người dùng đặt và không đổi được từ giao diện (đếm sai đăng nhập vẫn áp dụng cho lượt gõ). Nếu các máy dùng chung khóa gốc và cùng bộ CSDL mẫu thì một mật khẩu mở được mọi máy. Tôi không kiểm chứng được nội dung thật của bảng (không có CSDL thật).
+Cách sửa (không đổi dữ liệu): tối thiểu ghi nhật ký riêng mỗi lần đăng nhập bằng tài khoản này, và chỉ cho phép khi có tệp/khóa nhà phát triển trên máy (ví dụ đã có DeveloperComputerName trong Program.cs). Quyết định giữ hay bỏ là của anh.
+P2-4. Băm SHA-256 toàn bộ 5 tệp CSDL trên luồng chính trước màn hình đăng nhập, và lại băm khi thoát
+Vị trí: Program.cs:124 gọi đồng bộ Module_ManifestCSDL.DoiChieuLucKhoiDong → BamTatCa (Module_ManifestCSDL.cs 67–105, 353–383). Khi thoát ChotKhiThoat (257–283) gộp WAL từng CSDL (cả mọi .db trong thư mục lịch sử) rồi băm lại cả 5 tệp, chạy cả trong ProcessExit.
+Hệ quả: thời gian khởi động và tắt tăng theo dung lượng CSDL; trên máy ổ cứng HDD, csdl3 (nhật ký) và csdl4 lớn dần theo năm sẽ làm màn hình đăng nhập hiện chậm và lúc tắt bị treo vài giây. Chưa đo, đây là suy từ mã.
+Cách sửa (giữ định dạng manifest cũ đọc được): thêm vào DuLieuManifest một từ điển tùy chọn "kích thước|thời điểm ghi" cho 5 tệp chính (giống cách đã làm cho LichSu); lúc khởi động nếu kích thước + thời điểm trùng mốc thì dùng lại mã cũ, chỉ băm khi khác. Lúc thoát cũng vậy. Thuộc tính mới null với manifest cũ → tự băm như hiện nay.
+P2-5. Bộ đệm giải mã tối đa 300.000 mục
+Vị trí: Module_BaoMatAES.cs:56 (MAX_CACHE_SIZE = 300000), khóa là chuỗi mã đến 512 ký tự (MAX_STRING_LENGTH*2, dòng 52, 405–412).
+Hệ quả: ước tính trường hợp xấu hàng chục đến hơn 100 MB RAM chỉ cho bộ đệm, không bao giờ trả lại khi ngồi yên; trái với mục tiêu tiết kiệm RAM trên máy 4 GB.
+Cách sửa: hạ trần (ví dụ 50.000) hoặc giới hạn theo tổng ký tự; và xóa bớt bộ đệm khi Module_DonBoNhoRanh chạy lúc ngừng thao tác. Không ảnh hưởng dữ liệu.
+P3 – Nên làm khi tiện
+Khóa V3 dự phòng viết cứng – Module_BaoMatAES.cs:914 ("PMTD2026_FALLBACK_KEY"), dùng ở GiaiMaNhanDang 962–990; gọi từ Form2_2_PhanLoai_DanhSach.cs:3964 (ô B1 báo cáo Excel), Form6_1…:1248, Module_ThiDuaTapThe.cs:136. Ai có tệp chạy là tạo được ô B1 "hợp lệ". Giữ khóa cũ để đọc (đúng yêu cầu), nhưng khi chỉ khớp khóa dự phòng thì nên hiện cảnh báo "báo cáo tạo bằng khóa cũ" thay vì coi như hợp lệ hoàn toàn.
+Tệp CSDL mã hóa cả tệp không phát hiện bị cắt cụt – Module_BaoMatAES.cs 1052–1186 (MaHoaCSDL/GiaiMaCSDL): tiêu đề (số khối) không đưa vào xác thực, khối cuối không có cờ "cuối". Tệp bị cắt đúng ranh giới khối vẫn giải mã "thành công". Sửa an toàn: khi giải mã, kiểm số khối đọc được bằng số khối ghi trong tiêu đề và kiểm hết tệp; không đổi định dạng.
+Gợi ý / quên mật khẩu hiện mật khẩu chữ gốc – Form1_1… 449–524, Form1_3_HeThong_QuenMatKhau.cs 241–370. Là thiết kế hiện có; chỉ lưu ý rủi ro khi người khác ngồi máy.
+Đếm sai câu hỏi bảo mật chỉ trong phiên – Form1_3…:8 (static int soLanSai): mở lại phần mềm là thử lại từ đầu. Có thể dùng chung cơ chế lưu đếm sai của Module_KhoaDangNhapTangDan (csdl1, Check_KhoiDong).
+MaHoa trả nguyên văn chuỗi "trông như bản mã" – Module_BaoMatAES.cs 240–260 (LaBanMaNguyenVen): chữ người dùng gõ có dạng v2|…/v5|… dài ≥27 ký tự sẽ lưu thô. Hiếm, nhưng là đường lưu dữ liệu không mã hóa.
+Chữ ký CSDL không tính tệp -shm – Module_KetNoiCSDL.cs 80–113 (Module_ChuKyCSDL): chỉ xem kích thước + thời điểm ghi của .db và -wal. Thay đổi do tiến trình khác (ServiceData) mà WAL ghi đè lại cùng kích thước thì dựa hoàn toàn vào thời điểm ghi; cần thử trên Windows mới kết luận được.
+250 khối catch { } rỗng (không tính Tests) – khó lần lỗi khi máy cơ quan báo "không lưu được". Đề xuất dần thay bằng ghi Module_NhatKyNhaPhatTrien.GhiTep("error", …) ở các khối quanh đọc/ghi CSDL.
+ExecuteNonQueryAsync của Microsoft.Data.Sqlite chạy đồng bộ – ví dụ Form6_6_CaiDat_TinhThanhPho.cs khoảng 525: await không nhả luồng giao diện; với bảng nhỏ không đáng kể, nhưng không nên áp dụng mẫu này cho bảng lớn (bọc Task.Run như các form khác đã làm).
+Đã kiểm và thấy ổn (để anh yên tâm)
+Sao lưu/khôi phục: SqliteConnection.BackupDatabase (Module_ChuyenGiaoDuLieu ~740, Module_ChuyenGiaoThuMucLuuTru ~316); thu gọn bằng VACUUM INTO + kiểm đếm dòng + quick_check + File.Replace có bản cũ để trả lại (Module_ThuGonCSDL 100–260).
+Nạp JSON chuyển giao: trong giao dịch, bỏ cột lạ, hủy nếu không khớp cột nào (Module_ChuyenGiaoDuLieu 449–560).
+Các thao tác "xóa toàn bộ rồi nạp lại" (Form2_2, Form3_2, Form4_2, Form5_2, Form6_6…): đều có xác minh quản trị/hộp xác nhận và chạy trong giao dịch; cột Excel được đối chiếu với danh sách cột CSDL trước khi dựng câu INSERT.
+Câu SQL: giá trị đều qua tham số; tên bảng lấy từ hằng trong mã.
+Nâng cấp V6 csdl1: trong giao dịch, có điều kiện giá trị cũ (Module_BaoMatAES 745–806).
+Form xác minh dùng lại (Form1_4.Lay()) xử lý Dispose đúng, xóa ô mật khẩu khi cất.
+Các .GetAwaiter().GetResult() còn lại hầu hết ở luồng nền hoặc có chủ đích (Program.cs).
+Không kiểm được
+Build, chạy, đo thời gian thật trên Windows 10/11 máy yếu.
+Nội dung thật của CSDL (tài khoản chủ, có tài khoản BCrypt cũ hay không).
+Rò GDI/handle khi mở đóng form nhiều lần (cần chạy thật).
+Phụ lục – Đối chiếu với các báo cáo trước (chỉ so sau khi rà xong)
+Điểm -shm (P3-6) và bộ đệm giải mã (P2-5) đã được nêu trong ra-soat-net10/PASS02_DungDuLieu_BoDem.md; bản vá 0016 tương ứng chưa có trong mã f48e12c.
+Khóa V3 dự phòng (P3-1) và Module_XacThucAdmin có xuất hiện trong RaSoat_BaoMat_KySuBaoMat.md; lỗ "gõ chuỗi hash BCrypt để qua xác thực" (P2-1) và việc băm toàn bộ CSDL lúc khởi động/thoát (P2-4) là điểm mới trong lần rà này (tôi chỉ dò từ khóa, không đọc lại toàn bộ báo cáo cũ).

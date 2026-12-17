@@ -267,7 +267,7 @@ namespace PhanMemThiDua2026
                 for (int i = 0; i < rowCount; i++)
                 {
                     snapshotSoHieu[i] =
-                        _dtXuLy.Rows[i][idxSoHieu]?.ToString() ?? "";
+                        (_dtXuLy.Rows[i][idxSoHieu]?.ToString() ?? "").Trim();   // khóa ghép Ghi chú: Số hiệu đã Trim
                 }
             }
             string[] resultGhiChu = new string[rowCount];
@@ -299,9 +299,11 @@ namespace PhanMemThiDua2026
                         token.ThrowIfCancellationRequested();
                         try
                         {
-                            string sh = SafeDecrypt(rd["SoHieu"]);
+                            string sh = SafeDecrypt(rd["SoHieu"]).Trim();
+                            // Số hiệu trùng trong danh sách gốc: lấy dòng ĐẦU (cùng quy tắc Form3_2_ThiDua_CaNhan / lưu năm cũ)
                             if (!string.IsNullOrEmpty(sh)
-                                && hashSoHieu.Contains(sh))
+                                && hashSoHieu.Contains(sh)
+                                && !dictGhiChu.ContainsKey(sh))
                             {
                                 dictGhiChu[sh] =
                                     SafeDecrypt(rd["GhiChu"]);

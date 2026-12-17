@@ -54,6 +54,7 @@ namespace PhanMemThiDua2026
         public Form5_2_BaNhat_QuanLy()
         {
             InitializeComponent();
+            Module_CheDoDoiTuong.ApNhanTheoCheDo(this);   // nhãn "CBCS" -> "Tân binh"/"Học viên" (Form5_1_BaNhat_Vo bị hủy khi đổi chế độ; trước khi thẻ chép tiêu đề GroupBox)
             Module_GoiY.Gan(kryptonButton_LamMoiCacOTimKiem, "Xóa nội dung tìm kiếm và bộ lọc");
             Module_BieuTuongNut.ApDung(this);   // biểu tượng nút: Hiện đại = tự vẽ, Cổ điển = ảnh gốc nhúng trong exe
             // Mọi chỉnh sửa giao diện sau InitializeComponent gom vào 1 lượt tạm dừng bố cục cả cây => dàn trang đúng 1 lần
@@ -669,7 +670,11 @@ namespace PhanMemThiDua2026
         {
             string db = DuongDanDb;
             if (string.IsNullOrWhiteSpace(db) || !File.Exists(db)) return false;
-            string bang = ChonBang().DanhSach;
+            // Chốt chế độ MỘT lần: bảng nguồn (danh sách gốc) và bảng đích (Ba nhất) phải cùng chế độ,
+            // nếu không đổi chế độ giữa chừng sẽ chép người của chế độ này sang bảng Ba nhất của chế độ kia
+            var cheDo = Module_CheDoDoiTuong.Hien;
+            string bang = Module_CheDoDoiTuong.BaNhat(cheDo);
+            string bangGoc = Module_CheDoDoiTuong.DanhSach(cheDo);
             try
             {
                 using var cn = MoKetNoi(false);
@@ -679,7 +684,7 @@ namespace PhanMemThiDua2026
                 bool nguonCoOHong = false;
                 using (var cmd = cn.CreateCommand())
                 {
-                    cmd.CommandText = $"SELECT STT, SoHieu, HoVaTen, NamSinh, QueQuan, NgayVaoCAND, CapBac, ChucVu, DonVi, PhanLoai, GhiChu FROM {Module_TaiKhoan.BangDanhSach} WHERE ID <> -1";
+                    cmd.CommandText = $"SELECT STT, SoHieu, HoVaTen, NamSinh, QueQuan, NgayVaoCAND, CapBac, ChucVu, DonVi, PhanLoai, GhiChu FROM [{bangGoc}] WHERE ID <> -1";
                     using var rd = cmd.ExecuteReader();
                     while (rd.Read())
                     {
@@ -1207,7 +1212,7 @@ CapBac=@p4,ChucVu=@p5,DonVi=@p6,PhanLoai=@p7,GhiChu=@p8 WHERE ID=@id";
             if (textBox_SoHieu.Tag == null ||
                 !int.TryParse(Convert.ToString(textBox_SoHieu.Tag, CultureInfo.InvariantCulture), out int idBaNhat))
             {
-                MessageBox.Show("Vui lòng chọn một CBCS trong danh sách trước khi lưu!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(Module_CheDoDoiTuong.DoiChuCBCS("Vui lòng chọn một CBCS trong danh sách trước khi lưu!"), "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             // Kiểm tra giới hạn số lượng ký tự trước khi lưu
@@ -1238,7 +1243,7 @@ CapBac=@p4,ChucVu=@p5,DonVi=@p6,PhanLoai=@p7,GhiChu=@p8 WHERE ID=@id";
                 int soDong = await Task.Run(() => LuuDeNghi(bang, idBaNhat, deNghi, thanhTich));
                 if (soDong == 0)
                 {
-                    MessageBox.Show("Không tìm thấy CBCS cần cập nhật.", Module_HeThong.TieuDe_Loi, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show(Module_CheDoDoiTuong.DoiChuCBCS("Không tìm thấy CBCS cần cập nhật."), Module_HeThong.TieuDe_Loi, MessageBoxButtons.OK, MessageBoxIcon.Error);
                     return;
                 }
                 Module_NhatKy.GhiNhatKy(Module_TaiKhoan.TenTaiKhoan_RAM, "Lưu đề nghị Ba Nhất",

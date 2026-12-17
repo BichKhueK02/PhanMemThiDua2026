@@ -22,7 +22,8 @@ namespace PhanMemThiDua2026
             KhongDocDuocCSDL
         }
         private const string SQL_DOC_ADMIN = "SELECT TenTaiKhoan, MatKhau FROM Admin WHERE ID = 1 LIMIT 1";
-        private readonly record struct TaiKhoan(string? Ten, string? MatKhau);
+        /// <summary>MatKhauLaBcrypt: ô MatKhau là chuỗi băm BCrypt của CSDL cũ ($2a$/$2b$/$2y$), phải so bằng BCrypt.Verify, không so chuỗi.</summary>
+        private readonly record struct TaiKhoan(string? Ten, string? MatKhau, bool MatKhauLaBcrypt);
         /// <summary>Tên Admin đã giải mã; null nếu không đọc được.</summary>
         public static string? DocTenAdmin()
         {
@@ -47,7 +48,11 @@ namespace PhanMemThiDua2026
                 return (KetQua.KhongDocDuocCSDL, string.Empty);
             // Tính đủ cả 2 điều kiện rồi mới kết luận: không để thời gian trả lời lộ ra "tên đúng, mật khẩu sai"
             bool tenDung = tenNhap is null || string.Equals(ten, tenNhap.Trim(), StringComparison.OrdinalIgnoreCase);
-            bool matKhauDung = BangNhauHangThoiGian(matKhau, matKhauNhap);
+            // Ô BCrypt (CSDL cũ): so bằng Verify như Form1_1. Trước đây chuỗi băm bị coi là "mật khẩu văn bản thuần"
+            // nên mật khẩu thật bị từ chối, còn chép nguyên chuỗi băm từ tệp .db thì lại qua được
+            bool matKhauDung = tk.Value.MatKhauLaBcrypt
+                ? BcryptKhop(matKhau, matKhauNhap)
+                : BangNhauHangThoiGian(matKhau, matKhauNhap);
             return tenDung && matKhauDung ? (KetQua.ThanhCong, ten) : (KetQua.SaiThongTin, string.Empty);
         }
         private static TaiKhoan? DocTaiKhoan()
@@ -71,7 +76,10 @@ namespace PhanMemThiDua2026
                     tenRaw = rd.IsDBNull(0) ? null : rd.GetString(0);
                     matKhauRaw = rd.IsDBNull(1) ? null : rd.GetString(1);
                 }
-                return new TaiKhoan(GiaiMaHoacVanBan(tenRaw, OCSDL1.TenTaiKhoan), GiaiMaHoacVanBan(matKhauRaw, OCSDL1.MatKhau));
+                string? matKhau = GiaiMaHoacVanBan(matKhauRaw, OCSDL1.MatKhau);
+                // Chỉ coi là BCrypt khi ô thô chưa giải mã được (GiaiMaHoacVanBan trả lại nguyên văn) và mang tiền tố BCrypt
+                bool laBcrypt = matKhau is not null && string.Equals(matKhau, matKhauRaw?.Trim(), StringComparison.Ordinal) && LaBcrypt(matKhau);
+                return new TaiKhoan(GiaiMaHoacVanBan(tenRaw, OCSDL1.TenTaiKhoan), matKhau, laBcrypt);
             }
             catch (Exception ex)
             {
@@ -91,6 +99,25 @@ namespace PhanMemThiDua2026
             string giaiMa = Module_BaoMatAES.GiaiMa_CSDL1(raw, o);
             if (!string.IsNullOrEmpty(giaiMa)) return giaiMa;
             return Module_BaoMatAES.LaChuoiMa(raw) ? null : raw;
+        }
+        private static bool LaBcrypt(string s)
+            => s.StartsWith("$2a$", StringComparison.Ordinal) ||
+               s.StartsWith("$2b$", StringComparison.Ordinal) ||
+               s.StartsWith("$2y$", StringComparison.Ordinal);
+        /// <summary>Giống Form1_1.BcryptKhop: thử bản đã Trim trước, rồi bản nguyên gốc nếu khác. Chuỗi băm sai định dạng => không khớp.</summary>
+        private static bool BcryptKhop(string hash, string matKhauNhap)
+        {
+            try
+            {
+                string daTrim = matKhauNhap.Trim();
+                if (BCrypt.Net.BCrypt.Verify(daTrim, hash)) return true;
+                return !string.Equals(daTrim, matKhauNhap, StringComparison.Ordinal)
+                       && BCrypt.Net.BCrypt.Verify(matKhauNhap, hash);
+            }
+            catch
+            {
+                return false;
+            }
         }
         /// <summary>So sánh thời gian cố định, băm trước để độ dài mật khẩu cũng không lộ ra.</summary>
         private static bool BangNhauHangThoiGian(string a, string b)

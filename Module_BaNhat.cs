@@ -676,8 +676,8 @@ public static class Module_BaNhat
             if (!File.Exists(excelPath) || !File.Exists(dbPath)) return;
             string? loiTep = KiemTraKichThuocTep(excelPath);
             if (loiTep != null) { Bao(loiTep, "Lỗi tệp nhập", MessageBoxIcon.Error); return; }
-            string bang = ChonBang().DanhSach;
-            var cheDo = Module_CheDoDoiTuong.Hien;
+            var cheDo = Module_CheDoDoiTuong.Hien;   // chốt 1 lần: kiểm Số hiệu hợp lệ và bảng ghi cùng một chế độ
+            string bang = Module_CheDoDoiTuong.BaNhat(cheDo);
             var boQua = new List<string>();
             using (var wb = new XLWorkbook(excelPath))
             {
@@ -914,6 +914,8 @@ public static class Module_BaNhat
         using var cn = MoKetNoi(dbPath, false);
         // Số hiệu (đã giải mã) -> tình trạng mới. Tra bằng Dictionary: 1 lượt đọc Sổ vàng, không truy vấn lặp theo từng người.
         var daVaoSo = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        // Sổ vàng có ô Số hiệu không giải mã được => không biết người đó là ai: lượt này KHÔNG xóa tình trạng của ai (chỉ đặt thêm)
+        bool soVangCoOHong = false;
         if (BangTonTai(cn, bang.SoVang))
         {
             using var cmd = cn.CreateCommand();
@@ -921,8 +923,10 @@ public static class Module_BaNhat
             using var rd = cmd.ExecuteReader();
             while (rd.Read())
             {
-                string sh = GiaiCot(rd, 0);
+                string raw = Doc(rd, 0);
+                string sh = Giai(raw);
                 if (sh.Length > 0) daVaoSo[sh] = TinhTrangDaDeNghi(GiaiCot(rd, 1));
+                else if (Module_BaoMatAES.LaOHong(raw)) soVangCoOHong = true;
             }
         }
         if (!BangTonTai(cn, bang.DanhSach)) return;
@@ -935,8 +939,11 @@ public static class Module_BaNhat
             {
                 int id = rd.GetInt32(0);
                 if (id == -1) continue;                                   // dòng đệm mồi của CSDL
-                string sh = GiaiCot(rd, 1);
+                string rawSh = Doc(rd, 1);
+                string sh = Giai(rawSh);
+                if (sh.Length == 0 && Module_BaoMatAES.LaOHong(rawSh)) continue;   // không rõ của ai: giữ nguyên dòng
                 string moi = sh.Length > 0 && daVaoSo.TryGetValue(sh, out string? tt) ? tt : "";
+                if (moi.Length == 0 && soVangCoOHong) continue;                     // có thể chính người này nằm ở ô hỏng
                 string cu = GiaiCot(rd, 2);
                 if (!string.Equals(cu, moi, StringComparison.Ordinal)) canGhi.Add((id, moi));
             }
@@ -1162,7 +1169,10 @@ public static class Module_BaNhat
         try
         {
             if (!File.Exists(excelPath) || !File.Exists(dbPath)) return 0;
-            string bang = ChonBang().DanhSach;
+            // Chốt chế độ MỘT lần: Phân loại đọc ở danh sách gốc và bảng Ba nhất được ghi phải cùng một chế độ
+            var cheDo = Module_CheDoDoiTuong.Hien;
+            string bang = Module_CheDoDoiTuong.BaNhat(cheDo);
+            string bangGoc = Module_CheDoDoiTuong.DanhSach(cheDo);
             var dsKhongCoSoHieu = new List<string>();
             var dsKhongPhaiLoai1 = new List<string>();
             var dsChuaDongBo = new List<string>();
@@ -1196,7 +1206,7 @@ public static class Module_BaNhat
                 {
                     var row = ws.Row(r);
                     string ten = Chuoi(row.Cell(2));
-                    string sh = Chuoi(row.Cell(3));
+                    string sh = Module_SoHieuKhiNhap.LamSachSoHieu(Chuoi(row.Cell(3)));   // cùng cách đọc Số hiệu với nạp Sổ vàng
                     if (ten.Length == 0 && sh.Length == 0) continue;
                     string dn = Chuoi(row.Cell(12));
                     if (dn.Equals("X", StringComparison.OrdinalIgnoreCase)) dn = "X";     // chuẩn hóa để các nơi đếm/lọc nhất quán
@@ -1209,7 +1219,7 @@ public static class Module_BaNhat
                 var phanLoaiGoc = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
                 using (var cmd = cn.CreateCommand())
                 {
-                    cmd.CommandText = $"SELECT SoHieu, PhanLoai FROM {Module_TaiKhoan.BangDanhSach}";
+                    cmd.CommandText = $"SELECT SoHieu, PhanLoai FROM [{bangGoc}]";
                     using var rd = cmd.ExecuteReader();
                     while (rd.Read())
                     {

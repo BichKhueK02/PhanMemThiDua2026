@@ -180,7 +180,7 @@ namespace PhanMemThiDua2026
             var ketQua = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             string dbPath = Module_DanduongGPS.DuongDanCSDL2;
             if (!File.Exists(dbPath)) return ketQua;
-            var canTim = new HashSet<string>(dong.Select(d => d.SoHieu).Where(s => s.Length > 0), StringComparer.OrdinalIgnoreCase);
+            var canTim = new HashSet<string>(dong.Select(d => d.SoHieu.Trim()).Where(s => s.Length > 0), StringComparer.OrdinalIgnoreCase);
             using var conn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(dbPath, chiDoc: true, cacheChung: true, thoiGianCho: 15));
             conn.Open();
             using var cmd = new SqliteCommand($"SELECT SoHieu, GhiChu FROM {Module_TaiKhoan.BangDanhSach} WHERE LENGTH(TRIM(IFNULL(GhiChu, ''))) > 0", conn);
@@ -188,8 +188,9 @@ namespace PhanMemThiDua2026
             while (rd.Read())
             {
                 token.ThrowIfCancellationRequested();
-                string soHieu = SafeDecrypt(rd.GetValue(0));
-                if (canTim.Contains(soHieu)) ketQua[soHieu] = SafeDecrypt(rd.GetValue(1));
+                string soHieu = SafeDecrypt(rd.GetValue(0)).Trim();
+                // Số hiệu trùng trong danh sách gốc: lấy dòng ĐẦU (cùng quy tắc Form3_2_ThiDua_CaNhan / Form3_9_ThiDua_TinhPhanLoaiThang)
+                if (canTim.Contains(soHieu)) ketQua.TryAdd(soHieu, SafeDecrypt(rd.GetValue(1)));
             }
             return ketQua;
         }
@@ -226,7 +227,7 @@ namespace PhanMemThiDua2026
                 foreach (var item in yc.Dong)
                 {
                     token.ThrowIfCancellationRequested();
-                    string ghiChu = dictGhiChu.TryGetValue(item.SoHieu, out string? gc) ? gc : "";
+                    string ghiChu = dictGhiChu.TryGetValue(item.SoHieu.Trim(), out string? gc) ? gc : "";
                     yield return new object?[] { stt++, item.HoTen, item.SoHieu, item.DonVi, item.Cot1, item.Cot2, item.Cot3, item.Cot4, item.KetQua, ghiChu };
                 }
             }

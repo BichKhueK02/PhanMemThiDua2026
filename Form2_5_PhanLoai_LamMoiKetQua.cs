@@ -192,7 +192,7 @@ namespace PhanMemThiDua2026
                 }
                 SoDongDaCapNhat = soDong;
                 Module_NhatKy.GhiNhatKy(Module_TaiKhoan.TenTaiKhoan_RAM, "Reset Phân Loại", $"Số lượng: {soDong} CBCS thuộc {chon.Count} đơn vị");
-                btn_ResetPhanLoai.Text = $"Hoàn tất! ({soDong} CBCS)";
+                btn_ResetPhanLoai.Text = Module_CheDoDoiTuong.DoiChuCBCS($"Hoàn tất! ({soDong} CBCS)");
                 await Task.Delay(400);
                 dongForm = true;
             }

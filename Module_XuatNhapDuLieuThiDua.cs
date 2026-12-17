@@ -390,9 +390,12 @@ namespace PhanMemThiDua2026
         /// </summary>
         public static Module_SoHieuKhiNhap.KetQua NhapDanhSachExcel(string excelPath, CachNapExcel cach, bool dongYCanhBao)
         {
-            bool laNhomTuan = Module_CheDoDoiTuong.LaNhomTuan(Module_CheDoDoiTuong.Hien);
-            var data = DocDanhSachTuExcel(excelPath, laNhomTuan ? SheetNhomTuan : SheetCBCS, out int soDongKhongTen);
-            var kq = GhiVaoCsdl(data, cach, dongYCanhBao);
+            // Chốt chế độ MỘT lần: sheet đọc (mỗi chế độ 1 tên sheet), luật Số hiệu và bảng ghi phải cùng một chế độ
+            var cheDo = Module_CheDoDoiTuong.Hien;
+            bool laNhomTuan = Module_CheDoDoiTuong.LaNhomTuan(cheDo);
+            string sheet = cheDo switch { CheDoDoiTuong.HocVien => SheetHocVien, CheDoDoiTuong.TanBinh => SheetTanBinh, _ => SheetCBCS };
+            var data = DocDanhSachTuExcel(excelPath, sheet, out int soDongKhongTen);
+            var kq = GhiVaoCsdl(data, cheDo, cach, dongYCanhBao);
             kq.SoDongKhongTen = soDongKhongTen;
             if (kq.SoDongNap > 0 && (dongYCanhBao || kq.CanhBao.Count == 0))
                 GhiNhatKyNhap(cach, kq.SoDongNap, excelPath, laNhomTuan ? Module_TaiKhoan.TenTB_Hoa : "CBCS");
@@ -488,9 +491,9 @@ namespace PhanMemThiDua2026
             return boDauNhay ? s.Trim('\'') : s;
         }
         // GHI CSDL: xóa cũ + nạp mới nằm TRONG CÙNG 1 TRANSACTION
-        private static Module_SoHieuKhiNhap.KetQua GhiVaoCsdl(List<CBCSModel> data, CachNapExcel cach, bool dongYCanhBao)
+        private static Module_SoHieuKhiNhap.KetQua GhiVaoCsdl(List<CBCSModel> data, CheDoDoiTuong cheDo, CachNapExcel cach, bool dongYCanhBao)
         {
-            var cheDo = Module_CheDoDoiTuong.Hien;   // chụp 1 lần: đọc, xóa và nạp luôn cùng một bảng
+            // cheDo do nơi gọi chụp 1 lần: đọc, xóa và nạp luôn cùng một bảng
             string bang = Module_CheDoDoiTuong.DanhSach(cheDo);
             using var conn = MoKetNoi(Csdl2Path);
             using var tran = conn.BeginTransaction(); // thoát không Commit => tự Rollback, dữ liệu cũ còn nguyên

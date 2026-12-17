@@ -320,7 +320,7 @@ namespace PhanMemThiDua2026
         internal void NapHoSo(CheDoDoiTuong cheDo, int id, string soHieu, string hoTen, string donVi, bool chiXem)
         {
             _id = id > 0 ? id : -1;
-            _soHieu = soHieu ?? "";
+            _soHieu = (soHieu ?? "").Trim();   // so với Số hiệu CSDL đã giải mã + Trim
             _hoTen = hoTen ?? "";
             _donVi = donVi ?? "";
             _chiXem = chiXem;

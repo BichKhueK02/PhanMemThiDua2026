@@ -41,6 +41,7 @@ namespace PhanMemThiDua2026
         public Form2_10_PhanLoai_CBCSTrongDienQuanLy()
         {
             InitializeComponent();
+            Module_CheDoDoiTuong.ApNhanTheoCheDo(this);   // nhãn "CBCS" -> "Tân binh"/"Học viên" (form bị hủy khi đổi chế độ)
             Module_GoiY.Gan(kryptonButton1_Dong, "Đóng cửa sổ này");
             Module_BieuTuongNut.ApDung(this);   // biểu tượng nút: Hiện đại = tự vẽ, Cổ điển = ảnh gốc nhúng trong exe
             // Giao diện kiểu web nằm trọn trong module riêng (không đụng Designer, không đổi tên control/sự kiện)

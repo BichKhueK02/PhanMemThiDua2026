@@ -113,6 +113,29 @@ public sealed class OnDinhCheDoTests : IDisposable
     }
 
     [Fact]
+    public void TepNamCu_GocCoSoHieuHong_KhongChuyenNhamSangChuyenCongTac()
+    {
+        DatCheDo(Module_CheDoDoiTuong.TEN_TANBINH);
+        ThemNguoi(CheDoDoiTuong.TanBinh, "Tân binh A", "TB00001");
+        // Người thứ hai của danh sách gốc có ô Số hiệu không giải mã được (không biết là ai)
+        char[] c = M("TB00002").ToCharArray(); c[25] = c[25] == 'A' ? 'B' : 'A';
+        string hong = new string(c);
+        Assert.True(Module_BaoMatAES.LaOHong(hong));
+        Chay(_c2, $"INSERT INTO {Module_CheDoDoiTuong.DanhSach(CheDoDoiTuong.TanBinh)} (STT, HoVaTen, SoHieu, NamSinh, DonVi) VALUES (2, @p0, @p1, @p2, @p3)",
+            M("Tân binh B"), hong, M("2000"), M("Đơn vị A"));
+        string tep = Path.Combine(_thuMuc, "ThiDua_TanBinh_Nam2025.db"), bang = Module_CheDoDoiTuong.ThiDuaThang(CheDoDoiTuong.TanBinh);
+        Chay(tep, Module_CheDoDoiTuong.DdlThiDuaThangNhomTuan(bang));
+        Chay(tep, $"INSERT INTO {bang} (HoVaTen, SoHieu, TinhTrang) VALUES (@p0, @p1, @p2)", M("Tân binh B"), M("TB00002"), Module_HeThong.TT_DANG_CONG_TAC);
+        Module_HoTroLuuDataTheoNamCu.CapNhatTinhTrangLichSuTuDanhSachGoc(_c2, tep);
+        Module_HoTroLuuDataTheoNamCu.CapNhatTinhTrangThiDuaNamCu(_c2, tep);
+        Assert.Equal(Module_HeThong.TT_DANG_CONG_TAC, Chay(tep, $"SELECT TinhTrang FROM {bang}"));
+        // Gốc đọc được hết thì người không còn trong danh sách mới bị chuyển
+        Chay(_c2, $"DELETE FROM {Module_CheDoDoiTuong.DanhSach(CheDoDoiTuong.TanBinh)} WHERE STT = 2");
+        Module_HoTroLuuDataTheoNamCu.CapNhatTinhTrangLichSuTuDanhSachGoc(_c2, tep);
+        Assert.Equal(Module_HeThong.TT_CHUYEN_CONG_TAC, Chay(tep, $"SELECT TinhTrang FROM {bang}"));
+    }
+
+    [Fact]
     public void ChiMucSoHieuCu_DuocBo_DuLieuGiuNguyen()
     {
         Chay(_c4, "INSERT INTO ThiDuaThang_CBCS (HoVaTen, SoHieu) VALUES (@p0, @p1); CREATE INDEX idx_SoHieu_ThiDua ON ThiDuaThang_CBCS (SoHieu);", M("A"), M("123456"));
