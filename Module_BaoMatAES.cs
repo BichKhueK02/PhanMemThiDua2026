@@ -23,7 +23,7 @@ using System.Text;
 //    V6  : "v6|"     + Base64(Nonce12 + Cipher + Tag16) — AES-256-GCM, khóa + cột RIÊNG cho csdl1 (MaHoa_CSDL1 / GiaiMa_CSDL1)
 //    CSDL: "PMTD" + 0x2026 + BaseNonce12 + TổngKhối8 + n x [Tag16 + Cipher<=64KB] — AES-GCM theo khối
 //  => dữ liệu cũ (v1/v2/v3/v4) đọc được như trước, KHÔNG cần chuyển đổi CSDL: ô nào được lưu lại sẽ tự lên v5.
-//  ⚠ Phần mềm bản CŨ (trước V5) KHÔNG đọc được ô v5. Còn máy nào chạy bản cũ dùng chung / nhận dữ liệu chuyển giao
+//  Phần mềm bản CŨ (trước V5) KHÔNG đọc được ô v5. Còn máy nào chạy bản cũ dùng chung / nhận dữ liệu chuyển giao
 //    thì đặt GhiDinhDangV5 = false cho đến khi nâng cấp hết (khi đó MaHoa ghi v2 y như trước).
 //
 //  V5 so với V2: có Tag xác thực 16 byte (sửa 1 bit chuỗi mã => giải mã trả rỗng, không ra dữ liệu méo),
@@ -637,9 +637,9 @@ public static class Module_BaoMatAES
     //   - Bản rõ được đệm lên bội số 32 byte: độ dài bản mã không còn cho biết mật khẩu dài bao nhiêu.
     //   - KHÔNG đưa bản rõ vào bộ đệm giải mã dùng chung.
     //  ĐỌC: GiaiMa_CSDL1 hiểu v6 và mọi định dạng cũ (v1/v2/v5). GHI: MaHoa_CSDL1. GiaiMa() thường KHÔNG đọc được v6.
-    //  ⚠ KHÔNG áp dụng cho Key_KhoiDong (LaySignatureHeThong dùng chính CHUỖI MÃ làm chữ ký => mã hóa lại là mất chữ ký)
+    //  KHÔNG áp dụng cho Key_KhoiDong (LaySignatureHeThong dùng chính CHUỖI MÃ làm chữ ký => mã hóa lại là mất chữ ký)
     //    và Admin_DefaultValue (chuỗi trộn độ dài cố định 47).
-    //  ⚠ Phần mềm bản CŨ không đọc được ô v6. 16/12/2026: CÒN máy chạy bản cũ nhận csdl1 (chuyển giao, khôi phục) => GhiCSDL1_V6 = false:
+    //  Phần mềm bản CŨ không đọc được ô v6. 16/12/2026: CÒN máy chạy bản cũ nhận csdl1 (chuyển giao, khôi phục) => GhiCSDL1_V6 = false:
     //    ghi bằng MaHoa() (v5) như mọi CSDL khác, và NangCapCSDL1 đưa ô v6 đã có về v5. Mọi máy đã lên bản mới thì mới bật lại true.
     private const string PREFIX_V6 = "v6|";
     private const string NHAN_KHOA_V6 = "PMTD2026|V6|AES-256-GCM|CSDL1";
@@ -1294,7 +1294,7 @@ public static class Module_BaoMatAES
     //  ĐÁNH ĐỔI: ai có tệp CSDL thấy được các ô CÙNG giá trị (không đọc được nội dung) — chấp nhận được với nhật ký.
     //  Chỉ dùng AES khối + HMAC-SHA256 có sẵn của hệ điều hành (chạy tốt cả máy không có AES-NI); không mã tự chế.
     //  RAM: mỗi luồng 1 đối tượng Aes + 2 khóa 32 byte (xóa khi thoát); bộ đệm tối đa 8.192 mục, đầy thì xóa hết.
-    //  ⚠ Bản phần mềm CŨ không đọc được "AES:v5|" (hiện chuỗi mã). Còn máy bản cũ => GhiNhatKyV5 = false (ghi v4 như trước).
+    //  Bản phần mềm CŨ không đọc được "AES:v5|" (hiện chuỗi mã). Còn máy bản cũ => GhiNhatKyV5 = false (ghi v4 như trước).
     public const string PREFIX_NHATKY_V5 = "AES:v5|";
     public static volatile bool GhiNhatKyV5 = true;
     private const string NHAN_NK5_MAC = "PMTD2026|NK5|MAC", NHAN_NK5_ENC = "PMTD2026|NK5|ENC";

@@ -45,7 +45,7 @@ namespace PhanMemThiDua2026
                             var result = cmd.ExecuteScalar();
                             if (result != null && result != DBNull.Value)
                             {
-                                // 🔑 Gọi hàm giải mã
+                                // Gọi hàm giải mã
                                 string giaiMa = Module_BaoMatAES.GiaiMa(result.ToString()).Trim();
                                 if (!string.IsNullOrEmpty(giaiMa))
                                 {

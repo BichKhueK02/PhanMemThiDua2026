@@ -25,7 +25,7 @@ namespace PhanMemThiDua2026
         private int demSai = 0;        // Đếm số lần đăng nhập sai (chỉ dùng khi KHÔNG phê duyệt "Cơ chế chống dò mật khẩu")
         // Đã phê duyệt: đếm sai + khóa tăng dần nằm ở Module_KhoaDangNhapTangDan (lưu bền trong csdl1)
         private System.Windows.Forms.Timer? _dongHoKhoa;   // đếm ngược trên nút Đăng nhập khi đang bị khóa
-        // 🌟 UX: HIỆU ỨNG FOCUS CHUẨN WINDOWS 10/11
+        // UX: HIỆU ỨNG FOCUS CHUẨN WINDOWS 10/11
         private const int FocusBorderWidth = 2;
         private const int NormalBorderWidth = 1;
         // Kiểu giao diện (Form6_1_CaiDat_TrangChinh > Tab 2 > mục 11): true = "Hiện đại" (kiểu web: Module_GiaoDien_1_1_HeThong_DangNhapWeb),
@@ -930,7 +930,7 @@ namespace PhanMemThiDua2026
                     string csdlPath = _csdl2Path;
                     if (string.IsNullOrWhiteSpace(csdlPath) || !File.Exists(csdlPath))
                         throw new Exception("Không tìm thấy CSDL cấu hình.");
-                    // 🛡️ SQLITE SAFETY: có Timeout và Pooling
+                    // SQLITE SAFETY: có Timeout và Pooling
                     string connStr = TaoChuoiKetNoi(csdlPath, "ReadWrite", 15);
                     using var conn = new SqliteConnection(connStr);
                     conn.Open();

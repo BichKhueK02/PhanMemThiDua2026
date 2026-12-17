@@ -119,7 +119,7 @@ namespace PhanMemThiDua2026
                 btnLuu.Values.Text = "Lưu thành công!";
                 // 2. Dừng lại chờ theo đúng yêu cầu
                 await Task.Delay(200);
-                // ⭐ THÊM 2 DÒNG NÀY ĐỂ FORM TỰ ĐÓNG:
+                // THÊM 2 DÒNG NÀY ĐỂ FORM TỰ ĐÓNG:
                 this.DialogResult = DialogResult.OK;
                 this.Close();
             }

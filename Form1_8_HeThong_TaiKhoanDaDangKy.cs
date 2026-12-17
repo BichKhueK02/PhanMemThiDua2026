@@ -22,10 +22,10 @@ namespace PhanMemThiDua2026
         private static readonly Font _fontRegular = new Font(Module_HeThong.TenFontHeThong, 9F, FontStyle.Regular);
         private static readonly Font _fontBold = new Font(Module_HeThong.TenFontHeThong, 9F, FontStyle.Bold);
         private bool _gridInitialized = false;  // ⭐ KHAI BÁO ẢNH TRÊN RAM (Tối ưu hiệu suất, load 1 lần dùng mãi mãi)
-        // ⭐ CHUẨN KỸ SƯ 1: Dùng List Model cho Virtual Mode, tuyệt đối không dùng DataTable
+        // CHUẨN KỸ SƯ 1: Dùng List Model cho Virtual Mode, tuyệt đối không dùng DataTable
         private List<ThongKeTaiKhoanModel> _cacheThongKe = new List<ThongKeTaiKhoanModel>();
         private bool _dangDongForm = false;
-        // ⭐ VIRTUAL MODE: TÔ MÀU THEO ĐIỀU KIỆN (Thay thế vòng lặp foreach cũ)
+        // VIRTUAL MODE: TÔ MÀU THEO ĐIỀU KIỆN (Thay thế vòng lặp foreach cũ)
         private readonly Color _systemBackColor = Color.FromArgb(253, 240, 240);
         private readonly Color _systemForeColor = Color.DarkRed;
         public Form1_8_HeThong_TaiKhoanDaDangKy()
@@ -41,7 +41,7 @@ namespace PhanMemThiDua2026
             this.StartPosition = FormStartPosition.CenterScreen;
             InitToolTips();
             Module_MenuChuotPhai.TichHopGiaoDien(contextMenuStrip1);
-            // ⭐ CHUẨN KỸ SƯ 2: Đăng ký Virtual Mode trọn gói
+            // CHUẨN KỸ SƯ 2: Đăng ký Virtual Mode trọn gói
             if (kryptonDataGridView1 != null)
             {
                 kryptonDataGridView1.VirtualMode = true; // Kích hoạt Virtual Mode
@@ -84,7 +84,7 @@ namespace PhanMemThiDua2026
                     var map = new Dictionary<string, (DateTime LanDau, DateTime LanCuoi, int SoLuot)>(StringComparer.OrdinalIgnoreCase);
                     int errorCount = 0;
                     const int MAX_ERROR_LOG = 10;
-                    // ⭐ KHAI BÁO MẢNG ĐỊNH DẠNG NGÀY GIỜ ĐỂ TRÁNH LỖI PARSE
+                    // KHAI BÁO MẢNG ĐỊNH DẠNG NGÀY GIỜ ĐỂ TRÁNH LỖI PARSE
                     string[] cacDinhDangNgay = { "yyyy-MM-dd HH:mm:ss", Module_HeThong.DinhDang_NgayGio, Module_HeThong.DinhDang_NgayGio_Gach, "dd-MM-yyyy", "dd/MM/yyyy", "M/d/yyyy h:mm:ss tt" };
                     var builder = new SqliteConnectionStringBuilder
                     {
@@ -107,7 +107,7 @@ namespace PhanMemThiDua2026
                             string raw = rd["TaiKhoan"]?.ToString()?.Trim() ?? string.Empty;
                             if (string.IsNullOrWhiteSpace(raw)) continue;
                             string userDisplay = string.Empty;
-                            // ⭐ 1. XỬ LÝ GIẢI MÃ (HỖ TRỢ chuẩn V4 VÀ TƯƠNG THÍCH NGUỢC)
+                            // 1. XỬ LÝ GIẢI MÃ (HỖ TRỢ chuẩn V4 VÀ TƯƠNG THÍCH NGUỢC)
                             try
                             {
                                 // Thử giải mã trực tiếp bằng chuẩn V4
@@ -131,7 +131,7 @@ namespace PhanMemThiDua2026
                                 continue; // Lỗi giải mã -> Bỏ qua dòng này
                             }
                             if (string.IsNullOrWhiteSpace(userDisplay)) continue;
-                            // ⭐ 2. ÉP KIỂU NGÀY THÁNG ĐA ĐỊNH DẠNG
+                            // 2. ÉP KIỂU NGÀY THÁNG ĐA ĐỊNH DẠNG
                             string thoiGianRaw = rd["ThoiGian"]?.ToString()?.Trim() ?? string.Empty;
                             DateTime time;
                             if (!DateTime.TryParseExact(thoiGianRaw, cacDinhDangNgay, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out time))
@@ -142,7 +142,7 @@ namespace PhanMemThiDua2026
                                     continue; // Bỏ qua nếu hoàn toàn không đọc được ngày
                                 }
                             }
-                            // ⭐ 3. TÍCH LŨY SỐ LIỆU TÀI KHOẢN
+                            // 3. TÍCH LŨY SỐ LIỆU TÀI KHOẢN
                             if (!map.TryGetValue(userDisplay, out var existing))
                             {
                                 map[userDisplay] = (time, time, 1);
@@ -164,7 +164,7 @@ namespace PhanMemThiDua2026
                             continue;
                         }
                     }
-                    // ⭐ 4. CHUYỂN ĐỔI MAP SANG DẠNG LIST DÙNG CHO VIRTUAL MODE
+                    // 4. CHUYỂN ĐỔI MAP SANG DẠNG LIST DÙNG CHO VIRTUAL MODE
                     var list = new List<ThongKeTaiKhoanModel>(map.Count);
                     int stt = 1;
                     foreach (var item in map.OrderByDescending(x => x.Value.LanCuoi))
@@ -218,7 +218,7 @@ namespace PhanMemThiDua2026
             kryptonDataGridView1.ResumeLayout();
             kryptonDataGridView1.Invalidate();
         }
-        // ⭐ VIRTUAL MODE: BƠM DỮ LIỆU ĐỘNG VÀO Ô
+        // VIRTUAL MODE: BƠM DỮ LIỆU ĐỘNG VÀO Ô
         // ========================= COLOR PALETTE =========================
         private void KhoiTaoGrid()
         {
@@ -345,16 +345,16 @@ namespace PhanMemThiDua2026
             }
             else if (item.IsCurrentUser)
             {
-                // ⭐ "Đang sử dụng": Tô chữ màu Xanh Lá Cây (ForestGreen/DarkGreen)
+                // "Đang sử dụng": Tô chữ màu Xanh Lá Cây (ForestGreen/DarkGreen)
                 e.CellStyle!.ForeColor = Color.ForestGreen;
             }
             else
             {
-                // ⭐ "Ngừng sử dụng": Tô chữ màu Xanh Nước Biển (RoyalBlue/MediumBlue)
+                // "Ngừng sử dụng": Tô chữ màu Xanh Nước Biển (RoyalBlue/MediumBlue)
                 e.CellStyle!.ForeColor = Color.RoyalBlue;
             }
         }
-        // ⭐ VẼ ICON TÙY CHỈNH KẾT HỢP VỚI VIRTUAL MODE
+        // VẼ ICON TÙY CHỈNH KẾT HỢP VỚI VIRTUAL MODE
         private void KryptonDataGridView1_CellPainting(object? sender, DataGridViewCellPaintingEventArgs e)
         {
             var dgv = sender as DataGridView;
@@ -541,7 +541,7 @@ namespace PhanMemThiDua2026
             }
         }
     }
-    // ⭐ CHUẨN KỸ SƯ 6: LỚP ĐỐI TƯỢNG (MODEL) CHO VIRTUAL MODE
+    // CHUẨN KỸ SƯ 6: LỚP ĐỐI TƯỢNG (MODEL) CHO VIRTUAL MODE
     public class ThongKeTaiKhoanModel
     {
         public int STT { get; set; }

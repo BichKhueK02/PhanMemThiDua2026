@@ -22,10 +22,10 @@ namespace PhanMemThiDua2026
         // Biến dùng để chống lỗi ẩn nhầm thông báo nếu người dùng bấm Lưu liên tục
         private int _thongBaoCounter = 0;
         private int _statusLabelCounter = 0; // Chống ẩn nhầm nếu kích hoạt tác vụ liên tiếp
-        // ⭐ KHO TỪ ĐIỂN ĐỒNG BỘ 2 CHIỀU (Tên <--> Ký hiệu)
+        // KHO TỪ ĐIỂN ĐỒNG BỘ 2 CHIỀU (Tên <--> Ký hiệu)
         private Dictionary<string, string> _dictTenToKyHieu = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         private Dictionary<string, string> _dictKyHieuToTen = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        // ⭐ CỜ CHỐNG LẶP VÔ TẬN (StackOverflow) KHI 2 COMBOBOX TỰ KÍCH HOẠT LẪN NHAU
+        // CỜ CHỐNG LẶP VÔ TẬN (StackOverflow) KHI 2 COMBOBOX TỰ KÍCH HOẠT LẪN NHAU
         private bool _isSyncingComboBoxes = false;
         private bool _daKhoiTaoToolTip = false; // chống gọi lặp lãng phí RAM
         private readonly Color _focusColor = Color.FromArgb(0, 120, 215);
@@ -439,9 +439,9 @@ namespace PhanMemThiDua2026
             textBox_TrungDoanCSCD.TextChanged += OnDataChanged;
             comboBox_TenTieuDoan.TextChanged += OnDataChanged;
             comboBox_SoLuongDongChoPhepHienThi.TextChanged += OnDataChanged;
-            // ✅ THÊM DÒNG NÀY
+            // THÊM DÒNG NÀY
             comboBox_DoiTuongPhanMem.TextChanged += comboBox_DoiTuongPhanMem_TextChanged;
-            // 👉 Đăng ký sự kiện đổi Tab tại đây (Thay 'tabControl1' bằng tên chuẩn xác trên Form của bạn)
+            // Đăng ký sự kiện đổi Tab tại đây (Thay 'tabControl1' bằng tên chuẩn xác trên Form của bạn)
             tabControl1.SelectedIndexChanged += tabControl1_SelectedIndexChanged;
         }
         private void InitFocusHighlightCaiDat()
@@ -575,7 +575,7 @@ namespace PhanMemThiDua2026
                 toolStripStatusLabel1.Visible = false;
             }
         }
-            //// BỔ SUNG: Chặn đứng lỗi nếu _menuMap chưa được khởi tạo
+            // Phòng _menuMap chưa được khởi tạo
         private void LuuTuDongXoaVaoCSDL(string luaChon)
         {
             try
@@ -680,7 +680,7 @@ PRAGMA busy_timeout=15000;
                     SoLan = SafeDecrypt(reader["SoLanChoPhepHienThi"]), // ĐÃ BỔ SUNG Ở ĐÂY
                     GoiYPass = SafeDecrypt(reader["ChoPhepGoiYMatKhau"]),
                     GoiYAnh = SafeDecrypt(reader["ChoPhepDupChuotVaoAnh_GoiYMatKhau"]),
-                    // ⭐ ĐỌC RA TỪ CSDL
+                    // ĐỌC RA TỪ CSDL
                     TenTDDong1 = SafeDecrypt(reader["textBox1_TenTrungDoanDong1"]),
                     KyHieuBC = SafeDecrypt(reader["KyHieuBaoCao"])
                 };
@@ -705,13 +705,13 @@ PRAGMA busy_timeout=15000;
                     // 2. GÁN DỮ LIỆU
                     textBox_TrungDoanCSCD.Text = data.TenTD;
                     comboBox_TenTieuDoan.Text = data.TenTieuD;
-                    // ⭐ GÁN LÊN GIAO DIỆN
+                    // GÁN LÊN GIAO DIỆN
                     if (textBox1_TenTrungDoanDong1 != null) textBox1_TenTrungDoanDong1.Text = data.TenTDDong1;
                     if (textBox1_KyHieuBaoCao != null) textBox1_KyHieuBaoCao.Text = data.KyHieuBC;
                     // Xử lý đối tượng phần mềm an toàn
                     comboBox_DoiTuongPhanMem.Text = doiTuong;
                     _doiTuongBanDau = doiTuong; // Đảm bảo gán biến gốc ngay lập tức
-                                                // 👉 CHÈN DÒNG NÀY VÀO ĐÂY: Cập nhật chữ trên nút lúc mở Form
+                                                // CHÈN DÒNG NÀY VÀO ĐÂY: Cập nhật chữ trên nút lúc mở Form
                     CapNhatTenNutCaiDatTyLe();
                     if (!string.IsNullOrEmpty(data.SoLan))
                     {
@@ -799,7 +799,7 @@ PRAGMA busy_timeout=15000;
             using var tran = cn.BeginTransaction();
             try
             {
-                // BỔ SUNG: BẢO ĐẢM BẢNG ĐƠN VỊ BAN HÀNH TỜ TRÌNH ĐÃ TỒN TẠI
+                // Bảo đảm bảng ĐƠN VỊ BAN HÀNH TỜ TRÌNH ĐÃ TỒN TẠI
                 using (var cmdInit = cn.CreateCommand())
                 {
                     cmdInit.Transaction = tran;
@@ -849,7 +849,7 @@ PRAGMA busy_timeout=15000;
                     // Màu sắc Menu
                     sqlBatch.AppendLine("INSERT INTO MauSacMenuHeThong (ID, MauSacNguoiDungChon) VALUES (1, @mauMenu) ON CONFLICT(ID) DO UPDATE SET MauSacNguoiDungChon = excluded.MauSacNguoiDungChon;");
                     cmdBatch.Parameters.AddWithValue("@mauMenu", uiData.MauSacMenu);
-                    // BỔ SUNG: LƯU ĐƠN VỊ BAN HÀNH TỜ TRÌNH (ID = 1, CÓ MÃ HÓA AES)
+                    // Lưu đơn vị BAN HÀNH TỜ TRÌNH (ID = 1, CÓ MÃ HÓA AES)
                     sqlBatch.AppendLine("INSERT INTO DanhSach_DonViBanHanhToTrinh (ID, TenDonVi) VALUES (1, @TenDonViBanHanh) ON CONFLICT(ID) DO UPDATE SET TenDonVi = excluded.TenDonVi;");
                     // Lấy dữ liệu từ TextBox và thực hiện mã hóa AES
                     string textGoc = kryptonTextBox1_DonViBanHanhToTrinh.Text ?? string.Empty;
@@ -927,7 +927,7 @@ PRAGMA busy_timeout=15000;
                 // Duy nhất CSDL3 vẫn lưu riêng để tránh lock file
                 if (!string.IsNullOrWhiteSpace(comboBox1_TuDongXoaNhatKy.Text))
                     LuuTuDongXoaVaoCSDL(comboBox1_TuDongXoaNhatKy.Text.Trim());
-                // 🚀 TẤT CẢ CÁC BẢNG TRONG CSDL2 ĐƯỢC GOM GỌN VÀO HÀM NÀY
+                // TẤT CẢ CÁC BẢNG TRONG CSDL2 ĐƯỢC GOM GỌN VÀO HÀM NÀY
                 string thongBao = await SaveToSQLiteAsync();
                 if (thongBao.Contains("thành công", StringComparison.OrdinalIgnoreCase))
                 {
@@ -1052,7 +1052,7 @@ PRAGMA busy_timeout=15000;
                         Module_HinhAnhTrangChu.LuuCauHinhThoiGian(thoiGianAnh);
                     }
                 });
-                // 🚀 Cốt lõi: Cả hàm lưu được thu gọn vào đây
+                // Cốt lõi: Cả hàm lưu được thu gọn vào đây
                 string ketQua = await SaveToSQLiteAsync();
                 if (ketQua.Contains("thành công", StringComparison.OrdinalIgnoreCase))
                 {
@@ -1102,7 +1102,7 @@ PRAGMA busy_timeout=15000;
                 HoiDongPhanMemDeApDungGiaoDien();
             }
         }
-        // 🌟 HÀM MỚI: ĐẾM NGƯỢC VÀ ẨN THÔNG BÁO CỰC KỲ AN TOÀN
+        // HÀM MỚI: ĐẾM NGƯỢC VÀ ẨN THÔNG BÁO CỰC KỲ AN TOÀN
         private async void AnThongBaoSauDelay(int delayMs)
         {
             // Tăng biến đếm mỗi lần gọi để chốt danh tính cho phiên bấm này
@@ -1328,7 +1328,7 @@ PRAGMA busy_timeout=15000;
         private void tabControl1_SelectedIndexChanged(object? sender, EventArgs e)
         {
             if (_isLoading) return;
-            // ⭐ MỚI: TỰ ĐỘNG LOAD FORM KHI BẤM VÀO TAB "CƠ SỞ DỮ LIỆU"
+            // MỚI: TỰ ĐỘNG LOAD FORM KHI BẤM VÀO TAB "CƠ SỞ DỮ LIỆU"
             if (tabControl1.SelectedTab == tabPage3)
             {
                 if (_form33CSDL == null || _form33CSDL.IsDisposed)
@@ -1385,7 +1385,7 @@ PRAGMA busy_timeout=15000;
                 );";
                     cmdTaoBang.ExecuteNonQuery();
                 }
-                // ⭐ Đảm bảo luôn có dòng ID=1 (Trống cũng được) để UPSERT phía sau hoạt động trơn tru
+                // Đảm bảo luôn có dòng ID=1 (Trống cũng được) để UPSERT phía sau hoạt động trơn tru
                 using (var cmdInit = cn.CreateCommand())
                 {
                     cmdInit.CommandText = "INSERT OR IGNORE INTO KyHieu_DonVi (ID, KyHieu_TrungDoan, KyHieu_TieuDoan) VALUES (1, '', '');";
@@ -1850,7 +1850,7 @@ PRAGMA busy_timeout=15000;
         private void kryptonButton1_CapNhatTinhThanhPho_Click(object? sender, EventArgs e) => FormManager.OpenModal<Form6_6_CaiDat_TinhThanhPho>(this);
         private void goCaiDat_ToolStripMenuItem_Click(object? sender, EventArgs e) => FormManager.OpenModal<Form6_14_CaiDat_GoCaiDat>(this);
         private void chuKySo_ToolStripMenuItem_Click(object? sender, EventArgs e) => FormManager.OpenModal<Form6_13_CaiDat_PhienBanVaLienHe>(this);
-        // ⭐ HÀM DÙNG CHUNG MỞ FORM CACHE RAM
+        // HÀM DÙNG CHUNG MỞ FORM CACHE RAM
         /// <summary>
         /// Chuẩn bị TRƯỚC khi trao quyền cho ServiceData (KHÔNG đụng tới khóa hay định dạng của dịch vụ):
         ///  1) Khóa hệ thống phải nạp xong. Nếu chưa, LayKhoaHeThongDungChung sẽ ném lỗi (trước đây rơi về khóa dự phòng cứng)
@@ -2162,7 +2162,7 @@ PRAGMA busy_timeout=15000;
             }
         }
         private string? _chuNutXetNamGoc;   // chữ gốc của nút "Tỷ lệ xét năm" (đổi thành "Lịch xét ..." ở chế độ Tân binh / Học viên)
-        // 🌟 HÀM MỚI: Tự động đổi tên nút cài đặt tỷ lệ theo phiên bản
+        // HÀM MỚI: Tự động đổi tên nút cài đặt tỷ lệ theo phiên bản
         private void CapNhatTenNutCaiDatTyLe()
         {
             if (kryptonButton1_CaiDatTyLePhanTramE29 == null) return;

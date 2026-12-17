@@ -1707,10 +1707,10 @@ namespace PhanMemThiDua2026
             => $"{hoTen?.Trim()}\u0001{namSinh?.Trim()}\u0001{donVi?.Trim()}";
 
         // [2] THAY THẾ NGUYÊN HÀM: DongBoDuLieuSangDanhSachGoc
-        //     Khác bản cũ đúng 2 chỗ (có đánh dấu ★):
-        //     ★ Khóa Số hiệu được Trim ở cả 2 phía (cũ: chỉ Trim phía DanhSach_Nhap -> lệch 1 khoảng trắng là
+        //     Khác bản cũ đúng 2 chỗ (có đánh dấu ):
+        //     Khóa Số hiệu được Trim ở cả 2 phía (cũ: chỉ Trim phía DanhSach_Nhap -> lệch 1 khoảng trắng là
         //       bị coi là "người mới" -> chèn trùng, STT cũ giữ nguyên -> thứ tự sai và lưu vào CSDL)
-        //     ★ Cuối transaction đánh lại STT liên tục 1..n (STT ASC, ID ASC) -> không bao giờ còn STT trùng/hở
+        //     Cuối transaction đánh lại STT liên tục 1..n (STT ASC, ID ASC) -> không bao giờ còn STT trùng/hở
         // -------------------------------------------------------------------------------------
         private bool DongBoDuLieuSangDanhSachGoc()
         {
@@ -1765,7 +1765,7 @@ namespace PhanMemThiDua2026
                     {
                         if (readerGoc["ID"] == DBNull.Value) continue;
                         long id = Convert.ToInt64(readerGoc["ID"]);
-                        // ★ Trim khóa phía DanhSach
+                        // Trim khóa phía DanhSach
                         string soHieuGoc = GiaiMaAnToan(readerGoc["SoHieu"]?.ToString() ?? string.Empty).Trim();
                         if (!string.IsNullOrWhiteSpace(soHieuGoc) && !mapSoHieuToIdGoc.ContainsKey(soHieuGoc))
                             mapSoHieuToIdGoc[soHieuGoc] = id;
@@ -1836,7 +1836,7 @@ WHERE ID = $ID;";
                         cmdInsert.ExecuteNonQuery();
                     }
                 }
-                // ★ Đánh lại STT liên tục trong CÙNG transaction (an toàn nếu còn dòng lệch/trùng STT từ trước).
+                // Đánh lại STT liên tục trong CÙNG transaction (an toàn nếu còn dòng lệch/trùng STT từ trước).
                 //   UPDATE ... FROM chỉ ghi dòng có số đổi (như Form2_2_PhanLoai_DanhSach.DanhLaiSoThuTu); SQLite quá cũ thì dùng câu cũ.
                 string chuanHoaSttNhanh = $@"
 UPDATE {BangGoc}

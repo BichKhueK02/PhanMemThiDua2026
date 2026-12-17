@@ -71,8 +71,8 @@ namespace PhanMemThiDua2026
             kryptonButton1_Btn_Capnhat.Click -= kryptonButton1_Btn_Capnhat_Click;
             kryptonButton1_Btn_Capnhat.Click += kryptonButton1_Btn_Capnhat_Click;
         }
-        // 🌟 HIỆU ỨNG VIỀN TEXTBOX (UX ENHANCEMENT)
-        // 🌟 BỔ SUNG ĐOẠN NÀY: Hàm bắt sự kiện Enter
+        // HIỆU ỨNG VIỀN TEXTBOX (UX ENHANCEMENT)
+        // Bắt phím Enter
         private void TextBox_KeyDown(object? sender, KeyEventArgs e)
         {
             if (e.KeyCode == Keys.Enter)
@@ -125,13 +125,13 @@ namespace PhanMemThiDua2026
         {
             string csdl = _csdl2Path;
             if (!System.IO.File.Exists(csdl)) return;
-            // ⭐ XÁC ĐỊNH BẢNG TỰ ĐỘNG THEO PHIÊN BẢN
+            // XÁC ĐỊNH BẢNG TỰ ĐỘNG THEO PHIÊN BẢN
             string tableChiHuy = Module_CheDoDoiTuong.BangChiHuyD;   // ChiHuyD / _TanBinh / _HocVien
             try
             {
                 using var conn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(csdl));
                 conn.Open();
-                // 🛡️ BẢO VỆ CSDL: Tự động tạo bảng nếu chưa tồn tại (chống sập khi vừa cài đặt)
+                // BẢO VỆ CSDL: Tự động tạo bảng nếu chưa tồn tại (chống sập khi vừa cài đặt)
                 using (var cmdInit = conn.CreateCommand())
                 {
                     cmdInit.CommandText = $@"CREATE TABLE IF NOT EXISTS [{tableChiHuy}] (
@@ -179,7 +179,7 @@ namespace PhanMemThiDua2026
             if (!KiemTraHopLe()) return;
             string textBanDau = kryptonButton1_Btn_Capnhat.Values.Text;
             Image? anhBanDau = kryptonButton1_Btn_Capnhat.Values.Image;
-            // ⭐ XÁC ĐỊNH BẢNG LƯU DỮ LIỆU
+            // XÁC ĐỊNH BẢNG LƯU DỮ LIỆU
             bool laTanBinh = Module_TaiKhoan.LayPhienBanPhanMem().LaCheDoTanBinh();
             string tableChiHuy = Module_CheDoDoiTuong.BangChiHuyD;   // ChiHuyD / _TanBinh / _HocVien
             try
@@ -299,14 +299,14 @@ namespace PhanMemThiDua2026
         private void DinhDangGrid()
         {
             var grid = kryptonDataGridView1;
-            // 🛑 TỐI ƯU 1: Khóa render trong lúc đang định dạng để chống chớp giật và vỡ khung
+            // TỐI ƯU 1: Khóa render trong lúc đang định dạng để chống chớp giật và vỡ khung
             grid.SuspendLayout();
             try
             {
                 // ===== CẤU HÌNH CHUNG =====
                 grid.Dock = DockStyle.Fill;
                 grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-                // 🛑 TỐI ƯU 2: Khóa chặt AutoSizeRowsMode về None để bảo vệ tuyệt đối thông số RowTemplate.Height
+                // TỐI ƯU 2: Khóa chặt AutoSizeRowsMode về None để bảo vệ tuyệt đối thông số RowTemplate.Height
                 grid.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.None;
                 grid.RowHeadersVisible = false;
                 grid.AllowUserToAddRows = false;
@@ -337,7 +337,7 @@ namespace PhanMemThiDua2026
                 };
                 // ===== STYLE ROW =====
                 grid.RowTemplate.Height = 30; // Chiều cao mục tiêu
-                // 🛑 TỐI ƯU 3: Quét và ép lại chiều cao thực tế cho tất cả các dòng hiện có 
+                // TỐI ƯU 3: Quét và ép lại chiều cao thực tế cho tất cả các dòng hiện có 
                 // (Vì đôi khi RowTemplate chỉ ăn vào những dòng được thêm mới sau này)
                 foreach (DataGridViewRow row in grid.Rows)
                 {
@@ -399,7 +399,7 @@ namespace PhanMemThiDua2026
             }
             catch { return input; }
         }
-        // 🛑 BẢO VỆ RAM KHI ĐÓNG FORM (DỌN DẸP SỰ KIỆN)
+        // BẢO VỆ RAM KHI ĐÓNG FORM (DỌN DẸP SỰ KIỆN)
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
             try

@@ -6,7 +6,7 @@ namespace PhanMemThiDua2026
     public partial class Form1_7_HeThong_ThongTinNguoiDung : Form
     {
         private readonly string _csdl1Path = Module_DanduongGPS.DuongDanCSDL1;
-        // 🔒 SYSTEM LIMITS
+        // SYSTEM LIMITS
         private const int DISPLAY_SIZE = 256;
         private static Form1_7_HeThong_ThongTinNguoiDung? _instance;
         private static readonly Lock _formLock = new();
@@ -155,7 +155,7 @@ namespace PhanMemThiDua2026
                 textbox_SeriaMay
             };
         }
-        // 🚀 CÁC HÀM XỬ LÝ TEXT & DỮ LIỆU CỐT LÕI (GIỮ NGUYÊN)
+        // CÁC HÀM XỬ LÝ TEXT & DỮ LIỆU CỐT LÕI (GIỮ NGUYÊN)
 
         private void InitToolTips()
         {
@@ -224,7 +224,7 @@ namespace PhanMemThiDua2026
             catch { return "N/A"; }
         }
 
-        // 🚀 TỐI ƯU ẢNH
+        // TỐI ƯU ẢNH
 
         private async Task LoadAnhDaiDienAsync(CancellationToken token)
         {
@@ -347,7 +347,7 @@ namespace PhanMemThiDua2026
             return bmp;
         }
 
-        // 🛑 QUẢN LÝ ĐÓNG FORM
+        // QUẢN LÝ ĐÓNG FORM
 
         private void kryptonButton1_DongFrom_Click(object? sender, EventArgs e)
         {
@@ -375,7 +375,7 @@ namespace PhanMemThiDua2026
             base.OnFormClosed(e);
         }
 
-        // 🛠️ LOGGING VÀO DATABASE
+        // LOGGING VÀO DATABASE
 
         private void GhiLogHeThong(string context, Exception? ex = null)
         {

@@ -105,7 +105,7 @@ namespace PhanMemThiDua2026
                 };
             }
         }
-        // ⭐ KỸ THUẬT GIAO TIẾP CROSS-FORM AN TOÀN VÀ HIỆU SUẤT CAO
+        // KỸ THUẬT GIAO TIẾP CROSS-FORM AN TOÀN VÀ HIỆU SUẤT CAO
         /// <summary>Người có Số hiệu này theo lần nạp mới nhất (Họ tên, Đơn vị, Tình trạng đã đối chiếu Form2_2_PhanLoai_DanhSach). null = không có.
         /// Form4_6_KhenThuong_ChiTiet dùng hàm này thay cho chỉ số dòng: sau khi Form4_2_KhenThuong_CaNhan nạp lại / lọc, chỉ số dòng có thể trỏ sang người khác.</summary>
         ThongTinNguoiKhenThuong? INguonChiTietKhenThuong.LayThongTinNguoi(string soHieu)
@@ -213,7 +213,7 @@ namespace PhanMemThiDua2026
         {
             var grid = kryptonDataGridView1_DanhSachCBCS;
             if (grid == null || grid.IsDisposed || _mnuXoaDongDaChon == null || _mnuChonTatCa == null) return;
-            // 🚀 SỬA TẠI ĐÂY: Dùng HashSet để đếm số dòng độc lập đang được chọn qua SelectedCells
+            // SỬA TẠI ĐÂY: Dùng HashSet để đếm số dòng độc lập đang được chọn qua SelectedCells
             // Cách này chạy cực nhanh, an toàn tuyệt đối và tương thích 100% với KryptonDataGridView ở chế độ VirtualMode.
             // Đếm bằng GetRowCount: KHÔNG tạo đối tượng Row/Cell. SelectedCells (bản cũ) phải dựng ~6 ô cho MỖI dòng được chọn
             // -> bấm chuột phải sau "Chọn tất cả" vài nghìn dòng là phình RAM và đứng hình.
@@ -1180,8 +1180,8 @@ namespace PhanMemThiDua2026
                 case COT_GHICHU: e.Value = c.GhiChu_DanhSach ?? ""; break;
             }
         }
-        // 🔥 HÀM TỰ VẼ ICON VÀO CỘT HỌ VÀ TÊN DỰA VÀO ĐIỀU KIỆN SỐ LƯỢNG KHEN THƯỞNG
-        // 🔥 HÀM TỰ VẼ ICON VÀ CHỮ - ĐÃ XÓA SẠCH ĐƯỜNG KẺ VIỀN CỦA CỘT
+        // HÀM TỰ VẼ ICON VÀO CỘT HỌ VÀ TÊN DỰA VÀO ĐIỀU KIỆN SỐ LƯỢNG KHEN THƯỞNG
+        // HÀM TỰ VẼ ICON VÀ CHỮ - ĐÃ XÓA SẠCH ĐƯỜNG KẺ VIỀN CỦA CỘT
         private void KryptonDataGridView1_DanhSachCBCS_CellPainting(object? sender, DataGridViewCellPaintingEventArgs e)
         {
             if (e.RowIndex < 0 || e.ColumnIndex != COT_HOTEN) return;   // so int thay vì so chuỗi tên cột
@@ -1834,7 +1834,7 @@ namespace PhanMemThiDua2026
             kryptonDataGridView1_DanhSachCBCS.DataSource = null; // Ép gỡ lưới để nhả file DB
             try
             {
-                // 🔥 TUYỆT KỸ: BẮT TASK TRẢ VỀ 2 CON SỐ CÙNG LÚC DÙNG TUPLE (int, int)
+                // TUYỆT KỸ: BẮT TASK TRẢ VỀ 2 CON SỐ CÙNG LÚC DÙNG TUPLE (int, int)
                 var ketQuaDem = await Task.Run(() =>
                 {
                     int demThongKe = 0;
@@ -2203,7 +2203,7 @@ namespace PhanMemThiDua2026
                 .Font.SetFontColor(XLColor.Blue)
                 .Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
             // 3. TIÊU ĐỀ CÁC CỘT (HEADER BẢNG)
-            // ⭐ DỜI XUỐNG DÒNG 5 ĐỂ CHỪA TRỐNG DÒNG 4 LÀM KHOẢNG ĐỆM
+            // DỜI XUỐNG DÒNG 5 ĐỂ CHỪA TRỐNG DÒNG 4 LÀM KHOẢNG ĐỆM
             int headerRow = 5;
             string[] headers = {"STT", Module_HeThong.TieuDeCot.HoVaTen, Module_HeThong.TieuDeCot.SoHieu, Module_HeThong.TieuDeCot.NamSinh, Module_HeThong.TieuDeCot.CapBac, Module_HeThong.TieuDeCot.ChucVu, Module_HeThong.TieuDeCot.QueQuan,
         Module_HeThong.TieuDeCot.DonVi, "Tình trạng", "Hình thức khen", "Quyết định khen",
@@ -2218,7 +2218,7 @@ namespace PhanMemThiDua2026
                 .GroupBy(x => x.SoHieu, Module_DongBoKhenThuong.SoSanhSoHieu)   // số hiệu là khóa duy nhất của 1 người
                 .Select(g => (Key: g.First(), Items: g.ToList()))
                 .ToList();
-            // ⭐ DỮ LIỆU BẮT ĐẦU TỪ DÒNG 6 NỐI TIẾP HEADER
+            // DỮ LIỆU BẮT ĐẦU TỪ DÒNG 6 NỐI TIẾP HEADER
             const int dataStartRow = 6;
             int startRow = dataStartRow;
             int sttIndex = 1;
@@ -2241,7 +2241,7 @@ namespace PhanMemThiDua2026
                         : new object?[] { null, null, null, null, null, null, null, null, null,
                                           item.HinhThuc_Khen, item.QuyetDinh_Khen, item.NgayCapQD_Khen, item.DonVi_Khen, noiDungText });
                     dauNhom = false;
-                    // ⭐ THUẬT TOÁN TÍNH CHIỀU CAO DÒNG THÔNG MINH
+                    // THUẬT TOÁN TÍNH CHIỀU CAO DÒNG THÔNG MINH
                     int lineCount = 1;
                     if (noiDungText.Length > 0)
                     {

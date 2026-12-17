@@ -71,9 +71,9 @@ namespace PhanMemThiDua2026
         private readonly Action _actionLamMoi;
         private readonly Action _actionLuuTinhToan;
         private readonly Action _actionXuatExcel;
-        // 🟢 1. CỜ CHỐNG SPAM CLICK (Chặn mở form lặp lại)
+        // 1. CỜ CHỐNG SPAM CLICK (Chặn mở form lặp lại)
         private bool _isOpeningProfile = false;
-        // 🟢 2. CACHE PHIÊN BẢN PHẦN MỀM VÀO RAM (Tránh đọc ổ cứng liên tục)
+        // 2. CACHE PHIÊN BẢN PHẦN MỀM VÀO RAM (Tránh đọc ổ cứng liên tục)
         private bool? _isTanBinhCached = null;
         private const int WM_SETREDRAW = 11;
         private bool _daKhoiTaoToolTip = false;
@@ -287,7 +287,7 @@ namespace PhanMemThiDua2026
                 //  nay dữ liệu đã nạp sẵn, chọn dòng 0 sẽ tự đổ thông tin vào các ô nhập -> giữ đúng trạng thái trống như cũ.)
             }
         }
-        // ⭐ [MỚI] Bộ đệm AES giúp tăng tốc Virtual Mode
+        // [MỚI] Bộ đệm AES giúp tăng tốc Virtual Mode
         private void Form2_2_PhanLoai_DanhSach_Show(object? sender, EventArgs e)
         {
             Module_ThoatAnToan.KichHoatESC(this);
@@ -459,7 +459,7 @@ namespace PhanMemThiDua2026
                     g.AutoSizeRowsMode = cheDoHang;
             }
         }
-        // 🟢 [BỔ SUNG HÀM NÀY VÀO FORM6]: Hàm xử lý khi nhận sự kiện thay đổi từ Form1_6_HeThong_TrangChu
+        // [BỔ SUNG HÀM NÀY VÀO FORM6]: Hàm xử lý khi nhận sự kiện thay đổi từ Form1_6_HeThong_TrangChu
         private int _daXepNapLai;   // 1 = đã có 1 lượt nạp lại chờ chạy: sự kiện tới cùng lúc gộp vào lượt đó
         private void OnCheDoThayDoi()
         {
@@ -777,7 +777,7 @@ namespace PhanMemThiDua2026
                 oNhapTrong.HandleCreated += (_, __) => SendMessage(oNhapTrong.Handle, EM_SETCUEBANNER, 1, placeholder);
             }
         }
-        // 🌟 TỐI ƯU BỘ NHỚ: Khai báo ở cấp Class để tái sử dụng, chống GDI Leak, yêu mèo cam Trung Kiên
+        // TỐI ƯU BỘ NHỚ: Khai báo ở cấp Class để tái sử dụng, chống GDI Leak, yêu mèo cam Trung Kiên
         private void InitToolTips()
         {
             // Chống gọi lặp gây lãng phí chu kỳ CPU
@@ -914,7 +914,7 @@ namespace PhanMemThiDua2026
             kryptonDataGridView1.MultiSelect = true; // cho phép chọn nhiều dòng (Ctrl/Shift + chuột, Ctrl+A) để xóa hàng loạt
             kryptonDataGridView1.ReadOnly = true;
             kryptonDataGridView1.AllowUserToAddRows = false;
-            // ⭐ KHÓA KHÔNG CHO NGƯỜI DÙNG KÉO THẢ DI CHUYỂN CỘT
+            // KHÓA KHÔNG CHO NGƯỜI DÙNG KÉO THẢ DI CHUYỂN CỘT
             kryptonDataGridView1.AllowUserToOrderColumns = false;
             // Thêm 2 dòng này để bật Virtual Mode
             kryptonDataGridView1.VirtualMode = true;
@@ -923,12 +923,11 @@ namespace PhanMemThiDua2026
             kryptonDataGridView1.MouseDown += kryptonDataGridView1_MouseDown;
             kryptonDataGridView1.CellClick += KryptonDataGridView1_CellClick;
             kryptonDataGridView1.CellDoubleClick += kryptonDataGridView1_CellDoubleClick;
-            // 🔥 Tắt vĩnh viễn hộp thoại báo lỗi mặc định của DataGridView
+            // Tắt vĩnh viễn hộp thoại báo lỗi mặc định của DataGridView
             kryptonDataGridView1.DataError += (s, ev) => { ev.ThrowException = false; };
         }
         private void InitFilters()
         {
-            // Đã xóa phần gán Module_HeThong.Tat_Ca ở đây để chuyển xuống dưới
             // Các sự kiện cũ giữ nguyên
             comboBox_TimKiemDonVi.SelectedIndexChanged += (_, __) => { XoaThongTinKhiDoiBoLoc(); ApplyFilter(); };
             comboBox_XepLoaiThiDua.SelectedIndexChanged += (_, __) => { XoaThongTinKhiDoiBoLoc(); ApplyFilter(); };
@@ -976,7 +975,7 @@ namespace PhanMemThiDua2026
                 {
                     style.Font = new Font(dgv.Font, FontStyle.Bold);
                 }
-                // ⭐ 3. BỘ GIAO DIỆN HIỆN ĐẠI (OCEAN BLUE THEME)
+                // 3. BỘ GIAO DIỆN HIỆN ĐẠI (OCEAN BLUE THEME)
                 // Nền lưới trắng tinh khôi
                 dgv.StateCommon.Background.Color1 = Color.White;
                 dgv.StateCommon.DataCell.Back.Color1 = Color.White;
@@ -991,7 +990,7 @@ namespace PhanMemThiDua2026
                 dgv.StateCommon.HeaderColumn.Content.Color1 = Color.FromArgb(91, 33, 182);
                 // Viền header cùng tông xanh nhưng đậm hơn một chút để tạo khối viền
                 dgv.StateCommon.HeaderColumn.Border.Color1 = Color.FromArgb(221, 214, 254);
-                // ⭐ KHI NGƯỜI DÙNG CLICK CHỌN DÒNG (SELECTED)
+                // KHI NGƯỜI DÙNG CLICK CHỌN DÒNG (SELECTED)
                 // Nền khi chọn: Xanh dương siêu nhạt (Alice Blue) - Rất dịu mắt
                 dgv.StateSelected.DataCell.Back.Color1 = Color.FromArgb(232, 244, 253);
                 dgv.StateSelected.DataCell.Back.Color2 = Color.FromArgb(232, 244, 253); // Ép Color 2 để tắt chế độ bóng mờ gradient cũ
@@ -1048,7 +1047,7 @@ namespace PhanMemThiDua2026
                 foreach (var colName in new[] { "ID", "STT" })
                     if (dgv.Columns.Contains(colName))
                         dgv.Columns[colName].Visible = false;
-                // 🔹 2. XÁC ĐỊNH "FillWeight" CHO TỪNG CỘT
+                // 2. XÁC ĐỊNH "FillWeight" CHO TỪNG CỘT
                 var fillWeights = new Dictionary<string, int>
                 {
                     { "STT", 50 }, { "HoVaTen", 150 }, { "SoHieu", 80 }, { "NamSinh", 70 },
@@ -1072,13 +1071,13 @@ namespace PhanMemThiDua2026
                     else
                         col.Width = (int)((kvp.Value / (double)totalWeight) * availableWidth);
                 }
-                // 🔹 6. ẨN CÁC CỘT KỸ THUẬT (nếu có)
+                // 6. ẨN CÁC CỘT KỸ THUẬT (nếu có)
                 string[] hiddenCols = { "SomeInternalColumn" };
                 foreach (var colName in hiddenCols)
                 {
                     if (dgv.Columns.Contains(colName)) dgv.Columns[colName].Visible = false;
                 }
-                // ⭐ FIX LỖI CẮT CHỮ: Xóa lớp đệm ảo, trả lại khung hiển thị chuẩn
+                // Chống cắt chữ: Xóa lớp đệm ảo, trả lại khung hiển thị chuẩn
                 if (dgv.Padding != Padding.Empty) dgv.Padding = new Padding(0);
                 // Chỉ bỏ chọn ô khi nạp lại dữ liệu; khi chỉ đổi kích thước cửa sổ thì giữ nguyên dòng đang chọn
                 if (boChonO) dgv.CurrentCell = null;
@@ -1117,7 +1116,7 @@ namespace PhanMemThiDua2026
             try
             {
                 _isOpeningProfile = true; // Khóa cổng, không cho click phát thứ 2
-                // 🟢 TỐI ƯU HIỆU NĂNG: Bắt lấy Row 1 lần duy nhất
+                // TỐI ƯU HIỆU NĂNG: Bắt lấy Row 1 lần duy nhất
                 DataGridViewRow row = grid.Rows[e.RowIndex];
                 // 2. Lấy dữ liệu an toàn
                 string hoTen = row.Cells["HoVaTen"]?.Value?.ToString() ?? "";
@@ -2609,7 +2608,7 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
             string ghiChuTxt = textBox_GhiChu.Text.Trim();
             // Chỉ lấy từ ô Chức vụ: dòng đang trỏ trên lưới có thể là người khác (di chuyển bằng phím mũi tên)
             string chucVuLuu = comboBox_ChucVu.Text.Trim();
-            // 🎯 CHUYỂN ĐỔI CHUẨN XÁC: Lấy GIÁ TRỊ GỐC (Loại 1, Loại 2, ...) để lưu DB
+            // CHUYỂN ĐỔI CHUẨN XÁC: Lấy GIÁ TRỊ GỐC (Loại 1, Loại 2, ...) để lưu DB
             string phanLoaiGoc = "";
             if (comboBox_PhanLoai.SelectedItem is ComboboxItem itemPL)
             {
@@ -3835,7 +3834,7 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
                     {
                         comboBox_ChucVu.SelectedIndex = -1;
                     }
-                    // 🎯 XỬ LÝ PHÂN LOẠI (Lấy giá trị gốc từ CSDL chọn đúng Item trong ComboBox)
+                    // XỬ LÝ PHÂN LOẠI (Lấy giá trị gốc từ CSDL chọn đúng Item trong ComboBox)
                     string phanLoaiGrid = GetCellValue("PhanLoai"); // Giá trị gốc trong CSDL (VD: "Loại 1")
                     if (!string.IsNullOrEmpty(phanLoaiGrid))
                     {
@@ -3937,7 +3936,7 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
             string dataChuanDeLuu = string.Empty;
             int trangThaiBaoCao = 0;
             int tongSoDongDuLieu = 0;
-            // 🔴 KHÓA GIAO DIỆN VÀ BẬT WAIT CURSOR
+            // KHÓA GIAO DIỆN VÀ BẬT WAIT CURSOR
             this.Enabled = false;
             this.UseWaitCursor = true;
             this.Update(); // chỉ vẽ lại trạng thái khóa (không DoEvents: tránh tái nhập sự kiện)
@@ -3990,7 +3989,7 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
                 }
                 //endregion
                 //region BƯỚC 3: HỎI CÁCH NẠP (UI Thread)
-                // 🟢 MỞ KHÓA TẠM THỜI ĐỂ TƯƠNG TÁC
+                // MỞ KHÓA TẠM THỜI ĐỂ TƯƠNG TÁC
                 this.UseWaitCursor = false;
                 this.Enabled = true;
                 this.Activate();
@@ -4017,7 +4016,7 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
                 if (chiSoCach < 0 || chiSoCach >= cacCachNap.Count) return false;
                 CachNapExcel cach = cacCachNap[chiSoCach].Cach;
                 bool xoaDuLieuCu = cach == CachNapExcel.XoaHetRoiNap;
-                // 🔴 KHÓA LẠI UI ĐỂ CHẠY BACKGROUND THREAD
+                // KHÓA LẠI UI ĐỂ CHẠY BACKGROUND THREAD
                 this.Enabled = false;
                 this.UseWaitCursor = true;
                 this.Update(); // chỉ vẽ lại trạng thái khóa (không DoEvents: tránh tái nhập sự kiện)
@@ -4069,7 +4068,7 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
                     hop.DatTienTrinh(8, "Đang nạp danh sách người từ tệp Excel...");
                 }
                 hop.DatTienTrinh(40, "Đã nạp xong danh sách. Đang đồng bộ Sổ vàng Ba nhất...");
-                // ✅ Tự động chạy trích xuất và đồng bộ Sheet Sổ Vàng Ba Nhất
+                // Tự động chạy trích xuất và đồng bộ Sheet Sổ Vàng Ba Nhất
                 await Task.Run(() => Module_BaNhat.NhapDuLieuVaoBangQuanLyBaNhat(excelPath, _csdl2Path));
                 hop.DatTienTrinh(60, "Đang xử lý dữ liệu đi kèm...");
                 if (xoaDuLieuCu)
@@ -4232,7 +4231,7 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
             // Kiểm tra và thực thi an toàn trên UI Thread
             if (this.InvokeRequired) this.Invoke(action); else action();
         }
-        // PHẦN BỔ SUNG 1: FIELD + CLASS MỚI (đặt gần các field đầu class)
+        // Trường + lớp phụ trợ
         // Bật true để giải mã AES song song (CHỈ bật sau khi kiểm tra Module_BaoMatAES.GiaiMa
         // an toàn đa luồng: không dùng chung 1 đối tượng Aes/MemoryStream static).
         // Gói dữ liệu nạp sẵn trên luồng nền, UI chỉ việc gán vào control.
@@ -4257,7 +4256,7 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
         private System.Windows.Forms.Timer? _timerResize;
         #endregion
         #region Nạp lại dữ liệu: snapshot, chạy nền, giữ vị trí lưới
-        // PHẦN BỔ SUNG 2: HÀM MỚI
+        // Hàm phụ trợ
         private void XayDungBanDoCot()
         {
             var dgv = kryptonDataGridView1;
@@ -4386,7 +4385,7 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
                     bool daTamDungVe = false;
                     try
                     {
-                        // ★ Gán bảng mới NGAY TRÊN LUỒNG UI, cùng khối với việc đặt RowCount.
+                        // Gán bảng mới NGAY TRÊN LUỒNG UI, cùng khối với việc đặt RowCount.
                         //   (Cũ: gán ở luồng nền trước khi lưới đổi RowCount -> lưới ảo (virtual) vẽ giữa chừng
                         //   bằng bảng mới nhưng số dòng cũ => dòng lệch/sai.)
                         dtDanhSachGoc = dtKetQua;

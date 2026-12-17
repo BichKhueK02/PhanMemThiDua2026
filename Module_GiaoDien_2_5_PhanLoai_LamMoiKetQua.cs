@@ -126,7 +126,7 @@ namespace PhanMemThiDua2026
                                         "checkBox1_GuiNguyenLoai4", "checkBox1_GuiNguyenKhongPhanLoai" })
                 BienThanhChip(Tim<CheckBox>(f, ten));
         }
-        // CheckBox -> ô tích rõ ràng tự vẽ: ô vuông bo góc (tích = nền xanh + dấu ✓ trắng) + chữ nói rõ kết quả
+        // CheckBox -> ô tích rõ ràng tự vẽ: ô vuông bo góc (tích = nền xanh + dấu trắng) + chữ nói rõ kết quả
         //   tích   : "Giữ nguyên"      (xanh lá)
         //   bỏ tích: "Đổi về Loại 2"   (xám)  -> người dùng hiểu ngay bỏ tích thì người đó sẽ bị đặt lại
         private static void BienThanhChip(CheckBox? c)

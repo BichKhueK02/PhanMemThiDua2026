@@ -48,7 +48,7 @@ namespace PhanMemThiDua2026
         public const string TieuDe_Loi = "Lỗi";                                // Tiêu đề hộp thông báo lỗi
         public const string DinhDang_NgayGio = "dd-MM-yyyy HH:mm:ss";          // Hiển thị / nhật ký
         public const string DinhDang_NgayGio_Gach = "dd/MM/yyyy HH:mm:ss";
-        // ⚠ Định dạng thời gian GHI VÀO CSDL (đã mã hóa) - dữ liệu cũ đọc lại theo đúng mẫu này => KHÔNG ĐỔI GIÁ TRỊ
+        // Định dạng thời gian GHI VÀO CSDL (đã mã hóa) - dữ liệu cũ đọc lại theo đúng mẫu này => KHÔNG ĐỔI GIÁ TRỊ
         public const string DinhDang_NgayGio_CSDL = "yyyy-MM-dd HH:mm:ss";
         /// <summary>
         /// Mẫu ngày giờ với dấu giờ "." / dấu ngày "-" "." : dữ liệu CŨ ghi trước khi Program.DatVanHoaOnDinh cố định "/" ":"
@@ -95,12 +95,12 @@ namespace PhanMemThiDua2026
         };
         /// <summary>Đường dẫn đầy đủ của Explorer: chỉ ghi "explorer.exe" thì Windows tìm trong thư mục phần mềm trước (có thể gặp tệp giả).</summary>
         internal static string DuongDanExplorer => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
-        // ⭐ WINDOWS SHELL API VÀ QUẢN LÝ GDI HANDLE
+        // WINDOWS SHELL API VÀ QUẢN LÝ GDI HANDLE
         [DllImport("shell32.dll", CharSet = CharSet.Auto, SetLastError = true)]
         private static extern void SHChangeNotify(int wEventId, uint uFlags, IntPtr dwItem1, IntPtr dwItem2);
         [DllImport("user32.dll", SetLastError = true)]
         private static extern bool DestroyIcon(IntPtr hIcon);
-        // Lê Trung Kiên -  Yêu mèo cam 🐈
+        // Lê Trung Kiên -  Yêu mèo cam 
         private const int SHCNE_ASSOCCHANGED = 0x08000000;
         private const uint SHCNF_IDLIST = 0x0000;
         /// <summary>
@@ -117,7 +117,7 @@ namespace PhanMemThiDua2026
                 Debug.WriteLine($"[Lỗi Shell API]: {ex.Message}");
             }
         }
-        // ⭐ GÁN ICON TÙY BIẾN TỪ RESOURCES VÀO THƯ MỤC XUẤT FILE       
+        // GÁN ICON TÙY BIẾN TỪ RESOURCES VÀO THƯ MỤC XUẤT FILE       
         public static void GanIconThuMuc(string folderPath)
         {
             if (string.IsNullOrWhiteSpace(folderPath) || !Directory.Exists(folderPath))
@@ -179,7 +179,7 @@ namespace PhanMemThiDua2026
                     DestroyIcon(hIcon);
             }
         }
-        // ⭐ BIỂU TƯỢNG WINDOWS CHO CÁC THƯ MỤC CỦA PHẦN MỀM (chỉ ở bản đã đóng gói)
+        // BIỂU TƯỢNG WINDOWS CHO CÁC THƯ MỤC CỦA PHẦN MỀM (chỉ ở bản đã đóng gói)
         // "desktop.ini" phải nằm trong danh sách trắng của Module_KhoiTaoCSDL, nếu không chính sách tự dọn sẽ xóa mất.
         // Dùng mã tài nguyên (số âm) thay vì số thứ tự: mã giữ ổn định hơn giữa các bản Windows.
         public const string TEN_TEP_BIEU_TUONG_THU_MUC = "desktop.ini";
@@ -561,7 +561,7 @@ namespace PhanMemThiDua2026
             return tenMoi;
         }
         //============= Ánh xạ tên phân loại chuẩn sang tên cột SQLite =================
-        // 🎯 QUẢN LÝ BẢNG CheDo_XetThiDuaNam_CBCS ("Tháng" / "Năm")
+        // QUẢN LÝ BẢNG CheDo_XetThiDuaNam_CBCS ("Tháng" / "Năm")
         // 1. Cache lưu giá trị trong RAM để truy vấn siêu nhanh
         private static string _cheDoXetThiDuaNamCache = string.Empty;
         /// <summary>
@@ -1157,7 +1157,7 @@ namespace PhanMemThiDua2026
                         g.DrawString(_tieuDe, _fTitle, bTitle, _rcTitle, _sf);
                     using (var bMsg = new SolidBrush(Color.FromArgb(100, 116, 139)))
                         g.DrawString(_noiDung, _fMsg, bMsg, _rcMsg, _sf);
-                    // --- Nút đóng ✕ ---
+                    // --- Nút đóng ---
                     bool hClose = _hit == Hit.Close;
                     if (hClose)
                         using (var bh = new SolidBrush(Color.FromArgb(241, 245, 249)))
@@ -1294,7 +1294,7 @@ namespace PhanMemThiDua2026
                         targetFolder = path2;
                     else if (Directory.Exists(path3) && KiemTraThuMucHopLe(path3))
                         targetFolder = path3;
-                    // 2. ⭐ ĐIỀU KIỆN MỚI: Chỉ khi tìm thấy thư mục hợp lệ VÀ có phiên bản mới chưa nạp (kiểm tra qua csdl3)
+                    // 2. ĐIỀU KIỆN MỚI: Chỉ khi tìm thấy thư mục hợp lệ VÀ có phiên bản mới chưa nạp (kiểm tra qua csdl3)
                     if (!string.IsNullOrEmpty(targetFolder))
                     {
                         // Gọi hàm CanHienThiThongBaoChuyenGiao() từ Module_ChuyenGiaoDuLieu để đối chiếu tệp JSON với csdl3

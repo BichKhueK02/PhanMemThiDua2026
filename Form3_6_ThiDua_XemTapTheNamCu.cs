@@ -10,7 +10,7 @@ namespace PhanMemThiDua2026
     {
         private string _duongDanCSDL = string.Empty;
         private string _namHienThi = string.Empty;
-        // 🔥 BIẾN CACHE FONT TĨNH (Tối ưu RAM & Handle GDI+)
+        // BIẾN CACHE FONT TĨNH (Tối ưu RAM & Handle GDI+)
         private static readonly Font _fontGridHeader = new Font(Module_HeThong.TenFontHeThong, 10F, FontStyle.Bold);
         private static readonly Font _fontGridCell = new Font(Module_HeThong.TenFontHeThong, 10F, FontStyle.Regular);
         public Form3_6_ThiDua_XemTapTheNamCu()
@@ -322,7 +322,7 @@ WHERE ID = 1;";
             {
                 using var wb = new ClosedXML.Excel.XLWorkbook();
                 var ws = wb.Worksheets.Add("ThongKe");
-                // 🔥 ĐÃ SỬA: Bảng ánh xạ danh hiệu dành cho TẬP THỂ (ĐVQT, ĐVTT, HTNV, KHTNV, Không PL)
+                // Bảng ánh xạ danh hiệu dành cho TẬP THỂ (ĐVQT, ĐVTT, HTNV, KHTNV, Không PL)
                 var mapTongKetNam = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
                 {
                     [Module_HeThong.Loai_1] = Module_HeThong.XLDV_DVQT, // "ĐVQT"

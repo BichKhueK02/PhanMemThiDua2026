@@ -147,7 +147,7 @@ Status: Ready
                         }
                         else if (!inMain && inBackup)
                         {
-                            // 🟢 LOGIC GỐC CỦA BẠN: Nếu ở Main (Database) bị mất, sẽ tự động lấy từ Backup đắp qua
+                            // LOGIC GỐC CỦA BẠN: Nếu ở Main (Database) bị mất, sẽ tự động lấy từ Backup đắp qua
                             CopyAtomic(backup.FullName, main.FullName);
                             Debug.WriteLine($"[SYNC] Đã phục hồi {fileName} từ Backup về Database.");
                         }
@@ -213,7 +213,7 @@ Status: Ready
         // 6. CHECK + UPDATE APPDATA (giữ lại cho nơi khác còn gọi)
         public static void UpdateLocal()
         {
-            // 🟢 Đã vô hiệu hóa AppData
+            // Đã vô hiệu hóa AppData
         }
         // 7. EXTRACT HASH
         private static string ExtractHash(string file)
@@ -280,7 +280,7 @@ Status: Ready
             {
                 // Tự động copy từ "Database Backup" về "Database" nếu tệp bị mất (nay chỉ tốn vài lần kiểm tra file)
                 SyncMasterVersion();
-                // 🟢 Mở trực tiếp từ thư mục Database nội bộ thay vì AppData
+                // Mở trực tiếp từ thư mục Database nội bộ thay vì AppData
                 string targetWebPath = Path.Combine(SrcMainDir, TenFileHtml);
                 if (!File.Exists(targetWebPath)) return false;
                 lock (_processLock)

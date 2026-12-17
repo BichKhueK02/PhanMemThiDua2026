@@ -31,7 +31,7 @@ namespace PhanMemThiDua2026
         private const int SQLITE_CORRUPT = 11;
         private const int SQLITE_NOTADB = 26;
         private static readonly UTF8Encoding Utf8KhongBom = new UTF8Encoding(false);
-        // 🛡️ ANTI-RACE: chỉ 1 tác vụ bảo trì (nhẹ hoặc nặng) tại 1 thời điểm
+        // ANTI-RACE: chỉ 1 tác vụ bảo trì (nhẹ hoặc nặng) tại 1 thời điểm
         private static readonly SemaphoreSlim _khoaTienTrinh = new SemaphoreSlim(1, 1);
         private static readonly string _thuMucCu = Path.Combine(AppContext.BaseDirectory, TEN_THU_MUC_CU);
         /// <summary>Hủy khi tiến trình thoát: ngắt êm VACUUM / kiểm tra đang chạy (SQLite tự hoàn tác) thay vì để tiến trình bị giết giữa chừng.</summary>

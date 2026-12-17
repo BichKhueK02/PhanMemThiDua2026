@@ -168,7 +168,7 @@ namespace PhanMemThiDua2026
                     if (nhanThongBao != null)
                     {
                         nhanThongBao.Alignment = ToolStripItemAlignment.Right;
-                        // Chữ đã có dấu ✔/✘ nên bỏ biểu tượng ảnh trùng lặp
+                        // Chữ đã có dấu /nên bỏ biểu tượng ảnh trùng lặp
                         nhanThongBao.Image?.Dispose();
                         nhanThongBao.Image = null;
                     }

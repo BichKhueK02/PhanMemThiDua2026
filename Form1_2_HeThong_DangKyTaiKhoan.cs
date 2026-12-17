@@ -22,7 +22,7 @@ namespace PhanMemThiDua2026
                 () => PictureBox1_Click(this, EventArgs.Empty));
             InitToolTips();
             this.Shown += Form1_2_HeThong_DangKyTaiKhoan_Shown;
-            // ⭐ 1. Căn giữa Form chuẩn UI/UX
+            // 1. Căn giữa Form chuẩn UI/UX
             this.StartPosition = FormStartPosition.CenterScreen;
         }
         private void Form1_2_HeThong_DangKyTaiKhoan_Load(object? sender, EventArgs e)
@@ -83,7 +83,7 @@ namespace PhanMemThiDua2026
             finally
             {
             }
-            // ⭐ Đã fix lỗi bôi đen chữ khi Focus vào Textbox Tài Khoản
+            // Không bôi đen chữ khi ô Tài khoản nhận tiêu điểm
             this.ActiveControl = text_TaiKhoanMoi;
             text_TaiKhoanMoi.Focus();
             text_TaiKhoanMoi.SelectionStart = text_TaiKhoanMoi.Text.Length;
@@ -169,13 +169,13 @@ namespace PhanMemThiDua2026
                 text_NhapLaiMatKhau.Focus();
                 return;
             }
-            // ⭐ ĐÃ LOẠI BỎ: Kiểm tra tên tài khoản trùng mật khẩu (Theo yêu cầu của bạn)
+            // Cố ý không chặn tên tài khoản trùng mật khẩu (người dùng yêu cầu)
             try
             {
                 using var conn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(_csdl1Path));
                 conn.Open();
                 // =========================================================================
-                // ⭐ KIỂM TRA TRÙNG LẶP TOÀN DIỆN (CHỐNG NHẬP TRÙNG DỮ LIỆU CŨ)
+                // KIỂM TRA TRÙNG LẶP TOÀN DIỆN (CHỐNG NHẬP TRÙNG DỮ LIỆU CŨ)
                 // =========================================================================
                 // Lấy toàn bộ thông tin hiện tại bao gồm cả câu hỏi bảo mật để so sánh
                 string oldTk = "", oldMk = "", oldToken = "", oldCh1 = "", oldTl1 = "", oldCh2 = "", oldTl2 = "";
@@ -266,7 +266,7 @@ namespace PhanMemThiDua2026
                 formTrangChu?.KhoiTaoDuLieuNguoiDung();
                 LuuAnhDaiDienVaoCSDL();
                 // Đặt dòng này tại Form1_2_HeThong_DangKyTaiKhoan lúc lưu thành công tài khoản/ảnh:
-                // ⭐ XÓA CACHE TOÀN CỤC SAU KHI LƯU ẢNH THÀNH CÔNG
+                // XÓA CACHE TOÀN CỤC SAU KHI LƯU ẢNH THÀNH CÔNG
                 Module_DanduongGPS.XoaCacheAvatarToanCuc();
                 Module_NhatKy.GhiNhatKy(taiKhoanMoi, "Cập nhật thông tin tài khoản Admin",
                     "Đổi tài khoản/mật khẩu/Token, câu hỏi bảo mật" + (_hinhAnhDaiDienBytes != null ? " và ảnh đại diện" : ""));
@@ -365,7 +365,6 @@ namespace PhanMemThiDua2026
             {
                 using var conn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(_csdl1Path));
                 conn.Open();
-                // ⭐ Đã xóa cột ThoiGianCapNhat và tham số @tg cho khớp với Database
                 string sqlUpsert = @"
             INSERT OR REPLACE INTO AvatarAdmin (ID, DuLieuAnh, ThumbnailAnh) 
             VALUES (1, @anh, @thumb);";
@@ -377,7 +376,7 @@ namespace PhanMemThiDua2026
             }
             catch (Exception ex)
             {
-                // ⭐ Báo lỗi thẳng ra màn hình thay vì giấu trong Debug
+                // Báo lỗi thẳng ra màn hình thay vì giấu trong Debug
                 MessageBox.Show("Lỗi ghi ảnh vào CSDL: " + ex.Message, "Lỗi CSDL", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }

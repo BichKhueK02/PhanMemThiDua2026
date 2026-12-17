@@ -163,7 +163,7 @@ namespace PhanMemThiDua2026
                 label1_ThongBao.Visible = false;
             }
         }
-        // ĐÃ NÂNG CẤP: Thêm tham số Color để hỗ trợ hiện nhiều loại thông báo
+        // Tham số Color để hiện nhiều loại thông báo
         private void HienThiThongBao(string noiDung, Color mauChu)
             => Module_HamDungChung.HienThongBaoCoGio(label1_ThongBao, _timerThongBao, noiDung, mauChu);
         private async void Form6_8_CaiDat_TyLeQuyDinhE29_Load(object? sender, EventArgs e)
@@ -215,7 +215,7 @@ namespace PhanMemThiDua2026
             if (string.IsNullOrWhiteSpace(_csdl2Path) || !File.Exists(_csdl2Path))
                 return;
             string tableName = TenBangHienTai;
-            // ⭐ CHỐNG SQL INJECTION QUA TÊN BẢNG (tên bảng không thể tham số hóa trong SQL)
+            // CHỐNG SQL INJECTION QUA TÊN BẢNG (tên bảng không thể tham số hóa trong SQL)
             if (!QuyTacTenBangHopLe.IsMatch(tableName))
             {
                 Debug.WriteLine($"[LoadQuyDinhTyLeAsync] Tên bảng không hợp lệ: '{tableName}'");
@@ -232,7 +232,7 @@ namespace PhanMemThiDua2026
             {
                 await using var conn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(_csdl2Path));
                 await conn.OpenAsync(cancellationToken);
-                // 🌟 GỘP TẠO BẢNG + ĐỌC DỮ LIỆU TRONG 1 TRANSACTION DUY NHẤT
+                // GỘP TẠO BẢNG + ĐỌC DỮ LIỆU TRONG 1 TRANSACTION DUY NHẤT
                 // -> Đảm bảo tính toàn vẹn: nếu lỗi giữa chừng, không để lại trạng thái nửa vời
                 await using var transaction = (SqliteTransaction)await conn.BeginTransactionAsync(cancellationToken);
                 try
@@ -241,7 +241,7 @@ namespace PhanMemThiDua2026
                     int soHang = _txtGrid.GetLength(0);
                     var duLieuDoc = await DocDuLieuTyLeAsync(conn, transaction, tableName, soHang, cancellationToken);
                     await transaction.CommitAsync(cancellationToken);
-                    // ⭐ CHỈ CẬP NHẬT UI SAU KHI ĐỌC + COMMIT THÀNH CÔNG HOÀN TOÀN
+                    // CHỈ CẬP NHẬT UI SAU KHI ĐỌC + COMMIT THÀNH CÔNG HOÀN TOÀN
                     ApDungDuLieuTyLeLenGiaoDien(duLieuDoc, soHang);
                 }
                 catch

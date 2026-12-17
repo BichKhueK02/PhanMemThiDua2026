@@ -21,7 +21,6 @@
             Action? actionXacNhan = null
             )
         {
-            // ĐÃ XÓA CHẶN KEY Ở ĐÂY ĐỂ TRẢ LẠI TỐC ĐỘ GÕ CHỮ 100% CHO NGƯỜI DÙNG
             Keys key = keyData & Keys.KeyCode;
             Keys modifier = keyData & Keys.Modifiers;
             try

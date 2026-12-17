@@ -40,7 +40,7 @@ namespace PhanMemThiDua2026
             // 2. CẤU HÌNH CÁC Ô HIỂN THỊ THÔNG TIN
             SetupReadOnlyBox(Text_TenTaiKhoan);
             SetupReadOnlyBox(Text_MatKhauLayLai);
-            // ⭐ GỌI HÀM TẢI ẢNH ĐẠI DIỆN LÊN PictureBox2
+            // GỌI HÀM TẢI ẢNH ĐẠI DIỆN LÊN PictureBox2
             await LoadAnhDaiDienAsync();
         }
         [DllImport("dwmapi.dll")]
@@ -269,7 +269,7 @@ namespace PhanMemThiDua2026
                         // Ô NULL => "" (giải mã ra rỗng; ô nhập đã bắt buộc khác rỗng => câu đó không khớp), không ném lỗi hệ thống
                         string cauHoiDB_Enc = reader.IsDBNull(1) ? "" : reader.GetString(1);
                         string cauTraLoiDB_Enc = reader.IsDBNull(2) ? "" : reader.GetString(2);
-                        // ⭐ SỬA LỖI LOGIC: Phải Giải Mã CSDL rồi mới so sánh (Giống hệt cách Form1_1_HeThong_DangNhap làm)
+                        // Phải giải mã CSDL rồi mới so sánh (Giống hệt cách Form1_1_HeThong_DangNhap làm)
                         string cauHoiGiaiMa = Module_BaoMatAES.GiaiMa_CSDL1(cauHoiDB_Enc, OCSDL1.CauHoi).Trim();
                         string cauTraLoiGiaiMa = Module_BaoMatAES.GiaiMa_CSDL1(cauTraLoiDB_Enc, OCSDL1.CauTraLoi).Trim();
                         if (id == 1)
@@ -556,7 +556,7 @@ namespace PhanMemThiDua2026
         internal static GraphicsPath RoundedRect(Rectangle r, int radius)
             => RoundedRect(new RectangleF(r.X, r.Y, r.Width, r.Height), radius);
 
-        // ⭐ Overload cho nửa-pixel (chống răng cưa) — trước đây bị thiếu
+        // Overload cho nửa-pixel (chống răng cưa) — trước đây bị thiếu
         internal static GraphicsPath RoundedRect(RectangleF r, int radius)
         {
             var path = new GraphicsPath();

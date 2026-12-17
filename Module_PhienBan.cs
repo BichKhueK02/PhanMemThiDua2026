@@ -14,10 +14,9 @@ namespace PhanMemThiDua2026
         public const string NgayThangNamHeThong = "22/11/2026";
         public const string NgayThangNamCapNhat = "Cập nhật lần cuối ngày " + NgayThangNamHeThong;
         public const string NguoiPhatTrienPhanMem = "TrungKien";
-        public const string LienHe = "0975 2879 73";
         public const string TenPhanMem = "PhanMemThiDua2026";
         public const string NgayThangNam = NgayThangNamHeThong;
-        // ================= BỔ SUNG (KHÔNG ẢNH HƯỞNG CODE CŨ) =================
+        // ================= TIỆN ÍCH PHIÊN BẢN =================
         public static string GetFullVersion()
         {
             return SoftwareVersion;

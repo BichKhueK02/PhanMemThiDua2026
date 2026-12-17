@@ -11,7 +11,7 @@
         /// <summary>Tạo sẵn các form con còn lại vào RAM sau khi trang đầu đã hiện xong.</summary>
         private const bool NapTruocNen = true;
         private static int _namHeThong => Module_HeThong.LayNamHeThong();   // đọc lúc dùng: đổi năm ở Cài đặt có hiệu lực ngay
-        // 🟢 [RAM CACHE]: giữ Instance các Form con đã khởi tạo
+        // [RAM CACHE]: giữ Instance các Form con đã khởi tạo
         private readonly Dictionary<Type, Form> _subFormCache = new();
         private readonly Dictionary<Type, long> _lanTaiCuoi = new();   // Environment.TickCount64 lần tải xong gần nhất
         private readonly Dictionary<Type, Task> _dangTai = new();      // mỗi form chỉ được tải 1 lần tại 1 thời điểm

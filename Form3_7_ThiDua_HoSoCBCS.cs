@@ -135,7 +135,7 @@ namespace PhanMemThiDua2026
         public string TinhTrang { get; set; } = "";
         [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public string DonVi { get; set; } = "";
-        // 👇 BỔ SUNG CỜ ẨN NÚT CHO TÍNH NĂNG CHỈ XEM TỪ FORM 6
+        // Cờ ẩn nút khi mở chế độ chỉ xem từ danh sách
         [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public bool IsViewOnly { get; set; } = false;
         // KỸ THUẬT NGƯNG VẼ ĐỒ HỌA (CHỐNG GIẬT)
@@ -152,7 +152,7 @@ namespace PhanMemThiDua2026
             Module_BieuTuongNut.ApDung(this);   // biểu tượng nút: Hiện đại = tự vẽ, Cổ điển = ảnh gốc nhúng trong exe
             // Module_BieuTuongNut vẽ lại ảnh nút lúc Load theo tên control ("CapNhat" => bút chì) => vẽ lại theo chữ hiện tại
             Load += (_, _) => Module_BieuTuongNut.VeLaiTheoChu(kryptonButton1_CapNhat);
-            // ⭐ Bật DoubleBuffered để Form vẽ mượt hơn
+            // Bật DoubleBuffered để Form vẽ mượt hơn
             this.DoubleBuffered = true;
             // Chuyển toàn bộ logic nặng sang sự kiện Shown
             this.Shown += Form3_7_ThiDua_HoSoCBCS_Shown;
@@ -166,7 +166,7 @@ namespace PhanMemThiDua2026
                 SetupFormAppearance();
                 return;
             }
-            // ⭐ Kỹ thuật ngưng vẽ đồ họa để tối ưu tốc độ hiển thị
+            // Kỹ thuật ngưng vẽ đồ họa để tối ưu tốc độ hiển thị
             SendMessage(this.Handle, WM_SETREDRAW, false, 0);
             try
             {
@@ -185,7 +185,7 @@ namespace PhanMemThiDua2026
             }
             finally
             {
-                // ⭐ Bật lại vẽ đồ họa và làm mới Form
+                // Bật lại vẽ đồ họa và làm mới Form
                 SendMessage(this.Handle, WM_SETREDRAW, true, 0);
                 this.Refresh();
             }
@@ -254,7 +254,7 @@ namespace PhanMemThiDua2026
             kryptonButton1_CapNhat.BringToFront();
             kryptonButton1_CapNhat.Invalidate();
         }
-        // 👇 HÀM BỔ SUNG ĐỂ FORM 6 "BƠM" DỮ LIỆU MỚI VÀO RAM 
+        // HÀM BỔ SUNG ĐỂ FORM 6 "BƠM" DỮ LIỆU MỚI VÀO RAM 
         // CÁC HÀM TIỆN ÍCH HỖ TRỢ XỬ LÝ GIAO DIỆN HÀNG LOẠT
         private void KhoaGiaoDienNhapLieu(Control parent) => DatKhoaOChon(parent, false);
         private void XoaTrangComboBox(Control parent)
@@ -277,7 +277,7 @@ namespace PhanMemThiDua2026
             }
             catch { return input; }
         }
-        // ⭐ TỐI ƯU 1: Xử lý dữ liệu nặng ở đây. Form đã hiện lên màn hình rồi mới nạp
+        // TỐI ƯU 1: Xử lý dữ liệu nặng ở đây. Form đã hiện lên màn hình rồi mới nạp
         private async void Form3_7_ThiDua_HoSoCBCS_Shown(object? sender, EventArgs e)
         {
             if (DungLai) return;   // NapHoSo đã nạp trước khi Show
@@ -299,7 +299,7 @@ namespace PhanMemThiDua2026
                     if (labelMonth.Length > 0)
                         labelMonth[0].Text = $"Tháng {i}/{namHienTai}";
                 }
-                // ⭐ TỐI ƯU 2: Tải CSDL ngầm
+                // TỐI ƯU 2: Tải CSDL ngầm
                 await LoadDataAsync();
             }
             catch (Exception ex)

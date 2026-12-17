@@ -40,7 +40,7 @@ namespace PhanMemThiDua2026
                 {
                     TaiDuLieuVaoDataGridView(itemChon.DuongDanCSDL);
                 }
-                // 🌟 Cập nhật số lượng dòng SAU KHI đã nạp dữ liệu vào DataGridView thành công
+                // Cập nhật số lượng dòng SAU KHI đã nạp dữ liệu vào DataGridView thành công
                 CapNhatSoLuongDongDataGrid();
                 // 4. Đăng ký sự kiện SelectedIndexChanged SAU CÙNG
                 this.comboBox1_ChonCscdThiDuaTapTheNamCu.SelectedIndexChanged -= comboBox1_ChonCscdThiDuaTapTheNamCu_SelectedIndexChanged;
@@ -513,7 +513,7 @@ namespace PhanMemThiDua2026
                     $"Cập nhật dữ liệu thi đua tập thể [{tenDonVi} - {comboBox1_ChonThang.Text}: {giaTriLoai}] năm {itemChon.TenHienThi} thành công!",
                     DateTime.Now.ToString(Module_HeThong.DinhDang_NgayGio)
                 );
-                // 🌟 Cập nhật thông báo lên ToolStripStatusLabel3 -> Delay 200ms -> Đếm số dòng DataGrid
+                // Cập nhật thông báo lên ToolStripStatusLabel3 -> Delay 200ms -> Đếm số dòng DataGrid
                 string msg = $"Cập nhật dữ liệu thi đua {comboBox1_ChonThang.Text} của năm {itemChon.TenHienThi} thành công!";
                 await HienThiThongBaoTamThoiAsync(msg, 200);
             }
@@ -769,7 +769,7 @@ namespace PhanMemThiDua2026
                     TaiDuLieuVaoDataGridView(itemChon.DuongDanCSDL);
                 }
                 DinhDangGiaoDienDataGridTongKetThang(kryptonDataGridView1);
-                // 🌟 Thông báo làm mới thành công -> Delay 200ms -> Hiện lại số dòng DataGrid
+                // Thông báo làm mới thành công -> Delay 200ms -> Hiện lại số dòng DataGrid
                 await HienThiThongBaoTamThoiAsync("Làm mới danh sách dữ liệu thành công!", 200);
             }
             catch (Exception ex)
@@ -820,7 +820,7 @@ namespace PhanMemThiDua2026
                 // Danh sách năm quét lại (năm vừa xóa bảng tập thể luôn biến khỏi combo vì không còn bảng ThongKe_PhanLoaiTapThe_CBCS).
                 Module_HoTroLuuDataTheoNamCu.XoaTepLichSuNeuRong(duongDanCSDLCu);
                 await TaiDanhSachCoSoDuLieuNamCuAsync();
-                // 🌟 Thông báo xóa thành công -> Delay 200ms -> Đếm lại số dòng DataGrid (bằng 0)
+                // Thông báo xóa thành công -> Delay 200ms -> Đếm lại số dòng DataGrid (bằng 0)
                 await HienThiThongBaoTamThoiAsync($"Đã xóa toàn bộ dữ liệu bảng thi đua tập thể năm {itemChon.TenHienThi} thành công!", 200);
             }
             catch (Exception ex)

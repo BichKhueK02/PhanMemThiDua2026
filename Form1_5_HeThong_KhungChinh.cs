@@ -172,7 +172,7 @@ namespace PhanMemThiDua2026
             // Biểu tượng chứng thư số VẼ bằng GDI+ (thay ảnh GIF động 1,7 MB trước đây: hết giải mã ảnh lớn lúc dựng Form1_5_HeThong_KhungChinh)
             Module_BieuTuongMenu.GanBieuTuongChungThu(pictureBox3);
             ApplyPerformanceTuning();
-            // 🎨 BO TRÒN GIAO DIỆN: áp cho form cha và tự động cho mọi form con (kể cả control tạo sau)
+            // BO TRÒN GIAO DIỆN: áp cho form cha và tự động cho mọi form con (kể cả control tạo sau)
             // Sidebar kiểu web hiện đại (viên thuốc bo tròn, hover sáng, mục đang chọn màu trắng)
             // Kiểu giao diện người dùng chọn ở Form6_1_CaiDat_TrangChinh (Tab 2, mục 11) - đọc 1 lần lúc dựng, lỗi => "Hiện đại"
             _giaoDienCoDien = Module_KieuGiaoDien.LaCoDien(Module_KieuGiaoDien.DocTuCSDL2());
@@ -210,7 +210,7 @@ namespace PhanMemThiDua2026
             LopTruotMenu.ChuanBiNen();   // biên dịch sẵn hiệu ứng trượt menu ở nền: lần bấm đầu không bị trễ
             Module_GiaoDienBoTron.ApDung(this);
             // === THÊM ĐOẠN CODE NÀY ĐỂ HIỂN THỊ ICON TASKBAR ===
-            // 🌟 ĐĂNG KÝ SỰ KIỆN: Cứ mỗi khi chữ của Label1 bị đổi, lập tức chạy hàm kiểm tra màu
+            // ĐĂNG KÝ SỰ KIỆN: Cứ mỗi khi chữ của Label1 bị đổi, lập tức chạy hàm kiểm tra màu
             Label1.TextChanged += (s, e) => TuDongDoiMauLabelTieuDe();
             try
             {
@@ -378,8 +378,8 @@ namespace PhanMemThiDua2026
                 Module_DanduongGPS.DuongDanCSDL3, Module_DanduongGPS.DuongDanCSDL4
             });
         }
-        // 🌟 BƯỚC 1: Khai báo biến đệm (Cache) lưu trữ năm ở ngoài hàm
-        // 🌟 BƯỚC 2: Cập nhật lại hàm xử lý
+        // BƯỚC 1: Khai báo biến đệm (Cache) lưu trữ năm ở ngoài hàm
+        // BƯỚC 2: Cập nhật lại hàm xử lý
         private void TuDongDoiMauLabelTieuDe()
         {
             if (Label1 == null) return;
@@ -418,7 +418,7 @@ namespace PhanMemThiDua2026
             Label2.Text = laNgayChan
                 ? $"Đăng nhập bởi: {ten} vào lúc {thoiGian:HH:mm dd/MM/yyyy}"
                 : $"Xin chào! {ten} bạn truy cập lúc {thoiGian:HH:mm dd/MM/yyyy}";
-            // 🚀 KHỞI ĐỘNG HỆ THỐNG QUẢN LÝ HÌNH ẢNH TRANG CHỦ THEO CSDL
+            // KHỞI ĐỘNG HỆ THỐNG QUẢN LÝ HÌNH ẢNH TRANG CHỦ THEO CSDL
             KhoiTaoHeThongHinhNenAsync();
         }
         // BỘ NÃO QUẢN LÝ HÌNH ẢNH TRANG CHỦ (CÁ NHÂN HÓA UX THEO CSDL2)
@@ -489,7 +489,7 @@ namespace PhanMemThiDua2026
                     // Gắn hình mới vào và ép vẽ ngay lập tức
                     PictureBox1.Image = hinhMoi;
                     PictureBox1.SizeMode = PictureBoxSizeMode.Zoom;
-                    // 🛑 Kỹ thuật chống tràn RAM
+                    // Kỹ thuật chống tràn RAM
                     if (hinhCu != null && !ReferenceEquals(hinhCu, hinhMoi))
                     {
                         hinhCu.Dispose();
@@ -525,7 +525,7 @@ namespace PhanMemThiDua2026
                 // Cấu hình chuẩn hiển thị
                 PictureBox2.Image?.Dispose();
                 PictureBox2.Image = hinhMoi;
-                // 🛠️ ĐỔI THÀNH ZOOM: Thu phóng ảnh vừa vặn trọn vẹn vào khung mà không bị méo (giữ nguyên tỷ lệ)
+                // ĐỔI THÀNH ZOOM: Thu phóng ảnh vừa vặn trọn vẹn vào khung mà không bị méo (giữ nguyên tỷ lệ)
                 PictureBox2.SizeMode = PictureBoxSizeMode.Zoom;
             });
         }
@@ -923,7 +923,7 @@ namespace PhanMemThiDua2026
             int namHienTai = Module_HeThong.LayNamHeThong();
             OpenChildForm<Form1_6_HeThong_TrangChu>(
                 $"PHẦN MỀM THI ĐUA NĂM {namHienTai}");
-            // 🔹 Load lại dữ liệu (ĐÃ NÂNG CẤP CHUẨN ASYNC)
+            // Load lại dữ liệu (ĐÃ NÂNG CẤP CHUẨN ASYNC)
             if (_forms.TryGetValue(typeof(Form1_6_HeThong_TrangChu), out var f))
             {
                 if (f is Form1_6_HeThong_TrangChu frm)
@@ -947,7 +947,7 @@ namespace PhanMemThiDua2026
         {
             DongToanBoHuongDanSuDung(); //
             if (!AllowSwitch()) return;
-            //ClosePdfIfOpen(); // 🔹 add ở đây
+            //ClosePdfIfOpen(); // add ở đây
             // Gọi hàm đổi màu và truyền nút hiện tại vào
             HighlightNavButton((KryptonButton)sender!);
             OpenChildForm<Form6_1_CaiDat_TrangChinh>("Trang Cài đặt");
@@ -1145,7 +1145,7 @@ namespace PhanMemThiDua2026
                 _timerBamMenuCho?.Stop();
                 _timerBamMenuCho?.Dispose();
                 _timerBamMenuCho = null;
-                // 👇 Bổ sung dọn dẹp Timer Hình Nền
+                // Bổ sung dọn dẹp Timer Hình Nền
                 if (_timerHinhNen != null)
                 {
                     _timerHinhNen.Stop();
@@ -1157,7 +1157,7 @@ namespace PhanMemThiDua2026
                     _currentChild.Dispose();
                     _currentChild = null;
                 }
-                // 3. 🔥 CHUẨN KỸ SƯ: Giải phóng triệt để UI Handles trong Cache
+                // 3. CHUẨN KỸ SƯ: Giải phóng triệt để UI Handles trong Cache
                 foreach (var form in _forms.Values)
                 {
                     if (form != null && !form.IsDisposed)

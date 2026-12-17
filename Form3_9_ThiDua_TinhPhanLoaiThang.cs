@@ -20,7 +20,7 @@ namespace PhanMemThiDua2026
         private bool _isUpdatingCombos = false;
         private bool _isCalculating = false;
         // 4. Tài nguyên UI
-        // 🔥 GIA CỐ: Token hủy tiến trình ngầm (Chống Crash)
+        // GIA CỐ: Token hủy tiến trình ngầm (Chống Crash)
         private CancellationTokenSource _ctsLoadNgam = null!;
         private readonly Lock _dataLock = new();
         private CancellationTokenSource _ctsFilter = null!;
@@ -33,7 +33,7 @@ namespace PhanMemThiDua2026
             TaoBoLocGhiChu();   // tạo trước module giao diện để được định dạng cùng các ô lọc khác
             Module_GiaoDien_3_9_ThiDua_TinhPhanLoaiThang.ApDung(this);   // giao diện kiểu web, chỉ ở kiểu "Hiện đại" (Cổ điển giữ nguyên)
             _isTanBinh = laTanBinh;
-            // ✅ Nhận null an toàn — Form3_9_ThiDua_TinhPhanLoaiThang sẽ tự load từ DB trong Load event
+            // Nhận null an toàn — Form3_9_ThiDua_TinhPhanLoaiThang sẽ tự load từ DB trong Load event
             if (dtTruyenTuThiDuaCaNhan != null && dtTruyenTuThiDuaCaNhan.Rows.Count > 0)
             {
                 _dtGoc = dtTruyenTuThiDuaCaNhan;
@@ -831,7 +831,7 @@ namespace PhanMemThiDua2026
                 }
                 AddColumn(dgv, "KetQuaPhanLoai", "Kết quả", 90, DataGridViewContentAlignment.MiddleCenter, "KetQuaTinhToan");
                 AddColumn(dgv, "colGhiChu", Module_HeThong.TieuDeCot.GhiChu, 150, DataGridViewContentAlignment.MiddleLeft, "GhiChu");
-                // 4. 🔥 GIẢI PHÁP CHO FORM TRẮNG: Gán DataSource sau khi đã cấu hình xong cấu trúc
+                // 4. GIẢI PHÁP CHO FORM TRẮNG: Gán DataSource sau khi đã cấu hình xong cấu trúc
                 if (_dvHienThi != null)
                 {
                     dgv.DataSource = _dvHienThi;

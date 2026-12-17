@@ -9,7 +9,7 @@ namespace PhanMemThiDua2026
         private readonly string _csdl2Path = Module_DanduongGPS.DuongDanCSDL2;
         public string CheDoXet { get; private set; }
         private static readonly string[] GoiYPhanLoai = { Module_HeThong.Loai_1, Module_HeThong.Loai_2, Module_HeThong.Loai_3, Module_HeThong.Loai_4 };
-        // 🚀 BỘ NHỚ ĐỆM (CACHE): Lưu sẵn tỷ lệ của cả 4 loại, không cần query DB nhiều lần
+        // BỘ NHỚ ĐỆM (CACHE): Lưu sẵn tỷ lệ của cả 4 loại, không cần query DB nhiều lần
         private Dictionary<string, double[]> _cacheTyLe = new Dictionary<string, double[]>();
         private bool _daTaiXong = false;
         private bool _toolTipInited = false;
@@ -23,7 +23,7 @@ namespace PhanMemThiDua2026
             CheDoXet = cheDo;
             ConfigureForm();
             WireEvents();
-            // 4. 🎯 CHỈ CẦN SỰ KIỆN SHOWN ĐỂ FOCUS VÀ BÔI ĐEN
+            // 4. CHỈ CẦN SỰ KIỆN SHOWN ĐỂ FOCUS VÀ BÔI ĐEN
             this.Shown += (s, e) =>
             {
                 text_Texttongquanso.Focus();
@@ -96,7 +96,7 @@ namespace PhanMemThiDua2026
             // Chỉ tạo Font mới khi khác cỡ/kiểu (Load có thể chạy lại khi form được dựng lại); giải phóng Font cũ riêng của ô
             if (ListBox2.Font.Size != 10f || ListBox2.Font.Style != FontStyle.Regular)
                 Module_HamDungChung.DoiFont(ListBox2, new Font(ListBox2.Font.FontFamily, 10f, FontStyle.Regular));
-            // 🟢 CÀI ĐẶT MÀU SẮC CUSTOM CHO LISTBOX2
+            // CÀI ĐẶT MÀU SẮC CUSTOM CHO LISTBOX2
             ListBox2.DrawMode = DrawMode.OwnerDrawFixed;
             ListBox2.DrawItem -= ListBox2_DrawItem; // Tránh trùng lặp sự kiện
             ListBox2.DrawItem += ListBox2_DrawItem;
@@ -119,9 +119,9 @@ namespace PhanMemThiDua2026
             }
         }
         // Màu chọn dùng chung, tránh tạo mới ở mỗi lần vẽ
-        // 🎨 Bảng màu dùng chung (tạo một lần, không cấp phát lại mỗi lần vẽ)
-        // 🟢 Nền xanh lá nhạt nhất (chuẩn theo ảnh bạn gửi)
-        // 🎨 Bảng màu đồng bộ với Module_ThongBao
+        // Bảng màu dùng chung (tạo một lần, không cấp phát lại mỗi lần vẽ)
+        // Nền xanh lá nhạt nhất (chuẩn theo ảnh bạn gửi)
+        // Bảng màu đồng bộ với Module_ThongBao
         private static readonly Color SelectedBackColor = Color.FromArgb(220, 245, 225); // nền xanh nhạt khi chọn
         private static readonly Color SelectedForeColor = Color.FromArgb(35, 120, 65);   // chữ xanh đậm khi chọn
         private static readonly Color NormalForeColor = Color.FromArgb(27, 94, 32);    // chữ xanh tối khi thường
@@ -199,7 +199,7 @@ namespace PhanMemThiDua2026
                 bool isNam = string.Equals(CheDoXet?.Trim(), "Năm", StringComparison.OrdinalIgnoreCase);
                 if (isNam && !laTanBinh)
                 {
-                    // 📌 CHẾ ĐỘ XÉT NĂM: Đọc từ bảng QuyDinhTyLe_XetThiDuaNam_CBCS (Chỉ có 1 dòng ID = 1)
+                    // CHẾ ĐỘ XÉT NĂM: Đọc từ bảng QuyDinhTyLe_XetThiDuaNam_CBCS (Chỉ có 1 dòng ID = 1)
                     cmd.CommandText = $"""
                 SELECT TyLe_CSTD, TyLe_CSTT, TyLe_HTNV 
                 FROM [{Module_CheDoDoiTuong.CBCS_QuyDinhTyLeXetNam}] 
@@ -222,7 +222,7 @@ namespace PhanMemThiDua2026
                 }
                 else
                 {
-                    // 📌 CHẾ ĐỘ XÉT THÁNG / TÂN BINH: Giữ nguyên logic gốc của bạn
+                    // CHẾ ĐỘ XÉT THÁNG / TÂN BINH: Giữ nguyên logic gốc của bạn
                     string tableQuyDinh = Module_CheDoDoiTuong.BangQuyDinhTyLe;
                     cmd.CommandText = $"""
                 SELECT
@@ -298,7 +298,7 @@ namespace PhanMemThiDua2026
                 text_Textloai3.Text = tyLe[2].ToString(CultureInfo.InvariantCulture);
             }
         }
-        // ⚡ Hàm tính toán bất đồng bộ
+        // Hàm tính toán bất đồng bộ
         private async void btn_texttinh_Click(object? sender, EventArgs e)
         {
             // BƯỚC 1: KIỂM TRA DỮ LIỆU NGAY LẬP TỨC (KHÔNG CHẠY TIẾN TRÌNH NẾU LỖI)
@@ -363,7 +363,7 @@ namespace PhanMemThiDua2026
             pLoai1 /= 100.0; pLoai2 /= 100.0;
             // 1. Ép phần nguyên dưới để Loại 2 không vượt trần % quy định
             int qLoai2 = (int)Math.Floor(tongQS * pLoai2);
-            // 2. ⚖️ CÂN BẰNG QUÂN SỐ: Loại 3 bắt buộc gánh toàn bộ phần dư để tổng L2 + L3 = Tổng QS
+            // 2. CÂN BẰNG QUÂN SỐ: Loại 3 bắt buộc gánh toàn bộ phần dư để tổng L2 + L3 = Tổng QS
             int qLoai3 = (int)tongQS - qLoai2;
             // 3. Loại 1 là tập con của Loại 2
             int qLoai1 = (int)Math.Floor(qLoai2 * pLoai1);

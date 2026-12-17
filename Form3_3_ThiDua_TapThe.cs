@@ -10,7 +10,7 @@ namespace PhanMemThiDua2026
     {
         private readonly string _csdl2Path = Module_DanduongGPS.DuongDanCSDL2;
         private readonly string _csdl4Path = Module_DanduongGPS.DuongDanCSDL4;
-        // 🌟 4 biến hằng số danh hiệu thi đua dùng chung toàn Form
+        // 4 biến hằng số danh hiệu thi đua dùng chung toàn Form
         public const string DanhHieu_Loai1 = Module_HeThong.XLDV_DVQT; // "TĐ"
         public const string DanhHieu_Loai2 = Module_HeThong.XLDV_DVTT; // "ĐVTT"
         public const string DanhHieu_Loai3 = Module_HeThong.XLDV_HTNV; // "HTNV"

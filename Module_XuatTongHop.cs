@@ -30,12 +30,6 @@ namespace PhanMemThiDua2026
         private static partial Regex RxNgayThuan { get; }
         [GeneratedRegex(@"^\D*\d{1,2}\s*[/\-.]\s*\d{1,2}\s*[/\-.]\s*(\d{2})\s*$")]
         private static partial Regex RxNgayHaiSo { get; }
-        // ===================== LƯU FILE AN TOÀN =====================
-        /// <summary>
-        /// Lưu Excel an toàn bằng tệp tạm duy nhất cùng thư mục; xác minh gói XLSX trước khi thay thế.
-        /// Giữ nguyên tệp đích cũ nếu quá trình lưu hoặc thay thế thất bại.
-        /// </summary>
-        private static void LuuAnToan(XLWorkbook wb, string fileDich) => Module_ExcelAnToan.LuuAnToan(wb, fileDich);
         // ===================== TIỆN ÍCH CSDL / GIẢI MÃ =====================
         private static SqliteConnection MoCsdl(string path, bool chiDoc)
         {
@@ -554,25 +548,6 @@ namespace PhanMemThiDua2026
                 ws.Cell(addr).Style.NumberFormat.Format = "00.00\"%\"";
         }
         // ===================== XUẤT BÁO CÁO TỔNG HỢP =====================
-        public static void XuatBaoCaoTongHop(string fileXuat)
-        {
-            try
-            {
-                NapThongTinDonVi(); // BẮT BUỘC PHẢI CÓ
-                if (string.IsNullOrWhiteSpace(fileXuat) || !File.Exists(fileXuat))
-                    throw new Exception("File Excel tổng hợp không tồn tại.");
-                using var wb = new XLWorkbook(fileXuat);
-                GhiBaoCaoTongHopCore(wb);
-                // ---- LƯU FILE AN TOÀN ----
-                LuuAnToan(wb, fileXuat);
-                LinkDanTep = fileXuat;   // chỉ gán khi đã lưu thành công
-            }
-            catch (Exception ex)
-            {
-                LinkDanTep = null;       // tránh nơi khác mở nhầm tệp lỗi / tệp cũ
-                Module_ThongBao.DangXuLy("Lỗi xuất báo cáo tổng hợp: " + ex.Message);
-            }
-        }
         /// <summary>
         /// Ghi báo cáo tổng hợp vào workbook đang mở trong RAM (xem trước khi in; nút Xuất tất cả ghi xong mới lưu tệp).
         /// Lỗi chỉ báo (tiền tố <paramref name="tienToLoi"/>), không chặn phần còn lại. Trả về true nếu ghi được.

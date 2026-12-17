@@ -25,7 +25,7 @@ namespace PhanMemThiDua2026
         private SolidBrush? _rowHeaderBrush = null;
         private StringFormat? _rowHeaderFormat = null;
         private System.Windows.Forms.Timer _timKiemTimer = null!;
-        // 🔥 CACHE INSTANCE FORM 54 TRÊN RAM (Tránh new/dispose lặp lại) 
+        // CACHE INSTANCE FORM 54 TRÊN RAM (Tránh new/dispose lặp lại) 
         public Form3_4_ThiDua_CaNhanNamCu()
         {
             InitializeComponent();
@@ -37,7 +37,7 @@ namespace PhanMemThiDua2026
             Module_GiaoDien_3_4_ThiDua_CaNhanNamCu.ApDung(this);
             this.KeyPreview = true;
             this.VisibleChanged += Form3_4_ThiDua_CaNhanNamCu_VisibleChanged;
-            // ⭐ KÍCH HOẠT VIRTUAL MODE CHUẨN MỰC GIỐNG FORM 15
+            // KÍCH HOẠT VIRTUAL MODE CHUẨN MỰC GIỐNG FORM 15
             kryptonDataGridView1.VirtualMode = true;
             kryptonDataGridView1.DataSource = null;
             // Chặn các thuộc tính tự co giãn gây lag đồ họa lưới khi cuộn chuột
@@ -68,7 +68,7 @@ namespace PhanMemThiDua2026
             kryptonDataGridView1.ContextMenuStrip = contextMenuStrip1;
             Module_MenuChuotPhai.TichHopGiaoDien(contextMenuStrip1);
             // 1. Đồng bộ sự kiện phản hồi lập tức cho các ComboBox bộ lọc
-            // ⭐ CHÈN BỔ SUNG 2 DÒNG NÀY VÀO ĐÂY: Ép gán cứng sự kiện chọn tệp CSDL năm cũ
+            // CHÈN BỔ SUNG 2 DÒNG NÀY VÀO ĐÂY: Ép gán cứng sự kiện chọn tệp CSDL năm cũ
             comboBox_ChonCSDLNam.SelectedIndexChanged -= comboBox_ChonCSDLNam_SelectedIndexChanged;
             comboBox_ChonCSDLNam.SelectedIndexChanged += comboBox_ChonCSDLNam_SelectedIndexChanged;
             comboBox_TimKiemDonVi.SelectedIndexChanged += ComboBoxFilter_SelectedIndexChanged;
@@ -258,7 +258,7 @@ namespace PhanMemThiDua2026
             if (_daKhoiTaoToolTip) return;
             try
             {
-                // 🌟 TỐI ƯU CẤU TRÚC RAM: Dùng mảng ValueTuple thay cho Dictionary
+                // TỐI ƯU CẤU TRÚC RAM: Dùng mảng ValueTuple thay cho Dictionary
                 // Triệt tiêu chi phí băm (Hashing Overhead) và dọn sạch Heap Allocation.
                 (System.Windows.Forms.Control? control, string noiDung)[] danhSachToolTip = new (System.Windows.Forms.Control?, string)[]
                 {
@@ -269,7 +269,7 @@ namespace PhanMemThiDua2026
                     (_nutHuongDan, "Hướng dẫn sử dụng (F1)"),
                     (comboBox_LocGhiChu, "Lọc theo Ghi chú đã lưu trong tệp năm cũ (danh sách tự thu hẹp theo các ô lọc khác)")
                 };
-                // 🌟 XỬ LÝ LỖI PHÂN MẢNH (ISOLATED EXCEPTION)
+                // XỬ LÝ LỖI PHÂN MẢNH (ISOLATED EXCEPTION)
                 int soLoi = 0;
                 foreach (var (control, noiDung) in danhSachToolTip)
                 {
@@ -312,7 +312,7 @@ namespace PhanMemThiDua2026
             {
                 // Tệp năm cũ + csdl2 không đổi kể từ lần nạp trước (hoặc đang nạp dở) => giữ nguyên lưới, không nạp lại 15.000+ dòng
                 if (_dangNapLichSu || string.Equals(_chuKyDaNap, TaoChuKyDuLieu(), StringComparison.Ordinal)) return;
-                // ⭐ BƯỚC 1: Bắt buộc nạp lại danh sách File lịch sử.
+                // BƯỚC 1: Bắt buộc nạp lại danh sách File lịch sử.
                 // Hàm LoadDanhSachFileLichSu (đã sửa ở trên) sẽ tự động làm ALL:
                 // Lọc trùng -> Nạp ComboBox -> Tự động Load dữ liệu lên lưới (nếu có tệp).
                 // Không cần dùng PerformClick() nữa để tránh dội luồng (Thread Clash).
@@ -372,7 +372,7 @@ namespace PhanMemThiDua2026
         {
             // 1. Ngắt sự kiện tạm thời để tránh lặp luồng dồn dập khi gán DataSource
             comboBox_ChonCSDLNam.SelectedIndexChanged -= comboBox_ChonCSDLNam_SelectedIndexChanged;
-            // ⭐ CHUẨN KỸ SƯ: Không dùng hàm quét chung (*.db) nữa vì nó sẽ hốt luôn cả file Khen Thưởng, 
+            // CHUẨN KỸ SƯ: Không dùng hàm quét chung (*.db) nữa vì nó sẽ hốt luôn cả file Khen Thưởng, 
             // gây ra hiện tượng trùng tên và văng lỗi ngầm (vì file Khen thưởng không có bảng Thi Đua).
             string dir = Module_DanduongGPS.ThuMucLichSuThiDua;
             Module_HoTroLuuDataTheoNamCu.DonRacThuMucLichSu();   // tệp năm cũ đã trống cả bảng cá nhân lẫn tập thể => xóa, không liệt kê
@@ -383,7 +383,7 @@ namespace PhanMemThiDua2026
                 string phienBan = Module_TaiKhoan.LayPhienBanPhanMem() ?? "";
                 var cheDo = phienBan.LayCheDo();
                 bool laTanBinh = Module_CheDoDoiTuong.LaNhomTuan(cheDo);
-                // ⭐ CHỈ QUÉT ĐÚNG CÁC TỆP THI ĐUA CỦA CHẾ ĐỘ ĐANG CHẠY (ThiDua_CBCS_ / ThiDua_TanBinh_ / ThiDua_HocVien_)
+                // CHỈ QUÉT ĐÚNG CÁC TỆP THI ĐUA CỦA CHẾ ĐỘ ĐANG CHẠY (ThiDua_CBCS_ / ThiDua_TanBinh_ / ThiDua_HocVien_)
                 string pattern = $"ThiDua_{Module_CheDoDoiTuong.MaTep(cheDo)}_Nam*.db";
                 var files = Directory.GetFiles(dir, pattern);
                 string bangCaNhan = Module_CheDoDoiTuong.ThiDuaThang(cheDo);
@@ -431,7 +431,7 @@ namespace PhanMemThiDua2026
             }
             else
             {
-                // ⭐ TỰ ĐỘNG LOAD: Khi gán DataSource, WinForms đã tự chọn Index = 0.
+                // TỰ ĐỘNG LOAD: Khi gán DataSource, WinForms đã tự chọn Index = 0.
                 // Vì ta quét đúng file ThiDua nên không bao giờ lỗi nữa. Kích hoạt nạp dữ liệu lưới ngay lập tức!
                 ThucHienTaiDuLieuLichSu();
             }
@@ -502,7 +502,7 @@ namespace PhanMemThiDua2026
             if (!this.IsHandleCreated) return;
             ThucHienTaiDuLieuLichSu();
         }
-        // ⭐ TRÁI TIM BỘ LỌC ĐA TẦNG (cùng mẫu Form3_2_ThiDua_CaNhan)
+        // TRÁI TIM BỘ LỌC ĐA TẦNG (cùng mẫu Form3_2_ThiDua_CaNhan)
         private List<string> _dsDonViLoc = new();
         private bool _dangNapComboLoc;                 // đang thu hẹp combo Đơn vị bằng code -> không bắn lọc lại
         private string[]? _timKiemChuan;               // chế độ thường: chuỗi tìm kiếm không dấu theo từng dòng của DefaultView
@@ -687,7 +687,6 @@ namespace PhanMemThiDua2026
                             case "TS_Loai3": e.Value = data.TS_Loai3; break;
                             case "TS_Loai4": e.Value = data.TS_Loai4; break;
                             default:
-                                // SỬA LỖI TÊN BIẾN TẠI ĐÂY
                                 if (data.DuLieuThang.TryGetValue(colName, out string? valT)) e.Value = valT;
                                 else if (data.CotPhatSinh != null && data.CotPhatSinh.TryGetValue(colName, out string? valP)) e.Value = valP;
                                 else e.Value = string.Empty;
@@ -717,7 +716,6 @@ namespace PhanMemThiDua2026
                             default:
                                 if (colName.StartsWith("Thang_") && int.TryParse(colName.Replace("Thang_", ""), out int tIdx) && tIdx >= 1 && tIdx <= 11)
                                     e.Value = data.Thang[tIdx - 1];
-                                // SỬA LỖI TÊN BIẾN TẠI ĐÂY
                                 else if (data.CotPhatSinh != null && data.CotPhatSinh.TryGetValue(colName, out string? valP)) e.Value = valP;
                                 else e.Value = string.Empty;
                                 break;
@@ -907,7 +905,7 @@ namespace PhanMemThiDua2026
         }
         private async void kryptonButton_CapNhat_Click(object? sender, EventArgs e)
         {
-            // ⭐ ĐỌC DỮ LIỆU TỪ GIAO DIỆN (UI THREAD) TRƯỚC KHI VÀO TASK.RUN
+            // ĐỌC DỮ LIỆU TỪ GIAO DIỆN (UI THREAD) TRƯỚC KHI VÀO TASK.RUN
             var selectedFile = comboBox_ChonCSDLNam.SelectedItem as FileLichSuDTO;
             // 1. LỚP VỎ UX: LƯU TRẠNG THÁI GỐC ĐỂ PHỤC HỒI SAU KHI XONG
             string textBanDau = kryptonButton_CapNhat.Values.Text;
@@ -924,7 +922,7 @@ namespace PhanMemThiDua2026
                 frmLoad.Show(this);
                 isLoadShown = true;
                 await Task.Delay(100);
-                // ⭐ NẾU CÓ CHỌN TỆP THÌ MỚI CHẠY ĐỐI CHIẾU
+                // NẾU CÓ CHỌN TỆP THÌ MỚI CHẠY ĐỐI CHIẾU
                 if (selectedFile != null)
                 {
                     string pathCsdl2 = _csdl2Path;
@@ -979,7 +977,7 @@ namespace PhanMemThiDua2026
             }
             if (comboBox_ChonCSDLNam.SelectedItem == null) return;
             var selectedFile = (FileLichSuDTO)comboBox_ChonCSDLNam.SelectedItem;
-            // ⭐ XỬ LÝ TÊN TỆP ĐỘNG THEO YÊU CẦU
+            // XỬ LÝ TÊN TỆP ĐỘNG THEO YÊU CẦU
             string loai = Module_CheDoDoiTuong.MaTep(selectedFile.CheDo);
             // Trích xuất năm từ chuỗi "Năm 2026 - CBCS" -> lấy số 2026
             string[] parts = selectedFile.TenHienThi.Split(' ');
@@ -1519,7 +1517,7 @@ namespace PhanMemThiDua2026
             }
             if (kq != DialogResult.OK)
                 return;
-            // 4. ⭐ QUY TRÌNH BẢO AN: CẮT LIÊN KẾT GRID VÀ DỌN SẠCH RAM TRƯỚC
+            // 4. QUY TRÌNH BẢO AN: CẮT LIÊN KẾT GRID VÀ DỌN SẠCH RAM TRƯỚC
             try
             {
                 // 4.1. Ngắt tạm thời sự kiện ComboBox để tránh tự động gọi ThucHienTaiDuLieuLichSu() dồn dập
@@ -1540,7 +1538,7 @@ namespace PhanMemThiDua2026
                     _dtHienTai = null;
                 }
                 kryptonDataGridView1.ResumeLayout();
-                // 4.4. ⭐ THÁO KHÓA SQLITE: đóng mọi kết nối còn giữ trong Pool. Mọi nơi đọc tệp đều tự đóng kết nối (using) nên
+                // 4.4. THÁO KHÓA SQLITE: đóng mọi kết nối còn giữ trong Pool. Mọi nơi đọc tệp đều tự đóng kết nối (using) nên
                 //      không cần ép dọn rác (việc đó làm giao diện đứng khoảng 0,3 giây).
                 SqliteConnection.ClearAllPools();
                 // 5. CHỈ XÓA BẢNG THI ĐUA CÁ NHÂN (giống Form3_5_ThiDua_TapTheNamCu chỉ xóa bảng tập thể). Bảng còn lại cũng trống/không còn

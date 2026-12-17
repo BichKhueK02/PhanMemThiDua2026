@@ -26,7 +26,7 @@ namespace PhanMemThiDua2026
         private int _soDongDaXoaTuDong = 0;
         private bool _sortAsc = false;
         // Icon cột Hành động: tự vẽ + cache dùng chung ở Module_IconLuoi (không giải mã ảnh Resources, không co ảnh mỗi lần vẽ ô)
-        // 🔥 BIẾN CACHE FONT TĨNH (Tối ưu RAM & Handle GDI+, dùng chung biến tên Font từ Module_HeThong)
+        // BIẾN CACHE FONT TĨNH (Tối ưu RAM & Handle GDI+, dùng chung biến tên Font từ Module_HeThong)
         private static readonly Font _fontStatus = new Font(Module_HeThong.TenFontHeThong, 9F, FontStyle.Regular);
         // Đổi các biến toàn cục DataTable thành List
         private List<NhatKyModel> _listFull = new List<NhatKyModel>();
@@ -92,7 +92,7 @@ namespace PhanMemThiDua2026
             radioButton1_TuAZ.CheckedChanged += RadioSapXep_CheckedChanged;
             radioButton1_TuZA.CheckedChanged -= RadioSapXep_CheckedChanged;
             radioButton1_TuZA.CheckedChanged += RadioSapXep_CheckedChanged;
-            // ⭐ THÊM 2 DÒNG NÀY ĐỂ NÚT LỌC HOẠT ĐỘNG:
+            // THÊM 2 DÒNG NÀY ĐỂ NÚT LỌC HOẠT ĐỘNG:
             kryptonButton1_LocTheoNgayThangNam.Click -= kryptonButton1_LocTheoNgayThangNam_Click;
             kryptonButton1_LocTheoNgayThangNam.Click += kryptonButton1_LocTheoNgayThangNam_Click;
             kryptonButton1_LamMoiBoLoc.Click -= kryptonButton1_LamMoiBoLoc_Click;
@@ -371,7 +371,7 @@ namespace PhanMemThiDua2026
                 if (!co) cb.Items.Add(t);
             }
         }
-        // 🔴 Đảm bảo hủy đăng ký khi đóng Form để tránh rò rỉ bộ nhớ (Memory Leak)
+        // Đảm bảo hủy đăng ký khi đóng Form để tránh rò rỉ bộ nhớ (Memory Leak)
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
             Module_NhatKy.OnNhatKyDaThayDoi -= Form1_9_HeThong_NhatKy_OnNhatKyDaThayDoi;
@@ -392,7 +392,7 @@ namespace PhanMemThiDua2026
                 // 2. Chuỗi kết nối tới file database
                 using var conn = TaoKetNoiNhatKy(csdl3Path);
                 await conn.OpenAsync();
-                // 🔥 TỐI ƯU: Bật chế độ WAL để Form Nhật ký đọc ghi siêu tốc, chống lock DB
+                // TỐI ƯU: Bật chế độ WAL để Form Nhật ký đọc ghi siêu tốc, chống lock DB
                 using (var cmdWal = new SqliteCommand("PRAGMA journal_mode=WAL;", conn))
                 {
                     await cmdWal.ExecuteNonQueryAsync();
@@ -490,7 +490,7 @@ namespace PhanMemThiDua2026
                     "10000 dòng xóa tự động" => 10000,
                     _ => 0
                 };
-                // ⭐ LƯU THÔNG TIN XÓA NGẦM VÀ GỌI HÀM CẬP NHẬT CHUNG
+                // LƯU THÔNG TIN XÓA NGẦM VÀ GỌI HÀM CẬP NHẬT CHUNG
                 _chuoiTuDongXoa = soDongTuCsdl > 0 ? $" | Tự động xóa khi đạt {soDongTuCsdl} dòng" : "";
                 CapNhatHienThiTaiKhoanLabel();
             }
@@ -537,7 +537,7 @@ namespace PhanMemThiDua2026
                 actionXoa: () => xoaToanBoDuLieu_ToolStripMenuItem.PerformClick()
             );
             if (daXuLyPhimTat) return true;
-            // BỔ SUNG: KIỂM TRA TRẠNG THÁI FOCUS CỦA CONTROL (ACTIVE CONTROL)
+            // Kiểm tra control đang có tiêu điểm (ActiveControl)
             // Lấy control đang được focus hiện tại
             Control? activeCtrl = this.ActiveControl;
             // Nếu bạn dùng Krypton, ActiveControl đôi khi là KryptonTextBox bọc bên ngoài một TextBox thực sự.
@@ -549,11 +549,11 @@ namespace PhanMemThiDua2026
             // 3. XỬ LÝ PHÍM TẮT ĐẶC THÙ RIÊNG CỦA FORM 10
             switch (keyData)
             {
-                // 🔹 Ctrl + T -> Mở Form thống kê tài khoản (Phím này không đụng chạm TextBox nên cứ chạy bình thường)
+                // Ctrl + T -> Mở Form thống kê tài khoản (Phím này không đụng chạm TextBox nên cứ chạy bình thường)
                 case Keys.Control | Keys.T:
                     thongKeTaiKhoanDaTungSuDungToolStripMenuItem.PerformClick();
                     return true;
-                // 🔹 Phím Mũi tên Phải hoặc PageDown
+                // Phím Mũi tên Phải hoặc PageDown
                 case Keys.Right:
                 case Keys.PageDown:
                     // Nếu đang gõ chữ hoặc đang xem Grid -> Nhả phím ra cho Control tự xử lý
@@ -561,7 +561,7 @@ namespace PhanMemThiDua2026
                         return base.ProcessCmdKey(ref msg, keyData);
                     trangTiepTheo_ToolStripMenuItem.PerformClick();
                     return true;
-                // 🔹 Phím Mũi tên Trái hoặc PageUp
+                // Phím Mũi tên Trái hoặc PageUp
                 case Keys.Left:
                 case Keys.PageUp:
                     // Nếu đang gõ chữ hoặc đang xem Grid -> Nhả phím ra cho Control tự xử lý
@@ -576,7 +576,7 @@ namespace PhanMemThiDua2026
         private void ThietLapKhoangNgayMacDinh()
         {
             // 
-            // ⭐ KHOẢNG NGÀY MẶC ĐỊNH
+            // KHOẢNG NGÀY MẶC ĐỊNH
             // Ngày bắt đầu = hôm nay - 1 tháng
             // Ngày kết thúc = hôm nay
             // 
@@ -608,7 +608,7 @@ namespace PhanMemThiDua2026
                 dgv.ResumeLayout(true);
             }
         }
-        // 🌟 Giao diện lưới đồng bộ với Form1_6_HeThong_TrangChu: tiêu đề tím nhạt phẳng, đường kẻ nhạt (xem Module_GiaoDien_1_9_HeThong_NhatKy.StyleLuoi)
+        // Giao diện lưới đồng bộ với Form1_6_HeThong_TrangChu: tiêu đề tím nhạt phẳng, đường kẻ nhạt (xem Module_GiaoDien_1_9_HeThong_NhatKy.StyleLuoi)
         private void CauHinhStyleWeb(DataGridView dgv)
         {
             Module_GiaoDien_1_9_HeThong_NhatKy.StyleLuoi(dgv);
@@ -794,7 +794,7 @@ namespace PhanMemThiDua2026
             if (dgv == null) return;
             if (e.RowIndex >= 0 && e.ColumnIndex >= 0 && e.ColumnIndex == LayChiSoCotHanhDong(dgv))
             {
-                // ⭐ BÍ QUYẾT: CHỈ VẼ NỀN (TỪ CHỐI VẼ BORDER ĐỂ ĐỒNG BỘ 100% TOÀN BẢNG)
+                // BÍ QUYẾT: CHỈ VẼ NỀN (TỪ CHỐI VẼ BORDER ĐỂ ĐỒNG BỘ 100% TOÀN BẢNG)
                 var paintParts = DataGridViewPaintParts.Background | DataGridViewPaintParts.SelectionBackground;
                 // Xử lý dòng trống dưới cùng (nếu có)
                 if (_listCurrentPage != null && e.RowIndex == _listCurrentPage.Count)
@@ -846,7 +846,7 @@ namespace PhanMemThiDua2026
             comboBox_LocTaiKhoan.Items.Clear();
             comboBox_LocTaiKhoan.Items.Add(Module_HeThong.Tat_Ca);
             _dsTaiKhoanDay = Array.Empty<string>();
-            // 🔥 TỐI ƯU 4: Không chọc CSDL nữa, lấy luôn data từ RAM đã giải mã
+            // TỐI ƯU 4: Không chọc CSDL nữa, lấy luôn data từ RAM đã giải mã
             if (_listFull != null && _listFull.Count > 0)
             {
                 var danhSachDaLoc = _listFull
@@ -866,7 +866,7 @@ namespace PhanMemThiDua2026
         private void RadioSapXep_CheckedChanged(object? sender, EventArgs e)
         {
             if (!((RadioButton)sender!).Checked) return;
-            // 🔥 ANH THÊM DÒNG NÀY VÀO ĐỂ BÁO CHO BỘ NÃO TRUNG TÂM BIẾT NHÉ:
+            // ANH THÊM DÒNG NÀY VÀO ĐỂ BÁO CHO BỘ NÃO TRUNG TÂM BIẾT NHÉ:
             _sortAsc = radioButton1_TuAZ.Checked;
             CapNhatMauRadioSapXep();
             CapNhatTrangThaiSapXep();
@@ -1160,7 +1160,7 @@ namespace PhanMemThiDua2026
             else
             {
                 f.BringToFront();
-                // 🔥 GỌI HÀM NẠP LẠI DỮ LIỆU KHI FORM ĐÃ TỒN TẠI (Ép forceReload = true)
+                // GỌI HÀM NẠP LẠI DỮ LIỆU KHI FORM ĐÃ TỒN TẠI (Ép forceReload = true)
                 // Lưu ý: Cần đổi từ khoá private -> public cho hàm LoadDuLieuTaiKhoanDaSuDungAsync ở Form1_8_HeThong_TaiKhoanDaDangKy
                 _ = f.LoadDuLieuTaiKhoanDaSuDungAsync(true);
             }
@@ -1179,7 +1179,7 @@ namespace PhanMemThiDua2026
                 frm.StartPosition = FormStartPosition.CenterScreen;
                 if (frm.ShowDialog() != DialogResult.OK) return;
             }
-            // ⭐ SỬA Ở ĐÂY: Dọn dẹp List thay vì DataTable
+            // SỬA Ở ĐÂY: Dọn dẹp List thay vì DataTable
             if (_listFull != null)
             {
                 _listFull.Clear();
@@ -1317,22 +1317,22 @@ namespace PhanMemThiDua2026
             try
             {
                 var frm = Form1_7_HeThong_ThongTinNguoiDung.GetInstance();
-                // 🛡️ Handle chưa tạo
+                // Handle chưa tạo
                 if (!frm.IsHandleCreated)
                 {
                     frm.CreateControl();
                 }
-                // 🚀 Nếu đang minimize -> khôi phục
+                // Nếu đang minimize -> khôi phục
                 if (frm.WindowState == FormWindowState.Minimized)
                 {
                     frm.WindowState = FormWindowState.Normal;
                 }
-                // 🚀 Nếu đang ẩn -> hiện lại
+                // Nếu đang ẩn -> hiện lại
                 if (!frm.Visible)
                 {
                     frm.Show();
                 }
-                // 🌟 Đưa lên trước
+                // Đưa lên trước
                 frm.BringToFront();
                 frm.Activate();
                 frm.Focus();
@@ -1380,11 +1380,11 @@ namespace PhanMemThiDua2026
         }
         private void comboBox1_MayTinh_SelectedIndexChanged(object? sender, EventArgs e)
         {
-            // 🛡️ Không xử lý trong lúc chương trình tự nạp ComboBox
+            // Không xử lý trong lúc chương trình tự nạp ComboBox
             if (_dangNapComboBox) return;
-            // 🛡️ Không xử lý khi Form chưa khởi tạo xong
+            // Không xử lý khi Form chưa khởi tạo xong
             if (!_daKhoiTaoHoanTat) return;
-            // 🛡️ Không cho re-entry
+            // Không cho re-entry
             if (_dangLocDuLieu) return;
             string mayTinhMoi = comboBox1_MayTinh.SelectedItem?.ToString() ?? Module_HeThong.Tat_Ca;
             // Không thay đổi thực sự -> bỏ qua

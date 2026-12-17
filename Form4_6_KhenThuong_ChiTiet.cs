@@ -194,7 +194,6 @@ namespace PhanMemThiDua2026
             // KHỞI TẠO TOOLTIP - ỔN ĐỊNH CHO HỆ THỐNG NỘI BỘ
             try
             {
-                // ==== BỔ SUNG CÁC NÚT MỚI TẠI ĐÂY ====
                 Module_GoiY.Gan(
                     kryptonButton_Them,
                     "Thêm thông tin khen thưởng mới vào hệ thống");
@@ -353,7 +352,7 @@ namespace PhanMemThiDua2026
         // Đường dẫn CSDL đổi (khôi phục / chuyển giao CSDL) thì kiểm lại.
         private static volatile string? _daKiemTraBangCho;
         private bool _daKiemTraBang => string.Equals(_daKiemTraBangCho, _csdl4Path, StringComparison.OrdinalIgnoreCase) && File.Exists(_csdl4Path);
-        // ⭐ CHUẨN KỸ SƯ: Bổ sung async void để có thể chờ (await) hàm tải dữ liệu
+        // CHUẨN KỸ SƯ: Bổ sung async void để có thể chờ (await) hàm tải dữ liệu
         // formNguon: form gọi (Form4_2 / Form4_4) để truy xuất ngược
         public async Task NhanDuLieuTuKhenThuongCaNhan(string hoTen, string soHieu, string donVi, string tinhTrangCu, INguonChiTietKhenThuong formNguon,
             long[]? idGiayKhen = null)
@@ -661,11 +660,11 @@ namespace PhanMemThiDua2026
                 grid.RowHeadersVisible = true;
                 grid.RowHeadersWidth = Module_BoLocKhenThuong.Px(grid, 44);
                 grid.EnableHeadersVisualStyles = false;
-                // ⭐ KHÓA DI CHUYỂN VÀ THAY ĐỔI KÍCH THƯỚC CỘT
+                // KHÓA DI CHUYỂN VÀ THAY ĐỔI KÍCH THƯỚC CỘT
                 grid.AllowUserToOrderColumns = false;   // Không cho kéo thả đổi vị trí cột
                 grid.AllowUserToResizeColumns = false;  // Không cho kéo chuột thay đổi độ rộng cột
                 grid.AllowUserToResizeRows = false;     // Khóa luôn thay đổi chiều cao dòng bằng chuột
-                // ⭐ THAY ĐỔI QUAN TRỌNG NHẤT Ở ĐÂY:
+                // THAY ĐỔI QUAN TRỌNG NHẤT Ở ĐÂY:
                 // Ép toàn bộ lưới tự động co giãn vừa khít 100% chiều ngang màn hình
                 grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
                 // Chỉ giữ lại thanh cuộn dọc (bỏ qua thanh cuộn ngang vì đã vừa khít)
@@ -706,7 +705,7 @@ namespace PhanMemThiDua2026
                             col.DefaultCellStyle.Format = "N0";
                         }                    }
                 }
-                // ⭐ 6. BỘ GIAO DIỆN HIỆN ĐẠI (OCEAN BLUE THEME)
+                // 6. BỘ GIAO DIỆN HIỆN ĐẠI (OCEAN BLUE THEME)
                 grid.StateCommon.Background.Color1 = Color.White;
                 grid.StateCommon.DataCell.Back.Color1 = Color.White;
                 grid.StateCommon.DataCell.Border.Color1 = Color.FromArgb(235, 235, 235);

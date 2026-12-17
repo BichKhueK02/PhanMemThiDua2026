@@ -15,7 +15,7 @@ namespace PhanMemThiDua2026
         private bool isEditing = false;
         private System.Threading.CancellationTokenSource _searchCts = null!;
         private int _msgCounter = 0;
-        // ⭐ KHAI BÁO CÁC BIẾN BỊ THIẾU TẠI ĐÂY (PHẢI NẰM NGOÀI HÀM)
+        // KHAI BÁO CÁC BIẾN BỊ THIẾU TẠI ĐÂY (PHẢI NẰM NGOÀI HÀM)
         private bool _isInitialized = false;
         // Quản lý Font tập trung dùng biến hệ thống, chống rò rỉ GDI handle
         private static readonly Font _fontGridHeader9Bold = new Font(Module_HeThong.TenFontHeThong, 9F, FontStyle.Bold);
@@ -520,7 +520,7 @@ namespace PhanMemThiDua2026
                     kryptonButton_SuaVaLuuKhenThuong.Values.Text = "Lưu";
                 }
                 if (kryptonButton_XoaKhenThuong != null) kryptonButton_XoaKhenThuong.Enabled = true;
-                // ⭐ BỔ SUNG DÒNG NÀY ĐỂ MỞ KHÓA TRẠNG THÁI CHO NGƯỜI DÙNG
+                // Mở khóa trạng thái cho người dùng
                 if (kryptonButton_ThemKhenThuong != null) kryptonButton_ThemKhenThuong.Values.Text = "Làm mới";
             }
             catch (Exception ex)
@@ -537,7 +537,7 @@ namespace PhanMemThiDua2026
             {
                 return;
             }
-            // 🔥 THÊM ĐOẠN XÁC MINH ADMIN TẠI ĐÂY
+            // THÊM ĐOẠN XÁC MINH ADMIN TẠI ĐÂY
             using (Form1_4_HeThong_XacMinhAdmin frm = Form1_4_HeThong_XacMinhAdmin.Lay())
             {
                 frm.TopMost = true;
@@ -632,7 +632,7 @@ namespace PhanMemThiDua2026
                 if (frm.ShowDialog(this) != DialogResult.OK) return;
             }
             kryptonButton_ThemKhenThuong.Enabled = false;
-            // 🌟 CỜ TRẠNG THÁI: Tách biệt lỗi DB và lỗi Giao diện
+            // CỜ TRẠNG THÁI: Tách biệt lỗi DB và lỗi Giao diện
             bool isDbSuccess = false;
             try
             {
@@ -663,7 +663,7 @@ namespace PhanMemThiDua2026
                     {
                         int newStt = 1;
                         int newId = 1;
-                        // 🌟 TỐI ƯU HÓA: Gộp 2 lệnh MAX() thành 1 truy vấn duy nhất. Giảm 50% thời gian đọc.
+                        // TỐI ƯU HÓA: Gộp 2 lệnh MAX() thành 1 truy vấn duy nhất. Giảm 50% thời gian đọc.
                         string queryMax = $"SELECT COALESCE(MAX(ID), 0) AS MaxID, COALESCE(MAX(STT), 0) AS MaxSTT FROM {Module_CheDoDoiTuong.BangKhenThuongTapThe}";
                         using (var cmdMax = new SqliteCommand(queryMax, conn, tran))
                         using (var reader = cmdMax.ExecuteReader())
@@ -758,7 +758,7 @@ namespace PhanMemThiDua2026
              WHERE ID = @ID";
                 // Gán tham số (đọc ô nhập + mã hóa) trên LUỒNG UI bằng helper cũ; ID chụp ngay lúc bấm.
                 using var cmd = new SqliteCommand(query);
-                // ⭐ GỌI HÀM HELPER RÚT GỌN CODE
+                // GỌI HÀM HELPER RÚT GỌN CODE
                 GanThamSoVaMaHoaKhenThuong(cmd, tienThuongStr);
                 // (Bản cũ thêm @ID TRƯỚC helper; helper gọi Parameters.Clear() => mất @ID. Nay thêm SAU helper.)
                 cmd.Parameters.AddWithValue("@ID", _selectedID);
@@ -847,7 +847,6 @@ namespace PhanMemThiDua2026
                 Module_NhatKy.GhiNhatKy(Module_TaiKhoan.TenTaiKhoan_RAM, "Xóa TOÀN BỘ khen thưởng tập thể (năm cũ)",
                     $"CSDL: {Path.GetFileName(_currentDbPath)}");
                 if (IsDisposed) return;
-                // ⭐ ĐÃ XÓA LỆNH await DanhLaiSoThuTuAsync(); THEO ĐÚNG YÊU CẦU LOGIC VÌ LÚC NÀY BẢNG TRỐNG
                 _ = ShowHanhDongStatusAsync("✔ Đã xóa sạch toàn bộ dữ liệu!", true);
                 ResetInput();
                 // Bảng của năm này đã trống => quét lại danh sách năm: năm vừa xóa biến khỏi combo chọn CSDL, tự chuyển sang
@@ -952,7 +951,7 @@ namespace PhanMemThiDua2026
                 MessageBox.Show("Không có dữ liệu để xuất!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
-            // ⭐ 1. LẤY TÊN NĂM CŨ TỪ COMBOBOX VÀ CHUẨN HÓA KHÔNG DẤU (VD: "Nam2025")
+            // 1. LẤY TÊN NĂM CŨ TỪ COMBOBOX VÀ CHUẨN HÓA KHÔNG DẤU (VD: "Nam2025")
             string tenNamCu = "";
             if (comboBox1_ChonCscdKhenThuongTapTheNamCu.SelectedItem is FileLichSuDTO selectedFile)
             {
@@ -972,7 +971,7 @@ namespace PhanMemThiDua2026
                 ClientGuid = Module_HeThong.NhoThuMuc_KhenThuongTapThe,
                 Title = "Chọn nơi lưu file Excel thống kê",
                 Filter = Module_HeThong.BoLoc_Excel,
-                // ⭐ 2. CHÈN TÊN FILE SAFE VÀO (Sẽ ra dạng ThongKe_KhenThuongTapThe_Nam2025_...)
+                // 2. CHÈN TÊN FILE SAFE VÀO (Sẽ ra dạng ThongKe_KhenThuongTapThe_Nam2025_...)
                 FileName = $"ThongKe_KhenThuongTapThe_{tenFileSafe}_{DateTime.Now:yyyyMMdd_HHmmss}.xlsx",
             };
             if (sfd.ShowDialog() != DialogResult.OK) return;
@@ -981,7 +980,7 @@ namespace PhanMemThiDua2026
             Form_Loading frmLoad = new Form_Loading("Đang tạo tệp Excel, vui lòng đợi...");
             bool isLoadShown = false;
             frmLoad.Icon = this.Icon;
-            // ⭐ 3. TẠO BIẾN TIÊU ĐỀ TRƯỚC KHI VÀO LUỒNG NGẦM ĐỂ TRÁNH LỖI CROSS-THREAD
+            // 3. TẠO BIẾN TIÊU ĐỀ TRƯỚC KHI VÀO LUỒNG NGẦM ĐỂ TRÁNH LỖI CROSS-THREAD
             string tieuDeBaoCao = $"THỐNG KÊ KẾT QUẢ KHEN THƯỞNG TẬP THỂ {chuoiTieuDe}";
             try
             {
@@ -1021,7 +1020,7 @@ namespace PhanMemThiDua2026
                     ws.Cell("A1").Value = "DANH SÁCH";
                     ws.Range(1, 1, 1, colCount).Merge().Style.Font.SetBold().Font.SetFontSize(14)
                         .Alignment.SetHorizontal(ClosedXML.Excel.XLAlignmentHorizontalValues.Center);
-                    // ⭐ 4. CHÈN TIÊU ĐỀ VÀO TRANG TÍNH EXCEL
+                    // 4. CHÈN TIÊU ĐỀ VÀO TRANG TÍNH EXCEL
                     ws.Cell("A2").Value = tieuDeBaoCao;
                     ws.Range(2, 1, 2, colCount).Merge().Style.Font.SetBold().Font.SetFontSize(13)
                         .Alignment.SetHorizontal(ClosedXML.Excel.XLAlignmentHorizontalValues.Center);
@@ -1224,7 +1223,7 @@ namespace PhanMemThiDua2026
             }
             kryptonButton_LamMoiCacOTimKiem.PerformClick();
         }
-        // ⭐ HÀM HELPER: GOM TOÀN BỘ LOGIC MÃ HÓA VÀ GÁN THAM SỐ VÀO 1 CHỖ DUY NHẤT
+        // HÀM HELPER: GOM TOÀN BỘ LOGIC MÃ HÓA VÀ GÁN THAM SỐ VÀO 1 CHỖ DUY NHẤT
         // using Microsoft.Data.Sqlite;  <-- cần có using này để dùng SqliteType
         private void GanThamSoVaMaHoaKhenThuong(SqliteCommand cmd, string tienThuongStr, int? newStt = null)
         {

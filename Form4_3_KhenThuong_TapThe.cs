@@ -568,7 +568,6 @@ namespace PhanMemThiDua2026
                 Module_NhatKy.GhiNhatKy(Module_TaiKhoan.TenTaiKhoan_RAM, "Thêm khen thưởng tập thể", $"Tập thể: {kryptonTextBox_TenTapThe.Text?.Trim()}");
                 if (IsDisposed) return;
                 _ = ShowHanhDongStatusAsync("✔ Thêm mới dữ liệu thành công!", true);
-                // ================= FIX LỖI Ở ĐÂY =================
                 _globalCache = null; // 1. XÓA SẠCH CACHE CŨ TRÊN RAM
                 await LoadComboBoxDonViAsync(); // 2. ÉP NẠP LẠI CACHE TỪ DB (Gồm cả dữ liệu vừa thêm)
                 await LoadComboBoxHinhThucKTAsync();
@@ -617,7 +616,6 @@ namespace PhanMemThiDua2026
                 Module_NhatKy.GhiNhatKy(Module_TaiKhoan.TenTaiKhoan_RAM, "Sửa khen thưởng tập thể", $"ID={_selectedID} | Tập thể: {kryptonTextBox_TenTapThe.Text?.Trim()}");
                 if (IsDisposed) return;
                 _ = ShowHanhDongStatusAsync("✔ Cập nhật dữ liệu thành công!", true);
-                // ================= FIX LỖI Ở ĐÂY =================
                 _globalCache = null; // XÓA SẠCH CACHE CŨ
                 await LoadComboBoxDonViAsync();
                 await LoadComboBoxHinhThucKTAsync();
@@ -672,7 +670,6 @@ namespace PhanMemThiDua2026
                 if (IsDisposed) return;
                 await DanhLaiSoThuTuAsync();
                 _ = ShowHanhDongStatusAsync("✔ Xóa dữ liệu thành công!", true);
-                // ================= FIX LỖI Ở ĐÂY =================
                 _globalCache = null; // XÓA SẠCH CACHE BẢN GHI ĐÃ BỊ XÓA
                 await LoadComboBoxDonViAsync();
                 await LoadComboBoxHinhThucKTAsync();
@@ -837,7 +834,7 @@ namespace PhanMemThiDua2026
             dgv.EnableHeadersVisualStyles = false;
             dgv.ScrollBars = ScrollBars.Both;
             dgv.BorderStyle = BorderStyle.None;
-            // ⭐ THÊM DÒNG NÀY ĐỂ CÁC CỘT TỰ ĐỘNG DÃN ĐẦY BỀ NGANG
+            // THÊM DÒNG NÀY ĐỂ CÁC CỘT TỰ ĐỘNG DÃN ĐẦY BỀ NGANG
             dgv.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             // --- THÊM CÁC THUỘC TÍNH KHÓA CỘT TẠI ĐÂY ---
             dgv.AllowUserToOrderColumns = false;  // Khóa: Không cho kéo thả đổi vị trí cột

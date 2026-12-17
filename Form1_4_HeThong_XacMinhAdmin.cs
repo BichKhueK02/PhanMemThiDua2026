@@ -329,7 +329,7 @@ namespace PhanMemThiDua2026
             {
                 if (string.IsNullOrWhiteSpace(_csdl2Path) || !File.Exists(_csdl2Path))
                     return false;
-                // 🛡️ Mở kết nối với Timeout ngắn vì đây chỉ là hàm kiểm tra nhanh
+                // Mở kết nối với Timeout ngắn vì đây chỉ là hàm kiểm tra nhanh
                 using var cn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(_csdl2Path, chiDoc: true, thoiGianCho: 5));
                 cn.Open();
                 using var cmd = cn.CreateCommand();

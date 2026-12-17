@@ -57,7 +57,7 @@ namespace PhanMemThiDua2026
             radioButton1_XoaTatCaDuLieuThongKe.Text = $"Xóa tất cả dữ liệu ({tong} {Module_HeThong.Tu_dong_chi} {loaiDoiTuong})";
             radioButton2_XoaCBCSDangCongTac.Text = $"Xóa danh sách đang công tác ({dangCongTac} {Module_HeThong.Tu_dong_chi} {loaiDoiTuong})";
             radioButton3_XoaCBCSChuyenCongTac.Text = $"Xóa danh sách chuyển công tác ({chuyenCongTac} {Module_HeThong.Tu_dong_chi} {loaiDoiTuong})";
-            // 4. 🔥 LOGIC UX MỚI THEO YÊU CẦU
+            // 4. LOGIC UX MỚI THEO YÊU CẦU
             // Luôn luôn hiển thị "Xóa tất cả" nếu có dữ liệu
             radioButton1_XoaTatCaDuLieuThongKe.Visible = (tong > 0);
             // Kịch bản: Cả 2 loại tình trạng đều > 0 (Có cả người Đang công tác và Chuyển công tác)

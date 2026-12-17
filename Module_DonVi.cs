@@ -15,7 +15,7 @@ namespace PhanMemThiDua2026
         // Thứ tự đơn vị đã khai báo (theo ID trong bảng đơn vị của chế độ đang chạy), tra theo chuỗi tên nguyên văn.
         // Dựng lại mỗi khi nạp lại danh sách; đọc từ luồng nền an toàn (đối tượng không đổi sau khi tạo).
         private static volatile BangThuTuDonVi _bangThuTu = BangThuTuDonVi.Rong;
-        // ⭐ HÀM MỚI: TỰ ĐỘNG NHẬN DIỆN BẢNG THEO PHIÊN BẢN PHẦN MỀM
+        // HÀM MỚI: TỰ ĐỘNG NHẬN DIỆN BẢNG THEO PHIÊN BẢN PHẦN MỀM
         public static string LayTenBangDonVi()
         {
             try { return Module_CheDoDoiTuong.BangDonVi; }   // DanhSach_DonVi_CBCS / _TanBinh / _HocVien
@@ -66,7 +66,7 @@ namespace PhanMemThiDua2026
         // Trả về mảng string để dùng toàn hệ thống
         public static string[] LayDanhSachDonViUuTienArray()
         {
-            // 🔥 Luôn load mới từ CSDL để chắc chắn giá trị cập nhật
+            // Luôn load mới từ CSDL để chắc chắn giá trị cập nhật
             Reload();
             return GetDanhSachDonVi().ToArray();
         }

@@ -210,7 +210,7 @@ namespace PhanMemThiDua2026
             {
                 using var cn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(_csdl2Path));
                 cn.Open();
-                // ⭐ TỐI ƯU HÓA: Dùng UPSERT của SQLite
+                // TỐI ƯU HÓA: Dùng UPSERT của SQLite
                 // Chỉ dùng đúng 1 câu lệnh để vừa Insert vừa Update ở đúng dòng ID = 1
                 using var cmdLuu = new SqliteCommand(@"
                     INSERT INTO CaiDat_AnhDaiDien (ID, HinhAnh) 

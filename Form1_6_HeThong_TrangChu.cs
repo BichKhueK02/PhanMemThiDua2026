@@ -19,7 +19,7 @@ namespace PhanMemThiDua2026
         private Dictionary<string, int> pieData = new Dictionary<string, int>();
         // (MỚI v4) Lát biểu đồ theo quy tắc Bảng 2: diện tích KHÔNG chồng lấn + chú thích dạng "a/b = x%" (xem VeBieuDoTuBang2)
         private IReadOnlyList<LatBieuDo>? _latBieuDo;
-        // ⭐ THÊM 3 BIẾN NÀY ĐỂ LƯU TRỮ SỐ LIỆU CHI TIẾT CHO BIỂU ĐỒ
+        // THÊM 3 BIẾN NÀY ĐỂ LƯU TRỮ SỐ LIỆU CHI TIẾT CHO BIỂU ĐỒ
         private int phanTramLoai1 = 0;
         private int phanTramLoai2 = 0;
         private int phanTramLoai3 = 0;
@@ -83,7 +83,7 @@ namespace PhanMemThiDua2026
             }
             Shown += Form1_6_HeThong_TrangChu_Shown;
             // (Load đã được đăng ký trong Designer -> bỏ đăng ký trùng)
-            // ⭐ Trước đây 2 handler này được viết nhưng KHÔNG được nối -> reload khi hiện lại & dọn dẹp không bao giờ chạy
+            // Trước đây 2 handler này được viết nhưng KHÔNG được nối -> reload khi hiện lại & dọn dẹp không bao giờ chạy
             VisibleChanged += Form1_6_HeThong_TrangChu_VisibleChanged;
             FormClosed += (_, _) => DonDep();
             Disposed += (_, _) => DonDep();   // chỉ Dispose() thì FormClosed không chạy
@@ -253,7 +253,6 @@ namespace PhanMemThiDua2026
                     string cheDoTruocKhiLuu = Module_HeThong.LayCheDoXetThiDuaNam();
                     using (var conn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(csdlPath)))
                     {
-                        // ⭐ NÂNG CẤP BẤT ĐỒNG BỘ: OpenAsync
                         await conn.OpenAsync();
                         using (var tran = conn.BeginTransaction())
                         {
@@ -279,7 +278,7 @@ namespace PhanMemThiDua2026
                                 }
                                 string loaiBaoCao = Module_BaoMatAES.MaHoa(loaiBaoCaoRaw);
                                 string chonTuan = Module_BaoMatAES.MaHoa(chonTuanRaw);
-                                // 🟢 CHỈ LẤY GIÁ TRỊ COMBOBOX NẾU LÀ CBCS (!laTanBinh)
+                                // CHỈ LẤY GIÁ TRỊ COMBOBOX NẾU LÀ CBCS (!laTanBinh)
                                 string cheDoXetThiDua = !laTanBinh
                                     ? (string.IsNullOrWhiteSpace(comboBox1_CheDoXetThiDua.Text) ? "Tháng" : comboBox1_CheDoXetThiDua.Text.Trim())
                                     : "Tháng";
@@ -314,12 +313,12 @@ namespace PhanMemThiDua2026
                                 string thangHTRaw = isTanBinh
                                     ? comboBox2_ChonSoThang.Text.Trim()
                                     : comboBox_Thang.Text.Trim();
-                                // 🚀 Validate chặt
+                                // Validate chặt
                                 if (!int.TryParse(thangHTRaw, out int soThang) || soThang < 1 || soThang > 12)
                                 {
                                     throw new Exception("Tháng không hợp lệ (1-12)");
                                 }
-                                // 🚀 Format chuẩn
+                                // Format chuẩn
                                 string thangFormat = soThang.ToString("D2");
                                 using (var cmdThang = new SqliteCommand(@"
                                 INSERT INTO ThangHeThong (ID, Thang)
@@ -329,7 +328,6 @@ namespace PhanMemThiDua2026
                                 ", conn, tran))
                                 {
                                     cmdThang.Parameters.Add("@Thang", SqliteType.Text).Value = thangFormat;
-                                    // ⭐ NÂNG CẤP BẤT ĐỒNG BỘ: ExecuteNonQueryAsync
                                     await cmdThang.ExecuteNonQueryAsync();
                                 }
                                 //  4. UPSERT bảng ThongTin 
@@ -360,14 +358,12 @@ namespace PhanMemThiDua2026
                                     cmd.Parameters.AddWithValue("@PTLoai1", ptLoai1);
                                     cmd.Parameters.AddWithValue("@PTLoai2", ptLoai2);
                                     cmd.Parameters.AddWithValue("@PTLoai3", ptLoai3);
-                                    // ⭐ NÂNG CẤP BẤT ĐỒNG BỘ: ExecuteNonQueryAsync
                                     await cmd.ExecuteNonQueryAsync();
                                 }
                                 Progress_Step(20);
                                 //  5. Commit transaction 
-                                // ⭐ NÂNG CẤP BẤT ĐỒNG BỘ: CommitAsync
                                 await tran.CommitAsync();
-                                // 🟢 [BỔ SUNG CỐT LÕI]: Cập nhật lại Cache RAM & Bắn sự kiện cho toàn hệ thống
+                                // [BỔ SUNG CỐT LÕI]: Cập nhật lại Cache RAM & Bắn sự kiện cho toàn hệ thống
                                 // Đã commit: đọc lại chế độ rồi mới báo, mỗi sự kiện đúng 1 lần (trước đây báo cả lúc CHƯA commit)
                                 string cheDoSauKhiLuu = Module_HeThong.LayCheDoXetThiDuaNam(lamMoiTuCSDL: true);
                                 if (!string.Equals(cheDoTruocKhiLuu, cheDoSauKhiLuu, StringComparison.Ordinal))
@@ -377,7 +373,6 @@ namespace PhanMemThiDua2026
                             }
                             catch
                             {
-                                // ⭐ NÂNG CẤP BẤT ĐỒNG BỘ: RollbackAsync
                                 await tran.RollbackAsync();
                                 throw;
                             }
@@ -583,7 +578,7 @@ namespace PhanMemThiDua2026
                 dgv.ColumnHeadersVisible = true;
                 XayDungOrdinalBang1(dt);   // ordinal cột cho CellFormatting (thay tra tên chuỗi từng ô)
                 dgv.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-                // 🌟 CẤU HÌNH MÀU TIÊU ĐỀ BẢNG 1 (Nền tím nhạt, chữ tím đậm)
+                // CẤU HÌNH MÀU TIÊU ĐỀ BẢNG 1 (Nền tím nhạt, chữ tím đậm)
                 dgv.EnableHeadersVisualStyles = false;
                 dgv.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(238, 232, 255); // Nền tiêu đề tím nhạt
                 dgv.ColumnHeadersDefaultCellStyle.ForeColor = Color.FromArgb(75, 20, 130);    // Chữ tiêu đề màu tím đậm
@@ -691,7 +686,7 @@ namespace PhanMemThiDua2026
             try
             {
                 string kyHieuTrungDoan = "E09";
-                // ⭐ TÍNH TRỰC TIẾP TRÊN RAM: không còn ghi bảng TyLe vào CSDL rồi SELECT lại để đổ lên lưới.
+                // TÍNH TRỰC TIẾP TRÊN RAM: không còn ghi bảng TyLe vào CSDL rồi SELECT lại để đổ lên lưới.
                 // Tổng lấy từ ảnh chụp quân số của Bảng 1 (RAM). Chưa có (Bảng 1 chưa chạy) => đếm qua module dùng chung, không đọc bảng QuanSo cũ.
                 var cheDo = Module_CheDoDoiTuong.Hien;
                 CapNhatChiTieuSoLuong(cheDo);
@@ -768,7 +763,7 @@ namespace PhanMemThiDua2026
                 SetColumn("KQ Can dat", "KQ Cần đạt", 13);
                 SetColumn("KQ Gui E29", $"KQ Gửi {kyHieuTrungDoan}", 26);   // "7999/9999 = 80,00%" không bị cắt
                 SetColumn("Ket luan", "Kết luận", 33);
-                // 🌟 CẤU HÌNH MÀU TIÊU ĐỀ BẢNG 2 (Nền tím nhạt, chữ tím đậm)
+                // CẤU HÌNH MÀU TIÊU ĐỀ BẢNG 2 (Nền tím nhạt, chữ tím đậm)
                 kryptonDataGridView2.EnableHeadersVisualStyles = false;
                 kryptonDataGridView2.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(238, 232, 255); // Nền tiêu đề tím nhạt
                 kryptonDataGridView2.ColumnHeadersDefaultCellStyle.ForeColor = Color.FromArgb(75, 20, 130);    // Chữ tiêu đề màu tím đậm
@@ -795,7 +790,7 @@ namespace PhanMemThiDua2026
         }
         private void AnhXaGiaoDienThiDua()
         {
-            // 🌟 SỬA TẠI ĐÂY: Gọi hàm LayCheDoXetThiDuaNam() hoặc IsCheDoXetThiDuaNam()
+            // SỬA TẠI ĐÂY: Gọi hàm LayCheDoXetThiDuaNam() hoặc IsCheDoXetThiDuaNam()
             var (tenL1, tenL2, tenL3, tenL4, tenKPL) = LayTenPhanLoaiHienThi();
             // 1. Ánh xạ Header cho Bảng 1
             if (kryptonDataGridView1?.DataSource != null)
@@ -1163,12 +1158,12 @@ namespace PhanMemThiDua2026
             {
                 _cachedGridFont?.Dispose();
                 _cachedGridFontBold?.Dispose(); // 👈 Dọn dẹp font in đậm cũ
-                // 🟢 Cố định ép font chữ là FontStyle.Regular (chữ thường)
+                // Cố định ép font chữ là FontStyle.Regular (chữ thường)
                 _cachedGridFont = new Font(Module_HeThong.TenFontHeThong, fontSize, FontStyle.Regular);
-                // 🟢 TẠO SẴN 1 FONT IN ĐẬM BỎ VÀO CACHE ĐỂ DÙNG CHUNG (Cực kỳ tối ưu RAM)
+                // TẠO SẴN 1 FONT IN ĐẬM BỎ VÀO CACHE ĐỂ DÙNG CHUNG (Cực kỳ tối ưu RAM)
                 _cachedGridFontBold = new Font(Module_HeThong.TenFontHeThong, fontSize, FontStyle.Bold);
             }
-            // 🔥 SỬA CHỮA QUAN TRỌNG TẠI ĐÂY:
+            // SỬA CHỮA QUAN TRỌNG TẠI ĐÂY:
             // Gán tường minh Font chữ thường cho Toàn bộ Bảng, và cho Cột (Cells)
             dgv.Font = _cachedGridFont;
             dgv.DefaultCellStyle.Font = _cachedGridFont;
@@ -1430,11 +1425,11 @@ namespace PhanMemThiDua2026
             Module_GiaoDien_1_6_HeThong_TrangChu.HienNutXuatPhieu(this, !laTanBinh);
             if (laTanBinh)
             {
-                // 🟢 CHẾ ĐỘ TÂN BINH: Mở ra cho phép thao tác
+                // CHẾ ĐỘ TÂN BINH: Mở ra cho phép thao tác
                 if (label4 != null) label4.Visible = true;
                 comboBox1_ChonLoaiBaoCao.Visible = true;
                 comboBox1_ChonLoaiBaoCao.Enabled = true;
-                // ⭐ TÂN BINH: Mở phần chọn số tháng
+                // TÂN BINH: Mở phần chọn số tháng
                 if (label2_LabelThang != null) label2_LabelThang.Visible = true;
                 if (comboBox2_ChonSoThang != null) comboBox2_ChonSoThang.Visible = true;
                 // Gọi hàm này để nó tự tính toán ẩn/hiện "Tuần" 
@@ -1443,13 +1438,13 @@ namespace PhanMemThiDua2026
             }
             else
             {
-                // 🔴 CHẾ ĐỘ CBCS: Đóng lại, ẩn mình hoàn toàn
+                // CHẾ ĐỘ CBCS: Đóng lại, ẩn mình hoàn toàn
                 if (label4 != null) label4.Visible = false;
                 comboBox1_ChonLoaiBaoCao.Visible = false;
                 // Ẩn luôn các phần liên quan đến "Tuần"
                 if (label2_ChonTuan != null) label2_ChonTuan.Visible = false;
                 if (comboBox2_ChonSoTuan != null) comboBox2_ChonSoTuan.Visible = false;
-                // ⭐ CBCS: Ẩn phần chọn số tháng cho giao diện gọn
+                // CBCS: Ẩn phần chọn số tháng cho giao diện gọn
                 if (label2_LabelThang != null) label2_LabelThang.Visible = false;
                 if (comboBox2_ChonSoThang != null) comboBox2_ChonSoThang.Visible = false;
                 // Mặc định giá trị ngầm là "Tháng" để các hàm Xuất file 
@@ -1530,7 +1525,7 @@ namespace PhanMemThiDua2026
         {
             CapNhatTrangThaiTuan();
         }
-        // 🌟 TỐI ƯU HIỆU SUẤT: Cờ chặn chống gọi hàm lặp lại gây tốn CPU
+        // TỐI ƯU HIỆU SUẤT: Cờ chặn chống gọi hàm lặp lại gây tốn CPU
         private void LuuLuaChonMoThuMuc()
         {
             string csdlPath = _csdl2Path;
@@ -1642,7 +1637,7 @@ WHERE ID = 1", conn);
             if (_daKhoiTaoToolTip) return;
             try
             {
-                // 🌟 TỐI ƯU CẤU TRÚC RAM: Dùng mảng ValueTuple thay cho Dictionary
+                // TỐI ƯU CẤU TRÚC RAM: Dùng mảng ValueTuple thay cho Dictionary
                 // Triệt tiêu chi phí băm (Hashing Overhead) và dọn sạch Heap Allocation.
                 (Control? control, string noiDung)[] danhSachToolTip = new (Control?, string)[]
                 {
@@ -1661,7 +1656,7 @@ WHERE ID = 1", conn);
                     (kryptonButton1_TomTatThanhTich,           "Mở bảng tóm tắt thành tích tập thể"),
                     (kryptonButton1_XuatTepPdf,        "Xuất tệp *.pdf để gửi lên phần mềm QLVB ĐHTN")
                 };
-                // 🌟 XỬ LÝ LỖI PHÂN MẢNH (ISOLATED EXCEPTION)
+                // XỬ LÝ LỖI PHÂN MẢNH (ISOLATED EXCEPTION)
                 int soLoi = 0;
                 foreach (var (control, noiDung) in danhSachToolTip)
                 {
@@ -1837,12 +1832,12 @@ WHERE ID = 1", conn);
             if (label11 == null || string.IsNullOrWhiteSpace(label11.Text)) return;
             string duongDan = label11.Text.Trim();
             float coChuMoi = label11.Font.Size; // Lấy cỡ chữ hiện tại làm gốc
-            // 🌟 ƯU TIÊN 1: Nếu đường dẫn dài từ 70 ký tự trở lên -> Ép về cỡ 8 để chống tràn
+            // ƯU TIÊN 1: Nếu đường dẫn dài từ 70 ký tự trở lên -> Ép về cỡ 8 để chống tràn
             if (duongDan.Length >= 70)
             {
                 coChuMoi = 8f;
             }
-            // 🌟 ƯU TIÊN 2: Nếu kết thúc bằng chữ "Desktop" (Không phân biệt hoa/thường) -> Phóng to cỡ 10
+            // ƯU TIÊN 2: Nếu kết thúc bằng chữ "Desktop" (Không phân biệt hoa/thường) -> Phóng to cỡ 10
             else if (duongDan.EndsWith("Desktop", StringComparison.OrdinalIgnoreCase))
             {
                 coChuMoi = 10f;
@@ -1873,7 +1868,7 @@ WHERE ID = 1", conn);
                 comboBox_Nam.Items.Clear();
                 for (int i = 1; i <= 31; i++)
                     comboBox_Ngay.Items.Add(i.ToString("D2"));
-                // 🌟 SỬA TẠI ĐÂY: Thêm logic định dạng tháng cho Combobox
+                // SỬA TẠI ĐÂY: Thêm logic định dạng tháng cho Combobox
                 for (int i = 1; i <= 12; i++)
                 {
                     // Tháng 1, 2 hiển thị "01", "02". Tháng 3 đến 12 hiển thị "3", "4"... "12"
@@ -1987,7 +1982,7 @@ WHERE ID = 1", conn);
             {
                 await Progress_StepAsync(max - current);
             }
-            // ⭐ ÉP XUNG: Giảm thời gian khựng lại lúc đạt 100% từ 200ms xuống 50ms
+            // ÉP XUNG: Giảm thời gian khựng lại lúc đạt 100% từ 200ms xuống 50ms
             await Task.Delay(50);
             Action closeProgress = () =>
             {
@@ -2163,7 +2158,7 @@ WHERE ID = 1", conn);
                     "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
-        // ⭐ NÂNG CẤP END: Cho trượt nốt phần còn lại tới 100% rồi mới đóng
+        // Cho trượt nốt phần còn lại tới 100% rồi mới đóng
         //endregion
         private async void kryptonButton_Refresh_Click(object? sender, EventArgs e)
         {
@@ -2193,7 +2188,7 @@ WHERE ID = 1", conn);
                     catch { }
                 }
                 await Progress_StepAsync(5);
-                // ⭐ 4. TẠO CSDL TRÊN LUỒNG NGẦM (GIẢI PHÓNG UI THREAD)
+                // 4. TẠO CSDL TRÊN LUỒNG NGẦM (GIẢI PHÓNG UI THREAD)
                 string databaseFolder = Path.Combine(AppContext.BaseDirectory, "Database");
                 Directory.CreateDirectory(databaseFolder);
                 string[] csdlFiles = { "csdl1.db", "csdl2.db", "csdl3.db", "csdl4.db", "csdlex.xlsx" };
@@ -3067,12 +3062,12 @@ WHERE ID = 1", conn);
             try
             {
                 string giaiMa = Module_BaoMatAES.GiaiMa(raw);
-                // 🔥 Fail-safe: nếu giải mã lỗi trả về rỗng → fallback về raw
+                // Fail-safe: nếu giải mã lỗi trả về rỗng → fallback về raw
                 return string.IsNullOrWhiteSpace(giaiMa) ? raw.Trim() : giaiMa;
             }
             catch
             {
-                // 🔥 Không bao giờ để crash UI
+                // Không bao giờ để crash UI
                 return raw.Trim();
             }
         }
@@ -3169,7 +3164,7 @@ WHERE ID = 1", conn);
                     _form48.ShowInTaskbar = false;
                     _form48.StartPosition = FormStartPosition.CenterParent;
                 }
-                // 🌟 BÍ QUYẾT Ở ĐÂY: Ép Form 48 làm mới toàn bộ trước khi hiện lên
+                // BÍ QUYẾT Ở ĐÂY: Ép Form 48 làm mới toàn bộ trước khi hiện lên
                 _form48.ReloadGiaoDienVaDuLieu();
                 _form48.ShowDialog(this); // vẫn modal, vẫn phải chờ đóng
             }
@@ -3594,7 +3589,7 @@ WHERE ID = 1", conn);
                     _anhGocNutKiemTra = kryptonButton_KiemTraTLvaQS.Values.Image;
                 }
                 kryptonButton_KiemTraTLvaQS.Values.Text = "Đang xử lý...";
-                // 📌 Lấy giá trị chế độ xét thi đua hiện tại từ ComboBox
+                // Lấy giá trị chế độ xét thi đua hiện tại từ ComboBox
                 string? cheDoHienTai = comboBox1_CheDoXetThiDua?.Text?.Trim();
                 if (string.IsNullOrWhiteSpace(cheDoHienTai))
                 {
@@ -3621,7 +3616,7 @@ WHERE ID = 1", conn);
                 }
                 else
                 {
-                    // 📌 Nếu Form2_7_PhanLoai_KiemTraTyLe đã mở sẵn, gọi phương thức hoặc gán Property để cập nhật lại dữ liệu/biến
+                    // Nếu Form2_7_PhanLoai_KiemTraTyLe đã mở sẵn, gọi phương thức hoặc gán Property để cập nhật lại dữ liệu/biến
                     form11.CapNhatCheDoXet(cheDoHienTai);
                     // Hoặc nếu dùng Property: form11.CheDoXetTruyenVao = cheDoHienTai;
                 }

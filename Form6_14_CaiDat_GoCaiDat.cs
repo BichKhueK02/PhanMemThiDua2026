@@ -13,7 +13,7 @@ namespace PhanMemThiDua2026
         // Pooling=False: đóng là nhả hẳn tệp .db; Mode=ReadWrite (không Create): thiếu tệp thì báo lỗi, không tự tạo tệp rỗng
         private string ConnectionString => Module_KetNoiCSDL.ChuoiKetNoi(_csdl1Path, khongTaoMoi: true, pooling: false);
         private static int _soLanSai = 0;   // static: đóng rồi mở lại cửa sổ không được thử lại từ đầu
-        // 🌟 KHAI BÁO CẤU HÌNH VIỀN UI/UX (CHUẨN WINDOWS 11)       
+        // KHAI BÁO CẤU HÌNH VIỀN UI/UX (CHUẨN WINDOWS 11)       
         private static readonly Color FocusBorderColor = Module_GiaoDienCapKhoa.Xanh;
         private static readonly Color NormalBorderColor = Module_GiaoDienXanhLa.Vien;
         private const int FocusBorderWidth = 1;   // viền 2 px làm ô cao hơn khung, bị cắt cạnh dưới
@@ -38,7 +38,7 @@ namespace PhanMemThiDua2026
             InitFocusEffects();
             InitToolTips();
             Text_Password.Focus();
-            // 🌟 CHẠY NGẦM HÀM LẤY TÊN ADMIN ĐỂ KHÔNG BLOCK UI
+            // CHẠY NGẦM HÀM LẤY TÊN ADMIN ĐỂ KHÔNG BLOCK UI
             await GoiTenEmTrongDem_GoCaiDat();
         }
         // Lê Trung Kiên -  Yêu mèo cam
@@ -56,7 +56,7 @@ namespace PhanMemThiDua2026
                     Module_GoiY.Gan(tip.Key, tip.Value);
             }
         }
-        // 🌟 HÀM TÔ MÀU VIỀN CHUẨN KỸ SƯ (CHỐNG MEMORY LEAK)
+        // HÀM TÔ MÀU VIỀN CHUẨN KỸ SƯ (CHỐNG MEMORY LEAK)
         private void InitFocusEffects()
         {
             var controls = new List<KryptonTextBox> { Text_Admin, Text_Password };
@@ -161,10 +161,10 @@ namespace PhanMemThiDua2026
             try { return CryptographicOperations.FixedTimeEquals(ha, hb); }
             finally { CryptographicOperations.ZeroMemory(ha); CryptographicOperations.ZeroMemory(hb); }
         }
-        // ⭐ BƯỚC ĐỌC DB, GỠ BẪY VÀ GIẢI MÃ V2 (CÓ CHỐNG SPAM)
+        // BƯỚC ĐỌC DB, GỠ BẪY VÀ GIẢI MÃ V2 (CÓ CHỐNG SPAM)
         private async void Btn_GoCaiDat_Click(object sender, EventArgs e)
         {
-            // 🌟 KHÓA NÚT BẤM CHỐNG SPAM CLICK
+            // KHÓA NÚT BẤM CHỐNG SPAM CLICK
             Btn_GoCaiDat.Enabled = false;
             try
             {
@@ -184,7 +184,7 @@ namespace PhanMemThiDua2026
                         return;
                     }
                     MessageBox.Show($"Mật khẩu không đúng!\nBạn đã nhập sai {_soLanSai}/3 lần.", "Từ chối truy cập", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    // 🌟 DÙNG TASK.DELAY THAY THẾ THREAD.SLEEP ĐỂ KHÔNG LÀM ĐƠ FORM
+                    // DÙNG TASK.DELAY THAY THẾ THREAD.SLEEP ĐỂ KHÔNG LÀM ĐƠ FORM
                     await Task.Delay(500 * _soLanSai);
                     Text_Password.Clear();
                     Text_Password.Focus();
@@ -207,7 +207,7 @@ namespace PhanMemThiDua2026
             }
             finally
             {
-                // 🌟 MỞ KHÓA LẠI NÚT NẾU CHƯA THOÁT ỨNG DỤNG
+                // MỞ KHÓA LẠI NÚT NẾU CHƯA THOÁT ỨNG DỤNG
                 Btn_GoCaiDat.Enabled = true;
             }
         }

@@ -38,7 +38,7 @@ public static class Module_DataLoader
                 Module_ThongBao.Loi($"Lỗi cơ sở dữ liệu: Không thể kết nối.\n\nChi tiết: {sqlEx.Message}\n\nVui lòng khởi động lại ứng dụng hoặc kiểm tra file CSDL.");
                 return;
             }
-            // 🔥 GIẢI MÃ song song ngay khi đọc (GiaiMa không ném lỗi: ô hỏng thành rỗng).
+            // GIẢI MÃ song song ngay khi đọc (GiaiMa không ném lỗi: ô hỏng thành rỗng).
             // Chạy lúc đăng nhập nên chỉ dùng một nửa số nhân, không tranh với giao diện.
             DataTable dt = Module_NapDanhSach.Doc(conn, Module_TaiKhoan.BangDanhSach,
                 new[] { "HoVaTen", "SoHieu", "NamSinh", "QueQuan", "NgayVaoCAND", "CapBac", "ChucVu", "DonVi", "PhanLoai", "GhiChu" },

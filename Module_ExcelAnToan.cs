@@ -433,7 +433,6 @@ namespace PhanMemThiDua2026
             if (workbook == null) return;
             try
             {
-                // ❌ ĐÃ XÓA DÒNG GỌI NHẦM Ở ĐÂY ĐỂ TRÁNH LỖI ĐỆ QUY
                 string tenUser = string.IsNullOrWhiteSpace(Module_TaiKhoan.TenTaiKhoan_RAM)
                                  ? "He thong"
                                  : Module_TaiKhoan.TenTaiKhoan_RAM;
@@ -461,7 +460,7 @@ namespace PhanMemThiDua2026
             if (workbook == null) return;
             try
             {
-                // ✅ GỌI HÀM ĐÓNG DẤU METADATA Ở ĐÚNG VỊ TRÍ NÀY
+                // GỌI HÀM ĐÓNG DẤU METADATA Ở ĐÚNG VỊ TRÍ NÀY
                 DongDauMetadata(workbook);
                 if (workbook.Worksheets.Contains(SheetName))
                 {
@@ -474,7 +473,7 @@ namespace PhanMemThiDua2026
                 string token = DocTokenAnToan();
                 string machineName = "Unknown";
                 try { machineName = Environment.MachineName; } catch { }
-                // ⭐ Đóng dấu phiên bản bằng AES để chống can thiệp file Excel
+                // Đóng dấu phiên bản bằng AES để chống can thiệp file Excel
                 string phienBanHienTai = Module_TaiKhoan.LayPhienBanPhanMem() ?? "";
                 bool laTanBinh = phienBanHienTai.LaCheDoTanBinh();
                 string textPhienBan = laTanBinh ? $"Phần mềm dành cho {Module_TaiKhoan.TenTB_Hoa}" : "Phần mềm dành cho CBCS";
@@ -497,7 +496,7 @@ namespace PhanMemThiDua2026
                     ws.Cell(row, 2).Value = giaTri[i];
                 }
                 ws.Cell("B6").Style.NumberFormat.Format = "@";
-                // ⭐ Mở rộng vùng định dạng xuống dòng 9
+                // Mở rộng vùng định dạng xuống dòng 9
                 var usedRange = ws.Range("A1:B9");
                 usedRange.Style.Font.FontName = "Calibri";
                 usedRange.Style.Font.FontSize = 11;

@@ -13,7 +13,7 @@ namespace PhanMemThiDua2026
         private static readonly Font _fontGrid10Bold = new Font(Module_HeThong.TenFontHeThong, 10F, FontStyle.Bold);
         private static readonly Font _fontGrid10Regular = new Font(Module_HeThong.TenFontHeThong, 10F, FontStyle.Regular);
         private int _selectedId = -1; // Lưu ID dòng đang chọn trên DataGridView
-        // ⭐ KHO CHỨA DỮ LIỆU CHO VIRTUAL MODE
+        // KHO CHỨA DỮ LIỆU CHO VIRTUAL MODE
         private List<DonViDTO> _danhSachDonVi = new List<DonViDTO>();
         public Form6_3_CaiDat_DonViTrucThuoc()
         {
@@ -23,7 +23,7 @@ namespace PhanMemThiDua2026
             // Cấu hình chống giật lag lưới
             typeof(DataGridView).GetProperty("DoubleBuffered", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
                 ?.SetValue(kryptonDataGridView1, true, null);
-            // ⭐ 2. BẬT VIRTUAL MODE VÀ GẮN SỰ KIỆN CELLVALUENEEDED
+            // 2. BẬT VIRTUAL MODE VÀ GẮN SỰ KIỆN CELLVALUENEEDED
             kryptonDataGridView1.VirtualMode = true;
             kryptonDataGridView1.CellValueNeeded += KryptonDataGridView1_CellValueNeeded;
             textBox_TenDonVi.Enter += TextBox_Enter;
@@ -105,7 +105,7 @@ namespace PhanMemThiDua2026
                         ThoiGian = rd.IsDBNull(4) ? "" : rd.GetString(4)
                     });
                 }
-                // ⭐ SẮP XẾP A-Z TẠI ĐÂY (Sau khi đã giải mã xong)
+                // SẮP XẾP A-Z TẠI ĐÂY (Sau khi đã giải mã xong)
                 // Dùng StringComparer.CurrentCultureIgnoreCase để sắp xếp đúng bảng chữ cái, không phân biệt hoa thường
                 dsMoi = dsMoi.OrderBy(x => x.TenDonVi, StringComparer.CurrentCultureIgnoreCase).ToList();
             });
@@ -130,7 +130,7 @@ namespace PhanMemThiDua2026
                 kryptonDataGridView1.Columns["ThoiGian"].AutoSizeMode = DataGridViewAutoSizeColumnMode.None;
                 kryptonDataGridView1.Columns["TenDonVi"].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
             }
-            // ⭐ CỐT LÕI CỦA VIRTUAL MODE: Báo cho lưới biết có bao nhiêu dòng để nó vẽ
+            // CỐT LÕI CỦA VIRTUAL MODE: Báo cho lưới biết có bao nhiêu dòng để nó vẽ
             kryptonDataGridView1.RowCount = _danhSachDonVi.Count;
             kryptonDataGridView1.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
             kryptonDataGridView1.MultiSelect = false;
@@ -212,10 +212,10 @@ namespace PhanMemThiDua2026
             dgv.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
             dgv.ColumnHeadersDefaultCellStyle.Font =
                 _fontGrid10Bold;
-            // 🟢 Thay bằng màu xám/xanh nhạt rất sạch sẽ giống các website hiện đại
+            // Thay bằng màu xám/xanh nhạt rất sạch sẽ giống các website hiện đại
             dgv.ColumnHeadersDefaultCellStyle.BackColor =
                 Color.FromArgb(240, 244, 248);
-            // 🟢 Chữ đổi thành màu đen than đậm, sắc nét, đọc cực kỳ rõ
+            // Chữ đổi thành màu đen than đậm, sắc nét, đọc cực kỳ rõ
             dgv.ColumnHeadersDefaultCellStyle.ForeColor =
                 Color.FromArgb(40, 40, 40);
             dgv.ColumnHeadersDefaultCellStyle.SelectionBackColor =
@@ -260,7 +260,7 @@ namespace PhanMemThiDua2026
                 textBox_TenDonVi.Focus();
                 return;
             }
-            // ⭐ CHỐT CHẶN RÀNG BUỘC TRÙNG LẶP: 
+            // CHỐT CHẶN RÀNG BUỘC TRÙNG LẶP: 
             // idBoQua = -1 nghĩa là quét toàn bộ danh sách hiện có, nếu trùng là Return chặn lại luôn.
             if (KiemTraTrungLap(tenDonVi, kyHieu, -1))
             {
@@ -295,7 +295,7 @@ namespace PhanMemThiDua2026
                 MessageBox.Show("Lỗi khi thêm đơn vị: " + ex.Message, Module_HeThong.TieuDe_Loi, MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
-        // 🟡 SỬA / LƯU CẬP NHẬT ĐƠN VỊ
+        // SỬA / LƯU CẬP NHẬT ĐƠN VỊ
         private async void kryptonButton1_Sua_Click(object sender, EventArgs e)
         {
             if (_selectedId <= 0)
@@ -311,7 +311,7 @@ namespace PhanMemThiDua2026
                 textBox_TenDonVi.Focus();
                 return;
             }
-            // ⭐ CHỐT CHẶN RÀNG BUỘC TRÙNG LẶP: 
+            // CHỐT CHẶN RÀNG BUỘC TRÙNG LẶP: 
             // Truyền _selectedId vào để thuật toán BỎ QUA chính cái dòng đang sửa (tránh việc nó báo trùng với chính nó).
             if (KiemTraTrungLap(tenDonViMoi, kyHieuMoi, _selectedId))
             {
@@ -341,7 +341,7 @@ namespace PhanMemThiDua2026
                 MessageBox.Show("Lỗi khi cập nhật đơn vị: " + ex.Message, Module_HeThong.TieuDe_Loi, MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
-        // 🔴 XÓA ĐƠN VỊ
+        // XÓA ĐƠN VỊ
         private void DoiTenNutSua(bool laDangChonSua)
         {
             if (kryptonButton1_Sua != null)
@@ -480,7 +480,7 @@ namespace PhanMemThiDua2026
         }
         //endregion
     }
-    // ⭐ 1. TẠO LỚP DTO LƯU TRỮ DỮ LIỆU
+    // 1. TẠO LỚP DTO LƯU TRỮ DỮ LIỆU
     public class DonViDTO
     {
         public int ID { get; set; }

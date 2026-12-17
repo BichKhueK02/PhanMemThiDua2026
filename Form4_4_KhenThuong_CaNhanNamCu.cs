@@ -87,7 +87,7 @@ namespace PhanMemThiDua2026
                 };
             }
         }
-        // ⭐ KỸ THUẬT GIAO TIẾP CROSS-FORM AN TOÀN VÀ HIỆU SUẤT CAO
+        // KỸ THUẬT GIAO TIẾP CROSS-FORM AN TOÀN VÀ HIỆU SUẤT CAO
         /// <summary>Người có Số hiệu này theo lần nạp mới nhất (Họ tên, Đơn vị, Tình trạng đã đối chiếu Form2_2_PhanLoai_DanhSach). null = không có.
         /// Form4_6_KhenThuong_ChiTiet dùng hàm này thay cho chỉ số dòng: sau khi Form4_4_KhenThuong_CaNhanNamCu nạp lại / lọc, chỉ số dòng có thể trỏ sang người khác.</summary>
         ThongTinNguoiKhenThuong? INguonChiTietKhenThuong.LayThongTinNguoi(string soHieu)
@@ -817,8 +817,8 @@ namespace PhanMemThiDua2026
                 case COT_GHICHU: e.Value = c.GhiChu_DanhSach ?? ""; break;
             }
         }
-        // 🔥 HÀM TỰ VẼ ICON VÀO CỘT HỌ VÀ TÊN DỰA VÀO ĐIỀU KIỆN SỐ LƯỢNG KHEN THƯỞNG
-        // 🔥 HÀM TỰ VẼ ICON VÀ CHỮ - ĐÃ XÓA SẠCH ĐƯỜNG KẺ VIỀN CỦA CỘT
+        // HÀM TỰ VẼ ICON VÀO CỘT HỌ VÀ TÊN DỰA VÀO ĐIỀU KIỆN SỐ LƯỢNG KHEN THƯỞNG
+        // HÀM TỰ VẼ ICON VÀ CHỮ - ĐÃ XÓA SẠCH ĐƯỜNG KẺ VIỀN CỦA CỘT
         private void KryptonDataGridView1_DanhSachCBCS_CellPainting(object? sender, DataGridViewCellPaintingEventArgs e)
         {
             if (e.RowIndex < 0 || e.ColumnIndex != COT_HOTEN) return;   // so int thay vì so chuỗi tên cột

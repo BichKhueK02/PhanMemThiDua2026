@@ -437,7 +437,7 @@ namespace PhanMemThiDua2026
                     true);
             }
         }
-        // 🌟 BẢNG CẤU HÌNH TỰ VẼ (thay ListView).
+        // BẢNG CẤU HÌNH TỰ VẼ (thay ListView).
         //    ListView gốc của Windows vẽ lại TOÀN BỘ mỗi lần đổi bề rộng cột (đo: 20–30 ms/cột) => mỗi lần trang đổi cỡ
         //    (kéo cửa sổ, menu trái thu/mở có hiệu ứng trượt) mất ~45 ms chỉ để canh 2 cột. Bảng này chỉ vẽ ~30 dòng chữ (vài ms),
         //    cột tự co theo bề rộng ngay trong lúc vẽ, không có thông điệp đặt cột nào.
@@ -668,7 +668,7 @@ namespace PhanMemThiDua2026
                 e.Handled = true;
             }
         }
-        // 🌟 BIỂU ĐỒ TRÒN 3D NHIỀU PHẦN (RAM / bộ nhớ ổ đĩa)
+        // BIỂU ĐỒ TRÒN 3D NHIỀU PHẦN (RAM / bộ nhớ ổ đĩa)
         //    - Khối bánh tròn nhìn nghiêng, có độ dày, đổ bóng mềm; mỗi phần một màu, ghi % ngay trên mặt bánh.
         //    - Chú thích (ô màu + tên + dung lượng + %) vẽ ngay bên dưới biểu đồ.
         //    - Chỉ dùng GDI+ thuần (không timer hoạt hình, không gọi API hệ thống): chỉ vẽ lại khi số liệu đổi.
@@ -1186,7 +1186,7 @@ namespace PhanMemThiDua2026
                 }
             }
         }
-        // 🌟 NÚT BO TRÒN 4 GÓC (vẽ khử răng cưa, không dùng Region nên mép không bị lởm chởm)
+        // NÚT BO TRÒN 4 GÓC (vẽ khử răng cưa, không dùng Region nên mép không bị lởm chởm)
         private sealed class NutBoTron : Button
         {
             private readonly int _banKinh;
@@ -1289,7 +1289,7 @@ namespace PhanMemThiDua2026
                 }
             }
         }
-        // 🌟 NHÃN TRẠNG THÁI DẠNG VIÊN THUỐC: nền/viền tự lấy từ ForeColor nên đổi màu chữ trong code cũ là đổi cả nền
+        // NHÃN TRẠNG THÁI DẠNG VIÊN THUỐC: nền/viền tự lấy từ ForeColor nên đổi màu chữ trong code cũ là đổi cả nền
         private sealed class NhanTrangThai : Label
         {
             public NhanTrangThai()
