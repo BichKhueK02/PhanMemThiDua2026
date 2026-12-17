@@ -513,7 +513,6 @@ namespace PhanMemThiDua2026
                     $"Cập nhật dữ liệu thi đua tập thể [{tenDonVi} - {comboBox1_ChonThang.Text}: {giaTriLoai}] năm {itemChon.TenHienThi} thành công!",
                     DateTime.Now.ToString(Module_HeThong.DinhDang_NgayGio)
                 );
-                //MessageBox.Show($"Cập nhật kết quả [{giaTriLoai}] cho [{comboBox1_ChonThang.Text}] năm {itemChon.TenHienThi} thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 // 🌟 Cập nhật thông báo lên ToolStripStatusLabel3 -> Delay 200ms -> Đếm số dòng DataGrid
                 string msg = $"Cập nhật dữ liệu thi đua {comboBox1_ChonThang.Text} của năm {itemChon.TenHienThi} thành công!";
                 await HienThiThongBaoTamThoiAsync(msg, 200);
@@ -884,7 +883,6 @@ namespace PhanMemThiDua2026
             comboBox1_ChonThang.SelectedIndex = index >= 0 ? index : 0;
         }
         private const string ThongBaoKhongCoDuLieu = "Không tìm thấy tệp lưu trữ CSDL thi đua năm cũ";
-        //private bool _isGridHidden = false;
         private Label? _lblKhongCoDuLieu;
         private Label TaoLabelKhongCoDuLieu()
         {
@@ -949,7 +947,6 @@ namespace PhanMemThiDua2026
             {
                 parent.ResumeLayout(true);
             }
-            //_isGridHidden = !visible;
         }
         /// <summary>
         /// Xóa sạch lưới + danh sách đơn vị và hiện thông báo không có dữ liệu.
@@ -963,10 +960,6 @@ namespace PhanMemThiDua2026
         }
 
   
-        //private void ToggleDataGridView()
-        //{
-        //SetDataGridViewVisible(_isGridHidden);
-        //}
     }
     public class NamThiDuaTapTheItem
     {

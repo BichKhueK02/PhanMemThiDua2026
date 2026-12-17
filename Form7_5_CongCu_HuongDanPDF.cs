@@ -55,7 +55,6 @@ namespace PhanMemThiDua2026
         // ====== Nạp thư viện PDFium (dùng chung toàn app, thread-safe) ======
         private static readonly Lock _khoaPdfium = new();
         private static bool _daDangKyPdfium = false;
-        //private static IntPtr _pdfiumHandle = IntPtr.Zero;
         private static string? _loiPdfium;
         // ====== Trạng thái tài liệu đang mở ======
         private int _loadVersion = 0;               // tăng mỗi lần nạp/đóng -> hủy các lần nạp cũ đang chạy nền
@@ -603,7 +602,6 @@ namespace PhanMemThiDua2026
                         typeof(PdfDocument).Assembly,
                         (name, assembly, path) =>
                             string.Equals(name, "pdfium.dll", StringComparison.OrdinalIgnoreCase) ? handle : IntPtr.Zero);
-                    //_pdfiumHandle = handle;
                     _daDangKyPdfium = true;
                     _loiPdfium = null;
                     return true;

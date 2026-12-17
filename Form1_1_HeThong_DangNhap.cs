@@ -168,7 +168,6 @@ namespace PhanMemThiDua2026
                 label3_HienThiTenPhanMem.Text = "Phần mềm thi đua năm " + nam;   // dùng nam, không gọi lại hàm
                 text_MatKhau.UseSystemPasswordChar = true;
                 this.CenterToScreen();
-                //string phienBan = Module_TaiKhoan.LayPhienBanPhanMem();
                 bool laTanBinh = LaPhienBanTanBinh(phienBan);
                 if (laTanBinh) label1_ThongBaoPhienBan.Text = phienBan;
                 if (_web != null) label1_ThongBaoPhienBan.Text = "Chế độ: " + Module_CheDoDoiTuong.TenDoiTuong(phienBan.LayCheDo());

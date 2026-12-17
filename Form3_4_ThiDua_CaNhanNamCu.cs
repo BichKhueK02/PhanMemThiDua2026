@@ -427,8 +427,6 @@ namespace PhanMemThiDua2026
                 // Vì ta quét đúng file ThiDua nên không bao giờ lỗi nữa. Kích hoạt nạp dữ liệu lưới ngay lập tức!
                 ThucHienTaiDuLieuLichSu();
             }
-            // Cập nhật lại tiêu đề Form cho đồng bộ
-            //CapNhatTieuDeTheoNamDuocChon();
         }
         private void KhoiTaoBoLocComboBox(bool laTanBinh)
         {
@@ -492,8 +490,6 @@ namespace PhanMemThiDua2026
         {
             if (!this.IsHandleCreated) return;
             ThucHienTaiDuLieuLichSu();
-            // ⭐ BỔ SUNG VÀO ĐÂY: Cập nhật tiêu đề khi đổi năm
-            //CapNhatTieuDeTheoNamDuocChon();
         }
         // ⭐ TRÁI TIM BỘ LỌC ĐA TẦNG (cùng mẫu Form3_2_ThiDua_CaNhan)
         private List<string> _dsDonViLoc = new();
@@ -1039,7 +1035,6 @@ namespace PhanMemThiDua2026
                 Module_NhatKy.GhiNhatKy(Module_TaiKhoan.TenTaiKhoan_RAM, "Xuất Excel năm cũ", $"Tệp lịch sử: {Path.GetFileName(selectedFile.DuongDan)} | Số dòng: {_filteredIndexes.Count}");
                 if (isLoadShown) { frmLoad.Close(); this.Enabled = true; isLoadShown = false; }
                 Module_XuatNhapDuLieuThiDua.MoVaChonTepTrongExplorer(targetExcelPath);
-                // MessageBox.Show("Xuất tệp báo cáo dữ liệu năm cũ ra Excel thành công!", "Hoàn tất", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
             catch (Exception ex)
             {
@@ -1559,8 +1554,6 @@ namespace PhanMemThiDua2026
                         (daXoaTep ? "; tệp không còn dữ liệu nên đã xóa hẳn" : "; tệp vẫn giữ (còn dữ liệu thi đua tập thể)"));
                 }
                 catch { }
-                //CapNhatTrangThaiHienThi();
-                //MessageBox.Show($"Đã xóa vĩnh viễn tệp CSDL lịch sử:\n👉 {selectedFile.TenHienThi}", "Thành công", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 // 6. NẠP LẠI DANH SÁCH & CẬP NHẬT TỰ ĐỘNG GIAO DIỆN
                 // Quét lại thư mục CSDL lịch sử
                 // (hàm này tự gỡ/gắn lại sự kiện combo năm và tự nạp tệp đầu tiên lên lưới nếu còn tệp)

@@ -16,7 +16,6 @@ namespace PhanMemThiDua2026
         // [CẬP NHẬT]: Thêm đường dẫn CSDL2 để đọc bảng cấu hình (ThongTin)
         private readonly string _csdl2Path = Module_DanduongGPS.DuongDanCSDL2;
         private const int MAX_SAI = 3;
-        //private const int THOI_GIAN_KHOA_PHUT = 5;
         private static int _soLanSaiToanCuc = 0;
         private static DateTime _thoiGianMoKhoa = DateTime.MinValue;
         private bool _isProcessing = false;
@@ -59,7 +58,6 @@ namespace PhanMemThiDua2026
             MaximizeBox = false;
             MinimizeBox = false;
             CancelButton = btn_Thoat;
-            // text_MatKhau.UseSystemPasswordChar = true;
         }
         // 4. QUẢN LÝ SỰ KIỆN
         private void RegisterEvents()

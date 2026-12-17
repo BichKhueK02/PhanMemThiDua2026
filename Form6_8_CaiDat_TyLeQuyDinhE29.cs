@@ -9,8 +9,6 @@ namespace PhanMemThiDua2026
     public partial class Form6_8_CaiDat_TyLeQuyDinhE29 : Form
     {
         private readonly string _csdl2Path = Module_DanduongGPS.DuongDanCSDL2;
-        //private readonly Color _focusColor = Color.FromArgb(0, 120, 215); // xanh chuẩn Win
-        //private readonly Color _normalColor = Color.FromArgb(200, 200, 200);
         public static event Action? OnQuyDinhChanged;
         // 1. Thêm biến Timer để quản lý thông báo
         private CancellationTokenSource? _ctsLuuDuLieu;
@@ -506,7 +504,6 @@ WHERE ID BETWEEN 1 AND @soHang";
                     string tenTrungDoan = Module_BaoMatAES.GiaiMa(reader["TenTrungDoan"]?.ToString() ?? "");
                     string dong1 = Module_BaoMatAES.GiaiMa(reader["textBox1_TenTrungDoanDong1"]?.ToString() ?? "");
                     string tenDayDu = $"{dong1} {tenTrungDoan}".Trim();
-                    //groupBox_TyLeTheoQuyDinh.Text = $"{tenDayDu} QUY ĐỊNH";
                     groupBox_TyLeTheoQuyDinh.Text =
     Module_TaiKhoan.LaPhienBanTanBinh()
         ? $"{tenDayDu} QUY ĐỊNH - TỶ LỆ THI ĐUA {Module_TaiKhoan.TenTB_InHoa}"

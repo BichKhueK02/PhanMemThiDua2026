@@ -275,7 +275,6 @@ namespace PhanMemThiDua2026
         // =====================================================================================
         //  NÚT / TRẠNG THÁI
         // =====================================================================================
-        //private void btnThoat_Click(object? sender, EventArgs e) => DongVaQuayLaiPhanLoai();
         private void kryptonButton1_Dong_Click(object? sender, EventArgs e) => DongVaQuayLaiPhanLoai();
         private void DongVaQuayLaiPhanLoai()
         {

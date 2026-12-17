@@ -22,10 +22,8 @@ namespace PhanMemThiDua2026
         private readonly string _connectionString;
         // Bảng dữ liệu làm việc trong RAM (DefaultView luôn sắp theo STT)
         private DataTable? _dtGoc;
-        //private int _currentSelectedID = 0;
         private bool _dangXuLyHuongDan = false;
         private bool _coThayDoiDuLieu = false;
-        //private string _ketQuaDongBo = string.Empty;
         // ===== Trạng thái =====
         private bool _daNapXong = false;           // dữ liệu đã lên lưới
         private bool _dangLamMoi = false;          // chống bấm "Làm mới" chồng nhau
@@ -1197,7 +1195,6 @@ namespace PhanMemThiDua2026
         }
         private void XoaTrangCacControl()
         {
-            //_currentSelectedID = 0;
             textBox_HoVaTen.Text = string.Empty;
             textBox_SoHieu.Text = string.Empty;
             textBox_NamSinh.Text = string.Empty;
@@ -1744,7 +1741,6 @@ namespace PhanMemThiDua2026
                 if (dtNhap.Rows.Count == 0)
                 {
                     transaction.Commit();
-                    //_ketQuaDongBo = $"Đã nạp {dtNhap.Rows.Count} CBCS từ DanhSach_Nhap vào DanhSach";
                     return true;
                 }
                 HashSet<string> cotDanhSachNhap = new HashSet<string>(
@@ -1852,7 +1848,6 @@ SET STT = (SELECT NewSTT FROM Ranked WHERE Ranked.ID = {BangGoc}.ID),
     ThuTuSapXep = (SELECT NewSTT FROM Ranked WHERE Ranked.ID = {BangGoc}.ID);";
                 ChayLenhNhanhHoacCu(conn, transaction, chuanHoaSttNhanh, chuanHoaSttSql);
                 transaction.Commit();
-                //_ketQuaDongBo = $"Đã nạp {dtNhap.Rows.Count} CBCS từ DanhSach_Nhap vào DanhSach";
                 return true;
             }
             catch
@@ -1944,7 +1939,6 @@ SET STT = (SELECT NewSTT FROM Ranked WHERE Ranked.ID = {BangGoc}.ID),
             }
         }
         //  NHÃN THEO PHIÊN BẢN
-        //private void CapNhatLabelTheoPhienBan() => ApDungNhanTheoPhienBan(KiemTraLaTanBinh());
         private void ApDungNhanTheoPhienBan(bool laTanBinh)
         {
             try
@@ -1986,7 +1980,6 @@ SET STT = (SELECT NewSTT FROM Ranked WHERE Ranked.ID = {BangGoc}.ID),
                 PhanLoai = drv["PhanLoai"]?.ToString() ?? "",
                 GhiChu = drv["GhiChu"]?.ToString() ?? ""
             };
-            //_currentSelectedID = dto.ID;
             textBox_HoVaTen.Text = dto.HoVaTen;
             textBox_SoHieu.Text = dto.SoHieu;
             textBox_NamSinh.Text = dto.NamSinh;

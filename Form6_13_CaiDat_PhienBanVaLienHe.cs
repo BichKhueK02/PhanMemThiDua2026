@@ -45,7 +45,6 @@ namespace PhanMemThiDua2026
         }
         #region Thông tin chữ ký số (Textbox + màu)
     private const string PLACEHOLDER = "—";
-    //private const string DATE_FORMAT = "dd/MM/yyyy";
     /// <summary>
     /// Kết quả xác thực chữ ký số — tách biệt hoàn toàn khỏi tầng hiển thị (UI),
     /// giúp hàm kiểm tra có thể unit-test độc lập, không phụ thuộc Form/Control.

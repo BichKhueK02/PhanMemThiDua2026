@@ -1214,9 +1214,6 @@ namespace PhanMemThiDua2026
             if (coChu == null || Math.Abs(coChu.Value - rtb.Font.Size) < 0.01f) return;
             Module_HamDungChung.DoiFont(rtb, new Font(rtb.Font.FontFamily, coChu.Value, rtb.Font.Style));
         }
-        //private void kryptonButton1_Thoat_Click(object? sender, EventArgs e)
-        //{
-            //// 1. Tìm Form 50 (Thống kê khen thưởng năm cũ) trong RAM
         private void xoaTimKiem_ToolStripMenuItem_Click(object? sender, EventArgs e)
         {
             if (kryptonButton_LamMoiCacOTimKiem == null ||

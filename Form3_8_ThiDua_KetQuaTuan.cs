@@ -79,39 +79,6 @@ namespace PhanMemThiDua2026
 
         // ===================== HÀNG THEO LỊCH =====================
         /// <summary>Dựng lại các hàng nếu chế độ / lịch đổi (lần đầu hoặc sau khi cài lại lịch ở Form6_7_CaiDat_LichXet).</summary>
-        //internal void DamBaoBoCuc(CheDoDoiTuong cheDo)
-        //{
-        //    var lich = Module_LichXet.LichXet(cheDo);
-        //    string chuKy = cheDo + "|" + string.Join(";", lich.Select(d => $"{d.So}:{d.Thang}/{d.Nam}>{d.ThangKetQua}/{d.NamKetQua}"));
-        //    if (chuKy == _chuKyLich) return;
-        //    _chuKyLich = chuKy;
-        //    _cheDo = cheDo;
-        //    var g = dataGridView_LichXet;
-        //    g.SuspendLayout();
-        //    try
-        //    {
-        //        g.Rows.Clear();
-        //        foreach (var d in lich)
-        //        {
-        //            string nhan = Module_LichXet.NhanThang(d.Thang, d.Nam);
-        //            // Kết quả ghi cho tháng kế tiếp => nêu rõ trên nhãn hàng
-        //            if (d.ThangKetQua != d.Thang || d.NamKetQua != d.Nam)
-        //                nhan += $" → KQ {Module_LichXet.NhanThang(d.ThangKetQua, d.NamKetQua).ToLowerInvariant()}";
-        //            int i = g.Rows.Add(nhan, "", "", "", "", "");
-        //            g.Rows[i].Tag = d;
-        //        }
-        //        // Chiều cao form theo số hàng (1..6 tháng), lưới không cần thanh cuộn
-        //        int canCao = g.ColumnHeadersHeight + g.Rows.Cast<DataGridViewRow>().Sum(r => r.Height) + 2;
-        //        int lech = canCao - g.Height;
-        //        if (lech != 0) ClientSize = new Size(ClientSize.Width, ClientSize.Height + lech);
-        //        var dau = lich.FirstOrDefault();
-        //        var cuoi = lich.LastOrDefault();
-        //        label_ChuThich.Text = dau == null ? "" :
-        //            $"Lịch xét {TenDoiTuong}: {lich.Count} tháng, từ {Module_LichXet.NhanThang(dau.Thang, dau.Nam)} " +
-        //            $"đến {Module_LichXet.NhanThang(cuoi!.Thang, cuoi.Nam)} - mỗi tháng 4 tuần lấy kết quả xét tháng (đổi trong Cài đặt > Lịch xét).";
-        //    }
-        //    finally { g.ResumeLayout(); }
-        //}
 
 
         internal void DamBaoBoCuc(CheDoDoiTuong cheDo)
@@ -214,23 +181,6 @@ namespace PhanMemThiDua2026
                 Location = new Point(Math.Max(vungLamViec.Left + 8, x), Math.Max(vungLamViec.Top + 8, y));
             }
         }
-        //private void Luoi_CellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)
-        //{
-        //    if (e.ColumnIndex <= 0 || e.RowIndex < 0 || e.CellStyle == null) return;
-        //    (Color nen, Color chu) = Convert.ToString(e.Value) switch
-        //    {
-        //        Module_HeThong.Loai_1 => (Color.ForestGreen, Color.White),
-        //        Module_HeThong.Loai_2 => (Color.LightGreen, Color.Black),
-        //        Module_HeThong.Loai_3 => (Color.Yellow, Color.Black),
-        //        Module_HeThong.Loai_4 => (Color.Red, Color.White),
-        //        _ => (Color.White, Color.Black)
-        //    };
-        //    e.CellStyle.BackColor = nen;
-        //    e.CellStyle.ForeColor = chu;
-        //    e.CellStyle.SelectionBackColor = ControlPaint.Dark(nen, 0.05f);
-        //    e.CellStyle.SelectionForeColor = chu;
-        //    if (e.ColumnIndex == Cot_KetQua.Index) e.CellStyle.Font = _fontKetQua ??= new Font(dataGridView_LichXet.DefaultCellStyle.Font ?? Font, FontStyle.Bold);
-        //}
 
 
         /// <summary>
@@ -361,25 +311,6 @@ namespace PhanMemThiDua2026
         }
          //  Nếu bạn muốn tô thêm chấm tròn màu nhỏ trước chữ(ví dụ `● Loại 2`) hay giữ nguyên chữ không chấm thì báo mình chỉnh tiếp nhé.
         /// <summary>Vẽ ô bình thường rồi thêm dấu ▾ nhỏ ở bên phải (ô chọn, khi được sửa, không đang mở hộp chọn).</summary>
-        //private void Luoi_CellPainting(object? sender, DataGridViewCellPaintingEventArgs e)
-        //{
-        //    if (_chiXem || e.RowIndex < 0 || e.ColumnIndex <= 0 || e.Graphics == null) return;
-        //    var g = dataGridView_LichXet;
-        //    if (g.IsCurrentCellInEditMode && g.CurrentCell?.RowIndex == e.RowIndex && g.CurrentCell.ColumnIndex == e.ColumnIndex) return;
-        //    e.Paint(e.CellBounds, DataGridViewPaintParts.All);
-        //    float k = g.DeviceDpi / 96f;
-        //    float w = 8f * k, h = 4.5f * k;
-        //    float x = e.CellBounds.Right - 10f * k - w, y = e.CellBounds.Top + (e.CellBounds.Height - h) / 2f;
-        //    Color nen = e.CellStyle?.BackColor ?? Color.White;
-        //    // màu mũi tên theo độ sáng nền: nền đậm (Loại 1, Loại 4) => trắng mờ; nền sáng => xám
-        //    Color mau = nen.GetBrightness() < 0.45f ? Color.FromArgb(220, 255, 255, 255) : Color.FromArgb(140, 90, 100, 115);
-        //    var cu = e.Graphics.SmoothingMode;
-        //    e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-        //    using (var but = new Pen(mau, 1.6f * k) { StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round })
-        //        e.Graphics.DrawLines(but, new[] { new PointF(x, y), new PointF(x + w / 2f, y + h), new PointF(x + w, y) });
-        //    e.Graphics.SmoothingMode = cu;
-        //    e.Handled = true;
-        //}
 
         // ===================== NẠP / LƯU =====================
         /// <summary>

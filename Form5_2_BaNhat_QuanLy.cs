@@ -40,7 +40,6 @@ namespace PhanMemThiDua2026
             return new BangDuLieu(Module_CheDoDoiTuong.BaNhat(c), Module_CheDoDoiTuong.SoVangBaNhat(c));
         }
         private string TenBangDanhSachBaNhat => LayBang().DanhSach;
-        //private string TenBangSoVangHienTai => LayBang().SoVang;
         private bool _dangLamMoiCSDL;
         private bool _daKhoiTaoToolTip;
         private bool _daCauHinhGrid;
@@ -208,8 +207,6 @@ namespace PhanMemThiDua2026
         }
         private static string DocChuoi(SqliteDataReader rd, int i) => rd.IsDBNull(i) ? "" : rd.GetString(i);
         private static string DocGiai(SqliteDataReader rd, int i) => SafeGiaiMa(rd.IsDBNull(i) ? null : rd.GetString(i));
-        //private static void BaoVoBaNhatCanNapLai()
-            //=> Application.OpenForms.OfType<Form5_1_BaNhat_Vo>().FirstOrDefault()?.DanhDauCanNapLai();
         private static void BaoVoBaNhatCanNapLaiSoVang()
             => Application.OpenForms.OfType<Form5_1_BaNhat_Vo>().FirstOrDefault()?.DanhDauCanNapLaiSoVang();
         // Khóa form cha + hiện Form_Loading; Dispose là mở khóa lại. Idempotent.
@@ -1622,15 +1619,6 @@ VALUES (@stt, @p0, @sh, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @tb, @sott,
             }
         }
         // ===================== XUẤT EXCEL =====================
-        //public static string VietHoaChuDau(string input)
-        //{
-            //if (string.IsNullOrWhiteSpace(input))
-                //return "";
-            //// 1. Chuyển toàn bộ chuỗi về chữ thường (để đảm bảo "ĐOÀN" thành "đoàn")
-            //string s = input.Trim().ToLower();
-            //// 2. Viết hoa chữ cái đầu tiên và nối với phần còn lại đã ở dạng chữ thường
-            //return char.ToUpper(s[0]) + s.Substring(1);
-        //}
         /// <summary>
         /// Hàm gán giá trị và gạch chân 1/2 độ dài chính giữa cho ô Excel (Chuẩn thể thức)
         /// </summary>

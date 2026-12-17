@@ -11,23 +11,14 @@ namespace PhanMemThiDua2026
     //TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026
     public partial class Form6_1_CaiDat_TrangChinh : Form
     {
-        //private bool _dataChanged = false;
         private bool _isLoading = true;
         private readonly string _csdl2Path = Module_DanduongGPS.DuongDanCSDL2;
         private readonly string _csdl3Path = Module_DanduongGPS.DuongDanCSDL3;
-        //private const int MAX_TOMTAT = 850;
-        //private const int ABSOLUTE_MAX = 2000; // Giới hạn tuyệt đối ký tự cấm lưu Meo cam chia sẽ
         private bool _hasLoaded = false;
-        //private const float FONT_DEFAULT = 14f;
-        //private float _currentFontSize = FONT_DEFAULT;
-        //private Font? _dynamicRichTextFont;
         private string _doiTuongBanDau = string.Empty; // "4. Chế độ sử dụng" - 4. Đối tượng sử dụng phần mềm -  đang áp dụng trong phiên (khác bản vừa lưu => đổi chế độ)
         private Task<DuLieuKhoiTao>? _tacVuDocTruoc;   // đọc CSDL sớm khi trang được mở lúc chưa nạp sẵn (ChuanBiHienLanDau)
         private bool _daChuanBi;
         private int _namDangApDung;                    // "Năm hiện tại" các trang đang dùng (khác bản vừa lưu => báo đổi năm)
-        // 🔥 BIẾN CACHE FONT TĨNH (Tối ưu RAM & GDI+ handle cho toàn bộ Form ảo và thông báo)
-        //private Dictionary<KryptonButton, System.Windows.Forms.Label> _menuMap;
-        //private Color _defaultLabelColor;
         // Biến dùng để chống lỗi ẩn nhầm thông báo nếu người dùng bấm Lưu liên tục
         private int _thongBaoCounter = 0;
         private int _statusLabelCounter = 0; // Chống ẩn nhầm nếu kích hoạt tác vụ liên tiếp
@@ -39,7 +30,6 @@ namespace PhanMemThiDua2026
         private bool _daKhoiTaoToolTip = false; // chống gọi lặp lãng phí RAM
         private readonly Color _focusColor = Color.FromArgb(0, 120, 215);
         private readonly Dictionary<Control, Color> _originalBorderColors = new();
-        //private static bool _pragmaInitialized = false;
         private sealed class CauHinhData
         {
             // Tab 1
@@ -249,72 +239,6 @@ namespace PhanMemThiDua2026
     Debug.WriteLine($"[Form6_1_CaiDat_TrangChinh] Load xong tổng cộng {sw.ElapsedMilliseconds} ms");
 #endif
         }
-        /// <summary>
-        ///        private async void Form6_1_CaiDat_TrangChinh_Load(object? sender, EventArgs e)
-        /// </summary>
-        /// <returns></returns>
-        //        {
-        //            if (_hasLoaded) return;
-        //            _isLoading = true;
-        //            if (label1_ThongBaoThanhCong != null)
-        //                label1_ThongBaoThanhCong.Visible = false;
-        //            if (toolStripStatusLabel1 != null)
-        //            {
-        //                toolStripStatusLabel1.Text = string.Empty;
-        //                toolStripStatusLabel1.Visible = false;
-        //            }
-        //#if DEBUG
-        //    var sw = Stopwatch.StartNew();
-        //#endif
-        //            // ---- (A) Phần giao diện nhẹ, KHÔNG đụng CSDL: làm ngay trên UI ----
-        //            InitToolTips();
-        //            LoadComboBoxCauHinh();
-        //            comboBox1_TuDongXoaNhatKy.Items.Clear();
-        //            comboBox1_TuDongXoaNhatKy.Items.AddRange(new object[]
-        //            {
-        //        "Không xóa",
-        //        "1000 dòng xóa tự động",
-        //        "5000 dòng xóa tự động",
-        //        "10000 dòng xóa tự động"
-        //            });
-        //            NapDanhSachNam();
-        //            // ---- (B) Toàn bộ I/O + giải mã AES: chạy NGẦM, UI vẫn vẽ & phản hồi bình thường ----
-        //            DuLieuKhoiTao d = await Task.Run(DocDuLieuKhoiTao);
-        //            if (IsDisposed) return;
-        //#if DEBUG
-        //    Debug.WriteLine($"[Form6_1_CaiDat_TrangChinh] Đọc CSDL ngầm xong sau {sw.ElapsedMilliseconds} ms");
-        //#endif
-        //            // ---- (C) Đổ dữ liệu lên giao diện – ĐÚNG THỨ TỰ của code gốc ----
-        //            comboBox1_TuDongXoaNhatKy.SelectedItem = d.TuDongXoa;   // gốc: LoadComboBoxTuDongXoa
-        //            ApDanhSachKyHieuChung(d);                               // gốc: NapDanhSachKyHieuChung
-        //            ApDanhSachDonViVaKyHieu(d);                             // gốc: LoadDanhSachDonViVaKyHieu
-        //            ApCauHinhChung(d);                                      // gốc: LoadTatCaCauHinhTuCSDL2
-        //            InitFocusHighlightCaiDat();
-        //            ApThongTinTuCSDL(d);                                    // gốc: LoadFromSQLite
-        //            if (d.CoDonViBanHanh)                                   // gốc: Load_DonViBanHanhToTrinh
-        //                kryptonTextBox1_DonViBanHanhToTrinh.Text = d.DonViBanHanh;
-        //            if (comboBox1_ThoiGianThayDoiAnh != null)
-        //            {
-        //                if (comboBox1_ThoiGianThayDoiAnh.Items.Count == 0)
-        //                    comboBox1_ThoiGianThayDoiAnh.Items.AddRange(["Mặc định", "15 giây", "30 giây", "1 phút"]);
-        //                comboBox1_ThoiGianThayDoiAnh.Text = Module_HinhAnhTrangChu.DocCauHinhThoiGian();
-        //            }
-        //            GanSuKien();
-        //            BeginInvoke(() =>
-        //            {
-        //                if (kryptonButton_LuuThongTin?.CanFocus == true)
-        //                    kryptonButton_LuuThongTin.Focus();
-        //                comboBox_KyHieu_TenTrungDoan.SelectionLength = 0;
-        //                comboBox_KyHieu_TenTieuDoan.SelectionLength = 0;
-        //                if (comboBox_TenTieuDoan != null) comboBox_TenTieuDoan.SelectionLength = 0;
-        //                if (comboBox1_NamHienTai != null) comboBox1_NamHienTai.SelectionLength = 0;
-        //            });
-        //            _isLoading = false;
-        //            _hasLoaded = true;
-        //#if DEBUG
-        //    Debug.WriteLine($"[Form6_1_CaiDat_TrangChinh] Load xong tổng cộng {sw.ElapsedMilliseconds} ms");
-        //#endif
-        //        }
         // ------------------------------- 4. ĐỌC NGẦM (KHÔNG ĐỤNG CONTROL NÀO) -------------------
         private DuLieuKhoiTao DocDuLieuKhoiTao()
         {
@@ -330,7 +254,6 @@ namespace PhanMemThiDua2026
                 using var cn = new SqliteConnection(BuildConnectionString(csdl2Path));
                 cn.Open();
                 ApplySQLitePragma(cn);
-                //_pragmaInitialized = true;
                 DocDonVi(cn, d);
                 DocCauHinhChung(cn, d);
                 DocThongTin(cn, d);
@@ -563,33 +486,9 @@ namespace PhanMemThiDua2026
             textBox.StateCommon.Border.Width = 1;
             textBox.Invalidate();
         }
-                //// Đảm bảo cấu trúc các bảng phụ tồn tại trước khi đọc
-                //// ĐỌC CHUNG 1 LƯỢT DỮ LIỆU
-                //using (var cmd = cn.CreateCommand())
-                //{
-                    //// Nạp tĩnh màu sắc Menu
-                    //if (comboBox_MauSacMenu.Items.Count == 0)
-                        //comboBox_MauSacMenu.Items.AddRange(new object[] { "Mặc định", "Xanh lá", "Xanh dương", "Xám trắng" });
-                    //// Nạp tĩnh Sự kiện thoát
-                        //// Set Năm
-                        //if (!reader.IsDBNull(0) && int.TryParse(reader[0].ToString(), out int nam))
-                            //comboBox1_NamHienTai.SelectedItem = nam;
-                        //// Set Hướng dẫn
-                        //string cheDo = reader.IsDBNull(1) ? "Chế độ web" : reader[1].ToString();
-                        //comboBox1_XemHuongDanSuDung.SelectedItem = comboBox1_XemHuongDanSuDung.Items.Contains(cheDo) ? cheDo : "Chế độ web";
-                        //// Set Màu
-                        //string mau = reader.IsDBNull(2) ? "Mặc định" : reader[2].ToString();
-                        //comboBox_MauSacMenu.SelectedItem = comboBox_MauSacMenu.Items.Contains(mau) ? mau : "Mặc định";
-                        //// Set Sự kiện thoát
-                        //if (!reader.IsDBNull(3))
-                            //comboBox1_ChonSuKienThoat.Text = Module_BaoMatAES.GiaiMa(reader[3].ToString());
-                        //else
-                            //comboBox1_ChonSuKienThoat.SelectedIndex = 0;
-                        //// Set Ký hiệu
         private void OnDataChanged(object? sender, EventArgs e)
         {
             if (_isLoading) return;
-            //_dataChanged = true;
         }
         private void InitToolTips()
         {
@@ -730,7 +629,6 @@ namespace PhanMemThiDua2026
         private void CheckBox1_ChoPhepGoiYTenTaiKhoan_CheckedChanged(object? sender, EventArgs e)
         {
             if (_isLoading) return;
-            //_dataChanged = true;
             checkBox1_ChoPhepGoiYTenTaiKhoan.ForeColor =
                 checkBox1_ChoPhepGoiYTenTaiKhoan.Checked ? Color.Green : Color.Red;
         }
@@ -767,7 +665,6 @@ PRAGMA busy_timeout=15000;
                 using var cn = new SqliteConnection(BuildConnectionString(_csdl2Path));
                 cn.Open();
                 ApplySQLitePragma(cn);
-                //_pragmaInitialized = true;
                 using var cmd = cn.CreateCommand();
                 cmd.CommandText = "SELECT * FROM ThongTin WHERE ID = 1 LIMIT 1;";
                 using var reader = cmd.ExecuteReader();
@@ -825,7 +722,6 @@ PRAGMA busy_timeout=15000;
                     checkBox1_ChoPhepDupChuotVaoAnhGoiYssaP.Checked = data.GoiYAnh == "TRUE";
                     checkBox1_ChoPhepDupChuotVaoAnhGoiYssaP.ForeColor = checkBox1_ChoPhepDupChuotVaoAnhGoiYssaP.Checked ? Color.Green : Color.Red;
                     NapOChongDoMatKhau();
-                    //_dataChanged = false;
                     // 3. MỞ LẠI SỰ KIỆN SAU KHI DỮ LIỆU ĐÃ ĐỊNH HÌNH
                     comboBox_DoiTuongPhanMem.TextChanged += comboBox_DoiTuongPhanMem_TextChanged;
                     comboBox_SoLuongDongChoPhepHienThi.TextChanged += OnDataChanged;
@@ -846,7 +742,6 @@ PRAGMA busy_timeout=15000;
         private void checkBox1_ChoPhepDupChuotVaoAnhGoiYssaP_CheckedChanged(object? sender, EventArgs e)
         {
             if (_isLoading) return; // Chặn không báo lỗi khi Form đang tự động load dữ liệu
-            //_dataChanged = true;
             // Nếu người dùng vừa TICK chọn (bật tính năng)
             if (checkBox1_ChoPhepDupChuotVaoAnhGoiYssaP.Checked)
             {
@@ -1025,8 +920,6 @@ PRAGMA busy_timeout=15000;
                 // Duy nhất CSDL3 vẫn lưu riêng để tránh lock file
                 if (!string.IsNullOrWhiteSpace(comboBox1_TuDongXoaNhatKy.Text))
                     LuuTuDongXoaVaoCSDL(comboBox1_TuDongXoaNhatKy.Text.Trim());
-                // 🚀 GỌI HÀM LƯU TỜ TRÌNH TẠI ĐÂY
-                //Luu_DonViBanHanhToTrinh(kryptonTextBox1_DonViBanHanhToTrinh.Text);
                 // 🚀 TẤT CẢ CÁC BẢNG TRONG CSDL2 ĐƯỢC GOM GỌN VÀO HÀM NÀY
                 string thongBao = await SaveToSQLiteAsync();
                 if (thongBao.Contains("thành công", StringComparison.OrdinalIgnoreCase))
@@ -1268,32 +1161,6 @@ PRAGMA busy_timeout=15000;
             for (int i = 3; i <= 30; i++) ds[i - 3] = i.ToString("D2");
             comboBox_SoLuongDongChoPhepHienThi.Items.AddRange(ds);
         }
-        //public static void LuuSuKienThoat(string luaChon)
-        //{
-            //string dbPath = Module_DanduongGPS.DuongDanCSDL2;
-            //using var cn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(dbPath));
-            //cn.Open();
-            //// Mã hóa giá trị trước khi lưu
-            //string luaChonMaHoa = Module_BaoMatAES.MaHoa(luaChon);
-            //// Update ID = 1 nếu có
-            //using var cmdUpdate = cn.CreateCommand();
-            //cmdUpdate.CommandText = "UPDATE SuKien_ThoatPhanMem SET SuKien_DuocChon = @luaChon WHERE ID = 1";
-            //cmdUpdate.Parameters.AddWithValue("@luaChon", luaChonMaHoa);
-            //int rowsAffected = cmdUpdate.ExecuteNonQuery();
-            //// Nếu chưa có record với ID = 1 → insert mới (SQLite tự gán ID)
-            //// 1️⃣ Tạo bảng nếu chưa tồn tại
-            //// 2️⃣ Kiểm tra xem record ID = 1 có tồn tại không
-                    //// Nếu không tồn tại → tạo record mới với giá trị mặc định "Thoát ngay" đã mã hóa
-            //// 3️⃣ Lấy giá trị SuKien_DuocChon từ ID = 1
-            //using var cmdLoad = cn.CreateCommand();
-            //cmdLoad.CommandText = "SELECT SuKien_DuocChon FROM SuKien_ThoatPhanMem WHERE ID = 1";
-            //var result = cmdLoad.ExecuteScalar();
-            //// 4️⃣ Nếu null (không thể xảy ra) → trả về mặc định
-            //if (result == null)
-                //return "Thoát ngay";
-            //// 5️⃣ Giải mã và trả về
-            //return Module_BaoMatAES.GiaiMa(result.ToString());
-        //}
         private bool KiemTraDayDuCSDL(out string thongBaoThieu)
         {
             thongBaoThieu = string.Empty;
@@ -1734,7 +1601,6 @@ PRAGMA busy_timeout=15000;
                 checkBox1_ChoPhepGoiYTenTaiKhoan.ForeColor = checkBox1_ChoPhepGoiYTenTaiKhoan.Checked ? Color.Green : Color.Red;
                 checkBox1_ChoPhepDupChuotVaoAnhGoiYssaP.Checked = d.GoiYAnh == "TRUE";
                 checkBox1_ChoPhepDupChuotVaoAnhGoiYssaP.ForeColor = checkBox1_ChoPhepDupChuotVaoAnhGoiYssaP.Checked ? Color.Green : Color.Red;
-                //_dataChanged = false;
                 comboBox_DoiTuongPhanMem.TextChanged += comboBox_DoiTuongPhanMem_TextChanged;
                 comboBox_SoLuongDongChoPhepHienThi.TextChanged += OnDataChanged;
                 checkBox1_ChoPhepGoiYTenTaiKhoan.CheckedChanged += CheckBox1_ChoPhepGoiYTenTaiKhoan_CheckedChanged;
@@ -1810,11 +1676,6 @@ PRAGMA busy_timeout=15000;
                     MessageBoxIcon.Error);
             }
         }
-        //private void ToiUuControl(Control control)
-        //{
-            //if (control == null) return;
-            //control.SuspendLayout();
-            //// Bật DoubleBuffer cho mọi control
         #region CÁC SỰ KIỆN GIAO DIỆN (EVENTS)
         private void kryptonButton1_CaiDatFileExcel_Click(object sender, EventArgs e)
         {

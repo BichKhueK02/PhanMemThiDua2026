@@ -379,23 +379,6 @@ namespace PhanMemThiDua2026
             Module_NhatKy.OnNhatKyDaThayDoi -= Form1_9_HeThong_NhatKy_OnNhatKyDaThayDoi;
             base.OnFormClosed(e);
         }
-        //public void ThemNhatKyTucThoi(NhatKyModel itemMoi)
-        //{
-            //if (itemMoi == null) return;
-            //UIHelper.SafeInvoke(this, () =>
-            //{
-                //// 1. Giải mã và gán thuộc tính ngay cho bản ghi mới
-                //itemMoi.ThoiGian = GiaiMaAnToan(itemMoi.ThoiGianRaw);
-                //itemMoi.TaiKhoan = GiaiMaAnToan(itemMoi.TaiKhoanRaw);
-                //itemMoi.TenMay = GiaiMaAnToan(itemMoi.TenMayRaw);
-                //itemMoi.DaGiaiMaBoLoc = true;
-                //// Chuẩn hóa DateTime để bộ lọc ngày nhận diện được ngay
-                //// 2. Thêm vào đầu danh sách RAM
-                //_listFull.Insert(0, itemMoi);
-                //// 3. Tải lại bộ lọc và vẽ lại Grid
-                //ThucThiBoLocToanDienAsync();
-            //});
-        //}
         private async Task KiemTraVaTaoBangNhatKyAsync(string csdl3Path)
         {
             // 1. Kiểm tra đường dẫn file CSDL
@@ -605,12 +588,6 @@ namespace PhanMemThiDua2026
             kryptonDateTimePicker1_NgayThangNamKetThuc.Value =
                 ngayHienTai;
         }
-                        //// Giải mã dữ liệu phục vụ bộ lọc
-                        //item.ThoiGian = GiaiMaAnToan(item.ThoiGianRaw);
-                        //item.TaiKhoan = GiaiMaAnToan(item.TaiKhoanRaw);
-                        //item.TenMay = GiaiMaAnToan(item.TenMayRaw);
-                        //// Chuẩn hóa ngày để lọc nhanh
-                //// CHỈ COPY THÔ VÀO RAM, TUYỆT ĐỐI KHÔNG GIẢI MÃ Ở ĐÂY!
         private void CaiDatCot()
         {
             var dgv = kryptonDataGridView1;
@@ -710,14 +687,6 @@ namespace PhanMemThiDua2026
             };
             dgv.Columns.Add(col);
         }
-                //// 🔥 CHỈ GIẢI MÃ 2 CỘT QUAN TRỌNG ĐỂ PHỤC VỤ CHỨC NĂNG LỌC (Filter)
-                //// Thay vì dùng Parallel (dễ đụng chạm), ta có thể dùng vòng lặp thường hoặc Partitioner để kiểm soát số luồng.
-                //// Tối ưu nhất là dùng AsParallel().WithDegreeOfParallelism()
-                //int maxThreads = Environment.ProcessorCount / 2;
-                //if (maxThreads < 1) maxThreads = 1;
-                //listRaw.AsParallel().WithDegreeOfParallelism(maxThreads).ForAll(item =>
-                //{
-                    //// Chỉ giải mã Thời gian và Tài khoản
         private void KryptonDataGridView1_CellValueNeeded(object? sender, DataGridViewCellValueEventArgs e)
         {
             if (_listCurrentPage == null || e.RowIndex < 0) return;
@@ -1753,7 +1722,6 @@ namespace PhanMemThiDua2026
             toolStripStatusLabel2.ForeColor = Color.Black; // màu cố định, không "nhớ" màu cũ
             toolStripStatusLabel4.ForeColor = Color.Black;
         }
-        //private static void GiaiMaChoBoLoc(NhatKyModel item) => GiaiMaChoBoLoc(item, null);
         // memo: cùng một chuỗi mã hóa (Tên máy / ID máy trong cùng một đợt ghi) chỉ giải mã 1 lần
         private static string GiaiMaCoNho(string raw, ConcurrentDictionary<string, string>? memo)
         {

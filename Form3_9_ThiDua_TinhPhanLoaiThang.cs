@@ -13,7 +13,6 @@ namespace PhanMemThiDua2026
         private DataTable _dtGoc;
         private DataTable _dtXuLy;
         private DataView _dvHienThi;
-        //private DataTable _dtData;
         private bool _isTanBinh;
         private Dictionary<string, string> _mapCotThoiGian = new Dictionary<string, string>();
         private List<string> _danhSachThoiGianGoc = new List<string>();
@@ -46,7 +45,6 @@ namespace PhanMemThiDua2026
                 _dtGoc = new DataTable();
                 _dtXuLy = new DataTable();
             }
-            //_dtData = _dtXuLy;
             ThemCotXuLy(_dtXuLy);
             _dvHienThi = new DataView(_dtXuLy);
             // Gắn sự kiện (Load đã gắn trong Designer: gắn thêm ở đây thì Load chạy 2 lần)

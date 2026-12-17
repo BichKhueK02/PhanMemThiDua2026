@@ -10,13 +10,13 @@ namespace PhanMemThiDua2026
 {
     public partial class Form3_2_ThiDua_CaNhan : Form
     {
+        #region Khai báo, khởi tạo và nạp lần đầu
         private readonly string _csdl2Path = Module_DanduongGPS.DuongDanCSDL2;
         private readonly string _csdl4Path = Module_DanduongGPS.DuongDanCSDL4;
         // Font dùng chung, tránh rò rỉ GDI handle
         private static readonly Font _fontGridHeader = new Font(Module_HeThong.TenFontHeThong, 9.5F, FontStyle.Bold);
         private static readonly Font _fontGridCell = new Font(Module_HeThong.TenFontHeThong, 9.5F, FontStyle.Regular);
         private static readonly Font _fontGridHighlight = new Font(Module_HeThong.TenFontHeThong, 9.5F, FontStyle.Bold);
-        //public bool DaLoadDuLieu { get; set; } = false;
         private DataTable? dtDanhSachGoc;
         private List<string> _cotPhatSinhCacheThongKe = new List<string>();
         private bool _dangMoThongKeTapThe = false;
@@ -318,9 +318,8 @@ namespace PhanMemThiDua2026
             };
             CapNhatPhienBanPhanMem();
         }
-        // =====================================================================
-        //  ĐỌC DANH SÁCH GỐC (CSDL2.DanhSach): GHI CHÚ + STT, CHỈ MỘT LẦN ĐỌC / GIẢI MÃ
-        // =====================================================================
+        #endregion
+        #region ĐỌC DANH SÁCH GỐC (CSDL2.DanhSach): GHI CHÚ + STT, CHỈ MỘT LẦN ĐỌC / GIẢI MÃ
         private sealed class DuLieuDanhSach
         {
             public Dictionary<string, string> GhiChu = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase); // khóa: SoHieu
@@ -387,9 +386,8 @@ namespace PhanMemThiDua2026
             if (r != null) { _sttCache = r.STT; return r.STT; }
             return null;
         }
-        // =====================================================================
-        //  NẠP DỮ LIỆU: CHẾ ĐỘ THƯỜNG (<= NGUONG_DU_LIEU dòng)
-        // =====================================================================
+        #endregion
+        #region NẠP DỮ LIỆU: CHẾ ĐỘ THƯỜNG (<= NGUONG_DU_LIEU dòng)
         private sealed class GoiThuong
         {
             public DataTable Bang = null!;
@@ -644,9 +642,8 @@ namespace PhanMemThiDua2026
             ApDungGoiThuong(g);
             ApplyFilter_Standard();
         }
-        // =====================================================================
-        //  NẠP DỮ LIỆU: CHẾ ĐỘ DATAMAX (> NGUONG_DU_LIEU dòng)
-        // =====================================================================
+        #endregion
+        #region NẠP DỮ LIỆU: CHẾ ĐỘ DATAMAX (> NGUONG_DU_LIEU dòng)
         private static string Doc(SqliteDataReader rd, int o) => o < 0 || rd.IsDBNull(o) ? "" : (rd.GetValue(o)?.ToString() ?? "");
         // Ô không mã hóa lặp lại rất nhiều (xếp loại, tình trạng, tổng loại...): cả bảng dùng chung 1 chuỗi cho mỗi giá trị
         private static string DocGon(SqliteDataReader rd, int o, Dictionary<string, string> kho)
@@ -947,9 +944,8 @@ namespace PhanMemThiDua2026
         {
             return Module_DonVi.LayThuTu(donVi);
         }
-        // =====================================================================
-        //  LỌC
-        // =====================================================================
+        #endregion
+        #region LỌC
         public void ApplyFilter() => _ = LocLaiAsync();
         // Bản chờ được: dùng khi cần đọc _filteredIndexes ngay sau khi lọc xong
         private Task LocLaiAsync()
@@ -1215,9 +1211,8 @@ namespace PhanMemThiDua2026
             }
             catch { e.Value = string.Empty; }
         }
-        // =====================================================================
-        //  TẢI LẠI TOÀN BỘ
-        // =====================================================================
+        #endregion
+        #region TẢI LẠI TOÀN BỘ
         private long _soLanThayDoiLucNap;
         // Trả về Task để Form 2 có thể 'await' chờ nạp xong
         public async Task ReloadData()
@@ -1519,9 +1514,8 @@ namespace PhanMemThiDua2026
                 grid.RowHeadersDefaultCellStyle.ForeColor,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
         }
-        // =====================================================================
-        //  CẬP NHẬT MỘT DÒNG
-        // =====================================================================
+        #endregion
+        #region CẬP NHẬT MỘT DÒNG
         // Đọc lại 1 dòng từ CSDL4 rồi vá vào RAM (DataTable hoặc bộ đệm DataMax) và lọc lại lưới.
         // Giữ chữ ký cũ cho các form khác gọi; muốn chờ lọc xong thì dùng RefreshRowFromDbAsync.
         public void RefreshRowFromDb(string id) => _ = RefreshRowFromDbAsync(id);
@@ -1655,9 +1649,8 @@ namespace PhanMemThiDua2026
             }
             catch { return input; }
         }
-        // =====================================================================
-        //  ĐỒNG BỘ DANH SÁCH GỐC (CSDL2) -> BẢNG THỐNG Kê (CSDL4)
-        // =====================================================================
+        #endregion
+        #region ĐỒNG BỘ DANH SÁCH GỐC (CSDL2) -> BẢNG THỐNG Kê (CSDL4)
         // Thêm người mới, đổi tình trạng, chép lại họ tên/đơn vị khi lệch, rồi tính lại Tổng loại 1..4.
         // Toàn bộ ghi trong MỘT giao dịch.
         // Trả về true nếu CSDL4 vừa bị ghi (người gọi phải đọc lại).
@@ -1874,9 +1867,8 @@ namespace PhanMemThiDua2026
             upd.Parameters.AddWithValue("@ID", id);
             upd.ExecuteNonQuery();
         }
-        // =====================================================================
-        //  ĐỊNH DẠNG LƯỚI
-        // =====================================================================
+        #endregion
+        #region ĐỊNH DẠNG LƯỚI
         // Style CHUNG của lưới (không phụ thuộc cột)
         private static void DinhDangKhungLuoi(DataGridView grid)
         {
@@ -2028,9 +2020,8 @@ namespace PhanMemThiDua2026
             }
             catch (Exception ex) { Debug.WriteLine("Lỗi định dạng cột: " + ex.Message); }
         }
-        // =====================================================================
-        //  NÚT ĐỒNG BỘ (F6)
-        // =====================================================================
+        #endregion
+        #region NÚT ĐỒNG BỘ (F6)
         private async void kryptonButton_CapNhat_Click(object? sender, EventArgs e)
         {
             if (Interlocked.Exchange(ref _dangXuLyLuongNen, 1) == 1) { NK("DongBo(F6): bỏ qua (đang bận)"); return; }
@@ -2050,7 +2041,6 @@ namespace PhanMemThiDua2026
                 await NapLaiBoLocVaLocAsync(datLaiTinhTrang: false);
                 try
                 {
-                    //string noiDungTB = "Đồng bộ dữ liệu csdl2 sang csdl4 thành công!";
                     string noiDungTB = "Đồng bộ csdl2 → csdl4 xong!";
                     Module_ThongBao.ThanhCong(noiDungTB);
                     Module_NhatKy.GhiNhatKy(
@@ -2112,10 +2102,8 @@ namespace PhanMemThiDua2026
             dgv.CurrentCell = dgv.Rows[hit.RowIndex].Cells[cot];
             dgv.Rows[hit.RowIndex].Selected = true;
         }
-        // =====================================================================
-        //  ĐỒNG BỘ GHI CHÚ TỪ FORM6 (CSDL2 - DanhSach) -> FORM15, KHÔNG CẦN LOAD LẠI TOÀN BỘ
-        //  Chỉ đọc lại GhiChu + STT rồi vá thẳng vào RAM và vẽ lại lưới.
-        // =====================================================================
+        #endregion
+        #region ĐỒNG BỘ GHI CHÚ TỪ FORM6 (CSDL2 - DanhSach) -> FORM15, KHÔNG CẦN LOAD LẠI TOÀN BỘ Chỉ đọc lại GhiChu + STT rồi vá thẳng vào RAM và vẽ lại lưới.
         private int _dangDongBoGhiChu = 0;
         private volatile bool _canDongBoGhiChuLai = false;
         public async Task CapNhatGhiChuTuCSDL2Async()
@@ -2211,9 +2199,8 @@ namespace PhanMemThiDua2026
             }
             return coThayDoi;
         }
-        // =====================================================================
-        //  BỘ LỌC GHI CHÚ (comboBox1_GhiChu)
-        // =====================================================================
+        #endregion
+        #region BỘ LỌC GHI CHÚ (comboBox1_GhiChu)
         private void comboBox1_GhiChu_SelectedIndexChanged(object? sender, EventArgs e)
         {
             if (_tamHoanLoc > 0) return;
@@ -2494,18 +2481,6 @@ namespace PhanMemThiDua2026
                 suaThongTin_ToolStripMenuItem.Visible = false;
             }
         }
-        //// Mục "Xóa dữ liệu CBCS": chọn 1 dòng thì nối họ tên, nhiều dòng thì hiện số dòng
-        //private void CapNhatMenuXoaDuLieu()
-        //{
-        //    try
-        //    {
-        //        int soChon = kryptonDataGridView1.Rows.GetRowCount(DataGridViewElementStates.Selected);
-        //        xoaDuLieu_ToolStripMenuItem.Text = soChon > 1
-        //            ? $"Xóa dữ liệu CBCS ({soChon:N0} dòng đã chọn)"
-        //            : Module_MenuChuotPhai.NoiHoTen("Xóa dữ liệu CBCS", soChon == 1 ? LayCacDongDangChon().FirstOrDefault().hoTen : null);
-        //    }
-        //    catch { xoaDuLieu_ToolStripMenuItem.Text = "Xóa dữ liệu CBCS"; }
-        //}
         // Mục "Xóa dữ liệu CBCS": chọn 1 dòng thì nối họ tên, nhiều dòng thì giữ tên mặc định
    
         private void CapNhatMenuXoaDuLieu()
@@ -2574,10 +2549,6 @@ namespace PhanMemThiDua2026
                 Debug.WriteLine($"Lỗi mở form thống kê tập thể: {ex.Message}");
             }
         }
-        //private void xoaCot_ToolStripMenuItem_Click(object? sender, EventArgs e)
-        //{
-            //bool laTanBinh = HienThiTanBinh;
-            //// Cột cấm xóa: cột cơ bản của bảng + GhiChu (cột ảo lấy từ CSDL2)
         private void xoaDuLieuThiDuaThang_ToolStripMenuItem_Click(object? sender, EventArgs e)
         {
             try
@@ -2820,9 +2791,8 @@ namespace PhanMemThiDua2026
             }
             catch { return "Không xác định"; }
         }
-        // =====================================================================
-        //  TÍNH PHÂN LOẠI (Form3_9_ThiDua_TinhPhanLoaiThang): dựng sẵn lúc rảnh, giữ trong RAM, mở lại tức thì
-        // =====================================================================
+        #endregion
+        #region TÍNH PHÂN LOẠI (Form3_9_ThiDua_TinhPhanLoaiThang): dựng sẵn lúc rảnh, giữ trong RAM, mở lại tức thì
         private Form3_9_ThiDua_TinhPhanLoaiThang? _f36;
         private int _phienDuLieu;                  // tăng mỗi khi dữ liệu trong RAM đổi
         private int _phienF36 = -1;                // phiên dữ liệu Form3_9_ThiDua_TinhPhanLoaiThang đang giữ
@@ -2953,9 +2923,8 @@ namespace PhanMemThiDua2026
                 if (!formCha.IsDisposed) formCha.UseWaitCursor = false;
             }
         }
-        // =====================================================================
-        //  XUẤT EXCEL
-        // =====================================================================
+        #endregion
+        #region XUẤT EXCEL
         private void xuatDuLieu_ToolStripMenuItem_Click(object? sender, EventArgs e)
         {
             kryptonButton_XuatData.PerformClick();
@@ -3074,38 +3043,7 @@ namespace PhanMemThiDua2026
                     });
                     // Bỏ cột "Tổng loại" không có dữ liệu (chỉ CBCS)
                     if (!laTanBinh && rowCount > 0)
-                    {
-                        var boQua = new HashSet<int>();
-                        for (int c = 0; c < exportCols.Count; c++)
-                        {
-                            if (!exportCols[c].Name.StartsWith("TS_Loai")) continue;
-                            bool coDuLieu = false;
-                            for (int r = 0; r < rowCount; r++)
-                            {
-                                string v = dataArray[r, c + offset]?.ToString()?.Trim() ?? "";
-                                if (v.Length > 0 && v != "0") { coDuLieu = true; break; }
-                            }
-                            if (!coDuLieu) boQua.Add(c);
-                        }
-                        if (boQua.Count > 0)
-                        {
-                            var colsMoi = new List<DataGridViewColumn>();
-                            var viTriGiu = new List<int>();
-                            for (int c = 0; c < offset; c++) viTriGiu.Add(c);
-                            for (int c = 0; c < exportCols.Count; c++)
-                            {
-                                if (boQua.Contains(c)) continue;
-                                colsMoi.Add(exportCols[c]);
-                                viTriGiu.Add(c + offset);
-                            }
-                            var arrMoi = new object[rowCount, viTriGiu.Count];
-                            for (int r = 0; r < rowCount; r++)
-                                for (int k = 0; k < viTriGiu.Count; k++)
-                                    arrMoi[r, k] = dataArray[r, viTriGiu[k]];
-                            dataArray = arrMoi;
-                            exportCols = colsMoi;
-                        }
-                    }
+                        (dataArray, exportCols) = BoCotTongLoaiKhongCoDuLieu(dataArray, exportCols, rowCount, offset);
                     int colCount = exportCols.Count + offset;
                     await Task.Run(() =>
                     {
@@ -3241,77 +3179,12 @@ namespace PhanMemThiDua2026
                         totalCell.Style.Font.SetBold().Font.SetItalic();
                         ws.Range(tongDong, 1, tongDong, colCount).Merge();
                         if (!laTanBinh)
-                        {
-                            var dtTapThe = new DataTable();
-                            using (var cn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(_csdl4Path)))
-                            {
-                                cn.Open();
-                                using var cmd = new SqliteCommand($"SELECT * FROM {Module_CheDoDoiTuong.CBCS_PhanLoaiTapThe} ORDER BY ID", cn);
-                                using var rd = cmd.ExecuteReader();
-                                dtTapThe.Load(rd);
-                            }
-                            if (dtTapThe.Rows.Count > 0)
-                            {
-                                var wsTapThe = wb.Worksheets.Add("ThongKe_PhanLoaiTapThe");
-                                int soCotTT = dtTapThe.Columns.Count;
-                                var tieuDeTT = new string?[soCotTT];
-                                for (int c = 0; c < soCotTT; c++)
-                                {
-                                    tieuDeTT[c] = dtTapThe.Columns[c].ColumnName;
-                                    wsTapThe.Cell(1, c + 1).Value = tieuDeTT[c];
-                                }
-                                var vungTieuDeTT = wsTapThe.Range(1, 1, 1, soCotTT);
-                                vungTieuDeTT.Style.Font.Bold = true;
-                                vungTieuDeTT.Style.Fill.BackgroundColor = XLColor.LightSteelBlue;
-                                Module_ExcelAnToan.KeVien(vungTieuDeTT);
-                                // Giải mã sẵn thành mảng dòng rồi nạp 1 lần bằng InsertData
-                                var dongTT = new List<object?[]>(dtTapThe.Rows.Count);
-                                foreach (DataRow dr in dtTapThe.Rows)
-                                {
-                                    var d = new object?[soCotTT];
-                                    for (int c = 0; c < soCotTT; c++)
-                                    {
-                                        string rawVal = dr[c]?.ToString() ?? "";
-                                        // cột ID không mã hóa: đưa vào GiaiMa sẽ ra chuỗi rỗng
-                                        d[c] = rawVal.Length == 0 ? null : tieuDeTT[c] == "ID" ? rawVal : Module_BaoMatAES.GiaiMa(rawVal);
-                                    }
-                                    dongTT.Add(d);
-                                }
-                                Module_ExcelAnToan.KeVien(Module_ExcelAnToan.NapDong(wsTapThe, 2, 1, dongTT));
-                                Module_ExcelAnToan.DatDoRongCot(wsTapThe, dongTT, 1, tieuDeTT);
-                                wsTapThe.Hide();
-                            }
-                        }
-                        var wsVersion = wb.Worksheets.Add("Phiên bản");
-                        var cellA1 = wsVersion.Cell("A1");
-                        cellA1.Value = "2026 Competition Software developed by TrungKien";
-                        cellA1.Style.Fill.BackgroundColor = XLColor.FromHtml("#D9EAD3");
-                        cellA1.Style.Font.Bold = true;
-                        cellA1.Style.Font.FontColor = XLColor.Black;
-                        string textPhienBan = laTanBinh ? $"Phần mềm dành cho {Module_TaiKhoan.TenTB_Hoa}" : "Phần mềm dành cho CBCS";
-                        wsVersion.Cell("B1").Value = Module_BaoMatAES.MaHoa(textPhienBan);
-                        // Sheet ẩn: đặt độ rộng cố định thay vì đo chữ (mã đọc lại chỉ dùng giá trị ô)
-                        wsVersion.Column(1).Width = 50;
-                        wsVersion.Column(2).Width = 60;
-                        wsVersion.Hide();
+                            GhiSheetPhanLoaiTapThe(wb);
+                        GhiSheetPhienBan(wb, laTanBinh);
                         // Tự tính độ rộng cột từ dataArray (thay AdjustToContents: đo từng ô rất chậm với hàng nghìn dòng)
                         int ghiChuIdxRong = exportCols.FindIndex(x => x.Name.Equals("GhiChu", StringComparison.OrdinalIgnoreCase));
                         int cotGhiChuExcelIdx = ghiChuIdxRong >= 0 ? ghiChuIdxRong + offset + 1 : -1;
-                        for (int c = 0; c < colCount; c++)
-                        {
-                            int maxLen = 0;
-                            string tieuDeCot = ws.Cell(excelStartRow, c + 1).GetString();
-                            foreach (var dong in tieuDeCot.Split('\n'))
-                                if (dong.Length > maxLen) maxLen = dong.Length;
-                            for (int r = 0; r < rowCount; r++)
-                            {
-                                int len = dataArray[r, c]?.ToString()?.Length ?? 0;
-                                if (len > maxLen) maxLen = len;
-                            }
-                            double rong = Math.Clamp(maxLen * 1.15 + 2, 6, 60);
-                            if (c + 1 == cotGhiChuExcelIdx) rong = Math.Clamp(rong, 20, 40);
-                            ws.Column(c + 1).Width = rong;
-                        }
+                        DatDoRongCotTheoDuLieu(ws, dataArray, rowCount, colCount, excelStartRow, cotGhiChuExcelIdx);
                         Module_BanQuyen.DongDauExcel(wb);
                         // Lưu qua tệp tạm rồi thay thế: tránh để lại tệp hỏng nếu lỗi giữa chừng / tệp đang mở trong Excel
                         Module_ExcelAnToan.LuuAnToan(wb, filePath);
@@ -3337,9 +3210,123 @@ namespace PhanMemThiDua2026
                 kryptonButton_XuatData.Enabled = true;
             }
         }
-        // =====================================================================
-        //  SẮP XẾP: Đơn vị (ưu tiên) -> Đang công tác trước -> STT trong DanhSach
-        // =====================================================================
+        // Tách từ kryptonButton_XuatData_Click (giữ nguyên thân lệnh, chỉ chuyển chỗ).
+        /// <summary>Bỏ cột "Tổng loại" (TS_Loai*) không có dữ liệu khỏi mảng xuất và danh sách cột (chỉ dùng cho CBCS).</summary>
+        private static (object[,] dataArray, List<DataGridViewColumn> exportCols) BoCotTongLoaiKhongCoDuLieu(
+            object[,] dataArray, List<DataGridViewColumn> exportCols, int rowCount, int offset)
+        {
+            var boQua = new HashSet<int>();
+            for (int c = 0; c < exportCols.Count; c++)
+            {
+                if (!exportCols[c].Name.StartsWith("TS_Loai")) continue;
+                bool coDuLieu = false;
+                for (int r = 0; r < rowCount; r++)
+                {
+                    string v = dataArray[r, c + offset]?.ToString()?.Trim() ?? "";
+                    if (v.Length > 0 && v != "0") { coDuLieu = true; break; }
+                }
+                if (!coDuLieu) boQua.Add(c);
+            }
+            if (boQua.Count > 0)
+            {
+                var colsMoi = new List<DataGridViewColumn>();
+                var viTriGiu = new List<int>();
+                for (int c = 0; c < offset; c++) viTriGiu.Add(c);
+                for (int c = 0; c < exportCols.Count; c++)
+                {
+                    if (boQua.Contains(c)) continue;
+                    colsMoi.Add(exportCols[c]);
+                    viTriGiu.Add(c + offset);
+                }
+                var arrMoi = new object[rowCount, viTriGiu.Count];
+                for (int r = 0; r < rowCount; r++)
+                    for (int k = 0; k < viTriGiu.Count; k++)
+                        arrMoi[r, k] = dataArray[r, viTriGiu[k]];
+                dataArray = arrMoi;
+                exportCols = colsMoi;
+            }
+            return (dataArray, exportCols);
+        }
+        /// <summary>Ghi sheet ẩn "ThongKe_PhanLoaiTapThe" (đọc bảng phân loại tập thể CBCS, giải mã mọi cột trừ ID).</summary>
+        private void GhiSheetPhanLoaiTapThe(XLWorkbook wb)
+        {
+            var dtTapThe = new DataTable();
+            using (var cn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(_csdl4Path)))
+            {
+                cn.Open();
+                using var cmd = new SqliteCommand($"SELECT * FROM {Module_CheDoDoiTuong.CBCS_PhanLoaiTapThe} ORDER BY ID", cn);
+                using var rd = cmd.ExecuteReader();
+                dtTapThe.Load(rd);
+            }
+            if (dtTapThe.Rows.Count > 0)
+            {
+                var wsTapThe = wb.Worksheets.Add("ThongKe_PhanLoaiTapThe");
+                int soCotTT = dtTapThe.Columns.Count;
+                var tieuDeTT = new string?[soCotTT];
+                for (int c = 0; c < soCotTT; c++)
+                {
+                    tieuDeTT[c] = dtTapThe.Columns[c].ColumnName;
+                    wsTapThe.Cell(1, c + 1).Value = tieuDeTT[c];
+                }
+                var vungTieuDeTT = wsTapThe.Range(1, 1, 1, soCotTT);
+                vungTieuDeTT.Style.Font.Bold = true;
+                vungTieuDeTT.Style.Fill.BackgroundColor = XLColor.LightSteelBlue;
+                Module_ExcelAnToan.KeVien(vungTieuDeTT);
+                // Giải mã sẵn thành mảng dòng rồi nạp 1 lần bằng InsertData
+                var dongTT = new List<object?[]>(dtTapThe.Rows.Count);
+                foreach (DataRow dr in dtTapThe.Rows)
+                {
+                    var d = new object?[soCotTT];
+                    for (int c = 0; c < soCotTT; c++)
+                    {
+                        string rawVal = dr[c]?.ToString() ?? "";
+                        // cột ID không mã hóa: đưa vào GiaiMa sẽ ra chuỗi rỗng
+                        d[c] = rawVal.Length == 0 ? null : tieuDeTT[c] == "ID" ? rawVal : Module_BaoMatAES.GiaiMa(rawVal);
+                    }
+                    dongTT.Add(d);
+                }
+                Module_ExcelAnToan.KeVien(Module_ExcelAnToan.NapDong(wsTapThe, 2, 1, dongTT));
+                Module_ExcelAnToan.DatDoRongCot(wsTapThe, dongTT, 1, tieuDeTT);
+                wsTapThe.Hide();
+            }
+        }
+        /// <summary>Ghi sheet ẩn "Phiên bản" (là một phần định dạng tệp: mã nhập lại đọc ô B1). KHÔNG đổi nội dung.</summary>
+        private static void GhiSheetPhienBan(XLWorkbook wb, bool laTanBinh)
+        {
+            var wsVersion = wb.Worksheets.Add("Phiên bản");
+            var cellA1 = wsVersion.Cell("A1");
+            cellA1.Value = "2026 Competition Software developed by TrungKien";
+            cellA1.Style.Fill.BackgroundColor = XLColor.FromHtml("#D9EAD3");
+            cellA1.Style.Font.Bold = true;
+            cellA1.Style.Font.FontColor = XLColor.Black;
+            string textPhienBan = laTanBinh ? $"Phần mềm dành cho {Module_TaiKhoan.TenTB_Hoa}" : "Phần mềm dành cho CBCS";
+            wsVersion.Cell("B1").Value = Module_BaoMatAES.MaHoa(textPhienBan);
+            // Sheet ẩn: đặt độ rộng cố định thay vì đo chữ (mã đọc lại chỉ dùng giá trị ô)
+            wsVersion.Column(1).Width = 50;
+            wsVersion.Column(2).Width = 60;
+            wsVersion.Hide();
+        }
+        /// <summary>Tự tính độ rộng cột từ dataArray (thay AdjustToContents: đo từng ô rất chậm với hàng nghìn dòng).</summary>
+        private static void DatDoRongCotTheoDuLieu(IXLWorksheet ws, object[,] dataArray, int rowCount, int colCount, int excelStartRow, int cotGhiChuExcelIdx)
+        {
+            for (int c = 0; c < colCount; c++)
+            {
+                int maxLen = 0;
+                string tieuDeCot = ws.Cell(excelStartRow, c + 1).GetString();
+                foreach (var dong in tieuDeCot.Split('\n'))
+                    if (dong.Length > maxLen) maxLen = dong.Length;
+                for (int r = 0; r < rowCount; r++)
+                {
+                    int len = dataArray[r, c]?.ToString()?.Length ?? 0;
+                    if (len > maxLen) maxLen = len;
+                }
+                double rong = Math.Clamp(maxLen * 1.15 + 2, 6, 60);
+                if (c + 1 == cotGhiChuExcelIdx) rong = Math.Clamp(rong, 20, 40);
+                ws.Column(c + 1).Width = rong;
+            }
+        }
+        #endregion
+        #region SẮP XẾP: Đơn vị (ưu tiên) -> Đang công tác trước -> STT trong DanhSach
         // Khóa sắp xếp: Đơn vị (ưu tiên) -> Đơn vị (chuẩn hóa) -> Đang công tác trước -> STT -> vị trí gốc (ổn định)
         private readonly struct KhoaSapXep : IComparable<KhoaSapXep>
         {
@@ -3417,9 +3404,8 @@ namespace PhanMemThiDua2026
             for (int i = 0; i < n; i++) kq[i] = keys[i].Idx;
             return kq;
         }
-        // =====================================================================
-        //  TÔ MÀU SỐ 1 / 3 VÀ ẨN CỘT TỔNG LOẠI TRỐNG (CBCS)
-        // =====================================================================
+        #endregion
+        #region TÔ MÀU SỐ 1 / 3 VÀ ẨN CỘT TỔNG LOẠI TRỐNG (CBCS)
         private bool[]? _colToMauSo; // cột tô màu số 1/3
         private static readonly Color _mauSo1 = Color.FromArgb(0, 0, 225);
         // Gọi sau khi lưới đã có cột: dựng cờ cột, gắn sự kiện vẽ, ẩn cột Tổng loại trống
@@ -3514,9 +3500,8 @@ namespace PhanMemThiDua2026
                 yield return row;
             }
         }
-        // =====================================================================
-        //  NHẬP TỪ EXCEL
-        // =====================================================================
+        #endregion
+        #region NHẬP TỪ EXCEL
         private async void nhapDuLieuTuTepExcel_ExcelToolStripMenuItem_Click(object? sender, EventArgs e)
         {
             await NhapTuTepExcelAsync(null);
@@ -3884,16 +3869,8 @@ namespace PhanMemThiDua2026
             }
             await Task.CompletedTask;
         }
-        // =====================================================================
-        //  LƯU TRỮ THEO NĂM
-        // =====================================================================
-                //// Chưa tồn tại -> khởi tạo mới
-                //// Đã tồn tại
-                //f46.LoadDanhSachFileLichSu();
-                //f46.BringToFront();
-                //formCha.CapNhatTieuDe(f46.Text);
-            //}
-        //}
+        #endregion
+        #region LƯU TRỮ THEO NĂM
         private async void taoBanSaoLuuTruTheoNamToolStripMenuItem_Click(object? sender, EventArgs e)
         {
             // 1. Xác minh quyền Admin
@@ -4012,5 +3989,6 @@ namespace PhanMemThiDua2026
                 MessageBox.Show("Chi tiết lỗi: " + ex.Message, "Lỗi Giao Diện", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
+        #endregion
     }
 }

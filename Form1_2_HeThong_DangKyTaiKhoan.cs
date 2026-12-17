@@ -49,8 +49,6 @@ namespace PhanMemThiDua2026
         private void Form1_2_HeThong_DangKyTaiKhoan_Shown(object? sender, EventArgs e)
         {
             InitCauHoiVaFocus_DangKy();
-            //// ⭐ Chạy Load Ảnh trên luồng riêng để Form hiện lên ngay lập tức, không bị khựng (Freeze UI)
-            //this.BeginInvoke(new Action(LoadAnhDaiDienTuCSDL));
         }
         private void InitToolTips()
         {
@@ -67,7 +65,6 @@ namespace PhanMemThiDua2026
         }
         private void InitCauHoiVaFocus_DangKy()
         {
-            //_isInitializing = true;
             try
             {
                 ComboBox1_CauHoi1.DropDownStyle = ComboBoxStyle.DropDown;
@@ -86,7 +83,6 @@ namespace PhanMemThiDua2026
             }
             finally
             {
-                //_isInitializing = false;
             }
             // ⭐ Đã fix lỗi bôi đen chữ khi Focus vào Textbox Tài Khoản
             this.ActiveControl = text_TaiKhoanMoi;

@@ -25,7 +25,6 @@ namespace PhanMemThiDua2026
         private bool _gridInitialized = false;  // ⭐ KHAI BÁO ẢNH TRÊN RAM (Tối ưu hiệu suất, load 1 lần dùng mãi mãi)
         // ⭐ CHUẨN KỸ SƯ 1: Dùng List Model cho Virtual Mode, tuyệt đối không dùng DataTable
         private List<ThongKeTaiKhoanModel> _cacheThongKe = new List<ThongKeTaiKhoanModel>();
-        //private bool _isLoading = false;
         private bool _dangDongForm = false;
         // ⭐ VIRTUAL MODE: TÔ MÀU THEO ĐIỀU KIỆN (Thay thế vòng lặp foreach cũ)
         private readonly Color _systemBackColor = Color.FromArgb(253, 240, 240);
@@ -69,7 +68,6 @@ namespace PhanMemThiDua2026
             {
                 if (IsDisposed || !IsHandleCreated)
                     return;
-                //_isLoading = true;
                 kryptonDataGridView1.Enabled = false;
                 if (!forceReload && _cacheThongKe != null && _cacheThongKe.Count > 0)
                 {
@@ -205,7 +203,6 @@ namespace PhanMemThiDua2026
             finally
             {
                 if (!IsDisposed) kryptonDataGridView1.Enabled = true;
-                //_isLoading = false;
                 _loadLock.Release();
             }
         }

@@ -15,7 +15,6 @@ namespace PhanMemThiDua2026
         // Biến lưu trạng thái
         private int _selectedID = -1;
         private bool isEditing = false;
-        //private List<string> _cachedDonVi = null;
         private System.Threading.CancellationTokenSource _searchCts = null!;
         private int _msgCounter = 0;
         // LỚP CACHE TOÀN CỤC CHỐNG QUÉT DB

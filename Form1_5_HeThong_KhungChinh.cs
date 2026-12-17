@@ -15,7 +15,6 @@ namespace PhanMemThiDua2026
         private DateTime _lastClick = DateTime.MinValue;
         private SemaphoreSlim _huongDanLock = new(1, 1);
         private System.Windows.Forms.Timer timerTuDongAnMenu = null!;
-        //private KryptonButton prevButton, currentButton, nextButton;
         private int sidebarWidth;    // chiều rộng ban đầu, sẽ lấy lúc Form Load
         private int sidebarMinWidth = 0;
         private int _switching = 0;
@@ -919,17 +918,8 @@ namespace PhanMemThiDua2026
         {
             DongToanBoHuongDanSuDung(); //
             if (!AllowSwitch()) return;
-            //ClosePdfIfOpen(); // 🔹 add ở đây
             // Gọi hàm đổi màu và truyền nút hiện tại vào
             HighlightNavButton((KryptonButton)sender!);
-            // BẮT ĐẦU CODE GỐC
-            // 🔹 Nếu Form7_3_CongCu_ChuyenGiaoDuLieu đang mở, giải phóng PDF trước
-            //if (_currentChild is Form7_5_CongCu_HuongDanPDF pdfForm)
-            //{
-            //    pdfForm.DisposePdf();   // giải phóng file PDF
-            //    pdfForm.Hide();         // ẩn form
-            //    _currentChild = null;   // clear current child
-            //}
             int namHienTai = Module_HeThong.LayNamHeThong();
             OpenChildForm<Form1_6_HeThong_TrangChu>(
                 $"PHẦN MỀM THI ĐUA NĂM {namHienTai}");
@@ -990,7 +980,6 @@ namespace PhanMemThiDua2026
                     MessageBoxIcon.Warning);
             }
         }
-        //private bool _tuDongAnMenu;
         private void checkBox1_TuDongAnMenu_CheckedChanged(
     object? sender,
     EventArgs e)
@@ -1081,10 +1070,6 @@ namespace PhanMemThiDua2026
             }
             Module_NhatKy.GhiNhatKy(SessionInfo.TenTaiKhoan, "Mở trang nhật ký phần mềm", "Người dùng mở form nhật ký từ Trang chủ");
         }
-        //private void kryptonButton_ThoatPhanMem_Click(object? sender, EventArgs e)
-        //{
-            //this.Close(); // Form cha đóng → app tự thoát
-        //}
         private void EnsureSuKienThoatTonTai()
         {
             try

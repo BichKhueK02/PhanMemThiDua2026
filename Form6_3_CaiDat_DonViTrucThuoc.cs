@@ -435,7 +435,6 @@ namespace PhanMemThiDua2026
                 });
                 Module_NhatKy.GhiNhatKy(Module_TaiKhoan.TenTaiKhoan_RAM, "Xóa đơn vị trực thuộc", tenDonVi);
                 await LoadDuLieuLenGridAsync();
-                // MessageBox.Show("Đã xóa đơn vị thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
             catch (Exception ex)
             {

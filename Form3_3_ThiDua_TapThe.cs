@@ -227,10 +227,6 @@ namespace PhanMemThiDua2026
                 HienGiaTriDangLuu();
             }
         }
-        //private void kryptonButton_Dong_Click(object? sender, EventArgs e)
-        //{
-            //this.Close();
-        //}
         private void CapNhatTrangThaiKetNoi()
         {
             try

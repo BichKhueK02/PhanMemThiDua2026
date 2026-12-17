@@ -13,7 +13,6 @@ namespace PhanMemThiDua2026
     {
         // ================== ARRAYS & CACHE (TỐI ƯU RAM) ==================
         private readonly string[] _tenCSDL = { "Database 1 - User", "Database 2 - System", "Database 3 - Log", "Database 4 - Statistics" };
-        //private readonly string[] _tenFilePhu = { "Thư mục Công Cụ", "Tệp nhúng (EX)", "Tệp hướng dẫn (DP)", "Thư viện (PX64)", "Thư viện (PX86)" };
         private readonly string[] _tenFilePhu = { "Thư mục Công Cụ", "Tệp nhúng (EX)", "Thư mục (Hướng dẫn SD)" };
         private readonly string[] _pathCSDL;
         private readonly string[] _pathsFilePhu;
@@ -23,9 +22,6 @@ namespace PhanMemThiDua2026
         private readonly ConcurrentDictionary<string, string> _cacheDungLuongOTrang = new ConcurrentDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         // Clone để form này sở hữu bản riêng -> Dispose khi đóng không ảnh hưởng nơi khác
         // Icon trạng thái: tự vẽ + cache dùng chung ở Module_IconLuoi (thay ảnh Resources true/false, KHÔNG Dispose)
-        // Quản lý Font tập trung dùng biến hệ thống, chống rò rỉ GDI handle
-        //private static readonly Font _fontGridHeader9Bold = new Font(Module_HeThong.TenFontHeThong, 9F, FontStyle.Bold);
-        //private static readonly Font _fontGridCell9 = new Font(Module_HeThong.TenFontHeThong, 9F, FontStyle.Regular);
         // Cache kết quả kiểm tra toàn vẹn: chỉ quét lại khi tệp thật sự thay đổi
         private static readonly ConcurrentDictionary<string, (string Key, string Ok)> _cacheToanVen = new(StringComparer.OrdinalIgnoreCase);
         // Cache dung lượng thư mục (10 phút) – nút "Làm mới" sẽ xóa cache này

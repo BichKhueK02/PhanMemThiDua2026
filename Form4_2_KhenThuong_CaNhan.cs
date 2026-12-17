@@ -8,6 +8,7 @@ using System.Data;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
+using static PhanMemThiDua2026.Module_KhenThuongCaNhanChung;
 namespace PhanMemThiDua2026
 {
     //TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026
@@ -515,7 +516,6 @@ namespace PhanMemThiDua2026
             }
             finally { t5.ResumeLayout(); }
         }
-        private static bool GhiChuHopLe(string s) => s != "[LỖI GIẢI MÃ]";
         /// <summary>Lọc theo số giấy khen. "" (Tất cả) = không lọc.</summary>
         private static bool KhopLocKhenThuong(string loc, int soLuong) => loc switch
         {
@@ -739,7 +739,7 @@ namespace PhanMemThiDua2026
             // Nếu giải mã thành công
             if (!string.IsNullOrEmpty(decoded)) return decoded;
             // Nếu thất bại (trả về rỗng) mà có mác v2| thì báo lỗi
-            if (Module_BaoMatAES.LaChuoiMa(input)) return "[LỖI GIẢI MÃ]";
+            if (Module_BaoMatAES.LaChuoiMa(input)) return LOI_GIAI_MA;
             // Nếu không có mác v2|, có thể là dữ liệu thô cũ
             return input;
         }
@@ -1040,30 +1040,6 @@ namespace PhanMemThiDua2026
             DaLoadDuLieu = true;
             ChuanBiChiTietKhenThuongDuPhong();   // lúc rảnh tay mới dựng (không chặn lần hiện trang này)
         }
-        private static void NapItemsVaKhoiPhuc(ComboBox cb, List<string> items)
-        {
-            string luuCu = cb.Text?.Trim() ?? "";
-            cb.BeginUpdate();
-            try
-            {
-                cb.Items.Clear();
-                cb.Items.Add(Module_HeThong.Tat_Ca);
-                if (items.Count > 0) cb.Items.AddRange(items.Cast<object>().ToArray());
-                int idx = luuCu.Length > 0 ? cb.FindStringExact(luuCu) : -1;
-                cb.SelectedIndex = idx >= 0 ? idx : 0;
-            }
-            finally
-            {
-                cb.EndUpdate();
-            }
-        }
-        private static bool BangTonTai(SqliteConnection conn, string tenBang)
-        {
-            using var cmd = conn.CreateCommand();
-            cmd.CommandText = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = $ten LIMIT 1;";
-            cmd.Parameters.AddWithValue("$ten", tenBang);
-            return cmd.ExecuteScalar() != null;
-        }
         private void ApDungBoLoc()
         {
             if (isUpdatingCombo || IsDisposed || Disposing) return;
@@ -1167,12 +1143,6 @@ namespace PhanMemThiDua2026
             }
             finally { isUpdatingCombo = cu; }
         }
-        private static string LayGiaTriLoc(ComboBox? cb)
-        {
-            string v = cb?.Text?.Trim() ?? "";
-            return string.Equals(v, Module_HeThong.Tat_Ca, StringComparison.Ordinal) ? "" : v;
-        }
-        private static string DocChuoi(SqliteDataReader rd, int i) => rd.IsDBNull(i) ? "" : (Convert.ToString(rd.GetValue(i), CultureInfo.InvariantCulture) ?? "");
         // PHẦN 6 — LƯỚI: ĐỊNH DẠNG MỘT LẦN, VẼ NHANH, CHỌN NHIỀU DÒNG KHÔNG TỐN RAM
         private void DinhDangDataGridHienDai()
         {
@@ -1183,76 +1153,7 @@ namespace PhanMemThiDua2026
             try
             {
                 _fontBold ??= new Font(grid.Font, FontStyle.Bold);
-                typeof(DataGridView).GetProperty("DoubleBuffered",
-                        System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
-                    ?.SetValue(grid, true, null);
-                grid.EnableHeadersVisualStyles = false;
-                grid.BackgroundColor = Color.White;
-                grid.StateCommon.Background.Color1 = Color.White;
-                grid.StateCommon.DataCell.Back.Color1 = Color.White;
-                grid.BorderStyle = BorderStyle.None;
-                grid.StateCommon.DataCell.Border.Color1 = Color.FromArgb(235, 235, 235);
-                grid.StateCommon.DataCell.Border.DrawBorders = Krypton.Toolkit.PaletteDrawBorders.All;
-                grid.StateCommon.DataCell.Border.Width = 1;
-                grid.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
-                grid.ColumnHeadersHeight = grid.Font.Height + 22;
-                grid.StateCommon.HeaderColumn.Back.Color1 = Color.FromArgb(180, 210, 240);
-                grid.StateCommon.HeaderColumn.Back.Color2 = Color.FromArgb(180, 210, 240);
-                grid.StateCommon.HeaderColumn.Content.Color1 = Color.FromArgb(30, 30, 30);
-                grid.StateCommon.HeaderColumn.Content.Font = _fontBold;
-                grid.StateCommon.HeaderColumn.Border.Color1 = Color.FromArgb(150, 180, 210);
-                grid.ColumnHeadersDefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
-                grid.StateSelected.DataCell.Back.Color1 = Color.FromArgb(232, 244, 253);
-                grid.StateSelected.DataCell.Back.Color2 = Color.FromArgb(232, 244, 253);
-                grid.StateSelected.DataCell.Content.Color1 = Color.FromArgb(0, 102, 204);
-                grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.None;
-                grid.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.None;
-                grid.AllowUserToResizeRows = false;
-                grid.AllowUserToOrderColumns = false;
-                grid.RowTemplate.Height = grid.Font.Height + 14;
-                grid.DefaultCellStyle.WrapMode = DataGridViewTriState.False;
-                grid.DefaultCellStyle.Padding = new Padding(4, 0, 4, 0);
-                grid.ReadOnly = true;
-                grid.MultiSelect = true;
-                grid.StandardTab = true;
-                grid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-                grid.EditMode = DataGridViewEditMode.EditProgrammatically;
-                grid.AllowUserToAddRows = false;
-                grid.AllowUserToDeleteRows = false;
-                grid.RowHeadersVisible = true;
-                grid.RowHeadersWidth = 50;
-                grid.VirtualMode = true;
-                if (grid.DataSource != null) grid.DataSource = null;
-                if (grid.Columns.Count > 0) grid.Columns.Clear();
-                // THỨ TỰ CỘT PHẢI KHỚP các hằng COT_* ở trên
-                var cauHinhCot = new[]
-                {
-            (Ten: "HoVaTen",         TieuDe: Module_HeThong.TieuDeCot.HoVaTen,            Rong: 350, Fill: DataGridViewAutoSizeColumnMode.None, CanLe: DataGridViewContentAlignment.MiddleLeft,   InDam: false, MauChu: Color.Empty),
-            (Ten: "SoHieu",          TieuDe: Module_HeThong.TieuDeCot.SoHieu,              Rong: 120, Fill: DataGridViewAutoSizeColumnMode.None, CanLe: DataGridViewContentAlignment.MiddleCenter, InDam: false, MauChu: Color.Empty),
-            (Ten: "DonVi",           TieuDe: Module_HeThong.TieuDeCot.DonVi,               Rong: 180, Fill: DataGridViewAutoSizeColumnMode.None, CanLe: DataGridViewContentAlignment.MiddleCenter, InDam: false, MauChu: Color.Empty),
-            (Ten: "TinhTrang",       TieuDe: "Tình trạng",           Rong: 160, Fill: DataGridViewAutoSizeColumnMode.None, CanLe: DataGridViewContentAlignment.MiddleCenter, InDam: false, MauChu: Color.Empty),
-            (Ten: "SoLuong_Khen",    TieuDe: "Tổng số khen thưởng",  Rong: 180, Fill: DataGridViewAutoSizeColumnMode.None, CanLe: DataGridViewContentAlignment.MiddleCenter, InDam: true,  MauChu: Color.FromArgb(0, 102, 204)),
-            (Ten: "GhiChu_DanhSach", TieuDe: Module_HeThong.TieuDeCot.GhiChu,              Rong: 120, Fill: DataGridViewAutoSizeColumnMode.Fill, CanLe: DataGridViewContentAlignment.MiddleLeft,   InDam: false, MauChu: Color.DarkSlateGray)
-        };
-                foreach (var cot in cauHinhCot)
-                {
-                    var col = new DataGridViewTextBoxColumn
-                    {
-                        Name = cot.Ten,
-                        HeaderText = cot.TieuDe,
-                        Width = cot.Rong,
-                        AutoSizeMode = cot.Fill
-                    };
-                    if (cot.Fill == DataGridViewAutoSizeColumnMode.Fill) col.MinimumWidth = cot.Rong;
-                    col.DefaultCellStyle.Alignment = cot.CanLe;
-                    if (cot.Ten == "GhiChu_DanhSach") col.DefaultCellStyle.WrapMode = DataGridViewTriState.True;
-                    if (cot.InDam || cot.MauChu != Color.Empty)
-                    {
-                        col.DefaultCellStyle.Font = cot.InDam ? _fontBold : grid.Font;
-                        if (cot.MauChu != Color.Empty) col.DefaultCellStyle.ForeColor = cot.MauChu;
-                    }
-                    grid.Columns.Add(col);
-                }
+                Module_KhenThuongCaNhanChung.DinhDangLuoiDanhSachCBCS(grid, _fontBold);
                 grid.CellValueNeeded -= Grid_CellValueNeeded;
                 grid.CellValueNeeded += Grid_CellValueNeeded;
                 _gridDaDinhDang = true;
@@ -1379,11 +1280,6 @@ namespace PhanMemThiDua2026
                     toolStripStatusLabel4.Visible = false;
                 }
             }
-        }
-        // Chỉ gán khi khác -> tránh StatusStrip layout lại vô ích
-        private static void GanText(ToolStripItem? item, string text)
-        {
-            if (item != null && item.Text != text) item.Text = text;
         }
         private void CauHinhStatusStrip()
         {
@@ -1636,8 +1532,6 @@ namespace PhanMemThiDua2026
             }
         }
         /// Hàm phân tích chi tiết khen thưởng dựa trên dữ liệu đang hiển thị trên DataGridView (đã qua bộ lọc)
-        // (khai báo event: thêm dấu ? cho đúng nullable)
-        //public event Action<Form, string>? YeuCauLongFormVaoPanel;
         // PHẦN 8 — PHÂN TÍCH / THỐNG KÊ: dùng TapDVKhen thay vì Split(',')
         public void HienThiPhanTichKhenThuong()
         {
@@ -2138,48 +2032,6 @@ namespace PhanMemThiDua2026
             }
             return list;
         }
-        // HÀM LẤY THÔNG TIN ĐƠN VỊ & NĂM TỪ BẢNG CẤU HÌNH (CSDL2)
-        //private async void kryptonButton1_QuanLyKhenThuongTapThe_Click(object? sender, EventArgs e)
-        //{
-            //// 1. Tìm Form cha đang hoạt động
-            //// 2. Tìm PanelContainer
-                //// 3. Tìm Form4_3_KhenThuong_TapThe đã tồn tại trong PanelContainer
-                //var form49 = panel.Controls
-                    //.OfType<Form4_3_KhenThuong_TapThe>()
-                    //.FirstOrDefault();
-                //// 4. Nếu Form4_3_KhenThuong_TapThe chưa tồn tại -> tạo mới đúng một lần
-                    //// 5. Đưa Form4_3_KhenThuong_TapThe vào PanelContainer
-                    //panel.Controls.Add(form49);
-                    //// Đưa Form4_3_KhenThuong_TapThe lên trước khi hiển thị
-                    //form49.BringToFront();
-                    //// Hiển thị Form lần đầu
-                    //form49.Show();
-                //}
-                //else
-                //{
-                    //// 6. Nếu Form4_3_KhenThuong_TapThe đã tồn tại -> tái sử dụng
-                    //form49.BringToFront();
-                    //if (!form49.Visible)
-                    //{
-                        //form49.Show();
-                    //}
-                    //// 7. Làm mới dữ liệu sau khi tái sử dụng Form
-                    //form49.ReloadKhenThuongTapThe();
-                //}
-                //// 8. Ẩn các Form con khác trong PanelContainer
-                //// 9. Đảm bảo Form4_3_KhenThuong_TapThe luôn ở lớp trên cùng
-                //form49.Show();
-                //form49.BringToFront();
-                //string tieuDeForm = "Trang Quản lý khen thưởng tập thể năm " +
-                            //Module_HeThong.LayNamHeThong();
-                //// 10. Cập nhật tiêu đề Form cha
-                //formCha.CapNhatTieuDe(tieuDeForm);
-            //}
-            //catch (ObjectDisposedException)
-            //{
-                //// Form hoặc Control đã bị giải phóng trong lúc chuyển giao diện.
-                //// Không để lỗi này làm sập toàn bộ phần mềm.
-        //}
         private async void toolStripMenuItem_LuuKetQuaThiDuaTheoNam_Click(object? sender, EventArgs e)
         {
             // 1. XÁC MINH QUYỀN ADMIN

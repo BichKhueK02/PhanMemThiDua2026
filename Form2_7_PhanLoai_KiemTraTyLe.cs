@@ -29,11 +29,6 @@ namespace PhanMemThiDua2026
                 text_Texttongquanso.Focus();
             };
         }
-        //private void Form2_7_PhanLoai_KiemTraTyLe_Shown(object? sender, EventArgs e)
-        //{
-        //    // Đặt con trỏ vào ô nhập quân số và bôi đen toàn bộ văn bản ngay khi Form hiện lên
-        //    text_Texttongquanso.Focus();
-        //}
         private void ConfigureForm()
         {
             // 2. Cài đặt thuộc tính hiển thị Form
@@ -122,7 +117,6 @@ namespace PhanMemThiDua2026
                 ListBox2.Items.Add($"⚠️ {Module_HeThong.Tu_Dong_Chi} hãy nhập Tổng quân số!");
                 ListBox2.Items.Add("Để thực hiện phép tính số lượng đạt tỷ lệ %");
             }
-          //  text_Texttongquanso.Focus();
         }
         // Màu chọn dùng chung, tránh tạo mới ở mỗi lần vẽ
         // 🎨 Bảng màu dùng chung (tạo một lần, không cấp phát lại mỗi lần vẽ)

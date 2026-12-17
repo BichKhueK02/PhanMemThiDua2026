@@ -17,8 +17,6 @@ namespace PhanMemThiDua2026
             IntPtr lParam);
         //private bool _isInitializing = false; // Cờ bảo vệ
         private const int CB_SETEDITSEL = 0x0142;
-        //private const int PBM_SETSTATE = 0x0410;
-        //private const int PBST_NORMAL = 0x0001;
         private static int soLanSai = 0;   // static: đóng rồi mở lại cửa sổ không được thử lại từ đầu
         private const int MaxSoLanSai = 3;
         public Form1_3_HeThong_QuenMatKhau()
@@ -445,12 +443,6 @@ namespace PhanMemThiDua2026
                 System.Diagnostics.Debug.WriteLine("Lỗi load CSDL: " + ex.Message);
             }
         }
-        //private void StartProgressBar()
-        //{
-        //if (progressBar1 == null) return;
-        //progressBar1.Style = ProgressBarStyle.Marquee;
-        //progressBar1.MarqueeAnimationSpeed = 30; // tốc độ vừa phải
-        //// Đảm bảo handle đã tạo
         private void StopProgressBar()
         {
             if (progressBar1 == null) return;

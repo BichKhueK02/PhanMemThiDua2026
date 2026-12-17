@@ -162,8 +162,6 @@ namespace PhanMemThiDua2026
             Load += (_, _) => Module_BieuTuongNut.VeLaiTheoChu(kryptonButton1_CapNhat);
             // ⭐ Bật DoubleBuffered để Form vẽ mượt hơn
             this.DoubleBuffered = true;
-            // ⭐ SỬA LỖI Ở ĐÂY: Kết nối sự kiện Load để Form nhận lệnh in dữ liệu lên Label
-           // this.Load += Form3_7_ThiDua_HoSoCBCS_Load;
             // Chuyển toàn bộ logic nặng sang sự kiện Shown
             this.Shown += Form3_7_ThiDua_HoSoCBCS_Shown;
         }
@@ -217,7 +215,6 @@ namespace PhanMemThiDua2026
         private void BindHeaderInformation()
         {
             label1_ID_HoVaTen.Text = $"{Module_HeThong.Tu_Dong_Chi}: {this.HoVaTen}";
-            //label_ID_SoHieu.Text = $"Số hiệu CAND: {this.SoHieu}";
             label_ID_SoHieu.Text = this.SoHieu;
         }
         /// <summary>

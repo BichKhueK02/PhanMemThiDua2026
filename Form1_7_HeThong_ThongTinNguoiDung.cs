@@ -7,8 +7,6 @@ namespace PhanMemThiDua2026
     {
         private readonly string _csdl1Path = Module_DanduongGPS.DuongDanCSDL1;
         // 🔒 SYSTEM LIMITS
-        //private const int MAX_IMAGE_SIZE = 50 * 1024 * 1024; // 50MB
-        //private const int MAX_PIXEL_LIMIT = 4096;
         private const int DISPLAY_SIZE = 256;
         private static Form1_7_HeThong_ThongTinNguoiDung? _instance;
         private static readonly Lock _formLock = new();

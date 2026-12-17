@@ -177,12 +177,6 @@ namespace PhanMemThiDua2026
     internal sealed class BieuDoCot3DF26 : Control
     {
         public readonly record struct Dong(string Ten, int Sq, int Hsq, int Cs);
-        //private static readonly Color[] MauCot =
-        //{
-        //    Color.FromArgb(59, 130, 246),   // sĩ quan: xanh dương
-        //    Color.FromArgb(245, 158, 11),   // hạ sĩ quan: cam
-        //    Color.FromArgb(16, 185, 129)    // chiến sĩ: xanh ngọc
-        //};
         private static readonly Color[] MauCot =
 {
     Color.FromArgb(99, 102, 241),   // Sĩ quan: Xanh Indigo/Tím nhạt hiện đại (Ăn nhập với nút bấm)

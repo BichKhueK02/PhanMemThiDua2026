@@ -12,10 +12,10 @@ namespace PhanMemThiDua2026
     //TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026
     public partial class Form1_6_HeThong_TrangChu : Form
     {
+        #region Khai báo và khởi tạo
         private readonly string _csdl2Path = Module_DanduongGPS.DuongDanCSDL2;
         private Form7_6_CongCu_MayTinh? formTinhToan;
         private Panel? piePanel;
-        //private int highlightedSlice = -1;
         private Dictionary<string, int> pieData = new Dictionary<string, int>();
         // (MỚI v4) Lát biểu đồ theo quy tắc Bảng 2: diện tích KHÔNG chồng lấn + chú thích dạng "a/b = x%" (xem VeBieuDoTuBang2)
         private IReadOnlyList<LatBieuDo>? _latBieuDo;
@@ -26,7 +26,6 @@ namespace PhanMemThiDua2026
         // Tân binh / Học viên: chỉ tiêu theo số lượng cụ thể (Form6_8_CaiDat_TyLeQuyDinhE29). TheoSoLuong = false => dùng tỷ lệ % như cũ.
         private Module_ChiTieuSoLuong.CauHinh _chiTieuSoLuong;
         private int _cacheCounter = 0; // Đếm siêu nhẹ thay vì dùng .Count
-                                       // private int _isClearingCache = 0;
         private bool isComboBoxInitDone = false;
         private bool _allowLoadBang2 = true;
         private readonly Icon _appIcon = null!;
@@ -38,8 +37,6 @@ namespace PhanMemThiDua2026
         private Module_ChiHuy.CauHinh _cauHinhChiHuy = new();   // đọc lại mỗi lần tính Bảng 1
         private string? _textGocNutMayTinh = null;
         private Image? _anhGocNutMayTinh = null;
-        // Khai báo Dictionary hỗ trợ tìm kiếm không phân biệt chữ hoa/chữ thường
-        //private Dictionary<string, string> _dictChiHuyD = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         private Form7_4_CongCu_XuatTepPdf _form48 = null!; // giữ sống suốt vòng đời form cha
         private string? _textGocNutXuatPdf = null;
         private Image? _anhGocNutXuatPdf = null;
@@ -60,10 +57,6 @@ namespace PhanMemThiDua2026
         [DllImport("user32.dll")]
         private static extern bool IsIconic(IntPtr hWnd);
         private const int SW_RESTORE = 9;
-        //public void ResetCacheBCH()
-        //{
-            //_cachedTongBCH = -1;
-        //}
         public Form1_6_HeThong_TrangChu()
         {
             InitializeComponent();
@@ -169,6 +162,8 @@ namespace PhanMemThiDua2026
             };
             return new SqliteConnection(builder.ConnectionString);
         }
+        #endregion
+        #region Đề nghị, tỷ lệ % và lưu thông tin
         private void Com_DeNghi_SelectedIndexChanged(object? sender, EventArgs e)
         {
             LoadQuyDinhTheoDeNghi();
@@ -421,20 +416,8 @@ namespace PhanMemThiDua2026
                 _isSaving = false; // Mở khóa sau khi hoàn tất hoàn toàn
             }
         }
-        //private void Form1_6_HeThong_TrangChu_FormClosed(object? sender, FormClosedEventArgs e)
-        //{
-            //// 1. Hủy đăng ký sự kiện tùy chỉnh hệ thống để tránh Memory Leak
-            //Module_HeThong.SuKienThayDoiDanhSachPhanLoai -= OnPhanLoaiThayDoi;
-            //// 2. Dọn dẹp Timer / CancellationToken (nếu có trong Form1_6_HeThong_TrangChu)
-            //// if (timerReload != null)
-            //// {
-            ////     timerReload.Stop();
-            ////     timerReload.Dispose();
-            ////     timerReload = null;
-            //// }
-            //// 3. Đặt Instance về null nếu bạn dùng Singleton pattern
-            //// Instance = null;
-        //}
+        #endregion
+        #region Bảng 1 và Bảng 2: tính và hiển thị
         private bool KiemTraCoDuLieuDanhSach()
         {
             string dbPath = _csdl2Path;
@@ -923,6 +906,8 @@ namespace PhanMemThiDua2026
                 Debug.WriteLine("[Lỗi khảo sát tỷ lệ Grid] " + ex.Message);
             }
         }
+        #endregion
+        #region Sự kiện, vẽ và cỡ chữ lưới
         private void KryptonDataGridView1_CellClick_HienThiThongBao(
         object? sender,
         DataGridViewCellEventArgs e)
@@ -1190,6 +1175,8 @@ namespace PhanMemThiDua2026
             dgv.RowsDefaultCellStyle.Font = _cachedGridFont;
             dgv.RowTemplate.Height = TextRenderer.MeasureText("A", _cachedGridFont).Height + 6;
         }
+        #endregion
+        #region Nạp địa điểm, thông tin, quy định
         public async Task LoadDiaDiemAsync()
         {
             if (string.IsNullOrWhiteSpace(_csdl2Path) || !File.Exists(_csdl2Path)) { return; }
@@ -1510,6 +1497,8 @@ namespace PhanMemThiDua2026
             }
             catch (Exception ex) { Debug.WriteLine("[ReloadQuyDinh] " + ex.Message); }
         }
+        #endregion
+        #region Tùy chọn: loại báo cáo, mở thư mục, đề nghị, gợi ý
         private void CapNhatTrangThaiTuan()
         {
             if (comboBox1_ChonLoaiBaoCao.SelectedItem == null)
@@ -1542,11 +1531,6 @@ namespace PhanMemThiDua2026
             CapNhatTrangThaiTuan();
         }
         // 🌟 TỐI ƯU HIỆU SUẤT: Cờ chặn chống gọi hàm lặp lại gây tốn CPU
-            //// Set trạng thái, màu, chỉ chọn item (không xóa thêm)
-                //// Khi thiết lập StatusStrip
-                //toolStripStatusLabel2.Spring = true;      // chiếm phần còn lại
-                //toolStripStatusLabel2.TextAlign = ContentAlignment.MiddleRight;
-                //// Hiển thị ở toolStripStatusLabel2, căn phải
         private void LuuLuaChonMoThuMuc()
         {
             string csdlPath = _csdl2Path;
@@ -1713,6 +1697,8 @@ WHERE ID = 1", conn);
                 System.Diagnostics.Debug.WriteLine($"[Lỗi nghiêm trọng tại InitToolTips]: {ex.Message}");
             }
         }
+        #endregion
+        #region Dọn dẹp và sự kiện hệ thống
         // Chạy ở FormClosed/Disposed (không phải FormClosing: tránh giải phóng tài nguyên khi việc đóng bị hủy).
         private void DonDep()
         {
@@ -1766,6 +1752,8 @@ WHERE ID = 1", conn);
                 }));
             }
         }
+        #endregion
+        #region Vẽ lưới, cỡ chữ nhãn, ngày tháng
         private void KryptonDataGridView2_CellPainting(object? sender, DataGridViewCellPaintingEventArgs e)
         {
             // 1. Guard Clauses (Kiểm tra an toàn và thoát sớm)
@@ -1933,6 +1921,8 @@ WHERE ID = 1", conn);
                 ThongBao("Lỗi lưu trạng thái tự động ngày/tháng/năm: " + ex.Message);
             }
         }
+        #endregion
+        #region Thanh tiến trình và thông báo
         private void CoDinhThanhTienTrinh()
         {
             // Khóa cứng kích thước thanh tiến trình: ToolStripProgressBar mặc định AutoSize = true nên khi
@@ -2043,84 +2033,12 @@ WHERE ID = 1", conn);
             public string Text { get; set; } = null!;
             public override string ToString() => Text;
         }
+        #endregion
+        #region Biểu đồ tròn
         private void tabPage2_Click(object? sender, EventArgs e)
         {
             piePanel?.Invalidate();
         }
-            //// =========================================================
-            //// 1. FONT
-            //// =========================================================
-            //_pieFont ??= new Font(
-            //// =========================================================
-            //// 2. CHỈ LẤY 4 NHÓM DỮ LIỆU
-            ////    Loại 2, Loại 3, Loại 4, Không phân loại
-            ////    Không vẽ Loại 1
-            //// =========================================================
-            //// =========================================================
-            //// 3. KIỂM TRA DỮ LIỆU
-            //// =========================================================
-            //// =========================================================
-            //// 4. XÁC ĐỊNH KÍCH THƯỚC BIỂU ĐỒ
-            //// =========================================================
-            //// =========================================================
-            //// 5. VẼ CÁC MIẾNG BÁNH
-            //// =========================================================
-                //// -----------------------------------------------------
-                //// Tách nhẹ miếng bánh đang được chọn
-                //// -----------------------------------------------------
-                //// -----------------------------------------------------
-                //// Đổ bóng
-                //// -----------------------------------------------------
-                //// -----------------------------------------------------
-                //// Gradient màu miếng bánh
-                //// -----------------------------------------------------
-                //// -----------------------------------------------------
-                //// Viền miếng bánh
-                //// -----------------------------------------------------
-                //// -----------------------------------------------------
-                //// Nhãn bên trong miếng bánh
-                //// -----------------------------------------------------
-                //// -----------------------------------------------------
-                //// Cập nhật góc bắt đầu miếng bánh tiếp theo
-                //// -----------------------------------------------------
-                //startAngle += sweepAngle;
-            //}
-            //// =========================================================
-            //// 6. VẼ CHÚ THÍCH
-            //// =========================================================
-            //Rectangle legendRect = new Rectangle(
-            //// Cấu hình font và vị trí
-            //int x = bounds.Left + 10;
-            //int y = bounds.Top + 10;
-            //int lineHeight = 26;
-            //// Font chữ thường và in đậm cho Tổng
-            //using Font fontThuong = new Font(Module_HeThong.TenFontHeThong, 9f, FontStyle.Regular);
-            //using Font fontDam = new Font(Module_HeThong.TenFontHeThong, 9f, FontStyle.Bold);
-            //// 1. Vẽ Tổng cộng
-            //g.DrawString("Tổng cộng", fontDam, Brushes.Black, x, y);
-            //g.DrawString(_pieTongQuanSo.ToString("N0"), fontDam, Brushes.Black, x + 120, y);
-            //y += lineHeight + 5;
-            //// 2. Vẽ Loại 1 (Không có trong Pie nhưng có trong ghi chú)
-            //// Format: Loại 1: 960/4800 (20.00%)
-            //double ptLoai1 = _pieChiTietLoai2_Tong > 0 ? (_pieChiTietLoai1 * 100.0 / _pieChiTietLoai2_Tong) : 0;
-            //string textLoai1 = $"{Module_HeThong.Loai_1}: {_pieChiTietLoai1}/{_pieChiTietLoai2_Tong} ({ptLoai1:0.00}%)";
-            //g.DrawString(textLoai1, fontThuong, Brushes.Black, x, y);
-            //y += lineHeight;
-            //// 3. Vẽ Loại 2 (Đã gộp Loại 1)
-            //// Format: Loại 2: 4800/6000 (80.00%)
-            //double ptLoai2 = _pieTongQuanSo > 0 ? (_pieChiTietLoai2_Tong * 100.0 / _pieTongQuanSo) : 0;
-            //string textLoai2 = $"{Module_HeThong.Loai_2}: {_pieChiTietLoai2_Tong}/{_pieTongQuanSo} ({ptLoai2:0.00}%)";
-            //g.DrawString(textLoai2, fontThuong, Brushes.Black, x, y);
-            //y += lineHeight;
-            //// 4. Vẽ Loại 3
-            //// Format: Loại 3: 1200/6000 (20.00%)
-            //int valLoai3 = pieData.ContainsKey(Module_HeThong.Loai_3) ? pieData[Module_HeThong.Loai_3] : 0;
-            //double ptLoai3 = _pieTongQuanSo > 0 ? (valLoai3 * 100.0 / _pieTongQuanSo) : 0;
-            //string textLoai3 = $"{Module_HeThong.Loai_3}: {valLoai3}/{_pieTongQuanSo} ({ptLoai3:0.00}%)";
-            //g.DrawString(textLoai3, fontThuong, Brushes.Black, x, y);
-            //y += lineHeight;
-            //// 5. Vẽ Loại 4 (Nếu có)
-            //// 6. Vẽ Không PL (Nếu có)
         /// <summary>
         /// NGUỒN DUY NHẤT của biểu đồ tròn: lấy ĐÚNG số "KQ Hiện tại" của Bảng 2 vừa tính (<see cref="KetQuaBang2"/>, Bang2_Async gọi
         /// ngay sau Module_TyLeBang2.CongBo) => biểu đồ không tự quét CSDL riêng, luôn khớp Bảng 2 đang hiển thị.
@@ -2207,6 +2125,8 @@ WHERE ID = 1", conn);
             pieChart.Controls.Add(piePanel);
             VeBieuDoTuBang2(Module_TyLeBang2.DaTinhGanNhat);   // Bảng 2 có thể đã tính xong trước khi biểu đồ được tạo
         }
+        #endregion
+        #region Máy tính, làm mới, chế độ xét thi đua năm
         //Thuật toán khác
         private void kryptonButton_MayTinh_Click(object sender, EventArgs e)
         {
@@ -2432,6 +2352,8 @@ WHERE ID = 1", conn);
                 Module_ThongBao.Loi("Lỗi khi tải thông tin chế độ xét thi đua:\n" + ex.Message);
             }
         }
+        #endregion
+        #region Xuất phiếu, xem tệp, xuất trình ký, xuất tất cả
         private bool KiemTraVaToMauDuongDan(Label lbl)
         {
             if (string.IsNullOrWhiteSpace(lbl.Text) || lbl.Text == "Chọn đường dẫn lưu")
@@ -2980,6 +2902,8 @@ WHERE ID = 1", conn);
                 kryptonButton_XuatTatCa.Enabled = true;
             }
         }
+        #endregion
+        #region Thư mục, đường dẫn lưu, xuất PDF
         private void label11_Click(object? sender, EventArgs e)
         {
             try
@@ -3261,6 +3185,8 @@ WHERE ID = 1", conn);
                 kryptonButton1_XuatTepPdf.Enabled = true;
             }
         }
+        #endregion
+        #region Cấu hình tổng hợp và tóm tắt thành tích
         // Query gốc: SELECT T.*, B.ChonLoaiBaoCao, B.ChonTuan, H.Thang ... (kéo cả cột TomTatGhiChu có thể rất lớn
         // và 2 LEFT JOIN mà hàm không hề đọc). Chỉ lấy đúng cột được dùng.
         // Đồng thời bỏ _dictChiHuyD (chỉ ghi, không bao giờ đọc) và cột ChucVu giải mã vô ích.
@@ -3397,6 +3323,8 @@ WHERE ID = 1", conn);
                 Module_TrangThaiHeThong.CapNhatStatusCSDL(statusStrip1, toolStripStatusLabel1);
             }
         }
+        #endregion
+        #region Nạp lại khi quay lại trang
         // ===== Giảm chớp / vẽ lại: bật DoubleBuffered cho toàn bộ container (không đụng TabControl/Krypton) =====
         private static void BatDoubleBufferDeQuy(Control goc)
         {
@@ -3538,6 +3466,8 @@ WHERE ID = 1", conn);
                 }
             }
         }
+        #endregion
+        #region Chế độ xét năm, quy định tỷ lệ, kiểm tra TL và QS
         // CBCS + chế độ "Năm" -> dùng bảng QuyDinhTyLe_XetThiDuaNam_CBCS
         private bool LaCheDoNamCBCS()
         {
@@ -3715,14 +3645,12 @@ WHERE ID = 1", conn);
         //  Form1_6_HeThong_TrangChu - CÁC HÀM ĐÃ TỐI ƯU (giữ nguyên luồng logic gốc)
         //  Thay các hàm cùng tên trong class; thêm field/hàm MỚI ở phần BỔ SUNG.
         //  Hàm không có trong file này giữ nguyên.
-        // BỔ SUNG 1: FIELD MỚI
         private bool? _laTanBinhCached;                 // cache phiên bản (làm mới mỗi lần reload)
         private DataTable? _dtBang1;                    // bảng đang bind vào kryptonDataGridView1
         private int _b1DonVi = -1, _b1TongQS = -1, _b1L1 = -1, _b1L2 = -1, _b1L3 = -1, _b1L4 = -1, _b1Kpl = -1;
         private bool _canReloadKhiHienThi = false;      // DB đổi lúc Form1_6_HeThong_TrangChu đang ẩn -> reload khi hiện lại
-        // BỔ SUNG 2: THÊM 1 DÒNG VÀO CONSTRUCTOR (cạnh "Shown += Form1_6_HeThong_TrangChu_Shown;")
-        //     this.VisibleChanged += Form1_6_HeThong_TrangChu_VisibleChanged;
-        // BỔ SUNG 3: HÀM MỚI
+        #endregion
+        #region Bộ đệm và tiện ích
         // Cache kết quả "có phải Tân binh" (trước đây gọi LayPhienBanPhanMem() ~6 lần mỗi reload)
         private bool LaTanBinh()
         {
@@ -3809,5 +3737,6 @@ WHERE ID = 1", conn);
                 if (!IsDisposed) toolStripStatusLabel2.Text = "Phần mềm: (không xác định)";
             }
         }
+        #endregion
     }
 }

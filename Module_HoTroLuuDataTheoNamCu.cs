@@ -181,9 +181,6 @@ namespace PhanMemThiDua2026
                     CheDo = cheDo
                 });
             }
-            // Thay dòng này:
-            // return danhSach.OrderByDescending(x => x.TenHienThi).ToList();
-            // BẰNG ĐOẠN CODE NÀY:
             var ketQua = danhSach.OrderByDescending(x => x.TenHienThi).ToList();
             // Đánh số thứ tự sau khi đã sắp xếp năm giảm dần
             for (int i = 0; i < ketQua.Count; i++)

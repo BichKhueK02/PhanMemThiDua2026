@@ -178,8 +178,6 @@ namespace PhanMemThiDua2026
             badge.Controls.Add(new Label { Dock = DockStyle.Fill, Text = "\uE716", Font = fIcon, ForeColor = UiColors.GreenDark, TextAlign = ContentAlignment.MiddleCenter });
             var lblTitle = new Label { AutoSize = true, Text = "Phân tích CBCS trùng tên", Font = fTitle, ForeColor = UiColors.Text, Location = new Point(78, 10) };
             var lblSub = new Label { AutoSize = true, Text = "Phát hiện và đối chiếu các họ tên trùng nhau trong cơ sở dữ liệu", Font = fSmall, ForeColor = UiColors.Muted, Location = new Point(80, 42) };
-            //_btnLamMoi = new ModernButton { Text = "Làm mới", Glyph = "\uE72C", Font = fBtn, Size = new Size(120, 38) };
-            //_btnDong = new ModernButton { Text = "Thoát", Glyph = "\uE7E8", Font = fBtn, Size = new Size(110, 38) };
             _btnLamMoi = new ModernButton { Text = "Làm mới", Glyph = "\uE72C", Font = fBtn, Size = new Size(120, 38), IsPurple = true };
             _btnDong = new ModernButton { Text = "Thoát", Glyph = "\uE7E8", Font = fBtn, Size = new Size(110, 38), IsPurple = true };
             _btnLamMoi.Click += kryptonButton_LamMoi_Click;

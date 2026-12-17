@@ -560,10 +560,6 @@ namespace PhanMemThiDua2026
             SuKienThayDoiTenDonVi?.Invoke();
             return tenMoi;
         }
-        //        //ở namespace PhanMemThiDua2026
-        //{
-        //    internal static class Module_HeThong
-        //        {
         //============= Ánh xạ tên phân loại chuẩn sang tên cột SQLite =================
         // 🎯 QUẢN LÝ BẢNG CheDo_XetThiDuaNam_CBCS ("Tháng" / "Năm")
         // 1. Cache lưu giá trị trong RAM để truy vấn siêu nhanh

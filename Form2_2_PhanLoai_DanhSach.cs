@@ -15,13 +15,13 @@ namespace PhanMemThiDua2026
 {
     public partial class Form2_2_PhanLoai_DanhSach : Form
     {
+        #region Khai báo, khởi tạo và nạp lần đầu
         //Hệ thống production:
         private readonly string _csdl2Path = Module_DanduongGPS.DuongDanCSDL2;
         [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public bool DaLoadDuLieu { get; set; } = false;
         private DataTable? dtDanhSachGoc; // có thể null
         private Dictionary<string, ToolStripStatusLabel> labelsPhanLoai = new();
-        //private bool _dangXuLyHuongDan = false;
         private int _dangRefresh = 0;
         private CancellationTokenSource? _refreshCts;
         private static readonly Dictionary<string, string> _tenCotTiengViet = new(StringComparer.Ordinal)
@@ -71,7 +71,6 @@ namespace PhanMemThiDua2026
         private readonly Action _actionLamMoi;
         private readonly Action _actionLuuTinhToan;
         private readonly Action _actionXuatExcel;
-        //private const string CHUOI_KHONG_PL = "Không PL";
         // 🟢 1. CỜ CHỐNG SPAM CLICK (Chặn mở form lặp lại)
         private bool _isOpeningProfile = false;
         // 🟢 2. CACHE PHIÊN BẢN PHẦN MỀM VÀO RAM (Tránh đọc ổ cứng liên tục)
@@ -314,6 +313,8 @@ namespace PhanMemThiDua2026
                     textBox_DonVi.SelectedIndex = 0;
             }
         }
+        #endregion
+        #region Phím tắt, màn hình chưa có dữ liệu, đổi chế độ
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {
             try
@@ -509,6 +510,8 @@ namespace PhanMemThiDua2026
         // Bộ nhớ đệm giải mã tăng dần theo thời gian (10 năm dùng) -> chặn trần để không phình RAM
         private const int TRAN_CACHE_AES = 150_000;
         private static int _soMucCacheAes;   // số mục ước lượng của _aesCache: tăng khi thêm, về 0 khi Clear
+        #endregion
+        #region Giải mã và chạy an toàn
         // Nạp nóng cache giải mã cho các cột KHÔNG giải mã sẵn (số hiệu, quê quán, chức vụ...) ở luồng nền,
         // để lúc cuộn lưới luồng giao diện chỉ tra cache, không phải chạy AES.
         private void NapNongCacheGiaiMaNen()
@@ -622,6 +625,8 @@ namespace PhanMemThiDua2026
                 return false;
             }
         }
+        #endregion
+        #region Kiểm tra dữ liệu, menu, ô nhập và gợi ý
         private bool KiemTraCheDoXetThiDuaNam()
         {
             try
@@ -825,13 +830,13 @@ namespace PhanMemThiDua2026
                 System.Diagnostics.Debug.WriteLine($"[Lỗi nghiêm trọng tại InitToolTips]: {ex.Message}");
             }
         }
+        #endregion
+        #region Cấu trúc, định dạng lưới và bộ lọc ban đầu
         private void EnsureLastRowVisible(DataGridView dgv)
         {
             if (dgv.Rows.Count == 0) return;
             // Chọn dòng đầu tiên để tránh lỗi CurrentCell
             dgv.CurrentCell = null;
-            //// Cuộn xuống dòng cuối
-            //dgv.FirstDisplayedScrollingRowIndex = dgv.Rows.Count - 1;
         }
         private void CapNhatLabelTheoPhienBan()
         {
@@ -867,14 +872,6 @@ namespace PhanMemThiDua2026
                     MessageBoxIcon.Error);
             }
         }
-        //private void O_CanhBao_MouseEnter(object? sender, EventArgs e)
-        //{
-            //if (sender is System.Windows.Forms.Control ctrl)
-            //{
-                //// Đổi nền màu xanh lá
-                //ctrl.BackColor = System.Drawing.Color.LightGreen;
-                //// Bổ sung riệng cho KryptonTextBox (vì Krypton đôi khi ưu tiên Back.Color1 hơn BackColor thường)
-                //// Khi chuột đi ra, trả về màu xám mặc định của ô ReadOnly
         private void TaoCauTrucCotGrid()
         {
             if (kryptonDataGridView1 == null || kryptonDataGridView1.IsDisposed) return;
@@ -1108,6 +1105,8 @@ namespace PhanMemThiDua2026
             }
             return _isTanBinhCached.Value;
         }
+        #endregion
+        #region Sự kiện chuột trên lưới
         private async void kryptonDataGridView1_CellDoubleClick(object? sender, DataGridViewCellEventArgs e)
         {
             // 1. Chặn click vào Header, lưới rỗng, hoặc ĐANG MỞ FORM TRƯỚC ĐÓ (Chống Spam Click)
@@ -1181,6 +1180,8 @@ namespace PhanMemThiDua2026
             }
             dgv.CurrentCell = firstVisibleCell;
         }
+        #endregion
+        #region Xóa dữ liệu CBCS
         // ======================================================================
         //  XÓA DỮ LIỆU CBCS (đã tối ưu)
         //  - Bỏ VACUUM khỏi đường xóa (nút chặn chính). Chỉ nén nền khi thật sự cần.
@@ -1446,6 +1447,8 @@ namespace PhanMemThiDua2026
                 _khoaGhiCSDL2.Release();
             }
         }
+        #endregion
+        #region Chọn nhiều / xóa nhiều CBCS, xuất cấp phát GK CSTĐ cơ sở
         // ======================================================================
         //  CHỌN NHIỀU / XÓA NHIỀU CBCS (menu chuột phải, giống Form4_2_KhenThuong_CaNhan)
         // ======================================================================
@@ -1857,6 +1860,8 @@ namespace PhanMemThiDua2026
             kryptonButton_LuuDataCapNhat.Enabled = !khoa;
             kryptonButton_RefershCSDL.Enabled = !khoa;
         }
+        #endregion
+        #region Gán phân loại nhanh cho nhiều CBCS
         // ======================================================================
         //  GÁN PHÂN LOẠI NHANH CHO NHIỀU CBCS (chọn là lưu luôn)
         //  Cách dùng (đều lưu ngay vào CSDL, không cần bấm nút Lưu):
@@ -2296,6 +2301,8 @@ namespace PhanMemThiDua2026
                 _khoaGhiCSDL2.Release();
             }
         }
+        #endregion
+        #region Ghi CSDL hàng loạt: đối chiếu theo STT, xóa nhiều, nén
         /// <summary>
         /// Kiểm tra mọi STT đang chọn vẫn đúng người trong CSDL và trả về rowid của từng người (cùng thứ tự với
         /// <paramref name="ds"/>). Trả về lý do nếu lệch (không ghi gì), null nếu khớp hết.
@@ -2422,6 +2429,8 @@ namespace PhanMemThiDua2026
                 Debug.WriteLine($"Lỗi nén CSDL nền: {ex.Message}");
             }
         }
+        #endregion
+        #region Ô nhập, tìm kiếm và lưu cập nhật một CBCS
         /// Xóa trắng các ô thông tin chi tiết
         private void ClearThongTin()
         {
@@ -2883,6 +2892,8 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
             return BoLocDanhSach.ViTriCuaNguon(_hienThi, nguon, dt.Rows.Count);
         }
         private bool _dangLamMoiTrang;
+        #endregion
+        #region Menu chuột phải và mở các trang khác
         private async void lamMoiHeThong_Click(object? sender, EventArgs e)
         {
             // Chỉ vẽ lại trang theo dữ liệu đang có trong RAM (có thanh tiến trình); nạp lại từ CSDL là việc của nút "Làm mới" trên form
@@ -3067,15 +3078,6 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
             }
             Module_NapKetQuaTuDonVi.Mo(this);
         }
-        //public async void RefershCSDL_TuFormKhac()
-        //{
-            //// Cực kỳ quan trọng: Xóa cache để ép hệ thống đọc lại từ DB (nếu form con có thay đổi dữ liệu)
-            //Module_DataCache.Clear();
-            //// Gọi trực tiếp hàm ReloadDuLieu (không thông qua nút bấm)
-            //await ReloadDuLieu();
-            //// Đảm bảo thống kê được cập nhật dựa trên dữ liệu mới
-            //CapNhatThongKeToanBoQuanSo();
-        //}
         private bool IsFileLocked(string filePath)
         {
             try
@@ -3322,7 +3324,6 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
                 // khi đóng form29 thì hiện lại form6 (và vỏ Form2_1_PhanLoai_Vo chứa nó)
                 f.FormClosed += (s, ev) => HienLaiTrangPhanLoai();
                 // 2. Tìm Form1_5_HeThong_KhungChinh đang chạy và cập nhật tiêu đề
-                // var formCha = Application.OpenForms.OfType<Form1_5_HeThong_KhungChinh>().FirstOrDefault();
                 if (formCha != null)
                 {
                     formCha.CapNhatTieuDe("Trang CBCS trong diện quản lý");
@@ -3373,6 +3374,8 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
             form28.Show();
             form28.BringToFront();
         }
+        #endregion
+        #region Xóa toàn bộ danh sách
         // Xóa toàn bộ DanhSach: DB chạy ở luồng nền (UI không treo), KHÔNG VACUUM trực tiếp (chỉ nén nền khi file thật sự phình)
         private readonly record struct KetQuaXoaTatCa(int SoDong, bool CanNen);
         private KetQuaXoaTatCa ThucThiXoaToanBoDatabase(string csdlPath)
@@ -3513,6 +3516,8 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
             if (!this.IsDisposed && this.IsHandleCreated)
                 MessageBox.Show(this, $"Đã xóa {soDongDaXoa} dòng dữ liệu.", "Hoàn tất", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
+        #endregion
+        #region Hàm phụ: ghi chú, giải mã, bảo vệ ô nhập
         private void ThemDongTrongAnToan(DataTable dt)
         {
             if (dt == null) return;
@@ -3640,6 +3645,8 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
         }
         // 1. KHAI BÁO HẰNG SỐ CHUẨN KỸ SƯ (Quản lý tập trung)
         private static readonly string[] DANH_SACH_PHAN_LOAI = { Module_HeThong.Loai_1, Module_HeThong.Loai_2, Module_HeThong.Loai_3, Module_HeThong.Loai_4, Module_HeThong.PL_KHONG_PL };
+        #endregion
+        #region Thống kê quân số và phân tích
         // 2. LÕI TÍNH TOÁN (Đếm siêu tốc O(N) - Chặn rác mã hóa)
         // 3. HÀM CẬP NHẬT GIAO DIỆN (Đã thêm lại chữ "đồng chí")
         private void CapNhatGiaoDienThongKe(int tongSo, Dictionary<string, int> chiTiet)
@@ -3679,11 +3686,6 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
             var data = ThucThiThongKe(dv);
             CapNhatGiaoDienThongKe(data.TongSo, data.ChiTiet);
         }
-        //private void CapNhatThongKeSieuToc(DataView dv)
-        //{
-            //var data = ThucThiThongKe(dv);
-            //CapNhatGiaoDienThongKe(data.TongSo, data.ChiTiet);
-        //}
         public void CapNhatThongKeToanBoQuanSo()
         {
             if (this.InvokeRequired)
@@ -3737,6 +3739,8 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
                 MessageBox.Show("Có lỗi xảy ra khi mở tính năng Phân tích: " + ex.Message, "Lỗi hệ thống", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
+        #endregion
+        #region Mở Ba nhất, chọn combo, bấm ô lưới
         /// <summary>
         /// 
         /// Kiểm tra bảng DanhSach có dữ liệu thực tế hay không
@@ -3865,11 +3869,8 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
                 }
             }));
         }
-        //private void Form2_2_PhanLoai_DanhSach_FormClosing(object? sender, FormClosingEventArgs e)
-        //{
-            //// 3. 🎯 Hủy đăng ký sự kiện khi đóng Form2_2_PhanLoai_DanhSach để giải phóng tài nguyên
-            //Module_HeThong.SuKienThayDoiCheDoXetThiDua -= OnCheDoThayDoi;
-        //}
+        #endregion
+        #region Nạp danh sách từ tệp Excel
         private async void themDuLieuTuFileExce_ToolStripMenuItem_Click(object sender, EventArgs e)
         {
             await ChayNhapDuLieuTuFileExcelAsync();
@@ -4179,6 +4180,8 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
         /// Cấu hình thuộc tính ban đầu và kiểu dáng giao diện cho ProgressBar Làm mới.
         /// </summary>
         private ThanhTienTrinhMuot? _thanhLamMoi;
+        #endregion
+        #region Thanh tiến trình
         /// <summary>
         /// Thanh tiến trình tự vẽ "xx% [thanh]" đặt cố định sát lề phải thanh trạng thái. Không nằm trong danh sách item của
         /// StatusStrip nên không bị dàn lại khi nhãn Loại 1/2/3 hiện/ẩn (StatusStrip còn tính trùng độ rộng item ẩn),
@@ -4251,6 +4254,8 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
         private int _gridColHoTen = -1, _gridColPhanLoai = -1;
         private int _ordHoVaTen = -1, _ordPhanLoai = -1;
         private System.Windows.Forms.Timer? _timerResize;
+        #endregion
+        #region Nạp lại dữ liệu: snapshot, chạy nền, giữ vị trí lưới
         // PHẦN BỔ SUNG 2: HÀM MỚI
         private void XayDungBanDoCot()
         {
@@ -4543,6 +4548,8 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
                 kryptonDataGridView1.ResumeLayout();
             }
         }
+        #endregion
+        #region Nạp các combo
         private void LoadComboBoxDonVi()
         {
             if (dtDanhSachGoc == null || dtDanhSachGoc.Rows.Count == 0) return;
@@ -4735,6 +4742,8 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
             comboBox_PhanLoai.SelectedIndex = -1;
             comboBox_PhanLoai.Text = "";
         }
+        #endregion
+        #region Lưới ảo: cấp giá trị và vẽ ô
         // Virtual Mode: hàm này chạy cho TỪNG Ô khi vẽ/cuộn -> phải cực nhẹ
         private void KryptonDataGridView1_CellValueNeeded(object? sender, DataGridViewCellValueEventArgs e)
         {
@@ -4864,6 +4873,8 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
             _timerResize.Stop();
             _timerResize.Start();
         }
+        #endregion
+        #region Đóng form và dọn dẹp
         // ===== Giảm chớp: bật DoubleBuffered cho container (không đụng TabControl/Krypton) =====
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
@@ -4889,6 +4900,8 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
             }
             if (ReferenceEquals(Instance, this)) Instance = null;   // trang mới có thể đã thay chỗ
         }
+        #endregion
+        #region Bộ lọc
         // ===== BỘ LỌC =====
         // ApplyFilter: vỏ ngoài (tắt vẽ lưới + bắt lỗi). Phần việc thật nằm ở ApDungBoLoc.
         private void ApplyFilter()
@@ -5023,6 +5036,8 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
             var tk = ThucThiThongKeHang(dt, moi);
             CapNhatGiaoDienThongKe(tk.TongSo, tk.ChiTiet);
         }
+        #endregion
+        #region Làm mới CSDL, thống kê, xóa kết quả phân loại
         private async void kryptonButton_RefershCSDL_Click(object? sender, EventArgs e)
         {
             if (Interlocked.Exchange(ref _dangRefresh, 1) == 1)
@@ -5257,6 +5272,7 @@ SET STT = (SELECT NewSTT FROM Ordered WHERE Ordered.rowid = {Module_TaiKhoan.Ban
             while (!IsDisposed && Volatile.Read(ref _dangRefresh) == 1) await Task.Delay(30);   // chờ làm mới xong rồi mới vẽ biểu đồ
             await Module_BieuDoTronTrangChu.CapNhatBieuDoTrangChuAsync();
         }
+        #endregion
     } // Ngoai luong
 }
 public static class DataGridViewExtensions

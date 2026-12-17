@@ -1,196 +1,723 @@
-Tôi hiểu tiêu chí cao nhất của dự án: mở form nhanh, chuyển form mượt, dữ liệu đã có thì không dựng lại hoặc nạp lại vô ích, không khựng giao diện; đồng thời RAM được sử dụng thông minh, không tăng vô hạn, dữ liệu tuyệt đối không bị đánh đổi để lấy tốc độ.
-
-Tôi sẽ đánh giá theo hướng tối ưu một ứng dụng WinForms có cảm giác phản hồi gần ứng dụng web hiện đại, chứ không phải chỉ làm cho thời gian mở form giảm trên một máy mạnh. Phải đạt được trên cả máy cấu hình thấp, Windows 10/11 và khi dữ liệu tăng lên.
-
-Có một nguyên tắc quan trọng: không phải cứ cache nhiều, tạo sẵn mọi Form hoặc chạy nhiều luồng là nhanh hơn. Những cách đó có thể làm lần mở đầu nhanh nhưng khiến RAM tăng, máy yếu giật hơn, hoặc dữ liệu hiển thị cũ. Cần thiết kế lại vòng đời dữ liệu và giao diện dựa trên đo đạc thực tế.
-Tôi hiểu tiêu chí cao nhất của dự án: **mở form nhanh, chuyển form mượt, dữ liệu đã có thì không dựng lại hoặc nạp lại vô ích, không khựng giao diện; đồng thời RAM được sử dụng thông minh, không tăng vô hạn, dữ liệu tuyệt đối không bị đánh đổi để lấy tốc độ.**
-
-Tôi sẽ đánh giá theo hướng tối ưu một ứng dụng WinForms có cảm giác phản hồi gần ứng dụng web hiện đại, chứ không phải chỉ làm cho thời gian mở form giảm trên một máy mạnh. Phải đạt được trên cả máy cấu hình thấp, Windows 10/11 và khi dữ liệu tăng lên.
-
-Có một nguyên tắc quan trọng: **không phải cứ cache nhiều, tạo sẵn mọi Form hoặc chạy nhiều luồng là nhanh hơn**. Những cách đó có thể làm lần mở đầu nhanh nhưng khiến RAM tăng, máy yếu giật hơn, hoặc dữ liệu hiển thị cũ. Cần thiết kế lại vòng đời dữ liệu và giao diện dựa trên đo đạc thực tế.
-
-Tôi vừa kiểm tra lại GitHub và có một điểm cần cập nhật so với lần rà trước: nhánh `master` đã có commit mới hơn, `f65ea1167b9c41d6f2740668b180ef4eefbde3e9` (ngày 16/12/2026). Vì vậy, tôi không lấy nhận xét ở commit cũ làm kết luận cho mã hiện tại.
-
-Một hướng đáng chú ý đã có trong mã là cơ chế **ghi nhớ trạng thái dữ liệu để mở lại trang mà không nạp lại nếu dữ liệu chưa đổi** (`Module_ChuKyCSDL`), cùng bộ đệm giải mã AES. Đây là nền tảng đúng với mong muốn của bạn, nhưng cần kiểm tra kỹ tính đúng đắn: nhận diện được mọi thay đổi dữ liệu, không bỏ sót cập nhật từ bên ngoài, không hiển thị dữ liệu cũ, và không giữ RAM quá mức.
-
-## **1. Nhận xét từ mã nguồn hiện tại**
-
-Tại thời điểm kiểm tra, phiên bản trong `.csproj` là **1.3.382.0**, mục tiêu `net10.0-windows`. Commit mới nhất `f65ea11` chỉ thay đổi tệp `AI.txt`; phần mã C# không thay đổi so với commit cha `612afc8`. Vì vậy, các nhận xét dưới đây tập trung vào mã ứng dụng đang có, không nhầm tài liệu hướng dẫn AI với thay đổi chương trình.
-
-### **A. Dự án đã có nền tảng tăng tốc mở Form**
-
-Trong `Module_HieuNangGiaoDien.cs`, tôi thấy dự án đã triển khai một cơ chế khá đặc biệt:
-
-- Tạo một kho giao diện ẩn (`FormKho`).
-- Đưa một số Form vào kho, gọi `Show()` và dùng Reflection gọi `Control.CreateControl(bool)` để kích hoạt quá trình khởi tạo khi Form còn ẩn.
-- Dùng `NapTruocTrangCon()` để dựng Form con trước khi người dùng bấm mở.
-- Chụp ảnh giao diện bằng `PrintWindow`, giữ ảnh trong RAM và dùng ảnh đó khi chuyển trang lần đầu.
-- Có `XoaAnhKho()` và `Huy()` để giải phóng ảnh, kho giao diện.
-
-`Form1_5_HeThong_KhungChinh.cs` cũng đã giữ các Form trong `_forms`, tái sử dụng Form còn sống thay vì tạo mới mỗi lần chuyển trang. Đây là hướng đúng để tránh dựng lại giao diện không cần thiết.
-
-Tuy nhiên, tôi **không khuyến nghị tiếp tục mở rộng việc dựng sẵn tất cả Form**. Cơ chế hiện tại có thể giảm thời gian chờ khi mở trang, nhưng phải trả giá bằng bộ nhớ của Form, control, handle Windows, dữ liệu và Bitmap được giữ lại. Đặc biệt, việc gọi API WinForms nội bộ qua Reflection cần được kiểm tra khi nâng phiên bản .NET hoặc Krypton Toolkit.
-
-### **B. Đã có cơ chế tránh nạp lại dữ liệu không cần thiết**
-
-Trong `Module_KetNoiCSDL.cs` (đã gộp cả `Module_ChuKyCSDL`), có cơ chế tạo chữ ký trạng thái gồm:
-
-- Bộ đếm thay đổi dữ liệu trong phần mềm.
-- Kích thước và thời điểm ghi cuối của `csdl1.db`, `csdl2.db`, `csdl4.db`.
-- Cả tệp `-wal` của các CSDL đó.
-- Không tính `csdl3.db` vì nhật ký thay đổi liên tục.
-
-Đây là một cách giảm chi phí đọc dữ liệu khi quay lại trang. Nó nhẹ hơn việc đọc lại toàn bộ CSDL chỉ để kiểm tra dữ liệu có thay đổi hay không.
-
-Nhưng cần kiểm tra hai rủi ro:
-
-1. **Bỏ sót thông báo thay đổi:** mọi đường ghi dữ liệu, nhập Excel, xóa, khôi phục, đổi năm hoặc đổi chế độ phải làm chữ ký thay đổi hoặc vô hiệu hóa cache đúng cách.
-2. **Thay đổi ngoài tiến trình:** bộ đếm trong RAM không biết một chương trình khác sửa CSDL. Chữ ký tệp có thể phát hiện phần lớn thay đổi, nhưng chỉ dựa vào kích thước và thời gian sửa không phải bằng chứng tuyệt đối về nội dung.
-
-Vì vậy, tôi muốn giữ cơ chế này nhưng kiểm toán toàn bộ các điểm gọi `DanhDauThayDoi()`, `Module_DataCache.Clear()` và các luồng cập nhật dữ liệu trước khi kết luận nó đã an toàn.
-
-### **C. Có một điểm cần chú ý trong cơ chế nạp nóng**
-
-Trong `Form2_2_PhanLoai_DanhSach.cs`, `NapNongCacheGiaiMaNen()` duyệt các cột cần giải mã, gom chuỗi vào `HashSet`, rồi giải mã song song bằng `Parallel.ForEach`.
-
-Đây là cách giảm việc giải mã ngay lúc cuộn lưới. Tuy nhiên, nó có thể tạo ra một đợt tiêu thụ CPU và RAM đáng kể sau khi nạp dữ liệu: danh sách chuỗi tạm, `HashSet`, `List`, cache giải mã và các tác vụ song song cùng tồn tại.
-
-Cache riêng của Form này có trần 150.000 mục, nhưng đoạn mã cho phép số mục ước lượng lên đến gần gấp đôi trần trước khi dừng thêm. Trong khi đó `Module_BaoMatAES` có cache riêng tối đa 300.000 mục. **Hai cache độc lập có thể cùng giữ những chuỗi tương tự**, vì vậy phải đo tổng RAM thực tế, không chỉ nhìn giới hạn của từng cache.
-
-## **2. Hướng tối ưu tôi đề xuất**
-
-Mục tiêu không phải là mở Form bằng mọi giá trong 0,1 giây. Mục tiêu là người dùng bấm đến đâu, phần mềm phản hồi ngay đến đó; dữ liệu cũ được giữ nguyên khi còn hợp lệ và chỉ cập nhật phần thực sự thay đổi.
-
-| Khu vực        | Hướng xử lý                                                                                         |
-| -------------- | --------------------------------------------------------------------------------------------------- |
-| Mở Form        | Giữ lại Form đã khởi tạo; không tạo lại khi chưa cần                                                |
-| Dựng giao diện | Ưu tiên dựng sẵn phần khung, control và cột; tránh nạp dữ liệu lớn vào tất cả Form                  |
-| Dữ liệu        | Cache theo năm, chế độ, phiên bản dữ liệu; chỉ nạp lại khi chữ ký thay đổi                          |
-| DataGridView   | VirtualMode, chỉ lấy dữ liệu cần hiển thị; tránh dựng hàng nghìn control hoặc tính lại toàn bộ lưới |
-| SQLite         | Đọc đúng cột cần thiết, truy vấn bất đồng bộ, giới hạn thời gian chờ khóa                           |
-| AES            | Cache có giới hạn theo ngân sách RAM; giải mã theo lô vừa phải, tránh tạo nhiều tác vụ tranh CPU    |
-| Bitmap/GDI     | Chỉ giữ ảnh chuyển trang cần thiết; xóa khi đổi DPI, đổi kích thước, đổi chế độ hoặc hết nhu cầu    |
-| RAM            | Theo dõi bộ nhớ theo từng Form và từng cache; có chính sách thu hồi khi máy thiếu RAM               |
-| Đa cấu hình    | Tự điều chỉnh mức preload và mức song song theo RAM, CPU và tình trạng hệ thống                     |
-
-**Điểm tôi muốn thay đổi nhất là tách ba việc đang dễ bị trộn lẫn:**
-
-1. Khởi tạo giao diện.
-2. Đọc và xử lý dữ liệu.
-3. Vẽ dữ liệu lên màn hình.
-
-Khi ba việc này được tách rõ, Form có thể hiện khung gần như tức thì, dữ liệu cũ vẫn xuất hiện ngay nếu còn hợp lệ, còn phần dữ liệu mới được cập nhật nền và đưa lên giao diện theo từng đợt. Đây là cách tạo cảm giác mượt như ứng dụng web mà không phải viết lại sang web.
-
-## **3. Những vấn đề tôi xếp ưu tiên cao**
-
-**P0 – Tính đúng đắn của dữ liệu**
-
-Ưu tiên cao nhất
-
-- Kiểm toán toàn bộ luồng ghi dữ liệu và vô hiệu hóa cache.
-- Bảo đảm không hiển thị dữ liệu cũ sau khi nhập, sửa, xóa, khôi phục hoặc đổi năm.
-- Khi tác vụ nạp mới thất bại, không được thay dữ liệu hợp lệ đang hiển thị bằng dữ liệu rỗng.
-- Kiểm tra các tác vụ nền không ghi đè dữ liệu mới mà người dùng vừa cập nhật.
-
-  **P1 – Vòng đời Form và preload**
-
-  Rất quan trọng
-- Kiểm tra từng Form nào được dựng trước, Form nào chỉ dựng khi mở.
-- Không preload các Form nặng nếu người dùng ít khi sử dụng.
-- Đánh giá thời điểm đưa Form ra khỏi kho ẩn và thời điểm giải phóng.
-- Kiểm tra Reflection `CreateControl(bool)` có hoạt động ổn định trên .NET 10 và các phiên bản Windows mục tiêu không.
-
-  **P1 – RAM, cache, Bitmap và CPU**
-
-  Rất quan trọng
-- Đo tổng RAM của các cache AES, cache dữ liệu Form và ảnh chuyển trang.
-- Tránh nhiều cache lưu trùng chuỗi dữ liệu.
-- Không giải mã trước toàn bộ dữ liệu nếu người dùng chỉ xem một phần.
-- Có chính sách giảm preload khi máy yếu hoặc bộ nhớ đang chịu áp lực.
-
-  **P1 – Trải nghiệm chuyển trang**
-
-  Rất quan trọng
-- Không khóa UI thread bằng truy vấn, giải mã, sắp xếp hoặc xử lý Excel.
-- Không vẽ lại toàn bộ giao diện khi chỉ một vùng dữ liệu thay đổi.
-- Không để các tác vụ nền tranh CPU, ổ đĩa và SQLite với thao tác đăng nhập hoặc người dùng đang làm việc.
-
-Một ví dụ đáng chú ý: ảnh Bitmap 32-bit ở kích thước 1748 × 940 chiếm khoảng 6,3 MiB chưa tính overhead. Nếu giữ nhiều ảnh chuyển trang, bộ nhớ tăng nhanh. Vì vậy, tôi muốn đo số ảnh thực tế đang được giữ, không chỉ kiểm tra xem có gọi `Dispose()` hay chưa.
-
-## **4. Kiến trúc đích tôi muốn hướng dự án tới**
-
-**Người dùng bấm mở Form**
-
-Phản hồi thao tác ngay, không chờ toàn bộ dữ liệu
-
-**Giao diện**
-
-Tái sử dụng Form, control, cột và trạng thái hiển thị còn hợp lệ.
-
-**Dữ liệu RAM**
-
-Tái sử dụng snapshot theo năm, chế độ và phiên bản dữ liệu.
-
-**Kiểm tra tính hợp lệ của dữ liệu**
-
-Không đổi → dùng lại ngay. Có đổi → chỉ nạp phần cần thiết.
-
-**SQLite → xử lý nền → cập nhật giao diện theo đợt**
-
-Có hủy tác vụ cũ, chống nạp chồng và không ghi đè kết quả mới hơn.
-
-Tôi muốn áp dụng thêm một nguyên tắc: **giữ lại dữ liệu đang hiển thị trong lúc tải dữ liệu mới**. Chỉ thay thế khi dữ liệu mới đã đọc, giải mã, kiểm tra thành công. Nếu xảy ra lỗi, giữ dữ liệu cũ và thông báo rõ. Không để người dùng nhìn thấy màn hình trắng hoặc lưới bị dựng lại nhiều lần.
-
-## **5. Cách kiểm toán và tối ưu thực tế**
-
-Tôi đề xuất thực hiện theo thứ tự sau, không sửa tràn lan:
-
-| Giai đoạn | Nội dung                              | Kết quả cần đạt                                             |
-| --------- | ------------------------------------- | ----------------------------------------------------------- |
-| 1         | Form lifecycle, preload, chuyển trang | Biết chính xác Form nào dựng lại, Form nào được tái sử dụng |
-| 2         | Cache dữ liệu và chữ ký CSDL          | Không nạp lại dữ liệu không thay đổi                        |
-| 3         | SQLite, truy vấn, giải mã AES         | Giảm thời gian xử lý dữ liệu                                |
-| 4         | DataGridView và vẽ giao diện          | Giảm khựng khi mở, cuộn, lọc, chuyển trang                  |
-| 5         | RAM, GC, Bitmap, GDI                  | Không phình RAM hoặc rò rỉ tài nguyên                       |
-| 6         | CPU, đa luồng, tác vụ nền             | Không tranh tài nguyên với người dùng                       |
-| 7         | Backup, restore, mất điện, lỗi CSDL   | Không đánh đổi an toàn dữ liệu                              |
-| 8         | Kiểm thử nhiều cấu hình               | Chứng minh hiệu quả trên máy yếu và máy mạnh                |
-
-### **Các chỉ số bắt buộc phải đo**
-
-Không nên đặt một con số tốc độ tùy ý rồi tối ưu theo nó. Tôi muốn tạo log hiệu năng cho từng thao tác, gồm:
-
-- Thời gian từ lúc bấm đến khi Form xuất hiện.
-- Thời gian đến khi dữ liệu đầu tiên hiển thị.
-- Thời gian đến khi dữ liệu đầy đủ.
-- Thời gian chuyển trang lần đầu và những lần tiếp theo.
-- Số lần truy vấn SQLite và số lần nạp lại dữ liệu.
-- RAM trước và sau khi mở Form, RAM sau khi đóng Form.
-- Số lượng Bitmap, GDI handles và User handles.
-- CPU trong lúc preload, giải mã và chuyển trang.
-- Số lần hủy tác vụ, nạp chồng và cập nhật dữ liệu lỗi thời.
-
-Các phép đo phải có cả trường hợp mở lần đầu, mở lại, đổi năm, đổi CBCS/Tân binh/Học viên, nhập Excel, cập nhật dữ liệu và khôi phục CSDL.
-
-### **Ma trận máy cần kiểm thử**
-
-| Cấu hình                     | Mục đích                                  |
-| ---------------------------- | ----------------------------------------- |
-| RAM 4 GB, CPU yếu, HDD       | Kiểm tra khả năng chịu tải và mức preload |
-| RAM 8 GB, CPU phổ thông, SSD | Máy triển khai phổ biến                   |
-| RAM 16 GB, SSD               | Cân bằng hiệu suất và RAM                 |
-| RAM 32 GB, CPU mạnh          | Kiểm tra khả năng tận dụng tài nguyên     |
-
-Các mức trên là cấu hình kiểm thử mục tiêu, không phải kết quả đã chạy thử trên máy thật.
-
-## **6. Kết luận của tôi**
-
-Tôi không cho rằng cần bỏ WinForms, đổi SQLite hay viết lại toàn bộ ứng dụng để đạt trải nghiệm mượt hơn. Dự án đã có nhiều nền tảng đáng giữ: tái sử dụng Form, kho giao diện, cache dữ liệu, giải mã nền, VirtualMode và cơ chế đo hiệu năng.
-
-Nhưng cần chuyển từ tư duy **“nạp trước thật nhiều để mở nhanh”** sang **“tái sử dụng thông minh, nạp đúng phần cần thiết, giữ dữ liệu hợp lệ và thu hồi tài nguyên đúng lúc”**.
-
-Tôi cũng cần nói rõ: lần này tôi đã đọc các phần lõi liên quan đến khởi động, kho giao diện, chuyển Form, chữ ký CSDL, cache giải mã và lưới dữ liệu; chưa phải đã kiểm toán hết toàn bộ repository, cũng chưa build hoặc chạy benchmark thực tế. Vì vậy, tôi chưa khẳng định những đề xuất này đã được kiểm chứng trên mọi máy.
-
-**Bước tiếp theo nên là PASS 01 – Kiểm toán vòng đời Form và cơ chế preload.** Tôi sẽ lần theo từ `Form1_1_HeThong_DangNhap` → `Form1_5_HeThong_KhungChinh` → `Module_HieuNangGiaoDien` → từng Form con, xác định Form nào được dựng trước, dữ liệu nào bị nạp lặp, phần nào chiếm RAM và phần nào thực sự làm UI khựng. Sau đó mới đề xuất thay đổi cụ thể, giữ nguyên nghiệp vụ và tên các Form hiện tại.
-
-ca
+Rà xong: kiến trúc vẫn ổn. Code khó bảo trì chủ yếu do mã chép lại và hàm sự kiện quá dài, cả hai sửa an toàn được mà không đụng dữ liệu hay mã hóa.
+
+Mã chép lại: Form4_4 giống Form4_2 tới 76%; toàn dự án có 88 nhóm hàm chép y hệt, khoảng 1.400 dòng thừa.
+Hàm quá dài: 90 hàm trên 100 dòng, dài nhất là Xuất Excel của Form3_2 (354 dòng).
+Bản vá mẫu 0018 (chưa áp): gom hàm trùng Form4_2/4_4 và tách hàm Xuất Excel Form3_2 còn 258 dòng. Build 0 lỗi, cảnh báo giống hệt bản gốc, áp chung với 0013, 0015, 0016, 0017 vẫn 0 lỗi.
+
+Báo cáo đủ 5 việc nên làm, kèm ví dụ trước/sau và danh sách không nên đụng, ở Phân tích để mã nguồn dễ bảo trì. Bản vá 0014 giờ không áp được lên master nữa, có lẽ bạn đã tự sửa các chỗ đó.
+
+Bạn muốn xử lý 0018 thế nào?
+
+Đẩy lên nhánh mới trên GitHub: master giữ nguyên, bạn kéo nhánh về thử.
+Bạn tự áp: chạy git apply với tệp trong thư mục ra-soat-net10/ban-va.
+
+diff --git a/Form3_2_ThiDua_CaNhan.cs b/Form3_2_ThiDua_CaNhan.cs
+index a0066b6..fe571a5 100644
+--- a/Form3_2_ThiDua_CaNhan.cs
++++ b/Form3_2_ThiDua_CaNhan.cs
+@@ -3074,38 +3074,7 @@ namespace PhanMemThiDua2026
+                     });
+                     // Bỏ cột "Tổng loại" không có dữ liệu (chỉ CBCS)
+                     if (!laTanBinh && rowCount > 0)
+-                    {
+-                        var boQua = new HashSet<int>();
+-                        for (int c = 0; c < exportCols.Count; c++)
+-                        {
+-                            if (!exportCols[c].Name.StartsWith("TS_Loai")) continue;
+-                            bool coDuLieu = false;
+-                            for (int r = 0; r < rowCount; r++)
+-                            {
+-                                string v = dataArray[r, c + offset]?.ToString()?.Trim() ?? "";
+-                                if (v.Length > 0 && v != "0") { coDuLieu = true; break; }
+-                            }
+-                            if (!coDuLieu) boQua.Add(c);
+-                        }
+-                        if (boQua.Count > 0)
+-                        {
+-                            var colsMoi = new List<DataGridViewColumn>();
+-                            var viTriGiu = new List<int>();
+-                            for (int c = 0; c < offset; c++) viTriGiu.Add(c);
+-                            for (int c = 0; c < exportCols.Count; c++)
+-                            {
+-                                if (boQua.Contains(c)) continue;
+-                                colsMoi.Add(exportCols[c]);
+-                                viTriGiu.Add(c + offset);
+-                            }
+-                            var arrMoi = new object[rowCount, viTriGiu.Count];
+-                            for (int r = 0; r < rowCount; r++)
+-                                for (int k = 0; k < viTriGiu.Count; k++)
+-                                    arrMoi[r, k] = dataArray[r, viTriGiu[k]];
+-                            dataArray = arrMoi;
+-                            exportCols = colsMoi;
+-                        }
+-                    }
++                        (dataArray, exportCols) = BoCotTongLoaiKhongCoDuLieu(dataArray, exportCols, rowCount, offset);
+                     int colCount = exportCols.Count + offset;
+                     await Task.Run(() =>
+                     {
+@@ -3241,77 +3210,12 @@ namespace PhanMemThiDua2026
+                         totalCell.Style.Font.SetBold().Font.SetItalic();
+                         ws.Range(tongDong, 1, tongDong, colCount).Merge();
+                         if (!laTanBinh)
+-                        {
+-                            var dtTapThe = new DataTable();
+-                            using (var cn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(_csdl4Path)))
+-                            {
+-                                cn.Open();
+-                                using var cmd = new SqliteCommand($"SELECT * FROM {Module_CheDoDoiTuong.CBCS_PhanLoaiTapThe} ORDER BY ID", cn);
+-                                using var rd = cmd.ExecuteReader();
+-                                dtTapThe.Load(rd);
+-                            }
+-                            if (dtTapThe.Rows.Count > 0)
+-                            {
+-                                var wsTapThe = wb.Worksheets.Add("ThongKe_PhanLoaiTapThe");
+-                                int soCotTT = dtTapThe.Columns.Count;
+-                                var tieuDeTT = new string?[soCotTT];
+-                                for (int c = 0; c < soCotTT; c++)
+-                                {
+-                                    tieuDeTT[c] = dtTapThe.Columns[c].ColumnName;
+-                                    wsTapThe.Cell(1, c + 1).Value = tieuDeTT[c];
+-                                }
+-                                var vungTieuDeTT = wsTapThe.Range(1, 1, 1, soCotTT);
+-                                vungTieuDeTT.Style.Font.Bold = true;
+-                                vungTieuDeTT.Style.Fill.BackgroundColor = XLColor.LightSteelBlue;
+-                                Module_ExcelAnToan.KeVien(vungTieuDeTT);
+-                                // Giải mã sẵn thành mảng dòng rồi nạp 1 lần bằng InsertData
+-                                var dongTT = new List<object?[]>(dtTapThe.Rows.Count);
+-                                foreach (DataRow dr in dtTapThe.Rows)
+-                                {
+-                                    var d = new object?[soCotTT];
+-                                    for (int c = 0; c < soCotTT; c++)
+-                                    {
+-                                        string rawVal = dr[c]?.ToString() ?? "";
+-                                        // cột ID không mã hóa: đưa vào GiaiMa sẽ ra chuỗi rỗng
+-                                        d[c] = rawVal.Length == 0 ? null : tieuDeTT[c] == "ID" ? rawVal : Module_BaoMatAES.GiaiMa(rawVal);
+-                                    }
+-                                    dongTT.Add(d);
+-                                }
+-                                Module_ExcelAnToan.KeVien(Module_ExcelAnToan.NapDong(wsTapThe, 2, 1, dongTT));
+-                                Module_ExcelAnToan.DatDoRongCot(wsTapThe, dongTT, 1, tieuDeTT);
+-                                wsTapThe.Hide();
+-                            }
+-                        }
+-                        var wsVersion = wb.Worksheets.Add("Phiên bản");
+-                        var cellA1 = wsVersion.Cell("A1");
+-                        cellA1.Value = "2026 Competition Software developed by TrungKien";
+-                        cellA1.Style.Fill.BackgroundColor = XLColor.FromHtml("#D9EAD3");
+-                        cellA1.Style.Font.Bold = true;
+-                        cellA1.Style.Font.FontColor = XLColor.Black;
+-                        string textPhienBan = laTanBinh ? $"Phần mềm dành cho {Module_TaiKhoan.TenTB_Hoa}" : "Phần mềm dành cho CBCS";
+-                        wsVersion.Cell("B1").Value = Module_BaoMatAES.MaHoa(textPhienBan);
+-                        // Sheet ẩn: đặt độ rộng cố định thay vì đo chữ (mã đọc lại chỉ dùng giá trị ô)
+-                        wsVersion.Column(1).Width = 50;
+-                        wsVersion.Column(2).Width = 60;
+-                        wsVersion.Hide();
++                            GhiSheetPhanLoaiTapThe(wb);
++                        GhiSheetPhienBan(wb, laTanBinh);
+                         // Tự tính độ rộng cột từ dataArray (thay AdjustToContents: đo từng ô rất chậm với hàng nghìn dòng)
+                         int ghiChuIdxRong = exportCols.FindIndex(x => x.Name.Equals("GhiChu", StringComparison.OrdinalIgnoreCase));
+                         int cotGhiChuExcelIdx = ghiChuIdxRong >= 0 ? ghiChuIdxRong + offset + 1 : -1;
+-                        for (int c = 0; c < colCount; c++)
+-                        {
+-                            int maxLen = 0;
+-                            string tieuDeCot = ws.Cell(excelStartRow, c + 1).GetString();
+-                            foreach (var dong in tieuDeCot.Split('\n'))
+-                                if (dong.Length > maxLen) maxLen = dong.Length;
+-                            for (int r = 0; r < rowCount; r++)
+-                            {
+-                                int len = dataArray[r, c]?.ToString()?.Length ?? 0;
+-                                if (len > maxLen) maxLen = len;
+-                            }
+-                            double rong = Math.Clamp(maxLen * 1.15 + 2, 6, 60);
+-                            if (c + 1 == cotGhiChuExcelIdx) rong = Math.Clamp(rong, 20, 40);
+-                            ws.Column(c + 1).Width = rong;
+-                        }
++                        DatDoRongCotTheoDuLieu(ws, dataArray, rowCount, colCount, excelStartRow, cotGhiChuExcelIdx);
+                         Module_BanQuyen.DongDauExcel(wb);
+                         // Lưu qua tệp tạm rồi thay thế: tránh để lại tệp hỏng nếu lỗi giữa chừng / tệp đang mở trong Excel
+                         Module_ExcelAnToan.LuuAnToan(wb, filePath);
+@@ -3337,6 +3241,121 @@ namespace PhanMemThiDua2026
+                 kryptonButton_XuatData.Enabled = true;
+             }
+         }
++        // Tách từ kryptonButton_XuatData_Click (giữ nguyên thân lệnh, chỉ chuyển chỗ).
++        /// <summary>Bỏ cột "Tổng loại" (TS_Loai*) không có dữ liệu khỏi mảng xuất và danh sách cột (chỉ dùng cho CBCS).</summary>
++        private static (object[,] dataArray, List<DataGridViewColumn> exportCols) BoCotTongLoaiKhongCoDuLieu(
++            object[,] dataArray, List<DataGridViewColumn> exportCols, int rowCount, int offset)
++        {
++            var boQua = new HashSet<int>();
++            for (int c = 0; c < exportCols.Count; c++)
++            {
++                if (!exportCols[c].Name.StartsWith("TS_Loai")) continue;
++                bool coDuLieu = false;
++                for (int r = 0; r < rowCount; r++)
++                {
++                    string v = dataArray[r, c + offset]?.ToString()?.Trim() ?? "";
++                    if (v.Length > 0 && v != "0") { coDuLieu = true; break; }
++                }
++                if (!coDuLieu) boQua.Add(c);
++            }
++            if (boQua.Count > 0)
++            {
++                var colsMoi = new List<DataGridViewColumn>();
++                var viTriGiu = new List<int>();
++                for (int c = 0; c < offset; c++) viTriGiu.Add(c);
++                for (int c = 0; c < exportCols.Count; c++)
++                {
++                    if (boQua.Contains(c)) continue;
++                    colsMoi.Add(exportCols[c]);
++                    viTriGiu.Add(c + offset);
++                }
++                var arrMoi = new object[rowCount, viTriGiu.Count];
++                for (int r = 0; r < rowCount; r++)
++                    for (int k = 0; k < viTriGiu.Count; k++)
++                        arrMoi[r, k] = dataArray[r, viTriGiu[k]];
++                dataArray = arrMoi;
++                exportCols = colsMoi;
++            }
++            return (dataArray, exportCols);
++        }
++        /// <summary>Ghi sheet ẩn "ThongKe_PhanLoaiTapThe" (đọc bảng phân loại tập thể CBCS, giải mã mọi cột trừ ID).</summary>
++        private void GhiSheetPhanLoaiTapThe(XLWorkbook wb)
++        {
++            var dtTapThe = new DataTable();
++            using (var cn = new SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(_csdl4Path)))
++            {
++                cn.Open();
++                using var cmd = new SqliteCommand($"SELECT * FROM {Module_CheDoDoiTuong.CBCS_PhanLoaiTapThe} ORDER BY ID", cn);
++                using var rd = cmd.ExecuteReader();
++                dtTapThe.Load(rd);
++            }
++            if (dtTapThe.Rows.Count > 0)
++            {
++                var wsTapThe = wb.Worksheets.Add("ThongKe_PhanLoaiTapThe");
++                int soCotTT = dtTapThe.Columns.Count;
++                var tieuDeTT = new string?[soCotTT];
++                for (int c = 0; c < soCotTT; c++)
++                {
++                    tieuDeTT[c] = dtTapThe.Columns[c].ColumnName;
++                    wsTapThe.Cell(1, c + 1).Value = tieuDeTT[c];
++                }
++                var vungTieuDeTT = wsTapThe.Range(1, 1, 1, soCotTT);
++                vungTieuDeTT.Style.Font.Bold = true;
++                vungTieuDeTT.Style.Fill.BackgroundColor = XLColor.LightSteelBlue;
++                Module_ExcelAnToan.KeVien(vungTieuDeTT);
++                // Giải mã sẵn thành mảng dòng rồi nạp 1 lần bằng InsertData
++                var dongTT = new List<object?[]>(dtTapThe.Rows.Count);
++                foreach (DataRow dr in dtTapThe.Rows)
++                {
++                    var d = new object?[soCotTT];
++                    for (int c = 0; c < soCotTT; c++)
++                    {
++                        string rawVal = dr[c]?.ToString() ?? "";
++                        // cột ID không mã hóa: đưa vào GiaiMa sẽ ra chuỗi rỗng
++                        d[c] = rawVal.Length == 0 ? null : tieuDeTT[c] == "ID" ? rawVal : Module_BaoMatAES.GiaiMa(rawVal);
++                    }
++                    dongTT.Add(d);
++                }
++                Module_ExcelAnToan.KeVien(Module_ExcelAnToan.NapDong(wsTapThe, 2, 1, dongTT));
++                Module_ExcelAnToan.DatDoRongCot(wsTapThe, dongTT, 1, tieuDeTT);
++                wsTapThe.Hide();
++            }
++        }
++        /// <summary>Ghi sheet ẩn "Phiên bản" (là một phần định dạng tệp: mã nhập lại đọc ô B1). KHÔNG đổi nội dung.</summary>
++        private static void GhiSheetPhienBan(XLWorkbook wb, bool laTanBinh)
++        {
++            var wsVersion = wb.Worksheets.Add("Phiên bản");
++            var cellA1 = wsVersion.Cell("A1");
++            cellA1.Value = "2026 Competition Software developed by TrungKien";
++            cellA1.Style.Fill.BackgroundColor = XLColor.FromHtml("#D9EAD3");
++            cellA1.Style.Font.Bold = true;
++            cellA1.Style.Font.FontColor = XLColor.Black;
++            string textPhienBan = laTanBinh ? $"Phần mềm dành cho {Module_TaiKhoan.TenTB_Hoa}" : "Phần mềm dành cho CBCS";
++            wsVersion.Cell("B1").Value = Module_BaoMatAES.MaHoa(textPhienBan);
++            // Sheet ẩn: đặt độ rộng cố định thay vì đo chữ (mã đọc lại chỉ dùng giá trị ô)
++            wsVersion.Column(1).Width = 50;
++            wsVersion.Column(2).Width = 60;
++            wsVersion.Hide();
++        }
++        /// <summary>Tự tính độ rộng cột từ dataArray (thay AdjustToContents: đo từng ô rất chậm với hàng nghìn dòng).</summary>
++        private static void DatDoRongCotTheoDuLieu(IXLWorksheet ws, object[,] dataArray, int rowCount, int colCount, int excelStartRow, int cotGhiChuExcelIdx)
++        {
++            for (int c = 0; c < colCount; c++)
++            {
++                int maxLen = 0;
++                string tieuDeCot = ws.Cell(excelStartRow, c + 1).GetString();
++                foreach (var dong in tieuDeCot.Split('\n'))
++                    if (dong.Length > maxLen) maxLen = dong.Length;
++                for (int r = 0; r < rowCount; r++)
++                {
++                    int len = dataArray[r, c]?.ToString()?.Length ?? 0;
++                    if (len > maxLen) maxLen = len;
++                }
++                double rong = Math.Clamp(maxLen * 1.15 + 2, 6, 60);
++                if (c + 1 == cotGhiChuExcelIdx) rong = Math.Clamp(rong, 20, 40);
++                ws.Column(c + 1).Width = rong;
++            }
++        }
+         // =====================================================================
+         //  SẮP XẾP: Đơn vị (ưu tiên) -> Đang công tác trước -> STT trong DanhSach
+         // =====================================================================
+diff --git a/Form4_2_KhenThuong_CaNhan.cs b/Form4_2_KhenThuong_CaNhan.cs
+index 7aafbc7..c33e73a 100644
+--- a/Form4_2_KhenThuong_CaNhan.cs
++++ b/Form4_2_KhenThuong_CaNhan.cs
+@@ -8,6 +8,7 @@ using System.Data;
+ using System.Diagnostics;
+ using System.Globalization;
+ using System.Text;
++using static PhanMemThiDua2026.Module_KhenThuongCaNhanChung;
+ namespace PhanMemThiDua2026
+ {
+     //TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026
+@@ -515,7 +516,6 @@ namespace PhanMemThiDua2026
+             }
+             finally { t5.ResumeLayout(); }
+         }
+-        private static bool GhiChuHopLe(string s) => s != "[LỖI GIẢI MÃ]";
+         /// <summary>Lọc theo số giấy khen. "" (Tất cả) = không lọc.</summary>
+         private static bool KhopLocKhenThuong(string loc, int soLuong) => loc switch
+         {
+@@ -739,7 +739,7 @@ namespace PhanMemThiDua2026
+             // Nếu giải mã thành công
+             if (!string.IsNullOrEmpty(decoded)) return decoded;
+             // Nếu thất bại (trả về rỗng) mà có mác v2| thì báo lỗi
+-            if (Module_BaoMatAES.LaChuoiMa(input)) return "[LỖI GIẢI MÃ]";
++            if (Module_BaoMatAES.LaChuoiMa(input)) return LOI_GIAI_MA;
+             // Nếu không có mác v2|, có thể là dữ liệu thô cũ
+             return input;
+         }
+@@ -1040,30 +1040,6 @@ namespace PhanMemThiDua2026
+             DaLoadDuLieu = true;
+             ChuanBiChiTietKhenThuongDuPhong();   // lúc rảnh tay mới dựng (không chặn lần hiện trang này)
+         }
+-        private static void NapItemsVaKhoiPhuc(ComboBox cb, List<string> items)
+-        {
+-            string luuCu = cb.Text?.Trim() ?? "";
+-            cb.BeginUpdate();
+-            try
+-            {
+-                cb.Items.Clear();
+-                cb.Items.Add(Module_HeThong.Tat_Ca);
+-                if (items.Count > 0) cb.Items.AddRange(items.Cast<object>().ToArray());
+-                int idx = luuCu.Length > 0 ? cb.FindStringExact(luuCu) : -1;
+-                cb.SelectedIndex = idx >= 0 ? idx : 0;
+-            }
+-            finally
+-            {
+-                cb.EndUpdate();
+-            }
+-        }
+-        private static bool BangTonTai(SqliteConnection conn, string tenBang)
+-        {
+-            using var cmd = conn.CreateCommand();
+-            cmd.CommandText = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = $ten LIMIT 1;";
+-            cmd.Parameters.AddWithValue("$ten", tenBang);
+-            return cmd.ExecuteScalar() != null;
+-        }
+         private void ApDungBoLoc()
+         {
+             if (isUpdatingCombo || IsDisposed || Disposing) return;
+@@ -1167,12 +1143,6 @@ namespace PhanMemThiDua2026
+             }
+             finally { isUpdatingCombo = cu; }
+         }
+-        private static string LayGiaTriLoc(ComboBox? cb)
+-        {
+-            string v = cb?.Text?.Trim() ?? "";
+-            return string.Equals(v, Module_HeThong.Tat_Ca, StringComparison.Ordinal) ? "" : v;
+-        }
+-        private static string DocChuoi(SqliteDataReader rd, int i) => rd.IsDBNull(i) ? "" : (Convert.ToString(rd.GetValue(i), CultureInfo.InvariantCulture) ?? "");
+         // PHẦN 6 — LƯỚI: ĐỊNH DẠNG MỘT LẦN, VẼ NHANH, CHỌN NHIỀU DÒNG KHÔNG TỐN RAM
+         private void DinhDangDataGridHienDai()
+         {
+@@ -1183,76 +1153,7 @@ namespace PhanMemThiDua2026
+             try
+             {
+                 _fontBold ??= new Font(grid.Font, FontStyle.Bold);
+-                typeof(DataGridView).GetProperty("DoubleBuffered",
+-                        System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+-                    ?.SetValue(grid, true, null);
+-                grid.EnableHeadersVisualStyles = false;
+-                grid.BackgroundColor = Color.White;
+-                grid.StateCommon.Background.Color1 = Color.White;
+-                grid.StateCommon.DataCell.Back.Color1 = Color.White;
+-                grid.BorderStyle = BorderStyle.None;
+-                grid.StateCommon.DataCell.Border.Color1 = Color.FromArgb(235, 235, 235);
+-                grid.StateCommon.DataCell.Border.DrawBorders = Krypton.Toolkit.PaletteDrawBorders.All;
+-                grid.StateCommon.DataCell.Border.Width = 1;
+-                grid.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
+-                grid.ColumnHeadersHeight = grid.Font.Height + 22;
+-                grid.StateCommon.HeaderColumn.Back.Color1 = Color.FromArgb(180, 210, 240);
+-                grid.StateCommon.HeaderColumn.Back.Color2 = Color.FromArgb(180, 210, 240);
+-                grid.StateCommon.HeaderColumn.Content.Color1 = Color.FromArgb(30, 30, 30);
+-                grid.StateCommon.HeaderColumn.Content.Font = _fontBold;
+-                grid.StateCommon.HeaderColumn.Border.Color1 = Color.FromArgb(150, 180, 210);
+-                grid.ColumnHeadersDefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+-                grid.StateSelected.DataCell.Back.Color1 = Color.FromArgb(232, 244, 253);
+-                grid.StateSelected.DataCell.Back.Color2 = Color.FromArgb(232, 244, 253);
+-                grid.StateSelected.DataCell.Content.Color1 = Color.FromArgb(0, 102, 204);
+-                grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.None;
+-                grid.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.None;
+-                grid.AllowUserToResizeRows = false;
+-                grid.AllowUserToOrderColumns = false;
+-                grid.RowTemplate.Height = grid.Font.Height + 14;
+-                grid.DefaultCellStyle.WrapMode = DataGridViewTriState.False;
+-                grid.DefaultCellStyle.Padding = new Padding(4, 0, 4, 0);
+-                grid.ReadOnly = true;
+-                grid.MultiSelect = true;
+-                grid.StandardTab = true;
+-                grid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+-                grid.EditMode = DataGridViewEditMode.EditProgrammatically;
+-                grid.AllowUserToAddRows = false;
+-                grid.AllowUserToDeleteRows = false;
+-                grid.RowHeadersVisible = true;
+-                grid.RowHeadersWidth = 50;
+-                grid.VirtualMode = true;
+-                if (grid.DataSource != null) grid.DataSource = null;
+-                if (grid.Columns.Count > 0) grid.Columns.Clear();
+-                // THỨ TỰ CỘT PHẢI KHỚP các hằng COT_* ở trên
+-                var cauHinhCot = new[]
+-                {
+-            (Ten: "HoVaTen",         TieuDe: Module_HeThong.TieuDeCot.HoVaTen,            Rong: 350, Fill: DataGridViewAutoSizeColumnMode.None, CanLe: DataGridViewContentAlignment.MiddleLeft,   InDam: false, MauChu: Color.Empty),
+-            (Ten: "SoHieu",          TieuDe: Module_HeThong.TieuDeCot.SoHieu,              Rong: 120, Fill: DataGridViewAutoSizeColumnMode.None, CanLe: DataGridViewContentAlignment.MiddleCenter, InDam: false, MauChu: Color.Empty),
+-            (Ten: "DonVi",           TieuDe: Module_HeThong.TieuDeCot.DonVi,               Rong: 180, Fill: DataGridViewAutoSizeColumnMode.None, CanLe: DataGridViewContentAlignment.MiddleCenter, InDam: false, MauChu: Color.Empty),
+-            (Ten: "TinhTrang",       TieuDe: "Tình trạng",           Rong: 160, Fill: DataGridViewAutoSizeColumnMode.None, CanLe: DataGridViewContentAlignment.MiddleCenter, InDam: false, MauChu: Color.Empty),
+-            (Ten: "SoLuong_Khen",    TieuDe: "Tổng số khen thưởng",  Rong: 180, Fill: DataGridViewAutoSizeColumnMode.None, CanLe: DataGridViewContentAlignment.MiddleCenter, InDam: true,  MauChu: Color.FromArgb(0, 102, 204)),
+-            (Ten: "GhiChu_DanhSach", TieuDe: Module_HeThong.TieuDeCot.GhiChu,              Rong: 120, Fill: DataGridViewAutoSizeColumnMode.Fill, CanLe: DataGridViewContentAlignment.MiddleLeft,   InDam: false, MauChu: Color.DarkSlateGray)
+-        };
+-                foreach (var cot in cauHinhCot)
+-                {
+-                    var col = new DataGridViewTextBoxColumn
+-                    {
+-                        Name = cot.Ten,
+-                        HeaderText = cot.TieuDe,
+-                        Width = cot.Rong,
+-                        AutoSizeMode = cot.Fill
+-                    };
+-                    if (cot.Fill == DataGridViewAutoSizeColumnMode.Fill) col.MinimumWidth = cot.Rong;
+-                    col.DefaultCellStyle.Alignment = cot.CanLe;
+-                    if (cot.Ten == "GhiChu_DanhSach") col.DefaultCellStyle.WrapMode = DataGridViewTriState.True;
+-                    if (cot.InDam || cot.MauChu != Color.Empty)
+-                    {
+-                        col.DefaultCellStyle.Font = cot.InDam ? _fontBold : grid.Font;
+-                        if (cot.MauChu != Color.Empty) col.DefaultCellStyle.ForeColor = cot.MauChu;
+-                    }
+-                    grid.Columns.Add(col);
+-                }
++                Module_KhenThuongCaNhanChung.DinhDangLuoiDanhSachCBCS(grid, _fontBold);
+                 grid.CellValueNeeded -= Grid_CellValueNeeded;
+                 grid.CellValueNeeded += Grid_CellValueNeeded;
+                 _gridDaDinhDang = true;
+@@ -1380,11 +1281,6 @@ namespace PhanMemThiDua2026
+                 }
+             }
+         }
+-        // Chỉ gán khi khác -> tránh StatusStrip layout lại vô ích
+-        private static void GanText(ToolStripItem? item, string text)
+-        {
+-            if (item != null && item.Text != text) item.Text = text;
+-        }
+         private void CauHinhStatusStrip()
+         {
+             // MẶC ĐỊNH ẨN PROGRESS BAR KHI MỚI LOAD FORM (chỗ của nó được giữ bằng ô trống cùng cỡ)
+diff --git a/Form4_4_KhenThuong_CaNhanNamCu.cs b/Form4_4_KhenThuong_CaNhanNamCu.cs
+index 6a826a8..0727ac2 100644
+--- a/Form4_4_KhenThuong_CaNhanNamCu.cs
++++ b/Form4_4_KhenThuong_CaNhanNamCu.cs
+@@ -8,6 +8,7 @@ using System.Data;
+ using System.Diagnostics;
+ using System.Globalization;
+ using System.Text;
++using static PhanMemThiDua2026.Module_KhenThuongCaNhanChung;
+ namespace PhanMemThiDua2026
+ {
+     //TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026 - https://github.com/BichKhueK02/PhanMemThiDua2026
+@@ -209,7 +210,6 @@ namespace PhanMemThiDua2026
+             comboBox_LocGhiChu.Items.Add(Module_HeThong.Tat_Ca);
+             comboBox_LocGhiChu.SelectedIndex = 0;
+         }
+-        private static bool GhiChuHopLe(string s) => s != "[LỖI GIẢI MÃ]";
+         /// <summary>Lọc theo số giấy khen. "" (Tất cả) = không lọc.</summary>
+         private static bool KhopLocKhenThuong(string loc, int soLuong) => loc switch
+         {
+@@ -424,7 +424,7 @@ namespace PhanMemThiDua2026
+             // Nếu giải mã thành công
+             if (!string.IsNullOrEmpty(decoded)) return decoded;
+             // Nếu thất bại (trả về rỗng) mà có mác v2| thì báo lỗi
+-            if (Module_BaoMatAES.LaChuoiMa(input)) return "[LỖI GIẢI MÃ]";
++            if (Module_BaoMatAES.LaChuoiMa(input)) return LOI_GIAI_MA;
+             // Nếu không có mác v2|, có thể là dữ liệu thô cũ
+             return input;
+         }
+@@ -678,30 +678,6 @@ namespace PhanMemThiDua2026
+             }
+             DaLoadDuLieu = true;
+         }
+-        private static void NapItemsVaKhoiPhuc(ComboBox cb, List<string> items)
+-        {
+-            string luuCu = cb.Text?.Trim() ?? "";
+-            cb.BeginUpdate();
+-            try
+-            {
+-                cb.Items.Clear();
+-                cb.Items.Add(Module_HeThong.Tat_Ca);
+-                if (items.Count > 0) cb.Items.AddRange(items.Cast<object>().ToArray());
+-                int idx = luuCu.Length > 0 ? cb.FindStringExact(luuCu) : -1;
+-                cb.SelectedIndex = idx >= 0 ? idx : 0;
+-            }
+-            finally
+-            {
+-                cb.EndUpdate();
+-            }
+-        }
+-        private static bool BangTonTai(SqliteConnection conn, string tenBang)
+-        {
+-            using var cmd = conn.CreateCommand();
+-            cmd.CommandText = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = $ten LIMIT 1;";
+-            cmd.Parameters.AddWithValue("$ten", tenBang);
+-            return cmd.ExecuteScalar() != null;
+-        }
+         private void ApDungBoLoc()
+         {
+             if (isUpdatingCombo || IsDisposed || Disposing) return;
+@@ -805,12 +781,6 @@ namespace PhanMemThiDua2026
+             }
+             finally { isUpdatingCombo = cu; }
+         }
+-        private static string LayGiaTriLoc(ComboBox? cb)
+-        {
+-            string v = cb?.Text?.Trim() ?? "";
+-            return string.Equals(v, Module_HeThong.Tat_Ca, StringComparison.Ordinal) ? "" : v;
+-        }
+-        private static string DocChuoi(SqliteDataReader rd, int i) => rd.IsDBNull(i) ? "" : (Convert.ToString(rd.GetValue(i), CultureInfo.InvariantCulture) ?? "");
+         // PHẦN 6 — LƯỚI: ĐỊNH DẠNG MỘT LẦN, VẼ NHANH, CHỌN NHIỀU DÒNG KHÔNG TỐN RAM
+         private void DinhDangDataGridHienDai()
+         {
+@@ -821,76 +791,7 @@ namespace PhanMemThiDua2026
+             try
+             {
+                 _fontBold ??= new Font(grid.Font, FontStyle.Bold);
+-                typeof(DataGridView).GetProperty("DoubleBuffered",
+-                        System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+-                    ?.SetValue(grid, true, null);
+-                grid.EnableHeadersVisualStyles = false;
+-                grid.BackgroundColor = Color.White;
+-                grid.StateCommon.Background.Color1 = Color.White;
+-                grid.StateCommon.DataCell.Back.Color1 = Color.White;
+-                grid.BorderStyle = BorderStyle.None;
+-                grid.StateCommon.DataCell.Border.Color1 = Color.FromArgb(235, 235, 235);
+-                grid.StateCommon.DataCell.Border.DrawBorders = Krypton.Toolkit.PaletteDrawBorders.All;
+-                grid.StateCommon.DataCell.Border.Width = 1;
+-                grid.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
+-                grid.ColumnHeadersHeight = grid.Font.Height + 22;
+-                grid.StateCommon.HeaderColumn.Back.Color1 = Color.FromArgb(180, 210, 240);
+-                grid.StateCommon.HeaderColumn.Back.Color2 = Color.FromArgb(180, 210, 240);
+-                grid.StateCommon.HeaderColumn.Content.Color1 = Color.FromArgb(30, 30, 30);
+-                grid.StateCommon.HeaderColumn.Content.Font = _fontBold;
+-                grid.StateCommon.HeaderColumn.Border.Color1 = Color.FromArgb(150, 180, 210);
+-                grid.ColumnHeadersDefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+-                grid.StateSelected.DataCell.Back.Color1 = Color.FromArgb(232, 244, 253);
+-                grid.StateSelected.DataCell.Back.Color2 = Color.FromArgb(232, 244, 253);
+-                grid.StateSelected.DataCell.Content.Color1 = Color.FromArgb(0, 102, 204);
+-                grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.None;
+-                grid.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.None;
+-                grid.AllowUserToResizeRows = false;
+-                grid.AllowUserToOrderColumns = false;
+-                grid.RowTemplate.Height = grid.Font.Height + 14;
+-                grid.DefaultCellStyle.WrapMode = DataGridViewTriState.False;
+-                grid.DefaultCellStyle.Padding = new Padding(4, 0, 4, 0);
+-                grid.ReadOnly = true;
+-                grid.MultiSelect = true;
+-                grid.StandardTab = true;
+-                grid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+-                grid.EditMode = DataGridViewEditMode.EditProgrammatically;
+-                grid.AllowUserToAddRows = false;
+-                grid.AllowUserToDeleteRows = false;
+-                grid.RowHeadersVisible = true;
+-                grid.RowHeadersWidth = 50;
+-                grid.VirtualMode = true;
+-                if (grid.DataSource != null) grid.DataSource = null;
+-                if (grid.Columns.Count > 0) grid.Columns.Clear();
+-                // THỨ TỰ CỘT PHẢI KHỚP các hằng COT_* ở trên
+-                var cauHinhCot = new[]
+-                {
+-            (Ten: "HoVaTen",         TieuDe: Module_HeThong.TieuDeCot.HoVaTen,            Rong: 350, Fill: DataGridViewAutoSizeColumnMode.None, CanLe: DataGridViewContentAlignment.MiddleLeft,   InDam: false, MauChu: Color.Empty),
+-            (Ten: "SoHieu",          TieuDe: Module_HeThong.TieuDeCot.SoHieu,              Rong: 120, Fill: DataGridViewAutoSizeColumnMode.None, CanLe: DataGridViewContentAlignment.MiddleCenter, InDam: false, MauChu: Color.Empty),
+-            (Ten: "DonVi",           TieuDe: Module_HeThong.TieuDeCot.DonVi,               Rong: 180, Fill: DataGridViewAutoSizeColumnMode.None, CanLe: DataGridViewContentAlignment.MiddleCenter, InDam: false, MauChu: Color.Empty),
+-            (Ten: "TinhTrang",       TieuDe: "Tình trạng",           Rong: 160, Fill: DataGridViewAutoSizeColumnMode.None, CanLe: DataGridViewContentAlignment.MiddleCenter, InDam: false, MauChu: Color.Empty),
+-            (Ten: "SoLuong_Khen",    TieuDe: "Tổng số khen thưởng",  Rong: 180, Fill: DataGridViewAutoSizeColumnMode.None, CanLe: DataGridViewContentAlignment.MiddleCenter, InDam: true,  MauChu: Color.FromArgb(0, 102, 204)),
+-            (Ten: "GhiChu_DanhSach", TieuDe: Module_HeThong.TieuDeCot.GhiChu,              Rong: 120, Fill: DataGridViewAutoSizeColumnMode.Fill, CanLe: DataGridViewContentAlignment.MiddleLeft,   InDam: false, MauChu: Color.DarkSlateGray)
+-        };
+-                foreach (var cot in cauHinhCot)
+-                {
+-                    var col = new DataGridViewTextBoxColumn
+-                    {
+-                        Name = cot.Ten,
+-                        HeaderText = cot.TieuDe,
+-                        Width = cot.Rong,
+-                        AutoSizeMode = cot.Fill
+-                    };
+-                    if (cot.Fill == DataGridViewAutoSizeColumnMode.Fill) col.MinimumWidth = cot.Rong;
+-                    col.DefaultCellStyle.Alignment = cot.CanLe;
+-                    if (cot.Ten == "GhiChu_DanhSach") col.DefaultCellStyle.WrapMode = DataGridViewTriState.True;
+-                    if (cot.InDam || cot.MauChu != Color.Empty)
+-                    {
+-                        col.DefaultCellStyle.Font = cot.InDam ? _fontBold : grid.Font;
+-                        if (cot.MauChu != Color.Empty) col.DefaultCellStyle.ForeColor = cot.MauChu;
+-                    }
+-                    grid.Columns.Add(col);
+-                }
++                Module_KhenThuongCaNhanChung.DinhDangLuoiDanhSachCBCS(grid, _fontBold);
+                 grid.CellValueNeeded -= Grid_CellValueNeeded;
+                 grid.CellValueNeeded += Grid_CellValueNeeded;
+                 _gridDaDinhDang = true;
+@@ -1018,11 +919,6 @@ namespace PhanMemThiDua2026
+                 }
+             }
+         }
+-        // Chỉ gán khi khác -> tránh StatusStrip layout lại vô ích
+-        private static void GanText(ToolStripItem? item, string text)
+-        {
+-            if (item != null && item.Text != text) item.Text = text;
+-        }
+         private void CauHinhStatusStrip()
+         {
+             // Tất cả mục xếp liền nhau từ trái sang, cách đều (không Spring): chấm kết nối, chữ kết nối, rồi các thống kê
+diff --git a/Module_KhenThuongCaNhanChung.cs b/Module_KhenThuongCaNhanChung.cs
+new file mode 100644
+index 0000000..89b89b7
+--- /dev/null
++++ b/Module_KhenThuongCaNhanChung.cs
+@@ -0,0 +1,130 @@
++﻿using Krypton.Toolkit;
++using Microsoft.Data.Sqlite;
++using System.Globalization;
++namespace PhanMemThiDua2026
++{
++    /// <summary>
++    /// Phần CHUNG của 2 trang khen thưởng cá nhân: Form4_2_KhenThuong_CaNhan (năm hiện tại) và Form4_4_KhenThuong_CaNhanNamCu (năm cũ).
++    /// Trước đây mỗi hàm dưới đây được CHÉP Y HỆT trong cả 2 form => sửa một nơi dễ quên nơi kia.
++    /// Nay để một chỗ; 2 form gọi qua <c>using static PhanMemThiDua2026.Module_KhenThuongCaNhanChung;</c> nên lời gọi giữ nguyên tên.
++    /// Chỉ chứa mã KHÔNG phụ thuộc trạng thái của form (static, nhận control qua tham số). Nội dung từng hàm chép nguyên văn, không đổi hành vi.
++    /// </summary>
++    internal static class Module_KhenThuongCaNhanChung
++    {
++        /// <summary>Chuỗi đánh dấu ô giải mã lỗi (SafeDecrypt trả về). Ghi chú mang chuỗi này không được đưa vào combo lọc Ghi chú.</summary>
++        internal const string LOI_GIAI_MA = "[LỖI GIẢI MÃ]";
++        internal static bool GhiChuHopLe(string s) => s != LOI_GIAI_MA;
++        internal static void NapItemsVaKhoiPhuc(ComboBox cb, List<string> items)
++        {
++            string luuCu = cb.Text?.Trim() ?? "";
++            cb.BeginUpdate();
++            try
++            {
++                cb.Items.Clear();
++                cb.Items.Add(Module_HeThong.Tat_Ca);
++                if (items.Count > 0) cb.Items.AddRange(items.Cast<object>().ToArray());
++                int idx = luuCu.Length > 0 ? cb.FindStringExact(luuCu) : -1;
++                cb.SelectedIndex = idx >= 0 ? idx : 0;
++            }
++            finally
++            {
++                cb.EndUpdate();
++            }
++        }
++        internal static bool BangTonTai(SqliteConnection conn, string tenBang)
++        {
++            using var cmd = conn.CreateCommand();
++            cmd.CommandText = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = $ten LIMIT 1;";
++            cmd.Parameters.AddWithValue("$ten", tenBang);
++            return cmd.ExecuteScalar() != null;
++        }
++        internal static string LayGiaTriLoc(ComboBox? cb)
++        {
++            string v = cb?.Text?.Trim() ?? "";
++            return string.Equals(v, Module_HeThong.Tat_Ca, StringComparison.Ordinal) ? "" : v;
++        }
++        internal static string DocChuoi(SqliteDataReader rd, int i) => rd.IsDBNull(i) ? "" : (Convert.ToString(rd.GetValue(i), CultureInfo.InvariantCulture) ?? "");
++        // Chỉ gán khi khác -> tránh StatusStrip layout lại vô ích
++        internal static void GanText(ToolStripItem? item, string text)
++        {
++            if (item != null && item.Text != text) item.Text = text;
++        }
++        /// <summary>
++        /// Kiểu lưới + 6 cột của lưới danh sách CBCS (đặt 1 lần khi dựng trang). THỨ TỰ CỘT PHẢI KHỚP các hằng COT_* trong 2 form.
++        /// Phần riêng của form (cờ đã định dạng, font đậm dùng chung, đăng ký CellValueNeeded) vẫn ở DinhDangDataGridHienDai của form.
++        /// </summary>
++        internal static void DinhDangLuoiDanhSachCBCS(KryptonDataGridView grid, Font fontBold)
++        {
++            typeof(DataGridView).GetProperty("DoubleBuffered",
++                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
++                ?.SetValue(grid, true, null);
++            grid.EnableHeadersVisualStyles = false;
++            grid.BackgroundColor = Color.White;
++            grid.StateCommon.Background.Color1 = Color.White;
++            grid.StateCommon.DataCell.Back.Color1 = Color.White;
++            grid.BorderStyle = BorderStyle.None;
++            grid.StateCommon.DataCell.Border.Color1 = Color.FromArgb(235, 235, 235);
++            grid.StateCommon.DataCell.Border.DrawBorders = Krypton.Toolkit.PaletteDrawBorders.All;
++            grid.StateCommon.DataCell.Border.Width = 1;
++            grid.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
++            grid.ColumnHeadersHeight = grid.Font.Height + 22;
++            grid.StateCommon.HeaderColumn.Back.Color1 = Color.FromArgb(180, 210, 240);
++            grid.StateCommon.HeaderColumn.Back.Color2 = Color.FromArgb(180, 210, 240);
++            grid.StateCommon.HeaderColumn.Content.Color1 = Color.FromArgb(30, 30, 30);
++            grid.StateCommon.HeaderColumn.Content.Font = fontBold;
++            grid.StateCommon.HeaderColumn.Border.Color1 = Color.FromArgb(150, 180, 210);
++            grid.ColumnHeadersDefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
++            grid.StateSelected.DataCell.Back.Color1 = Color.FromArgb(232, 244, 253);
++            grid.StateSelected.DataCell.Back.Color2 = Color.FromArgb(232, 244, 253);
++            grid.StateSelected.DataCell.Content.Color1 = Color.FromArgb(0, 102, 204);
++            grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.None;
++            grid.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.None;
++            grid.AllowUserToResizeRows = false;
++            grid.AllowUserToOrderColumns = false;
++            grid.RowTemplate.Height = grid.Font.Height + 14;
++            grid.DefaultCellStyle.WrapMode = DataGridViewTriState.False;
++            grid.DefaultCellStyle.Padding = new Padding(4, 0, 4, 0);
++            grid.ReadOnly = true;
++            grid.MultiSelect = true;
++            grid.StandardTab = true;
++            grid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
++            grid.EditMode = DataGridViewEditMode.EditProgrammatically;
++            grid.AllowUserToAddRows = false;
++            grid.AllowUserToDeleteRows = false;
++            grid.RowHeadersVisible = true;
++            grid.RowHeadersWidth = 50;
++            grid.VirtualMode = true;
++            if (grid.DataSource != null) grid.DataSource = null;
++            if (grid.Columns.Count > 0) grid.Columns.Clear();
++            // THỨ TỰ CỘT PHẢI KHỚP các hằng COT_* ở trên
++            var cauHinhCot = new[]
++            {
++            (Ten: "HoVaTen",         TieuDe: Module_HeThong.TieuDeCot.HoVaTen,            Rong: 350, Fill: DataGridViewAutoSizeColumnMode.None, CanLe: DataGridViewContentAlignment.MiddleLeft,   InDam: false, MauChu: Color.Empty),
++            (Ten: "SoHieu",          TieuDe: Module_HeThong.TieuDeCot.SoHieu,              Rong: 120, Fill: DataGridViewAutoSizeColumnMode.None, CanLe: DataGridViewContentAlignment.MiddleCenter, InDam: false, MauChu: Color.Empty),
++            (Ten: "DonVi",           TieuDe: Module_HeThong.TieuDeCot.DonVi,               Rong: 180, Fill: DataGridViewAutoSizeColumnMode.None, CanLe: DataGridViewContentAlignment.MiddleCenter, InDam: false, MauChu: Color.Empty),
++            (Ten: "TinhTrang",       TieuDe: "Tình trạng",           Rong: 160, Fill: DataGridViewAutoSizeColumnMode.None, CanLe: DataGridViewContentAlignment.MiddleCenter, InDam: false, MauChu: Color.Empty),
++            (Ten: "SoLuong_Khen",    TieuDe: "Tổng số khen thưởng",  Rong: 180, Fill: DataGridViewAutoSizeColumnMode.None, CanLe: DataGridViewContentAlignment.MiddleCenter, InDam: true,  MauChu: Color.FromArgb(0, 102, 204)),
++            (Ten: "GhiChu_DanhSach", TieuDe: Module_HeThong.TieuDeCot.GhiChu,              Rong: 120, Fill: DataGridViewAutoSizeColumnMode.Fill, CanLe: DataGridViewContentAlignment.MiddleLeft,   InDam: false, MauChu: Color.DarkSlateGray)
++            };
++            foreach (var cot in cauHinhCot)
++            {
++                var col = new DataGridViewTextBoxColumn
++                {
++                    Name = cot.Ten,
++                    HeaderText = cot.TieuDe,
++                    Width = cot.Rong,
++                    AutoSizeMode = cot.Fill
++                };
++                if (cot.Fill == DataGridViewAutoSizeColumnMode.Fill) col.MinimumWidth = cot.Rong;
++                col.DefaultCellStyle.Alignment = cot.CanLe;
++                if (cot.Ten == "GhiChu_DanhSach") col.DefaultCellStyle.WrapMode = DataGridViewTriState.True;
++                if (cot.InDam || cot.MauChu != Color.Empty)
++                {
++                    col.DefaultCellStyle.Font = cot.InDam ? fontBold : grid.Font;
++                    if (cot.MauChu != Color.Empty) col.DefaultCellStyle.ForeColor = cot.MauChu;
++                }
++                grid.Columns.Add(col);
++            }
++        }
++    }
++}
+, 
