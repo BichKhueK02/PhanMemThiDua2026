@@ -27,7 +27,7 @@ namespace PhanMemThiDua2026
             FormBorderStyle = FormBorderStyle.FixedDialog;
             ShowInTaskbar = false;
             InitToolTips();
-            Module_HeThong.UIHelper.EnableDoubleBuffer(tableLayoutPanel2);
+            Module_HeThong.BatDoubleBuffer(tableLayoutPanel2);
             _bieuDo = Module_GiaoDien_2_8_PhanLoai_PhanTichQuanSo.ApDung(this);   // giao diện kiểu web + biểu đồ 3D
         }
         private void Form2_8_PhanLoai_PhanTichQuanSo_Load(object? sender, EventArgs e)
@@ -198,8 +198,7 @@ namespace PhanMemThiDua2026
             grid.SuspendLayout();
             try
             {
-                typeof(DataGridView).GetProperty("DoubleBuffered", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
-                    ?.SetValue(grid, true, null);
+                Module_HeThong.BatDoubleBuffer(grid);
                 grid.ReadOnly = true;
                 grid.AllowUserToAddRows = false;
                 grid.AllowUserToDeleteRows = false;

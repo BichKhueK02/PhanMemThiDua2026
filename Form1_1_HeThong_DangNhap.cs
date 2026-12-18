@@ -3,7 +3,6 @@
 using Krypton.Toolkit;
 using Microsoft.Data.Sqlite;
 using System.Diagnostics;
-using System.Reflection;
 using System.Runtime.InteropServices;
 namespace PhanMemThiDua2026
 {
@@ -1159,15 +1158,12 @@ namespace PhanMemThiDua2026
         // ================= TỐI ƯU HIỂN THỊ (chống chớp, ổn định lâu dài) =================
         // Lưu ý: WinForms/Krypton vẽ bằng GDI+ trên CPU, không có cờ "bật GPU".
         // Tuyệt đối KHÔNG dùng WS_EX_COMPOSITED / UserPaint cho form này (gây chớp).
-        private static readonly PropertyInfo? _piDoubleBuffered =
-            typeof(Control).GetProperty("DoubleBuffered", BindingFlags.Instance | BindingFlags.NonPublic);
         private void ApplyPerformanceTuning()
         {
             DoubleBuffered = true;
-            EnableDoubleBuffer(panelDangNhap);
-            EnableDoubleBuffer(TableLayoutPanel6);
+            Module_HeThong.BatDoubleBuffer(panelDangNhap);
+            Module_HeThong.BatDoubleBuffer(TableLayoutPanel6);
         }
-        private static void EnableDoubleBuffer(Control c) => _piDoubleBuffered?.SetValue(c, true);
         // ================= GIAO DIỆN HIỆN ĐẠI: FORM KHÔNG VIỀN =================
         private const int WM_NCLBUTTONDOWN = 0xA1;
         private const int HTCAPTION = 0x2;

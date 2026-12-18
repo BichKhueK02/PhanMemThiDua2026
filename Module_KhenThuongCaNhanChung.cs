@@ -52,13 +52,7 @@ namespace PhanMemThiDua2026
                 cb.EndUpdate();
             }
         }
-        internal static bool BangTonTai(SqliteConnection conn, string tenBang)
-        {
-            using var cmd = conn.CreateCommand();
-            cmd.CommandText = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = $ten LIMIT 1;";
-            cmd.Parameters.AddWithValue("$ten", tenBang);
-            return cmd.ExecuteScalar() != null;
-        }
+        internal static bool BangTonTai(SqliteConnection conn, string tenBang) => Module_HeThong.TonTaiBang(conn, null, tenBang);
         internal static string LayGiaTriLoc(ComboBox? cb)
         {
             string v = cb?.Text?.Trim() ?? "";
@@ -76,9 +70,7 @@ namespace PhanMemThiDua2026
         /// </summary>
         internal static void DinhDangLuoiDanhSachCBCS(KryptonDataGridView grid, Font fontBold)
         {
-            typeof(DataGridView).GetProperty("DoubleBuffered",
-                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
-                ?.SetValue(grid, true, null);
+            Module_HeThong.BatDoubleBuffer(grid);
             grid.EnableHeadersVisualStyles = false;
             grid.BackgroundColor = Color.White;
             grid.StateCommon.Background.Color1 = Color.White;

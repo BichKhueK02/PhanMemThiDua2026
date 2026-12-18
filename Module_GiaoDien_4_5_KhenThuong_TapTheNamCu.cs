@@ -80,17 +80,11 @@ namespace PhanMemThiDua2026
         private static T? Tim<T>(Control goc, string ten) where T : Control
             => goc.Controls.Find(ten, true).OfType<T>().FirstOrDefault();
         private static int Px(Control c, int v) => (int)Math.Round(v * c.DeviceDpi / 96f);
-        private static readonly System.Reflection.PropertyInfo? PropDoubleBuffered =
-            typeof(Control).GetProperty("DoubleBuffered", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
         private static void BatDoubleBuffer(Form f)
         {
-            if (PropDoubleBuffered == null) return;
             foreach (var ten in new[] { "tableLayoutPanel1", "tableLayoutPanel2", "tableLayoutPanel3", "tableLayoutPanel4",
                                         "tableLayoutPanel5", "tableLayoutPanel7", "tableLayoutPanel8", "tableLayoutPanel9", "tableLayoutPanel10" })
-            {
-                var c = Tim<Control>(f, ten);
-                if (c != null) PropDoubleBuffered.SetValue(c, true);
-            }
+                Module_HeThong.BatDoubleBuffer(Tim<Control>(f, ten));
         }
         // ===================== BỐ CỤC TỔNG =====================
         // Hàng 0: logo + thẻ tìm kiếm | Hàng 1: 2 thẻ nhập liệu cạnh nhau | Hàng 2: thẻ bảng (co giãn)

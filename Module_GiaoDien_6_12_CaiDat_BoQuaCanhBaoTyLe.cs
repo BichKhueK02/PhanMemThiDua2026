@@ -1,7 +1,6 @@
 ﻿///TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026
 #nullable enable
 using System.Drawing.Drawing2D;
-using System.Text;
 using Mf40 = PhanMemThiDua2026.Module_GiaoDien_6_12_CaiDat_BoQuaCanhBaoTyLe;
 namespace PhanMemThiDua2026
 {

@@ -363,12 +363,7 @@ namespace PhanMemThiDua2026
         /// <summary>"Cán bộ lập danh sách" (bản rõ) đã lưu ở Cài đặt; "" nếu chưa có bảng / chưa nhập.</summary>
         internal static string DocCanBoLapDanhSach(Microsoft.Data.Sqlite.SqliteConnection cn)
         {
-            using (var kt = cn.CreateCommand())
-            {
-                kt.CommandText = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = $ten";
-                kt.Parameters.AddWithValue("$ten", BangCanBoLapDanhSach);
-                if (kt.ExecuteScalar() == null) return "";
-            }
+            if (!Module_HeThong.TonTaiBang(cn, null, BangCanBoLapDanhSach)) return "";
             using var cmd = cn.CreateCommand();
             cmd.CommandText = $"SELECT HoVaTen FROM {BangCanBoLapDanhSach} WHERE ID = 1";
             return Module_XuatPhieu.GiaiMaO(Convert.ToString(cmd.ExecuteScalar(), CultureInfo.InvariantCulture) ?? "");

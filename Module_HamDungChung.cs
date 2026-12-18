@@ -1,6 +1,5 @@
 ﻿using System.Data;
 using System.Globalization;
-using System.Reflection;
 using System.Text;
 using Krypton.Toolkit;
 using Microsoft.Data.Sqlite;
@@ -11,9 +10,6 @@ namespace PhanMemThiDua2026
     // Không giữ trạng thái: mọi control / bộ đếm giờ của form được truyền vào qua tham số.
     internal static class Module_HamDungChung
     {
-        private static readonly PropertyInfo? _pDoubleBuffered =
-            typeof(Control).GetProperty("DoubleBuffered", BindingFlags.Instance | BindingFlags.NonPublic);
-
         /// <summary>
         /// Gán Font mới cho ô rồi giải phóng Font cũ (đổi cỡ chữ nhiều lần không rò handle GDI).
         /// Chỉ giải phóng khi Font cũ là Font RIÊNG của ô (Designer/nơi gọi tạo): không đụng Font kế thừa từ ô cha/form
@@ -36,7 +32,7 @@ namespace PhanMemThiDua2026
             foreach (Control c in goc.Controls)
             {
                 if (c is TableLayoutPanel || c is GroupBox || c is Panel || c is SplitContainer || c is TabPage)
-                    _pDoubleBuffered?.SetValue(c, true);
+                    Module_HeThong.BatDoubleBuffer(c);
                 BatDoubleBufferDeQuy(c);
             }
         }

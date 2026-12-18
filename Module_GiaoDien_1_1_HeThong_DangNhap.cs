@@ -431,7 +431,6 @@ namespace PhanMemThiDua2026
         private readonly TranhNen _tranh;
         private readonly KhungO _khungTen, _khungMk;
         private readonly NutChuyenMau _nutChinh;
-        private readonly KryptonButton _dangNhap;
         private readonly Label _loi;
         private readonly LinkLabel[] _lienKet;
 
@@ -443,7 +442,6 @@ namespace PhanMemThiDua2026
             float k = f.DeviceDpi / 96f;
             int P(float v) => (int)Math.Round(v * k);
             Rectangle O(float x, float y, float w, float h) => new(P(x), P(y), P(w), P(h));
-            _dangNhap = dangNhap;
             _lienKet = new[] { quenMk, dangKy };
             _tranh = new TranhNen(chaoMung.Text, moTa.Text);
             _khungTen = new KhungO(oTen, "NguoiDung") { TabIndex = oTen.TabIndex };
@@ -573,8 +571,7 @@ namespace PhanMemThiDua2026
             _khungMk.DatLoi(false);
         }
         // ---------------- Chuyển động ----------------
-        private static Color Tron(Color a, Color b, float t) => Color.FromArgb(
-            (int)(a.R + (b.R - a.R) * t), (int)(a.G + (b.G - a.G) * t), (int)(a.B + (b.B - a.B) * t));
+        private static Color Tron(Color a, Color b, float t) => Module_HinhVe.TronMau(a, b, t);
         /// <summary>
         /// Giá trị 0..1 chạy dần về đích. Tính theo đồng hồ nên luồng giao diện bận thì bỏ khung hình chứ không kéo dài;
         /// tới đích là dừng bộ đếm. Windows tắt hiệu ứng / Remote Desktop => nhảy thẳng tới đích.
@@ -710,7 +707,7 @@ namespace PhanMemThiDua2026
                 b.GotFocus += (s, e) => { _chonBangPhim = Control.MouseButtons == MouseButtons.None; ToMau(); };
                 b.LostFocus += (s, e) => { _chonBangPhim = false; ToMau(); };
                 b.MouseDown += (s, e) => { if (_chonBangPhim) { _chonBangPhim = false; ToMau(); } };
-                b.Disposed += (s, e) => _re.Dispose();
+                b.Disposed += (s, e) => { _re.Dispose(); _font.Dispose(); };   // Font riêng của nút: nút hủy thì nhả handle GDI
             }
             public void DatMau(Color thuong, Color re, Color nhan, Color chu, Color vienChon)
             {

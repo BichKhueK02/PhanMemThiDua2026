@@ -637,11 +637,7 @@ namespace PhanMemThiDua2026
             var ds = new List<(string, string)>();
             void Doc(SqliteConnection cn, SqliteTransaction? tran, string bang)
             {
-                using (var co = TaoLenh(cn, tran, "SELECT 1 FROM sqlite_master WHERE type='table' AND name=$n"))
-                {
-                    co.Parameters.AddWithValue("$n", bang);
-                    if (co.ExecuteScalar() == null) return;
-                }
+                if (!Module_HeThong.TonTaiBang(cn, tran, bang)) return;
                 using var cmd = TaoLenh(cn, tran, $"SELECT SoHieu, HoVaTen FROM \"{bang}\"");
                 using var rd = cmd.ExecuteReader();
                 while (rd.Read()) ds.Add((GiaiMaO(rd, 0), GiaiMaO(rd, 1)));

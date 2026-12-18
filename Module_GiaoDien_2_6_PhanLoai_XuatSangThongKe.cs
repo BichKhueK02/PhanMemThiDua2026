@@ -1,7 +1,6 @@
 ﻿using Krypton.Toolkit;
 using System.Diagnostics;
 using System.Drawing.Drawing2D;
-using System.Reflection;
 namespace PhanMemThiDua2026
 {
     /// <summary>
@@ -68,7 +67,7 @@ namespace PhanMemThiDua2026
                     // ---------- 1. Nền form (rộng hơn bản cũ 560x292) ----------
                     form.BackColor = MauNen;
                     form.ClientSize = new Size(760, 310);
-                    DatDoubleBuffer(form);
+                    Module_HeThong.BatDoubleBuffer(form);
                     // ---------- 2. Gỡ khối bố cục cũ (giữ lại các control còn dùng) ----------
                     tl3.Controls.Remove(nhanChon);
                     tl3.Controls.Remove(combo);
@@ -95,7 +94,7 @@ namespace PhanMemThiDua2026
                     tl1.Margin = Padding.Empty;
                     tl1.Padding = new Padding(16, 16, 16, 12);
                     tl1.Dock = DockStyle.Fill;
-                    DatDoubleBuffer(tl1);
+                    Module_HeThong.BatDoubleBuffer(tl1);
                     // ---------- 4. Thẻ bo góc (phẳng) + bố cục bên trong ----------
                     var fTieuDe = TaoFont(fonts, Module_HeThong.TenFontHeThongDam, 13F);
                     var fPhu = TaoFont(fonts, Module_HeThong.TenFontHeThong, 9.5F);
@@ -119,7 +118,7 @@ namespace PhanMemThiDua2026
                     trong.RowStyles.Add(new RowStyle(SizeType.Absolute, 50F));   // ô chọn
                     trong.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));   // khoảng trống co giãn
                     trong.RowStyles.Add(new RowStyle(SizeType.Absolute, 46F));   // nút
-                    DatDoubleBuffer(trong);
+                    Module_HeThong.BatDoubleBuffer(trong);
                     // Tiêu đề thẻ (tự vẽ: không tốn thêm control/ảnh)
                     var tieuDe = new TieuDeThe(fTieuDe, fPhu, form.Text, PhuDeThe) { Dock = DockStyle.Fill, Margin = Padding.Empty };
                     // Nhãn "Chọn tuần/tháng"
@@ -194,15 +193,6 @@ namespace PhanMemThiDua2026
             var f = new Font(ten, coChu, FontStyle.Regular, GraphicsUnit.Point);
             ds.Add(f);
             return f;
-        }
-        // Control.DoubleBuffered là protected => bật bằng reflection (giảm nháy khi vẽ lại)
-        private static void DatDoubleBuffer(Control c)
-        {
-            try
-            {
-                typeof(Control).GetProperty("DoubleBuffered", BindingFlags.Instance | BindingFlags.NonPublic)?.SetValue(c, true);
-            }
-            catch { /* không quan trọng */ }
         }
         // Nút đặc màu tím, không viền (màu viền = màu nền để vẫn giữ được góc bo)
         private static void DinhDangNut(KryptonButton nut, Font fontNut)

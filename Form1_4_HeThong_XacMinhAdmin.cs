@@ -3,7 +3,6 @@ using Krypton.Toolkit;
 using Microsoft.Data.Sqlite;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
-using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 namespace PhanMemThiDua2026
@@ -92,7 +91,7 @@ namespace PhanMemThiDua2026
         {
             // Bật double buffer cho các panel/bảng (thuộc tính protected nên dùng reflection)
             foreach (Control c in new Control[] { pnlTrai, pnlPhai, tblTrai, TableLayoutPanel1, TableLayoutPanel5 })
-                typeof(Control).GetProperty("DoubleBuffered", BindingFlags.Instance | BindingFlags.NonPublic)?.SetValue(c, true);
+                Module_HeThong.BatDoubleBuffer(c);
             pnlTrai.BackgroundImageLayout = ImageLayout.None;
             pnlTrai.SizeChanged += (s, e) => DatNenTrai();
             Disposed += (s, e) =>

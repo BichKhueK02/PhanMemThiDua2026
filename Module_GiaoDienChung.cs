@@ -19,6 +19,58 @@ namespace PhanMemThiDua2026
             }
         }
 
+        /// <summary>Đặt chiều cao cố định cho hàng (chỉ gán khi khác => không layout lại vô ích). Hàng không tồn tại => bỏ qua.</summary>
+        public static void DatHang(TableLayoutPanel t, int hang, int cao)
+        {
+            if (hang >= t.RowStyles.Count) return;
+            var st = t.RowStyles[hang];
+            if (st.SizeType != SizeType.Absolute || Math.Abs(st.Height - cao) > 0.5f)
+                t.RowStyles[hang] = new RowStyle(SizeType.Absolute, cao);
+        }
+
+        /// <summary>Đặt độ rộng cố định cho cột (chỉ gán khi khác). Cột không tồn tại => bỏ qua.</summary>
+        public static void DatCot(TableLayoutPanel t, int cot, int rong)
+        {
+            if (cot >= t.ColumnStyles.Count) return;
+            var st = t.ColumnStyles[cot];
+            if (st.SizeType != SizeType.Absolute || Math.Abs(st.Width - rong) > 0.5f)
+                t.ColumnStyles[cot] = new ColumnStyle(SizeType.Absolute, rong);
+        }
+
+        /// <summary>
+        /// Gắn vào CellPainting: ô góc trên-trái của lưới (phía trên cột số thứ tự) vẽ chữ "STT" tông tím nhạt.
+        /// Tự vẽ nền + chữ nên không phụ thuộc cách Krypton vẽ ô này; chỉ trình bày, không đụng dữ liệu.
+        /// </summary>
+        public static void VeOGocSTT(object? sender, DataGridViewCellPaintingEventArgs e)
+        {
+            if (e.RowIndex != -1 || e.ColumnIndex != -1 || sender is not DataGridView dgv) return;
+            var o = e.CellBounds;
+            using (var nen = new SolidBrush(Color.FromArgb(237, 233, 254)))
+                e.Graphics!.FillRectangle(nen, o);
+            using (var vien = new Pen(Color.FromArgb(221, 214, 254)))
+            {
+                e.Graphics.DrawLine(vien, o.Left, o.Bottom - 1, o.Right - 1, o.Bottom - 1);
+                e.Graphics.DrawLine(vien, o.Right - 1, o.Top, o.Right - 1, o.Bottom - 1);
+            }
+            var font = dgv.ColumnHeadersDefaultCellStyle.Font ?? dgv.Font;   // cùng font đậm với tiêu đề cột
+            TextRenderer.DrawText(e.Graphics, "STT", font, o, Color.FromArgb(91, 33, 182),
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine);
+            e.Handled = true;
+        }
+
+        /// <summary>
+        /// Màu dòng kẻ + dòng chọn của lưới kiểu web (xám nhạt / xanh dương nhạt). Mã gốc của form đặt lại màu cũ mỗi lần nạp dữ liệu
+        /// => gọi lại sau mỗi lần nạp.
+        /// </summary>
+        public static void MauLuoiSauNap(KryptonDataGridView d)
+        {
+            if (d.IsDisposed) return;
+            d.StateCommon.DataCell.Border.Color1 = Color.FromArgb(235, 238, 243);
+            d.StateSelected.DataCell.Back.Color1 = Color.FromArgb(239, 246, 255);
+            d.StateSelected.DataCell.Back.Color2 = Color.FromArgb(239, 246, 255);
+            d.StateSelected.DataCell.Content.Color1 = Color.FromArgb(29, 78, 216);
+        }
+
         /// <summary>
         /// Thay 1 control nằm trong ô TableLayoutPanel bằng TheBoGocF4 (thẻ trắng bo góc của Form1_6_HeThong_TrangChu) đúng ô đó,
         /// rồi đặt chính control đó vào thẻ (không đổi tên, không đổi sự kiện).

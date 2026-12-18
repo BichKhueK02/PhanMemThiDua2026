@@ -48,8 +48,6 @@ namespace PhanMemThiDua2026
         private CancellationTokenSource? _ctsLoadDanhSachBaNhat;
         private readonly SemaphoreSlim _khoaDongBo = new(1, 1);   // không cho 2 lượt đồng bộ ghi CSDL chồng nhau
         private Font? _fontGrid, _fontGridDam, _fontRichTuTao;
-        private static readonly System.Reflection.PropertyInfo? _pDoubleBuffered =
-            typeof(Control).GetProperty("DoubleBuffered", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
         // ===================== KHỞI TẠO =====================
         public Form5_2_BaNhat_QuanLy()
         {
@@ -64,7 +62,7 @@ namespace PhanMemThiDua2026
                 Module_GiaoDien_5_2_3_BaNhat_QuanLyVaSoVang.ApDung(this);
                 // Tinh chỉnh hiển thị: DoubleBuffered sớm cho các khối bố cục + lưới
                 BatDoubleBufferDeQuy(this);
-                EnableDoubleBuffer(kryptonDataGridView1);
+                Module_HeThong.BatDoubleBuffer(kryptonDataGridView1);
                 Module_HeThong.BocBoTronGiaoDien(richTextBox1_ThanhTich);
                 Module_GiaoDien_5_2_3_BaNhat_QuanLyVaSoVang.XepBoCucGon(this, 36, 33F, 35F, 32F);   // 4 hàng ô
             });
@@ -110,7 +108,6 @@ namespace PhanMemThiDua2026
             }
             catch { /* dọn dẹp best-effort */ }
         }
-        private static void EnableDoubleBuffer(Control ctrl) => _pDoubleBuffered?.SetValue(ctrl, true, null);
         // ===================== CHUẨN BỊ GIAO DIỆN / NẠP DỮ LIỆU KHI MỞ =====================
         /// <summary>
         /// true khi Form5_1_BaNhat_Vo (form cha) điều phối dữ liệu: nạp lưới + đồng bộ nền đúng 1 lần ở Form5_1_BaNhat_Vo, Form5_2_BaNhat_QuanLy.Load chỉ dựng giao diện.
@@ -261,7 +258,7 @@ namespace PhanMemThiDua2026
         {
             if (_daCauHinhGrid) return;
             var g = kryptonDataGridView1;
-            EnableDoubleBuffer(g);
+            Module_HeThong.BatDoubleBuffer(g);
             g.AutoGenerateColumns = false;               // quan trọng: không sinh lại cột khi đổi DataSource
             g.AllowUserToAddRows = false;
             g.AllowUserToDeleteRows = false;

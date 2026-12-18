@@ -616,8 +616,7 @@ namespace PhanMemThiDua2026
         private void DinhDangGiaoDienDataGridTongKetThang(KryptonDataGridView dgv)
         {
             if (dgv == null) return;
-            typeof(DataGridView).GetProperty("DoubleBuffered", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
-                ?.SetValue(dgv, true, null);
+            Module_HeThong.BatDoubleBuffer(dgv);
             dgv.AllowUserToAddRows = false;
             dgv.AllowUserToDeleteRows = false;
             dgv.AllowUserToResizeRows = false;

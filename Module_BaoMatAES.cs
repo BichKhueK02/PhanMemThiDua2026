@@ -119,7 +119,6 @@ public static class Module_BaoMatAES
     //  bộ ECB tái sử dụng chỉ gọi BCryptEncrypt/Decrypt. IV vẫn ngẫu nhiên (CSPRNG), sinh theo lô 64 IV/lần.
     //  Tự rơi về đường cũ (one-shot) nếu động cơ gặp lỗi mật mã (cờ _dongCoHong) => không bao giờ hỏng dữ liệu.
     private static volatile bool _dongCoHong;   // true => dùng đường one-shot
-    private static volatile bool _tatDongCo;    // chỉ để đo so sánh trong DoTocDo / KiemTraTuongThichMaHoa
     private const int NGUONG_DONG_CO_MA_HOA = 79; // <= 5 khối AES => động cơ nhanh hơn one-shot
     private sealed class DongCoAes : IDisposable
     {
@@ -177,7 +176,7 @@ public static class Module_BaoMatAES
         new(() => new DongCoAes(_aesLocal.Value!));
     private static DongCoAes? LayDongCo()
     {
-        if (_dongCoHong || _tatDongCo) return null;
+        if (_dongCoHong) return null;
         try { return _dongCo.Value; }
         catch (InvalidOperationException) { return null; }   // gồm cả ObjectDisposedException và "khóa chưa nạp": KHÔNG khóa cứng
         catch (CryptographicException ex)

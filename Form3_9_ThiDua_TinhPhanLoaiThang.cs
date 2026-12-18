@@ -800,9 +800,7 @@ namespace PhanMemThiDua2026
             try
             {
                 // 2. Tối ưu hiệu năng render (bật DoubleBuffered)
-                typeof(DataGridView).GetProperty("DoubleBuffered",
-                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
-                    ?.SetValue(dgv, true, null);
+                Module_HeThong.BatDoubleBuffer(dgv);
                 dgv.AutoGenerateColumns = false;
                 dgv.Columns.Clear();
                 dgv.AllowUserToAddRows = false;

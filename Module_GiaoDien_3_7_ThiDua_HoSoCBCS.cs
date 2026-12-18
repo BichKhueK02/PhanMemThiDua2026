@@ -2,7 +2,6 @@
 using System.Drawing.Drawing2D;
 using System.Runtime.InteropServices;
 using System.Text;
-using System.Windows.Forms;
 
 namespace PhanMemThiDua2026
 {

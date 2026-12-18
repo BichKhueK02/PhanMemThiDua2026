@@ -310,7 +310,7 @@ namespace PhanMemThiDua2026
             kryptonDataGridView1.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.None;
             kryptonDataGridView1.RowHeadersWidthSizeMode = DataGridViewRowHeadersWidthSizeMode.DisableResizing;
             // Bộ đệm kép chống chớp giật
-            typeof(DataGridView).GetProperty("DoubleBuffered", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.SetValue(kryptonDataGridView1, true, null);
+            Module_HeThong.BatDoubleBuffer(kryptonDataGridView1);
             kryptonDataGridView1.CellValueNeeded -= KryptonDataGridView1_CellValueNeeded;
             kryptonDataGridView1.CellValueNeeded += KryptonDataGridView1_CellValueNeeded;
             InitPlaceholderTimKiem();

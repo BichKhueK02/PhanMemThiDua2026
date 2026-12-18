@@ -797,18 +797,6 @@ namespace PhanMemThiDua2026
                     MessageBoxIcon.Error);
             }
         }
-        public static class UIHelper
-        {
-            [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("ReflectionAnalysis", "IL2075",
-                Justification = "DoubleBuffered luôn tồn tại trên mọi Control kế thừa từ System.Windows.Forms.Control")]
-            public static void EnableDoubleBuffer(Control ctrl)
-            {
-                if (ctrl == null) return;
-                var pi = typeof(Control).GetProperty("DoubleBuffered",
-                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
-                pi?.SetValue(ctrl, true, null);
-            }
-        }
         // Sự kiện báo hiệu toàn hệ thống khi có thay đổi dữ liệu
         public static event EventHandler? OnThoiGianChanged;
         public static void ThongBaoThayDoiThoiGianFrom4()

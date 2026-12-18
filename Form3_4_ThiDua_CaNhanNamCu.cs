@@ -49,8 +49,7 @@ namespace PhanMemThiDua2026
             kryptonDataGridView1.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.None;
             kryptonDataGridView1.RowHeadersWidthSizeMode = DataGridViewRowHeadersWidthSizeMode.DisableResizing;
             // Kích hoạt bộ đệm kép chống chớp giật lưới
-            typeof(DataGridView).GetProperty("DoubleBuffered", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
-                ?.SetValue(kryptonDataGridView1, true, null);
+            Module_HeThong.BatDoubleBuffer(kryptonDataGridView1);
             // Đăng ký sự kiện nạp ô và vẽ số thứ tự cột Header
             kryptonDataGridView1.CellValueNeeded += KryptonDataGridView1_CellValueNeeded;
             kryptonDataGridView1.RowPostPaint += KryptonDataGridView1_RowPostPaint;

@@ -21,8 +21,7 @@ namespace PhanMemThiDua2026
             Module_BieuTuongNut.ApDung(this);   // biểu tượng nút: Hiện đại = tự vẽ, Cổ điển = ảnh gốc nhúng trong exe
             Module_GiaoDien_6_3_CaiDat_DonViTrucThuoc.ApDung(this);
             // Cấu hình chống giật lag lưới
-            typeof(DataGridView).GetProperty("DoubleBuffered", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
-                ?.SetValue(kryptonDataGridView1, true, null);
+            Module_HeThong.BatDoubleBuffer(kryptonDataGridView1);
             // 2. BẬT VIRTUAL MODE VÀ GẮN SỰ KIỆN CELLVALUENEEDED
             kryptonDataGridView1.VirtualMode = true;
             kryptonDataGridView1.CellValueNeeded += KryptonDataGridView1_CellValueNeeded;

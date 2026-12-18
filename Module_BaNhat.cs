@@ -91,13 +91,7 @@ public static class Module_BaNhat
     // Pooling=false: đóng kết nối là nhả hẳn tệp .db (không làm kẹt sao lưu/khôi phục). chiDoc=true: không thể ghi nhầm.
     private static SqliteConnection MoKetNoi(string dbPath, bool chiDoc)
         => Module_KetNoiCSDL.MoKetNoi(dbPath, chiDoc: chiDoc, khongTaoMoi: !chiDoc, pooling: false);
-    private static bool BangTonTai(SqliteConnection cn, string ten)
-    {
-        using var cmd = cn.CreateCommand();
-        cmd.CommandText = "SELECT 1 FROM sqlite_master WHERE type='table' AND name=@n LIMIT 1";
-        cmd.Parameters.AddWithValue("@n", ten);
-        return cmd.ExecuteScalar() != null;
-    }
+    private static bool BangTonTai(SqliteConnection cn, string ten) => Module_HeThong.TonTaiBang(cn, null, ten);
     private static string Doc(SqliteDataReader rd, int i) => rd.IsDBNull(i) ? "" : rd.GetString(i);
     // GiaiMa() không ném lỗi và đã có cache => chỉ cần bọc kiểm tra rỗng.
     private static string Giai(string? s) => string.IsNullOrWhiteSpace(s) ? "" : Module_BaoMatAES.GiaiMa(s).Trim();

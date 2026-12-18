@@ -322,28 +322,13 @@ namespace PhanMemThiDua2026
                 cell.ForeColor = Color.FromArgb(51, 65, 85);
                 cell.SelectionBackColor = Color.FromArgb(239, 246, 255);
                 cell.SelectionForeColor = Color.FromArgb(29, 78, 216);
-                dgv.CellPainting -= VeOGocSTT;
-                dgv.CellPainting += VeOGocSTT;
+                dgv.CellPainting -= Module_GiaoDienChung.VeOGocSTT;
+                dgv.CellPainting += Module_GiaoDienChung.VeOGocSTT;
             }
             finally
             {
                 dgv.ResumeLayout();
             }
-        }
-        private void VeOGocSTT(object? sender, DataGridViewCellPaintingEventArgs e)
-        {
-            if (e.RowIndex != -1 || e.ColumnIndex != -1 || sender is not DataGridView dgv) return;
-            var o = e.CellBounds;
-            using (var nen = new SolidBrush(Color.FromArgb(237, 233, 254))) e.Graphics!.FillRectangle(nen, o);
-            using (var vien = new Pen(Color.FromArgb(221, 214, 254)))
-            {
-                e.Graphics.DrawLine(vien, o.Left, o.Bottom - 1, o.Right - 1, o.Bottom - 1);
-                e.Graphics.DrawLine(vien, o.Right - 1, o.Top, o.Right - 1, o.Bottom - 1);
-            }
-            var font = dgv.ColumnHeadersDefaultCellStyle.Font ?? dgv.Font;
-            TextRenderer.DrawText(e.Graphics, "STT", font, o, Color.FromArgb(91, 33, 182),
-                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine);
-            e.Handled = true;
         }
         private void DinhThanhTrangThai()
         {

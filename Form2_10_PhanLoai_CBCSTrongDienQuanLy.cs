@@ -51,12 +51,7 @@ namespace PhanMemThiDua2026
             ShowInTaskbar = false;
             _connStr = Module_KetNoiCSDL.ChuoiKetNoi(_csdl2Path);
             // DoubleBuffered cho lưới (giảm nháy khi cuộn)
-            try
-            {
-                typeof(DataGridView).GetProperty("DoubleBuffered", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
-                                  ?.SetValue(kryptonDataGridView2, true, null);
-            }
-            catch { }
+            Module_HeThong.BatDoubleBuffer(kryptonDataGridView2);
             // Lưới + cột + timer + sự kiện dựng NGAY trong constructor (rẻ, đồng bộ) -> form hiện ra là có khung hoàn chỉnh, dữ liệu đổ vào sau
             TaoCotChoGridView();
             InitSearchTimer();

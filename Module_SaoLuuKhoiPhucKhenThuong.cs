@@ -512,12 +512,7 @@ namespace PhanMemThiDua2026
             }
         }
         // ===================== ĐỌC CSDL (bản mã giữ nguyên) =====================
-        private static bool CoBang(SqliteConnection conn, string tenBang)
-        {
-            using var cmd = new SqliteCommand("SELECT 1 FROM sqlite_master WHERE type='table' AND name=@t LIMIT 1", conn);
-            cmd.Parameters.AddWithValue("@t", tenBang);
-            return cmd.ExecuteScalar() != null;
-        }
+        private static bool CoBang(SqliteConnection conn, string tenBang) => Module_HeThong.TonTaiBang(conn, null, tenBang);
         private static string? DocO(SqliteDataReader dr, int i) =>
             dr.IsDBNull(i) ? null : Convert.ToString(dr.GetValue(i), System.Globalization.CultureInfo.InvariantCulture);
         private static long DocSo(SqliteDataReader dr, int i)

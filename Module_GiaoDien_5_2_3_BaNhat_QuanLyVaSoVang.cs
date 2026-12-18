@@ -575,14 +575,7 @@ namespace PhanMemThiDua2026
         private static void TieuDePhang(Krypton.Toolkit.PaletteBack back, Krypton.Toolkit.PaletteBorder vien)
             => Module_GiaoDienChung.TieuDeBangPhang(back, vien, MauTieuDeBang);
         // Màu dòng kẻ + dòng chọn: code gốc đặt lại (xám 224 / xanh dương cũ) khi nạp dữ liệu -> ghi đè lại sau mỗi lần nạp
-        private static void MauSauNap(Krypton.Toolkit.KryptonDataGridView d)
-        {
-            if (d.IsDisposed) return;
-            d.StateCommon.DataCell.Border.Color1 = Color.FromArgb(235, 238, 243);
-            d.StateSelected.DataCell.Back.Color1 = Color.FromArgb(239, 246, 255);
-            d.StateSelected.DataCell.Back.Color2 = Color.FromArgb(239, 246, 255);
-            d.StateSelected.DataCell.Content.Color1 = Color.FromArgb(29, 78, 216);
-        }
+        private static void MauSauNap(Krypton.Toolkit.KryptonDataGridView d) => Module_GiaoDienChung.MauLuoiSauNap(d);
         // ---------- Thanh trạng thái ----------
         private static void DinhThanhTrangThai(Form f)
         {

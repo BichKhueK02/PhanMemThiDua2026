@@ -760,11 +760,7 @@ namespace PhanMemThiDua2026
                     {
                         cmdPragma.ExecuteNonQuery();
                     }
-                    using (var cmdCheck = new SqliteCommand("SELECT 1 FROM sqlite_master WHERE type='table' AND name=@tableName LIMIT 1;", cnCu))
-                    {
-                        cmdCheck.Parameters.AddWithValue("@tableName", tableDich);
-                        if (cmdCheck.ExecuteScalar() == null) return;
-                    }
+                    if (!Module_HeThong.TonTaiBang(cnCu, null, tableDich)) return;
                     var updateQueue = new List<(int id, string ttMoi)>(10000);
                     using (var cmdSelect = new SqliteCommand($"SELECT ID, SoHieu, TinhTrang FROM [{tableDich}]", cnCu))
                     using (var rd = cmdSelect.ExecuteReader())

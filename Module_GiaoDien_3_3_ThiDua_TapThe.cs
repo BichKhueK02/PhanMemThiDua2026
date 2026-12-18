@@ -76,18 +76,12 @@ namespace PhanMemThiDua2026
         internal static int Px(Control c, int v) => (int)Math.Round(v * c.DeviceDpi / 96f);
         /// <summary>Chiều cao hàng thẻ phía dưới (đã nhân DPI) — trang năm cũ dùng đúng số này cho thẳng hàng.</summary>
         internal static int CaoHangTheDuoi(Control c) => Px(c, CaoHangThe);
-        private static readonly System.Reflection.PropertyInfo? PropDoubleBuffered =
-            typeof(Control).GetProperty("DoubleBuffered", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
         // TableLayoutPanel không bật DoubleBuffered mặc định -> chớp nháy khi co giãn; bật 1 lần bằng reflection
         private static void BatDoubleBuffer(Form f) => BatDoubleBuffer(f, "tableLayoutPanel1", "tableLayoutPanel2", "tableLayoutPanel3", "tableLayoutPanel4");
         internal static void BatDoubleBuffer(Form f, params string[] cacBang)
         {
-            if (PropDoubleBuffered == null) return;
             foreach (var ten in cacBang)
-            {
-                var c = Tim<Control>(f, ten);
-                if (c != null) PropDoubleBuffered.SetValue(c, true);
-            }
+                Module_HeThong.BatDoubleBuffer(Tim<Control>(f, ten));
         }
         // ===================== BỐ CỤC TỔNG =====================
         // Trên: thẻ bảng (co giãn)  |  Dưới: 2 thẻ cạnh nhau (cao cố định)

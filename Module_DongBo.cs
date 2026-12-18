@@ -108,12 +108,7 @@ namespace PhanMemThiDua2026
         private static int CapNhatBang(string csdl, string bang, string[] cot, Dictionary<string, string[]> goc)
         {
             using var cn = Module_KetNoiCSDL.MoKetNoi(csdl, khongTaoMoi: true, pooling: false);
-            using (var co = cn.CreateCommand())
-            {
-                co.CommandText = "SELECT 1 FROM sqlite_master WHERE type='table' AND name=@n LIMIT 1";
-                co.Parameters.AddWithValue("@n", bang);
-                if (co.ExecuteScalar() == null) return 0;
-            }
+            if (!Module_HeThong.TonTaiBang(cn, null, bang)) return 0;
             var viTri = cot.Select(c => Array.IndexOf(CotBaNhat, c)).ToArray();
             var canGhi = new List<(long RowId, string[] GiaTri)>();
             using (var cmd = cn.CreateCommand())

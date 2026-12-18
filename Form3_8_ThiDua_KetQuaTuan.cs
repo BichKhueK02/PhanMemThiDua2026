@@ -49,8 +49,7 @@ namespace PhanMemThiDua2026
             label_DonVi.SizeChanged += (_, _) => VuaKhung(label_DonVi, _donViDayDu, 9f);
             AcceptButton = kryptonButton_CapNhat;
             // Ép lưới vẽ bằng bộ đệm đôi (đổi màu ô không nháy)
-            typeof(Control).GetProperty("DoubleBuffered", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
-                ?.SetValue(dataGridView_LichXet, true);
+            Module_HeThong.BatDoubleBuffer(dataGridView_LichXet);
             dataGridView_LichXet.CellFormatting += Luoi_CellFormatting;
             // Ô chọn không viền nhưng vẫn có dấu ▾ ở góc phải để người dùng biết là danh sách chọn
             dataGridView_LichXet.CellPainting += Luoi_CellPainting;

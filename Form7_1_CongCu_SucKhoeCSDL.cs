@@ -94,8 +94,8 @@ namespace PhanMemThiDua2026
             toolStripStatusLabel1_KetLuan.TextAlign = ContentAlignment.MiddleRight;
             toolStripStatusLabel1_KetLuan.Text = "Kết luận: Đang kiểm tra...";
             toolStripStatusLabel1_KetLuan.ForeColor = Module_GiaoDien_7_1_CongCu_SucKhoeCSDL.MauChuPhu;
-            EnableDoubleBuffer(kryptonDataGridView1);
-            EnableDoubleBuffer(kryptonDataGridView2);
+            Module_HeThong.BatDoubleBuffer(kryptonDataGridView1);
+            Module_HeThong.BatDoubleBuffer(kryptonDataGridView2);
             kryptonDataGridView1.CellDoubleClick += KryptonDataGridView1_CellDoubleClick;
             kryptonDataGridView1.CellMouseDown += KryptonDataGridView1_CellMouseDown;
             lable_phienban.Text = "Phiên bản: " + Module_PhienBan.SoftwareVersion + "; Cập nhật: " + Module_PhienBan.NgayThangNam;
@@ -684,12 +684,6 @@ namespace PhanMemThiDua2026
             if (string.IsNullOrWhiteSpace(p)) return false;
             try { using (File.Open(p, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) return false; }
             catch { return true; }
-        }
-        private void EnableDoubleBuffer(DataGridView dgv)
-        {
-            typeof(DataGridView)
-                .GetProperty("DoubleBuffered", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
-                ?.SetValue(dgv, true);
         }
         private string LayDungLuongOTrang(string path)
         {

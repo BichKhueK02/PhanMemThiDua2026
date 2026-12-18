@@ -7,6 +7,10 @@ namespace PhanMemThiDua2026
     // Các hàm bo góc KHÁC NHAU ở cách tính đường kính: chọn đúng hàm, đừng thay lẫn cho nhau.
     internal static class Module_HinhVe
     {
+        /// <summary>Trộn màu a -> b theo t (0 = a, 1 = b); cắt phần lẻ, KHÔNG kẹp t, alpha = 255.</summary>
+        public static Color TronMau(Color a, Color b, float t)
+            => Color.FromArgb((int)(a.R + (b.R - a.R) * t), (int)(a.G + (b.G - a.G) * t), (int)(a.B + (b.B - a.B) * t));
+
         // d = ĐƯỜNG KÍNH góc bo; d < 2 thì là hình chữ nhật thường
         public static GraphicsPath TaoDuongBoGoc(Rectangle r, int d)
         {

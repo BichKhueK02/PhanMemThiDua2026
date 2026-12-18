@@ -1356,7 +1356,7 @@ namespace PhanMemThiDua2026
                 VeKhung();
                 _timer.Tick += (s, e) => Nhip();
                 _timer.Start();
-                _nhan.Disposed += (s, e) => { _timer.Stop(); _timer.Dispose(); };
+                _nhan.Disposed += (s, e) => { _timer.Stop(); _timer.Dispose(); _anh?.Dispose(); _anh = null; };
             }
             private float HeSoDpi => Math.Max(1f, (_nhan.Owner?.DeviceDpi ?? 96) / 96f);
             private void TaoAnh()

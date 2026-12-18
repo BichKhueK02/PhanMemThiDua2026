@@ -1,5 +1,4 @@
 ﻿using System.Diagnostics;
-using System.Reflection;
 using Color = System.Drawing.Color;
 using Font = System.Drawing.Font;
 using Microsoft.Data.Sqlite;
@@ -600,11 +599,8 @@ namespace PhanMemThiDua2026
         {
             if (!CoLuaChon(c)) return default;
             string bang = Module_CheDoDoiTuong.ChiTieuSoLuong(c);
+            if (!Module_HeThong.TonTaiBang(cn, null, bang)) return default;
             using var cmd = cn.CreateCommand();
-            cmd.CommandText = "SELECT 1 FROM sqlite_master WHERE type='table' AND name=$t LIMIT 1";
-            cmd.Parameters.AddWithValue("$t", bang);
-            if (cmd.ExecuteScalar() == null) return default;
-            cmd.Parameters.Clear();
             cmd.CommandText = $@"SELECT CachTinh, SoLoai1, SoLoai2, SoLoai3 FROM ""{bang}"" WHERE ID = 1";
             using var rd = cmd.ExecuteReader();
             if (!rd.Read()) return default;

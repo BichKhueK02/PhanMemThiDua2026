@@ -18,9 +18,6 @@ namespace PhanMemThiDua2026
         // Font tạo 1 lần cho cả chương trình (không rò rỉ GDI handle theo mỗi lần mở form)
         private static readonly Font _fontRegular9 = new Font(Module_HeThong.TenFontHeThong, 9F, FontStyle.Regular);
         private static readonly Font _fontBold9 = new Font(Module_HeThong.TenFontHeThong, 9F, FontStyle.Bold);
-        // Tìm PropertyInfo 1 lần (reflection khá tốn nếu gọi lặp lại)
-        private static readonly System.Reflection.PropertyInfo? _pDoubleBuffered =
-            typeof(Control).GetProperty("DoubleBuffered", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
         // Các cột được phép sửa trên form (SoHieu, PhanLoai chỉ-đọc nên KHÔNG ghi lại, tránh mã hóa lại làm lệch khóa so khớp)
         private static readonly string[] CotSua =
         {
@@ -200,7 +197,7 @@ namespace PhanMemThiDua2026
         {
             if (_daCauHinhGrid) return;
             var g = kryptonDataGridView1;
-            _pDoubleBuffered?.SetValue(g, true, null);
+            Module_HeThong.BatDoubleBuffer(g);
             g.AutoGenerateColumns = false;
             g.AllowUserToAddRows = false; g.AllowUserToDeleteRows = false;
             g.AllowUserToResizeRows = false; g.AllowUserToOrderColumns = false;

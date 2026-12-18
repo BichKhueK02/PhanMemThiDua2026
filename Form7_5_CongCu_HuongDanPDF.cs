@@ -166,8 +166,7 @@ namespace PhanMemThiDua2026
         private static Font LayFontMucMe()
             => _fontMucMe ??= new Font(Module_HeThong.TenFontHeThong, 10F, FontStyle.Bold);
         private TreeNode? _nodeHover;
-        private static Color Pha(Color a, Color b, float t)
-            => Color.FromArgb((int)(a.R + (b.R - a.R) * t), (int)(a.G + (b.G - a.G) * t), (int)(a.B + (b.B - a.B) * t));
+        private static Color Pha(Color a, Color b, float t) => Module_HinhVe.TronMau(a, b, t);
         [DllImport("user32.dll")]
         private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
         private const int TVM_SETEXTENDEDSTYLE = 0x1100 + 44;

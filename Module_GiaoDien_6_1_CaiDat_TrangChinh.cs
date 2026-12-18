@@ -9,6 +9,7 @@ using Color = System.Drawing.Color;
 using Font = System.Drawing.Font;
 using System.Drawing.Imaging;
 using static PhanMemThiDua2026.Module_HinhVe;
+using static PhanMemThiDua2026.Module_GiaoDienChung;
 namespace PhanMemThiDua2026
 {
     /// <summary>
@@ -221,23 +222,11 @@ namespace PhanMemThiDua2026
             }
             finally { t.ResumeLayout(true); }
         }
-        private static void DatHang(TableLayoutPanel t, int hang, int cao)
-        {
-            if (hang >= t.RowStyles.Count) return;
-            var st = t.RowStyles[hang];
-            if (st.SizeType != SizeType.Absolute || Math.Abs(st.Height - cao) > 0.5f) t.RowStyles[hang] = new RowStyle(SizeType.Absolute, cao);
-        }
         private static void DatHangPhanTram(TableLayoutPanel t, int hang)
         {
             if (hang >= t.RowStyles.Count) return;
             var st = t.RowStyles[hang];
             if (st.SizeType != SizeType.Percent || Math.Abs(st.Height - 100F) > 0.5f) t.RowStyles[hang] = new RowStyle(SizeType.Percent, 100F);
-        }
-        private static void DatCot(TableLayoutPanel t, int cot, int rong)
-        {
-            if (cot >= t.ColumnStyles.Count) return;
-            var st = t.ColumnStyles[cot];
-            if (st.SizeType != SizeType.Absolute || Math.Abs(st.Width - rong) > 0.5f) t.ColumnStyles[cot] = new ColumnStyle(SizeType.Absolute, rong);
         }
         private static void DatCotPhanTram(TableLayoutPanel t, int cot, float phanTram)
         {
@@ -510,8 +499,7 @@ namespace PhanMemThiDua2026
                     case WM_PAINT:
                         {
                             if (m.WParam != IntPtr.Zero) { Ve(m.WParam); m.Result = IntPtr.Zero; return; }
-                            var ps = new PAINTSTRUCT { rgbReserved = new byte[32] };
-                            IntPtr hdc = BeginPaint(m.HWnd, out ps);
+                            IntPtr hdc = BeginPaint(m.HWnd, out PAINTSTRUCT ps);
                             try { if (hdc != IntPtr.Zero) Ve(hdc); }
                             catch (Exception ex) { System.Diagnostics.Debug.WriteLine("[TabWeb] " + ex.Message); }
                             finally { EndPaint(m.HWnd, ref ps); }

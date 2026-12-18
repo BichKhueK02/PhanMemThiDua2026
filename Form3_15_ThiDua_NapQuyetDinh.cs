@@ -162,7 +162,7 @@
                 BorderStyle = BorderStyle.None, HeaderStyle = ColumnHeaderStyle.Nonclickable, AllowDrop = true,
                 BackColor = Color.White, GridLines = false
             };
-            typeof(ListView).GetProperty("DoubleBuffered", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.SetValue(_lvTep, true);   // hết chớp khi cập nhật hàng loạt
+            Module_HeThong.BatDoubleBuffer(_lvTep);   // hết chớp khi cập nhật hàng loạt
             _lvTep.Columns.Add("Tên tệp", Px(250));
             _lvTep.Columns.Add("Năm", Px(150));
             _lvTep.Columns.Add("Dung lượng", Px(90), HorizontalAlignment.Right);

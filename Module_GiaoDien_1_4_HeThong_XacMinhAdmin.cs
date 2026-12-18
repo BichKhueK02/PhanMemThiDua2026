@@ -41,7 +41,7 @@ namespace PhanMemThiDua2026
                     cu.Visible = false;                       // khung 2 cột cũ: không dùng (các control được chuyển sang nền mới)
                     f.Controls.Add(nen);
                     nen.BringToFront();
-                    typeof(Control).GetProperty("DoubleBuffered", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.SetValue(nen, true);
+                    Module_HeThong.BatDoubleBuffer(nen);
                     f.HandleCreated += (s, e) => BoGocKhongVien(f.Handle);
                     nen.MouseDown += (s, e) => KeoForm(f, e);
                 });

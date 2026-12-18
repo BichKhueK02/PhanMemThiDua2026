@@ -32,9 +32,7 @@
             Module_BieuTuongNut.ApDung(this);   // biểu tượng nút: Hiện đại = tự vẽ, Cổ điển = ảnh gốc nhúng trong exe
             // Chống giật nháy cho Form cha & Panel chứa
             DoubleBuffered = true;
-            typeof(Panel).GetProperty("DoubleBuffered",
-                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
-                ?.SetValue(panelContent, true, null);
+            Module_HeThong.BatDoubleBuffer(panelContent);
             // Trang con nạp trước còn nằm trong kho (chưa từng mở) không phải con của form này: Dispose form cha (đổi chế độ chỉ Dispose,
             // không qua OnFormClosing) không dọn tới => tự hủy ở đây để không nằm lại trong RAM.
             Disposed += (s, e) =>

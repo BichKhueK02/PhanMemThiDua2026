@@ -4,7 +4,6 @@ using Krypton.Toolkit;
 using Microsoft.Data.Sqlite;
 using System.Data;
 using System.Diagnostics;
-using System.Reflection;
 using System.Text;
 namespace PhanMemThiDua2026
 {
@@ -55,8 +54,6 @@ namespace PhanMemThiDua2026
         private const bool GIAI_MA_SONG_SONG = false;
         // Đặt true nếu thấy form chớp khi kéo/đổi kích thước (WS_EX_COMPOSITED làm vẽ chậm hơn nhiều với Krypton).
         private static readonly bool BatDoubleBufferToanCay = false;
-        private static readonly PropertyInfo? _piDoubleBuffered =
-            typeof(Control).GetProperty("DoubleBuffered", BindingFlags.Instance | BindingFlags.NonPublic);
         protected override CreateParams CreateParams
         {
             get
@@ -222,7 +219,7 @@ namespace PhanMemThiDua2026
             {
                 if (c is TableLayoutPanel || c is GroupBox || c is DataGridView)
                 {
-                    try { _piDoubleBuffered?.SetValue(c, true); } catch { }
+                    Module_HeThong.BatDoubleBuffer(c);
                 }
                 if (c.HasChildren) BatDoubleBufferDeQuyNhapCBCS(c);
             }

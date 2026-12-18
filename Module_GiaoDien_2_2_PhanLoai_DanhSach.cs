@@ -4,6 +4,7 @@ using System.Reflection;
 using Color = System.Drawing.Color;
 using Font = System.Drawing.Font;
 using static PhanMemThiDua2026.Module_HinhVe;
+using static PhanMemThiDua2026.Module_GiaoDienChung;
 namespace PhanMemThiDua2026
 {
     // =====================================================================================
@@ -564,20 +565,6 @@ namespace PhanMemThiDua2026
                 tableLayoutPanel6.PerformLayout();
             }
         }
-        private static void DatHang(TableLayoutPanel t, int hang, int cao)
-        {
-            if (hang >= t.RowStyles.Count) return;
-            var st = t.RowStyles[hang];
-            if (st.SizeType != SizeType.Absolute || Math.Abs(st.Height - cao) > 0.5f)
-                t.RowStyles[hang] = new RowStyle(SizeType.Absolute, cao);
-        }
-        private static void DatCot(TableLayoutPanel t, int cot, int rong)
-        {
-            if (cot >= t.ColumnStyles.Count) return;
-            var st = t.ColumnStyles[cot];
-            if (st.SizeType != SizeType.Absolute || Math.Abs(st.Width - rong) > 0.5f)
-                t.ColumnStyles[cot] = new ColumnStyle(SizeType.Absolute, rong);
-        }
         // ---------- Thẻ 3: Form cập nhật thông tin (2 hàng ô nhập) ----------
         private void DinhKhoiCapNhat()
         {
@@ -815,24 +802,6 @@ namespace PhanMemThiDua2026
             {
                 p2.ResumeLayout(true);
             }
-        }
-        // Ô góc trên-trái của lưới (phía trên cột số thứ tự) mặc định để trống -> vẽ chữ "STT" cùng tông với tiêu đề cột.
-        // Tự vẽ nền + chữ nên không phụ thuộc cách Krypton vẽ ô này; chỉ trình bày, không đụng dữ liệu.
-        private void VeOGocSTT(object? sender, DataGridViewCellPaintingEventArgs e)
-        {
-            if (e.RowIndex != -1 || e.ColumnIndex != -1 || sender is not DataGridView dgv) return;
-            var o = e.CellBounds;
-            using (var nen = new SolidBrush(Color.FromArgb(237, 233, 254)))
-                e.Graphics!.FillRectangle(nen, o);
-            using (var vien = new Pen(Color.FromArgb(221, 214, 254)))
-            {
-                e.Graphics.DrawLine(vien, o.Left, o.Bottom - 1, o.Right - 1, o.Bottom - 1);
-                e.Graphics.DrawLine(vien, o.Right - 1, o.Top, o.Right - 1, o.Bottom - 1);
-            }
-            var font = dgv.ColumnHeadersDefaultCellStyle.Font ?? dgv.Font;   // cùng font đậm với tiêu đề cột
-            TextRenderer.DrawText(e.Graphics, "STT", font, o, Color.FromArgb(91, 33, 182),
-                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine);
-            e.Handled = true;
         }
         // ---------- Thanh trạng thái ----------
         private void DinhThanhTrangThai()

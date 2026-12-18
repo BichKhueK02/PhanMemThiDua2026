@@ -366,10 +366,7 @@ namespace PhanMemThiDua2026
                 using var conn = new Microsoft.Data.Sqlite.SqliteConnection(Module_KetNoiCSDL.ChuoiKetNoi(duongDan, chiDoc: true));
                 conn.Open();
                 tenBang = Module_TenCotKhongDau.TenBangCoTrongTep(conn, tenBang);
-                using var kt = conn.CreateCommand();
-                kt.CommandText = "SELECT 1 FROM sqlite_master WHERE type='table' AND name=$t LIMIT 1";
-                kt.Parameters.AddWithValue("$t", tenBang);
-                if (kt.ExecuteScalar() == null) return false;
+                if (!Module_HeThong.TonTaiBang(conn, null, tenBang)) return false;
                 using var dem = conn.CreateCommand();
                 dem.CommandText = $"SELECT EXISTS(SELECT 1 FROM \"{tenBang}\" LIMIT 1)";   // dừng ở dòng đầu, không đếm cả bảng
                 return Convert.ToInt64(dem.ExecuteScalar()) == 1;

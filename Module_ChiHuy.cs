@@ -85,7 +85,7 @@ namespace PhanMemThiDua2026
         public static CauHinh DocCauHinh(SqliteConnection conn)
         {
             double[,]? tyLe = DocTyLe(conn);
-            if (!CoBang(conn, Module_CheDoDoiTuong.CBCS_CauHinhChiHuy)) return new CauHinh(tyLe);
+            if (!Module_HeThong.TonTaiBang(conn, null, Module_CheDoDoiTuong.CBCS_CauHinhChiHuy)) return new CauHinh(tyLe);
             using var cmd = conn.CreateCommand();
             cmd.CommandText = $"SELECT DonViChiHuy, CachTinh, SoLoai1, SoLoai2, SoLoai3 FROM [{Module_CheDoDoiTuong.CBCS_CauHinhChiHuy}] WHERE ID = 1";
             using var rd = cmd.ExecuteReader();
@@ -170,14 +170,6 @@ namespace PhanMemThiDua2026
             string ma = Module_BaoMatAES.MaHoa(donVi);
             if (string.IsNullOrEmpty(ma)) throw new InvalidOperationException("Không mã hóa được tên đơn vị Ban chỉ huy.");
             return ma;
-        }
-
-        private static bool CoBang(SqliteConnection conn, string ten)
-        {
-            using var cmd = conn.CreateCommand();
-            cmd.CommandText = "SELECT 1 FROM sqlite_master WHERE type='table' AND name=$t LIMIT 1";
-            cmd.Parameters.AddWithValue("$t", ten);
-            return cmd.ExecuteScalar() != null;
         }
 
         private static double[,] TyLeDuPhong()

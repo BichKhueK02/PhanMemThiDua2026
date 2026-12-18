@@ -69,7 +69,7 @@ namespace PhanMemThiDua2026
             Module_GiaoDien_1_9_HeThong_NhatKy.ApDung(this);   // giao diện kiểu web như Form1_6_HeThong_TrangChu (thẻ, combo bo tròn, nút tím, khung lưới) - chỉ đổi trình bày
             BatDoubleBufferDeQuy(this);   // chỉ tinh chỉnh hiển thị: giảm chớp khi layout/resize các khối lồng nhau
             // BẬT DOUBLE BUFFERING NGAY TẠI ĐÂY
-            EnableDoubleBuffered(kryptonDataGridView1);
+            Module_HeThong.BatDoubleBuffer(kryptonDataGridView1);
             this.Load += Form1_9_HeThong_NhatKy_Load;
             this.Shown += Form1_9_HeThong_NhatKy_Shown;
             this.KeyPreview = true; // THÊM DÒNG NÀY
@@ -511,15 +511,6 @@ namespace PhanMemThiDua2026
                     toolStripStatusLabel1.Text = $"{tienTo}{tenHienThi}{_chuoiTuDongXoa}";
                 }));
             }
-        }
-        // ===== Giảm chớp: DoubleBuffered cho container (không đụng Krypton/ComboBox/StatusStrip) =====
-        private void EnableDoubleBuffered(Control control)
-        {
-            typeof(Control).InvokeMember("DoubleBuffered",
-                System.Reflection.BindingFlags.SetProperty |
-                System.Reflection.BindingFlags.Instance |
-                System.Reflection.BindingFlags.NonPublic,
-                null, control, new object[] { true });
         }
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {

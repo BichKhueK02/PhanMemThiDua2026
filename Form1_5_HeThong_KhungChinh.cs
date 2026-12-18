@@ -2,7 +2,6 @@
 using Krypton.Toolkit;
 using System.Collections.Concurrent;
 using System.Diagnostics;
-using System.Reflection;
 using System.Runtime.InteropServices;
 using static UIHelper;
 namespace PhanMemThiDua2026
@@ -1928,16 +1927,8 @@ namespace PhanMemThiDua2026
         private void ApplyPerformanceTuning()
         {
             DoubleBuffered = true;
-            EnableDoubleBuffer(PanelLeft);
-            EnableDoubleBuffer(PanelTop);
-            EnableDoubleBuffer(PanelContainer);
-            EnableDoubleBuffer(TableLayoutPanel1);
-            EnableDoubleBuffer(TableLayoutPanel2);
-        }
-        private static void EnableDoubleBuffer(Control c)
-        {
-            typeof(Control).GetProperty("DoubleBuffered",
-                BindingFlags.Instance | BindingFlags.NonPublic)?.SetValue(c, true);
+            foreach (Control c in new Control[] { PanelLeft, PanelTop, PanelContainer, TableLayoutPanel1, TableLayoutPanel2 })
+                Module_HeThong.BatDoubleBuffer(c);
         }
         /// <summary>Ẩn/hiện menu trái có hiệu ứng trượt kiểu web (LopTruotMenu); không làm được hiệu ứng => đổi tức thì.</summary>
         private void DoiRongMenu(int rongMoi)

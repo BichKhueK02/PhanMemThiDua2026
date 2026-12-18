@@ -671,12 +671,7 @@ namespace PhanMemThiDua2026
         {
             try
             {
-                using (var chk = new SqliteCommand(
-                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name=@t LIMIT 1;", cn))
-                {
-                    chk.Parameters.AddWithValue("@t", bang);
-                    if (chk.ExecuteScalar() == null) return;
-                }
+                if (!Module_HeThong.TonTaiBang(cn, null, bang)) return;
                 // Tên bảng/cột là hằng do code này truyền vào (không lấy từ người dùng); rowid giữ đúng thứ tự nhập
                 using var cmd = new SqliteCommand(
                     $"SELECT {cotHinhThuc}, {cotDonVi}, {cotNgay} FROM {bang} ORDER BY rowid ASC;", cn);

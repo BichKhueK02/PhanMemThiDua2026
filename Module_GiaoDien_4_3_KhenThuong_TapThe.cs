@@ -80,18 +80,15 @@ namespace PhanMemThiDua2026
         private static T? Tim<T>(Control goc, string ten) where T : Control
             => goc.Controls.Find(ten, true).OfType<T>().FirstOrDefault();
         private static int Px(Control c, int v) => (int)Math.Round(v * c.DeviceDpi / 96f);
-        private static readonly System.Reflection.PropertyInfo? PropDoubleBuffered =
-            typeof(Control).GetProperty("DoubleBuffered", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
         private static void BatDoubleBuffer(Form f)
         {
-            if (PropDoubleBuffered == null) return;
             foreach (var ten in new[] { "tableLayoutPanel1", "tableLayoutPanel2", "tableLayoutPanel3", "tableLayoutPanel4", "tableLayoutPanel5",
                                         "tableLayoutPanel6", "tableLayoutPanel7", "tableLayoutPanel8", "tableLayoutPanel9", "tableLayoutPanel10", "splitContainer1" })
             {
                 var c = Tim<Control>(f, ten);
                 if (c == null) continue;
-                PropDoubleBuffered.SetValue(c, true);
-                if (c is SplitContainer sc) { PropDoubleBuffered.SetValue(sc.Panel1, true); PropDoubleBuffered.SetValue(sc.Panel2, true); }
+                Module_HeThong.BatDoubleBuffer(c);
+                if (c is SplitContainer sc) { Module_HeThong.BatDoubleBuffer(sc.Panel1); Module_HeThong.BatDoubleBuffer(sc.Panel2); }
             }
         }
         // ===================== BỐ CỤC TỔNG =====================

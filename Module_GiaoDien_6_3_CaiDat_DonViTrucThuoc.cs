@@ -276,14 +276,7 @@ namespace PhanMemThiDua2026
         }
         private static void TieuDePhang(Krypton.Toolkit.PaletteBack back, Krypton.Toolkit.PaletteBorder vien)
             => Module_GiaoDienChung.TieuDeBangPhang(back, vien, MauTieuDeBang);
-        private static void MauSauNap(Krypton.Toolkit.KryptonDataGridView d)
-        {
-            if (d.IsDisposed) return;
-            d.StateCommon.DataCell.Border.Color1 = Color.FromArgb(235, 238, 243);
-            d.StateSelected.DataCell.Back.Color1 = Color.FromArgb(239, 246, 255);
-            d.StateSelected.DataCell.Back.Color2 = Color.FromArgb(239, 246, 255);
-            d.StateSelected.DataCell.Content.Color1 = Color.FromArgb(29, 78, 216);
-        }
+        private static void MauSauNap(Krypton.Toolkit.KryptonDataGridView d) => Module_GiaoDienChung.MauLuoiSauNap(d);
         // Màu cấp DataGridView: code gốc (CauHinhGiaoDienGrid, chạy lúc Load) đặt thẳng lên lưới màu tiêu đề cột (xám xanh), màu dòng chọn (xanh dương),
         // dòng xen kẽ, chiều cao tiêu đề 58 / dòng 34. Lớp này đặt lại giá trị web mỗi khi lưới bị đổi style, có chốt chống lặp.
         private sealed class BoGiuKieuLuoi

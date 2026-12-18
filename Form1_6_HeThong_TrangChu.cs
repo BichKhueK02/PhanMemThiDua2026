@@ -68,7 +68,7 @@ namespace PhanMemThiDua2026
             CoDinhThanhTienTrinh();   // gọi SAU ApDung (ApDung đổi padding/font statusStrip)
             Module_HeThong.BatDoubleBuffer(kryptonDataGridView1);
             Module_HeThong.BatDoubleBuffer(kryptonDataGridView2);
-            BatDoubleBufferDeQuy(this);   // TableLayoutPanel/GroupBox/SplitContainer/Panel: giảm chớp khi layout + resize
+            Module_HamDungChung.BatDoubleBufferDeQuy(this);   // TableLayoutPanel/GroupBox/SplitContainer/Panel: giảm chớp khi layout + resize
             try
             {
                 using (var ms = new System.IO.MemoryStream(Properties.Resources.ic_PhanMem))
@@ -526,12 +526,7 @@ namespace PhanMemThiDua2026
             // Đơn vị bỏ qua cảnh báo (Form6_12_CaiDat_BoQuaCanhBaoTyLe): cả 3 chế độ, mỗi chế độ danh sách riêng (ChonDonVi_DeBoQuaCanhBao[_TanBinh|_HocVien]).
             // CSDL cũ chưa từng mở Form6_12_CaiDat_BoQuaCanhBaoTyLe thì chưa có bảng => coi như không bỏ qua đơn vị nào.
             string bangBoQua = Module_CheDoDoiTuong.BangBoQuaCanhBao;
-            bool coBangBoQua;
-            using (var kt = new SqliteCommand("SELECT 1 FROM sqlite_master WHERE type='table' AND name=$t LIMIT 1", conn))
-            {
-                kt.Parameters.AddWithValue("$t", bangBoQua);
-                coBangBoQua = kt.ExecuteScalar() != null;
-            }
+            bool coBangBoQua = Module_HeThong.TonTaiBang(conn, null, bangBoQua);
             if (coBangBoQua)
             {
                 using var cmd = new SqliteCommand($@"SELECT Ten_DonViBoQuaCanhBaoTyLe FROM ""{bangBoQua}""", conn);
@@ -1930,9 +1925,7 @@ WHERE ID = 1", conn);
             pb.Maximum = 100;
             pb.Style = ProgressBarStyle.Continuous;
             // Bật double buffer cho StatusStrip để hết nhấp nháy
-            typeof(Control).GetProperty("DoubleBuffered",
-                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
-                ?.SetValue(statusStrip1, true);
+            Module_HeThong.BatDoubleBuffer(statusStrip1);
         }
         private void Progress_Step(int value)
         {
@@ -3320,16 +3313,6 @@ WHERE ID = 1", conn);
         }
         #endregion
         #region Nạp lại khi quay lại trang
-        // ===== Giảm chớp / vẽ lại: bật DoubleBuffered cho toàn bộ container (không đụng TabControl/Krypton) =====
-        private static void BatDoubleBufferDeQuy(Control goc)
-        {
-            foreach (Control c in goc.Controls)
-            {
-                if (c is TableLayoutPanel || c is GroupBox || c is Panel || c is SplitContainer || c is TabPage)
-                    Module_HeThong.BatDoubleBuffer(c);   // SplitContainer.Controls gồm cả 2 SplitterPanel (là Panel) nên đệ quy phủ hết
-                BatDoubleBufferDeQuy(c);
-            }
-        }
         /// <summary>
         /// Gọi từ Module_GiaoDien_1_5_HeThong_KhungChinh khi form còn ẩn (trước đăng nhập): dựng sẵn phần giao diện không phụ thuộc dữ liệu.
         /// Không đọc CSDL, không hiện hộp thoại.
