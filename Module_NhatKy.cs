@@ -1,4 +1,51 @@
-﻿using Microsoft.Data.Sqlite;
+﻿// TÓM TẮT MODULE Module_NhatKy (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_NhatKy (static class)
+// Được dùng ở 69 tệp: 51 form, 17 module, 1 tệp khác.
+//    Các form gọi: Form1_1_HeThong_DangNhap, Form1_2_HeThong_DangKyTaiKhoan, Form1_3_HeThong_QuenMatKhau, Form1_5_HeThong_KhungChinh,
+//       Form1_6_HeThong_TrangChu, Form1_7_HeThong_ThongTinNguoiDung, Form1_8_HeThong_TaiKhoanDaDangKy, Form1_9_HeThong_NhatKy,
+//       Form2_2_PhanLoai_DanhSach, Form2_3_PhanLoai_NhapCBCS, Form2_5_PhanLoai_LamMoiKetQua, Form2_6_PhanLoai_XuatSangThongKe,
+//       Form2_10_PhanLoai_CBCSTrongDienQuanLy, Form2_11_PhanLoai_TraCuuThiDuaGanDay, Form3_2_ThiDua_CaNhan, Form3_3_ThiDua_TapThe,
+//       Form3_4_ThiDua_CaNhanNamCu, Form3_5_ThiDua_TapTheNamCu, Form3_6_ThiDua_XemTapTheNamCu, Form3_7_ThiDua_HoSoCBCS, Form3_8_ThiDua_KetQuaTuan,
+//       Form3_9_ThiDua_TinhPhanLoaiThang, Form3_10_ThiDua_XuatExcelTinhToan, Form3_11_ThiDua_XoaDuLieuThang, Form3_12_ThiDua_XoaThongKeNangCao,
+//       Form3_13_ThiDua_DongBoNamTruoc, Form4_2_KhenThuong_CaNhan, Form4_3_KhenThuong_TapThe, Form4_4_KhenThuong_CaNhanNamCu,
+//       Form4_5_KhenThuong_TapTheNamCu, Form4_6_KhenThuong_ChiTiet, Form5_2_BaNhat_QuanLy, Form5_3_BaNhat_SoVang, Form5_4_BaNhat_TomTatThanhTich,
+//       Form6_1_CaiDat_TrangChinh, Form6_2_CaiDat_DanhSachDonVi, Form6_3_CaiDat_DonViTrucThuoc, Form6_5_CaiDat_ChiHuyKyDuyet,
+//       Form6_6_CaiDat_TinhThanhPho, Form6_7_CaiDat_LichXet, Form6_8_CaiDat_TyLeQuyDinhE29, Form6_9_CaiDat_TyLeBanChiHuy, Form6_10_CaiDat_TyLeBaNhat,
+//       Form6_11_CaiDat_TyLeXetThiDuaNam, Form6_12_CaiDat_BoQuaCanhBaoTyLe, Form6_13_CaiDat_PhienBanVaLienHe, Form6_14_CaiDat_GoCaiDat,
+//       Form7_1_CongCu_SucKhoeCSDL, Form7_2_CongCu_CauHinhCSDL, Form7_3_CongCu_ChuyenGiaoDuLieu, Form7_4_CongCu_XuatTepPdf
+//    Các module gọi: Module_BaNhat, Module_BaoVeDuLieu, Module_DanduongGPS, Module_GiaoDien_1_9_HeThong_NhatKy, Module_HeThong,
+//       Module_HoTroLuuDataTheoNamCu, Module_KhoiTaoCSDL, Module_ManifestCSDL, Module_NapKetQuaTuDonVi, Module_QuyetDinhThiDua,
+//       Module_SaoLuuKhoiPhucKhenThuong, Module_ThiDuaTapThe, Module_ThoatAnToan, Module_TrangThaiHeThong, Module_XuatBienBan,
+//       Module_XuatNhapDuLieuThiDua, Module_XuatPhanLoai
+//    Tệp khác gọi: Program
+//    (Module dùng rộng: mỗi mục dưới đây chỉ ghi tên tệp gọi; tìm hàm gọi cụ thể bằng Find All References / Shift+F12.)
+// 1. Hàm DamBaoBangTuDongXoa được gọi ở 2 tệp: Form1_9_HeThong_NhatKy, Form6_1_CaiDat_TrangChinh
+// 2. Hàm DocNhatKyTho được gọi ở 1 tệp: Form1_9_HeThong_NhatKy
+// 3. Hàm DocVaNapStatusLabelNhatKy được gọi ở 1 tệp: Form1_9_HeThong_NhatKy
+// 4. Hàm FlushQueueToDatabase được gọi ở 1 tệp: Program
+// 5. Hàm GhiNhatKy được gọi ở 67 tệp: Form1_1_HeThong_DangNhap, Form1_2_HeThong_DangKyTaiKhoan, Form1_3_HeThong_QuenMatKhau,
+//       Form1_5_HeThong_KhungChinh, Form1_6_HeThong_TrangChu, Form1_7_HeThong_ThongTinNguoiDung, Form1_8_HeThong_TaiKhoanDaDangKy,
+//       Form1_9_HeThong_NhatKy, Form2_2_PhanLoai_DanhSach, Form2_3_PhanLoai_NhapCBCS, Form2_5_PhanLoai_LamMoiKetQua, Form2_6_PhanLoai_XuatSangThongKe,
+//       Form2_10_PhanLoai_CBCSTrongDienQuanLy, Form2_11_PhanLoai_TraCuuThiDuaGanDay, Form3_2_ThiDua_CaNhan, Form3_3_ThiDua_TapThe,
+//       Form3_4_ThiDua_CaNhanNamCu, Form3_5_ThiDua_TapTheNamCu, Form3_6_ThiDua_XemTapTheNamCu, Form3_7_ThiDua_HoSoCBCS, Form3_8_ThiDua_KetQuaTuan,
+//       Form3_9_ThiDua_TinhPhanLoaiThang, Form3_10_ThiDua_XuatExcelTinhToan, Form3_11_ThiDua_XoaDuLieuThang, Form3_12_ThiDua_XoaThongKeNangCao,
+//       Form3_13_ThiDua_DongBoNamTruoc, Form4_2_KhenThuong_CaNhan, Form4_3_KhenThuong_TapThe, Form4_4_KhenThuong_CaNhanNamCu,
+//       Form4_5_KhenThuong_TapTheNamCu, Form4_6_KhenThuong_ChiTiet, Form5_2_BaNhat_QuanLy, Form5_3_BaNhat_SoVang, Form5_4_BaNhat_TomTatThanhTich,
+//       Form6_1_CaiDat_TrangChinh, Form6_2_CaiDat_DanhSachDonVi, Form6_3_CaiDat_DonViTrucThuoc, Form6_5_CaiDat_ChiHuyKyDuyet,
+//       Form6_6_CaiDat_TinhThanhPho, Form6_7_CaiDat_LichXet, Form6_8_CaiDat_TyLeQuyDinhE29, Form6_9_CaiDat_TyLeBanChiHuy, Form6_10_CaiDat_TyLeBaNhat,
+//       Form6_11_CaiDat_TyLeXetThiDuaNam, Form6_12_CaiDat_BoQuaCanhBaoTyLe, Form6_13_CaiDat_PhienBanVaLienHe, Form6_14_CaiDat_GoCaiDat,
+//       Form7_1_CongCu_SucKhoeCSDL, Form7_2_CongCu_CauHinhCSDL, Form7_3_CongCu_ChuyenGiaoDuLieu, Form7_4_CongCu_XuatTepPdf, Program, Module_BaNhat,
+//       Module_BaoVeDuLieu, Module_DanduongGPS, Module_HeThong, Module_HoTroLuuDataTheoNamCu, Module_KhoiTaoCSDL, Module_ManifestCSDL,
+//       Module_NapKetQuaTuDonVi, Module_QuyetDinhThiDua, Module_SaoLuuKhoiPhucKhenThuong, Module_ThiDuaTapThe, Module_TrangThaiHeThong,
+//       Module_XuatBienBan, Module_XuatNhapDuLieuThiDua, Module_XuatPhanLoai
+// 6. Hàm HienThiHuongDanFormNhatKy được gọi ở 2 tệp: Form1_9_HeThong_NhatKy, Module_GiaoDien_1_9_HeThong_NhatKy
+// 7. Hàm MaHoaDongDichVuGhi được gọi ở 1 tệp: Program
+// 8. Sự kiện OnNhatKyDaThayDoi được dùng ở 1 tệp: Form1_9_HeThong_NhatKy
+// 9. Hàm TaoBangNhatKy được gọi ở 1 tệp: Program
+// 10. Hàm XaHetNhatKy được gọi ở 3 tệp: Form1_5_HeThong_KhungChinh, Form6_1_CaiDat_TrangChinh, Module_ThoatAnToan
+// 11. Hàm XaVaKhoaNhatKy được gọi ở 1 tệp: Module_ManifestCSDL
+// HẾT TÓM TẮT MODULE Module_NhatKy
+using Microsoft.Data.Sqlite;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using static PhanMemThiDua2026.Form1_9_HeThong_NhatKy;

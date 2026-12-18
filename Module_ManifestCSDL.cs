@@ -1,4 +1,38 @@
-﻿// Phát hiện CSDL bị thay đổi / thay thế trong lúc phần mềm KHÔNG chạy, bằng tệp manifest ghi mã SHA-256.
+﻿// TÓM TẮT MODULE Module_ManifestCSDL (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_ManifestCSDL (static class)
+// Được dùng ở 6 tệp: 2 form, 3 module, 1 tệp khác.
+//    Các form gọi: Form1_5_HeThong_KhungChinh, Form6_1_CaiDat_TrangChinh
+//    Các module gọi: Module_ChuyenGiaoDuLieu, Module_GiaoDien_1_1_HeThong_DangNhap, Module_KhoiTaoCSDL
+//    Tệp khác gọi: Program
+//
+// 1. Hằng BANG_DA_KICH_HOAT được dùng ở 1 tệp:
+//    - Module_ChuyenGiaoDuLieu, trong hàm: LayDanhSachBang
+//
+// 2. Hàm BaoTruocDichVu được gọi ở 1 tệp:
+//    - Form6_1_CaiDat_TrangChinh, trong hàm: kryptonButton1_Khoiphuc_Click, kryptonButton1_SaoLuu_Click
+//
+// 3. Hàm ChotKhiThoat được gọi ở 1 tệp:
+//    - Program, trong hàm: CleanupResources
+//
+// 4. Hàm DangChayMoiTruongPhatTrien được gọi ở 1 tệp:
+//    - Program, trong hàm: ShowDatabaseRecoveryWarning
+//
+// 5. Hàm DangChayTrongDuAn được gọi ở 1 tệp:
+//    - Module_GiaoDien_1_1_HeThong_DangNhap, trong hàm: LaMoiTruongPhatTrien
+//
+// 6. Hàm DoiChieuLucKhoiDong được gọi ở 1 tệp:
+//    - Program, trong hàm: Main
+//
+// 7. Hàm HienThongBaoSauDangNhap được gọi ở 1 tệp:
+//    - Form1_5_HeThong_KhungChinh, trong hàm: ApDungPhienDangNhap
+//
+// 8. Hằng TEN_TEP được dùng ở 1 tệp:
+//    - Module_KhoiTaoCSDL, trong hàm: AllowFilesDatabase
+//
+// 9. Hàm ThemCanhBaoKhoiPhuc được gọi ở 1 tệp:
+//    - Program, trong hàm: ShowDatabaseRecoveryWarning
+// HẾT TÓM TẮT MODULE Module_ManifestCSDL
+// Phát hiện CSDL bị thay đổi / thay thế trong lúc phần mềm KHÔNG chạy, bằng tệp manifest ghi mã SHA-256.
 //  - Lúc thoát      : ghi mã của 5 tệp vào Database\NhatKyNhaPhatTrien\ManifestCSDL.dat (có chữ ký HMAC).
 //  - Lúc khởi động  : băm lại TRƯỚC khi phần mềm đụng tới CSDL rồi đối chiếu.
 //  - Sau đăng nhập  : báo gộp 1 lần (kèm cảnh báo tự khôi phục CSDL nếu có).

@@ -1,4 +1,18 @@
-﻿using ClosedXML.Excel;
+﻿// TÓM TẮT MODULE Module_SaoLuuKhoiPhucKhenThuong (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_SaoLuuKhoiPhucKhenThuong (class), CBCSDuocKhenThuongDTO (class), GiayKhenDTO (class), KhenThuongTapTheDTO (class)
+// Được dùng ở 1 tệp: 1 form.
+//    Các form gọi: Form4_2_KhenThuong_CaNhan
+//
+// 1. Lớp Module_SaoLuuKhoiPhucKhenThuong được dùng ở 1 tệp:
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: _moduleSaoLuuKhoiPhuc
+//
+// 2. Hàm khoiPhucDuLieuKhenThuong_ToolStripMenuItem_Click được gọi ở 1 tệp:
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: khoiPhucDuLieuKhenThuong_ToolStripMenuItem_Click
+//
+// 3. Hàm saoLuuToanBoDuLieuKhenThuong_toolStripMenuItem_Click được gọi ở 1 tệp:
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: saoLuuToanBoDuLieuKhenThuong_toolStripMenuItem_Click
+// HẾT TÓM TẮT MODULE Module_SaoLuuKhoiPhucKhenThuong
+using ClosedXML.Excel;
 using Microsoft.Data.Sqlite;
 namespace PhanMemThiDua2026
 {

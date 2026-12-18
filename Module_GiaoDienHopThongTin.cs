@@ -1,4 +1,23 @@
-﻿using System.ComponentModel;
+﻿// TÓM TẮT MODULE Module_GiaoDienHopThongTin (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_GiaoDienHopThongTin (static class)
+// Được dùng ở 4 tệp: 4 form.
+//    Các form gọi: Form1_1_HeThong_DangNhap, Form1_9_HeThong_NhatKy, Form6_1_CaiDat_TrangChinh, Form7_1_CongCu_SucKhoeCSDL
+//
+// 1. Hàm HienChiTiet được gọi ở 2 tệp:
+//    - Form1_9_HeThong_NhatKy, trong hàm: HienChiTietNhatKy
+//    - Form7_1_CongCu_SucKhoeCSDL, trong hàm: kryptonButton1_KiemTraTaiNguyenLoi_Click
+//
+// 2. Hàm HienKyThuat được gọi ở 1 tệp:
+//    - Form7_1_CongCu_SucKhoeCSDL, trong hàm: KryptonDataGridView1_CellDoubleClick, ThuGonCacCSDLAsync
+//
+// 3. Hàm HienPhienBan được gọi ở 2 tệp:
+//    - Form1_1_HeThong_DangNhap, trong hàm: label1_PhienBanPhanMem_Click
+//    - Form6_1_CaiDat_TrangChinh, trong hàm: thongTin_ToolStripMenuItem_Click
+//
+// 4. Hàm HienTrangThaiCsdl được gọi ở 1 tệp:
+//    - Form7_1_CongCu_SucKhoeCSDL, trong hàm: kiemTraKetNoi_ToolStripMenuItem_Click
+// HẾT TÓM TẮT MODULE Module_GiaoDienHopThongTin
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Color = System.Drawing.Color;

@@ -1,4 +1,189 @@
-﻿using Krypton.Toolkit;
+﻿// TÓM TẮT MODULE Module_HoTroLuuDataTheoNamCu (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: FileLichSuDTO (class), HistoryCBCSDTO (class), HistoryTanBinhDTO (class), Module_HoTroLuuDataTheoNamCu (static class)
+// Được dùng ở 7 tệp: 7 form.
+//    Các form gọi: Form3_1_ThiDua_Vo, Form3_2_ThiDua_CaNhan, Form3_4_ThiDua_CaNhanNamCu, Form3_5_ThiDua_TapTheNamCu, Form4_2_KhenThuong_CaNhan,
+//       Form4_4_KhenThuong_CaNhanNamCu, Form4_5_KhenThuong_TapTheNamCu
+//
+// 1. Hàm CapNhatAnHienMenuDongBo được gọi ở 1 tệp:
+//    - Form3_2_ThiDua_CaNhan, trong hàm: KhoiTaoMotLan, Module_TaiKhoan_OnPhienBanThayDoi, contextMenuStrip1_Opening
+//
+// 2. Hàm CapNhatTinhTrangLichSuTuDanhSachGoc được gọi ở 1 tệp:
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: DocGoiLichSu
+//
+// 3. Hàm CapNhatTinhTrangThiDuaNamCu được gọi ở 1 tệp:
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: kryptonButton_CapNhat_Click
+//
+// 4. Hàm DonRacThuMucLichSu được gọi ở 2 tệp:
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: LoadDanhSachFileLichSu
+//    - Form3_5_ThiDua_TapTheNamCu, trong hàm: TaiDanhSachCoSoDuLieuNamCuAsync
+//
+// 5. Hàm DuongDanTepThiDuaNamHienTai được gọi ở 1 tệp:
+//    - Form3_2_ThiDua_CaNhan, trong hàm: taoBanSaoLuuTruTheoNamToolStripMenuItem_Click
+//
+// 6. Lớp FileLichSuDTO được dùng ở 3 tệp:
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: CapNhatNutXoaCsdl, LayNguoiTaiDong, LoadDanhSachFileLichSu, ThucHienTaiDuLieuLichSuAsync,
+//         XoaCsdlNam_Click, capNhatKetQuaThiDua_Click, và 3 hàm khác
+//    - Form4_4_KhenThuong_CaNhanNamCu, trong hàm: ComboBox_ChonCSDLNam_SelectedIndexChanged, NapDanhSachNam
+//    - Form4_5_KhenThuong_TapTheNamCu, trong hàm: ComboBox1_ChonCscdKhenThuongTapTheNamCu_SelectedIndexChanged, DongBoDanhSachNamMotLuotAsync,
+//         xuatDuLieuRaTepExcel_ToolStripMenuItem_Click
+//
+// 7. Thuộc tính FileLichSuDTO.BangThiDua được dùng ở 1 tệp:
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: XoaCsdlNam_Click, kryptonButton_XuatData_Click, xoaNguoiNamCu_Click
+//
+// 8. Thuộc tính FileLichSuDTO.CheDo được dùng ở 1 tệp:
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: LoadDanhSachFileLichSu, kryptonButton_XuatData_Click
+//
+// 9. Thuộc tính FileLichSuDTO.DuongDan được dùng ở 3 tệp:
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: CapNhatNutXoaCsdl, LoadDanhSachFileLichSu, ThucHienTaiDuLieuLichSuAsync, XoaCsdlNam_Click,
+//         capNhatKetQuaThiDua_Click, kryptonButton_CapNhat_Click, và 2 hàm khác
+//    - Form4_4_KhenThuong_CaNhanNamCu, trong hàm: ComboBox_ChonCSDLNam_SelectedIndexChanged, NapDanhSachNam
+//    - Form4_5_KhenThuong_TapTheNamCu, trong hàm: ComboBox1_ChonCscdKhenThuongTapTheNamCu_SelectedIndexChanged, DongBoDanhSachNamMotLuotAsync
+//
+// 10. Thuộc tính FileLichSuDTO.LaTanBinh được dùng ở 1 tệp:
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: LayNguoiTaiDong, LoadDanhSachFileLichSu, ThucHienTaiDuLieuLichSuAsync, XoaCsdlNam_Click,
+//         capNhatKetQuaThiDua_Click, kryptonButton_CapNhat_Click, và 2 hàm khác
+//
+// 11. Thuộc tính FileLichSuDTO.TenHienThi được dùng ở 3 tệp:
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: LoadDanhSachFileLichSu, ThucHienTaiDuLieuLichSuAsync, XoaCsdlNam_Click, capNhatKetQuaThiDua_Click,
+//         kryptonButton_XuatData_Click, xoaNguoiNamCu_Click
+//    - Form4_4_KhenThuong_CaNhanNamCu, trong hàm: ComboBox_ChonCSDLNam_SelectedIndexChanged, NapDanhSachNam
+//    - Form4_5_KhenThuong_TapTheNamCu, trong hàm: DongBoDanhSachNamMotLuotAsync, xuatDuLieuRaTepExcel_ToolStripMenuItem_Click
+//
+// 12. Lớp HistoryCBCSDTO được dùng ở 1 tệp:
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: ApplyFilter, CBCS, DocGoiLichSu, KryptonDataGridView1_CellValueNeeded, LayNguoiTaiDong, _dataCacheCBCS
+//
+// 13. Biến HistoryCBCSDTO.CotPhatSinh được dùng ở 1 tệp:
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: DocGoiLichSu, KryptonDataGridView1_CellValueNeeded
+//
+// 14. Biến HistoryCBCSDTO.DonVi được dùng ở 1 tệp:
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: ApplyFilter, DocGoiLichSu, KryptonDataGridView1_CellValueNeeded, LayNguoiTaiDong
+//
+// 15. Biến HistoryCBCSDTO.GhiChu được dùng ở 1 tệp:
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: ApplyFilter, DocGoiLichSu, KryptonDataGridView1_CellValueNeeded
+//
+// 16. Biến HistoryCBCSDTO.HoVaTen được dùng ở 1 tệp:
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: DocGoiLichSu, KryptonDataGridView1_CellValueNeeded, LayNguoiTaiDong
+//
+// 17. Biến HistoryCBCSDTO.HoVaTen_Search được dùng ở 1 tệp:
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: ApplyFilter, DocGoiLichSu
+//
+// 18. Biến HistoryCBCSDTO.ID được dùng ở 1 tệp:
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: DocGoiLichSu, LayNguoiTaiDong
+//
+// 19. Biến HistoryCBCSDTO.KQ_TD được dùng ở 1 tệp:
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: DocGoiLichSu, KryptonDataGridView1_CellValueNeeded
+//
+// 20. Biến HistoryCBCSDTO.KQ_XL_CB được dùng ở 1 tệp:
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: DocGoiLichSu, KryptonDataGridView1_CellValueNeeded
+//
+// 21. Biến HistoryCBCSDTO.KQ_XL_DV được dùng ở 1 tệp:
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: DocGoiLichSu, KryptonDataGridView1_CellValueNeeded
+//
+// 22. Biến HistoryCBCSDTO.Sau_Thang_Dau_Nam được dùng ở 1 tệp:
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: DocGoiLichSu, KryptonDataGridView1_CellValueNeeded
+//
+// 23. Biến HistoryCBCSDTO.SoHieu được dùng ở 1 tệp:
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: DocGoiLichSu, KryptonDataGridView1_CellValueNeeded, LayNguoiTaiDong
+//
+// 24. Biến HistoryCBCSDTO.SortPriority được dùng ở 1 tệp:
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: DocGoiLichSu
+//
+// 25. Biến HistoryCBCSDTO.T12 được dùng ở 1 tệp:
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: DocGoiLichSu, KryptonDataGridView1_CellValueNeeded
+//
+// 26. Biến HistoryCBCSDTO.TS_Loai1 được dùng ở 1 tệp:
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: DocGoiLichSu, KryptonDataGridView1_CellValueNeeded
+//
+// 27. Biến HistoryCBCSDTO.TS_Loai2 được dùng ở 1 tệp:
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: DocGoiLichSu, KryptonDataGridView1_CellValueNeeded
+//
+// 28. Biến HistoryCBCSDTO.TS_Loai3 được dùng ở 1 tệp:
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: DocGoiLichSu, KryptonDataGridView1_CellValueNeeded
+//
+// 29. Biến HistoryCBCSDTO.TS_Loai4 được dùng ở 1 tệp:
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: DocGoiLichSu, KryptonDataGridView1_CellValueNeeded
+//
+// 30. Biến HistoryCBCSDTO.Thang được dùng ở 1 tệp:
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: DocGoiLichSu, KryptonDataGridView1_CellValueNeeded
+//
+// 31. Biến HistoryCBCSDTO.TinhTrang được dùng ở 1 tệp:
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: ApplyFilter, DocGoiLichSu, KryptonDataGridView1_CellValueNeeded, LayNguoiTaiDong
+//
+// 32. Biến HistoryCBCSDTO.TongKet_Nam được dùng ở 1 tệp:
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: ApplyFilter, DocGoiLichSu, KryptonDataGridView1_CellValueNeeded
+//
+// 33. Lớp HistoryTanBinhDTO được dùng ở 1 tệp:
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: ApplyFilter, DocGoiLichSu, KryptonDataGridView1_CellValueNeeded, TanBinh, _dataCacheTanBinh
+//
+// 34. Biến HistoryTanBinhDTO.CotPhatSinh được dùng ở 1 tệp:
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: DocGoiLichSu, KryptonDataGridView1_CellValueNeeded
+//
+// 35. Biến HistoryTanBinhDTO.DonVi được dùng ở 1 tệp:
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: ApplyFilter, DocGoiLichSu, KryptonDataGridView1_CellValueNeeded
+//
+// 36. Biến HistoryTanBinhDTO.DuLieuThang được dùng ở 1 tệp:
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: DocGoiLichSu, KryptonDataGridView1_CellValueNeeded
+//
+// 37. Biến HistoryTanBinhDTO.GhiChu được dùng ở 1 tệp:
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: ApplyFilter, DocGoiLichSu, KryptonDataGridView1_CellValueNeeded
+//
+// 38. Biến HistoryTanBinhDTO.HoVaTen được dùng ở 1 tệp:
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: DocGoiLichSu, KryptonDataGridView1_CellValueNeeded
+//
+// 39. Biến HistoryTanBinhDTO.HoVaTen_Search được dùng ở 1 tệp:
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: ApplyFilter, DocGoiLichSu
+//
+// 40. Biến HistoryTanBinhDTO.ID được dùng ở 1 tệp:
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: DocGoiLichSu
+//
+// 41. Biến HistoryTanBinhDTO.SoHieu được dùng ở 1 tệp:
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: DocGoiLichSu, KryptonDataGridView1_CellValueNeeded
+//
+// 42. Biến HistoryTanBinhDTO.SortPriority được dùng ở 1 tệp:
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: DocGoiLichSu
+//
+// 43. Biến HistoryTanBinhDTO.TS_Loai1 được dùng ở 1 tệp:
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: DocGoiLichSu, KryptonDataGridView1_CellValueNeeded
+//
+// 44. Biến HistoryTanBinhDTO.TS_Loai2 được dùng ở 1 tệp:
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: DocGoiLichSu, KryptonDataGridView1_CellValueNeeded
+//
+// 45. Biến HistoryTanBinhDTO.TS_Loai3 được dùng ở 1 tệp:
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: DocGoiLichSu, KryptonDataGridView1_CellValueNeeded
+//
+// 46. Biến HistoryTanBinhDTO.TS_Loai4 được dùng ở 1 tệp:
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: DocGoiLichSu, KryptonDataGridView1_CellValueNeeded
+//
+// 47. Biến HistoryTanBinhDTO.TinhTrang được dùng ở 1 tệp:
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: ApplyFilter, DocGoiLichSu, KryptonDataGridView1_CellValueNeeded
+//
+// 48. Hàm LaPhienBanCBCS được gọi ở 2 tệp:
+//    - Form3_1_ThiDua_Vo, trong hàm: CapNhatGiaoDienTheoPhienBan, MoTrangAsync, NapTruocCacFormConAsync
+//    - Form3_2_ThiDua_CaNhan, trong hàm: dongBoKetQuaThiDuaNamTruocVeHienTaiToolStripMenuItem_Click
+//
+// 49. Hàm LayDanhSachFileLichSu_KhenThuongCaNhan được gọi ở 2 tệp:
+//    - Form4_4_KhenThuong_CaNhanNamCu, trong hàm: NapDanhSachNam
+//    - Form4_5_KhenThuong_TapTheNamCu, trong hàm: DongBoDanhSachNamMotLuotAsync
+//
+// 50. Hàm LoadDataFromHistoryDB được gọi ở 1 tệp:
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: DocGoiLichSu
+//
+// 51. Hàm LuuTruDuLieuKhenThuongToanDienNam được gọi ở 1 tệp:
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: toolStripMenuItem_LuuKetQuaThiDuaTheoNam_Click
+//
+// 52. Hàm LuuTruDuLieuThiDuaNam được gọi ở 1 tệp:
+//    - Form3_2_ThiDua_CaNhan, trong hàm: taoBanSaoLuuTruTheoNamToolStripMenuItem_Click
+//
+// 53. Hàm XoaTepLichSuNeuRong được gọi ở 4 tệp:
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: XoaCsdlNam_Click
+//    - Form3_5_ThiDua_TapTheNamCu, trong hàm: kryptonButton_XoaThiDuaTapThe_Click
+//    - Form4_4_KhenThuong_CaNhanNamCu, trong hàm: DonSauKhiSua
+//    - Form4_5_KhenThuong_TapTheNamCu, trong hàm: kryptonButton_XoaKhenThuong_Click, xoaToanBoDuLieu_ToolStripMenuItem_Click
+//
+// 54. Hàm XuatExcelLichSuCore được gọi ở 1 tệp:
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: kryptonButton_XuatData_Click
+// HẾT TÓM TẮT MODULE Module_HoTroLuuDataTheoNamCu
+using Krypton.Toolkit;
 using Microsoft.Data.Sqlite;
 using System.Data;
 using System.Diagnostics;

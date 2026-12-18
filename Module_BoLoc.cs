@@ -1,3 +1,228 @@
+// TÓM TẮT MODULE Module_BoLoc (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_BoLocKhenThuong (static class), BoLocDanhSach (class)
+// Được dùng ở 19 tệp: 15 form, 4 module.
+//    Các form gọi: Form1_9_HeThong_NhatKy, Form2_2_PhanLoai_DanhSach, Form2_3_PhanLoai_NhapCBCS, Form2_10_PhanLoai_CBCSTrongDienQuanLy,
+//       Form3_1_ThiDua_Vo, Form3_2_ThiDua_CaNhan, Form3_4_ThiDua_CaNhanNamCu, Form3_9_ThiDua_TinhPhanLoaiThang, Form4_2_KhenThuong_CaNhan,
+//       Form4_3_KhenThuong_TapThe, Form4_4_KhenThuong_CaNhanNamCu, Form4_5_KhenThuong_TapTheNamCu, Form4_6_KhenThuong_ChiTiet, Form5_2_BaNhat_QuanLy,
+//       Form5_3_BaNhat_SoVang
+//    Các module gọi: Module_GiaoDien_4_2_KhenThuong_CaNhan, Module_GiaoDien_4_3_KhenThuong_TapThe, Module_GiaoDien_4_5_KhenThuong_TapTheNamCu,
+//       Module_HoTroLuuDataTheoNamCu
+//
+// 1. Lớp BoLocDanhSach được dùng ở 1 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: ApDungBoLoc, BoLoc, _boLoc
+//
+// 2. Hàm BoLocDanhSach.CapNhatDong được gọi ở 1 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: CapNhatDongTaiCho, GanPhanLoaiChoCacDongDaChonAsync
+//
+// 3. Hàm BoLocDanhSach.ChuanGhiChu được gọi ở 6 tệp:
+//    - Form2_3_PhanLoai_NhapCBCS, trong hàm: DamBaoCotGhiChuLoc
+//    - Form3_9_ThiDua_TinhPhanLoaiThang, trong hàm: DamBaoCotGhiChuLoc
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: ApDungBoLoc
+//    - Form4_3_KhenThuong_TapThe, trong hàm: LoadDataToGridAsync
+//    - Form4_4_KhenThuong_CaNhanNamCu, trong hàm: ApDungBoLoc
+//    - Form5_3_BaNhat_SoVang, trong hàm: ChuanBiCotLoc
+//
+// 4. Hàm BoLocDanhSach.ChuanHoaTimKiem được gọi ở 6 tệp:
+//    - Form2_10_PhanLoai_CBCSTrongDienQuanLy, trong hàm: DocDanhSach
+//    - Form3_2_ThiDua_CaNhan, trong hàm: ApplyFilter_Standard, CapNhatBoDemDataMax, CapNhatDongCheDoThuong, DocDataMaxCBCS, DocDataMaxTanBinh,
+//         DocGoiThuong, và 1 hàm khác
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: DocGoiLichSu, LayTimKiemChuan
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: ApDungBoLoc, TaiDanhSachTuCSDL
+//    - Form4_3_KhenThuong_TapThe, trong hàm: DocToanBoBang
+//    - Form4_4_KhenThuong_CaNhanNamCu, trong hàm: ApDungBoLoc, TaiDanhSachTuCSDL
+//
+// 5. Hàm BoLocDanhSach.CungTap được gọi ở 1 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: ApDungBoLoc, GanPhanLoaiChoCacDongDaChonAsync
+//
+// 6. Hàm BoLocDanhSach.Loc được gọi ở 1 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: ApDungBoLoc
+//
+// 7. Thuộc tính BoLocDanhSach.SoDong được dùng ở 1 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: ApDungBoLoc
+//
+// 8. Hàm BoLocDanhSach.TaoTu được gọi ở 1 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: ApDungBoLoc, ReloadDuLieuNoiBo
+//
+// 9. Hàm BoLocDanhSach.ViTriCuaNguon được gọi ở 1 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: TimViTriTrongLuoi
+//
+// 10. Hàm Module_BoLocKhenThuong.BaoKhoNamCuThayDoi được gọi ở 3 tệp:
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: toolStripMenuItem_LuuKetQuaThiDuaTheoNam_Click
+//    - Form4_4_KhenThuong_CaNhanNamCu, trong hàm: DonSauKhiSua
+//    - Form4_5_KhenThuong_TapTheNamCu, trong hàm: kryptonButton_XoaKhenThuong_Click, xoaToanBoDuLieu_ToolStripMenuItem_Click
+//
+// 11. Hằng Module_BoLocKhenThuong.COT_TIM_KIEM được dùng ở 3 tệp:
+//    - Form2_3_PhanLoai_NhapCBCS, trong hàm: ApDungBoLoc, GanDuLieuLenGrid
+//    - Form3_9_ThiDua_TinhPhanLoaiThang, trong hàm: BuildFilterString
+//    - Form5_2_BaNhat_QuanLy, trong hàm: ThucHienLocDuLieu
+//
+// 12. Hàm Module_BoLocKhenThuong.Chuoi được gọi ở 4 tệp:
+//    - Form2_3_PhanLoai_NhapCBCS, trong hàm: ApDungBoLoc
+//    - Form3_9_ThiDua_TinhPhanLoaiThang, trong hàm: ApDungBoLoc
+//    - Form5_2_BaNhat_QuanLy, trong hàm: CapNhatComboBoLocKep
+//    - Form5_3_BaNhat_SoVang, trong hàm: LocDuLieu
+//
+// 13. Hàm Module_BoLocKhenThuong.CoDuLieuBang được gọi ở 2 tệp:
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: LoadDanhSachFileLichSu
+//    - Form4_5_KhenThuong_TapTheNamCu, trong hàm: DongBoDanhSachNamMotLuotAsync
+//
+// 14. Hàm Module_BoLocKhenThuong.CungChiSo được gọi ở 2 tệp:
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: ApplyFilter
+//    - Form4_3_KhenThuong_TapThe, trong hàm: GanLuoi
+//
+// 15. Hàm Module_BoLocKhenThuong.DamBaoCotTimKiem được gọi ở 4 tệp:
+//    - Form2_3_PhanLoai_NhapCBCS, trong hàm: DocDanhSachNhap, GanDuLieuLenGrid
+//    - Form3_9_ThiDua_TinhPhanLoaiThang, trong hàm: ThemCotXuLy
+//    - Form5_2_BaNhat_QuanLy, trong hàm: DocBangBaNhat
+//    - Form5_3_BaNhat_SoVang, trong hàm: ChuanBiCotLoc
+//
+// 16. Hàm Module_BoLocKhenThuong.DatRongDanhSach được gọi ở 5 tệp:
+//    - Form2_3_PhanLoai_NhapCBCS, trong hàm: ApDungBoLoc
+//    - Form3_9_ThiDua_TinhPhanLoaiThang, trong hàm: ApDungBoLoc
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: CapNhatComboBoLocKep
+//    - Form4_3_KhenThuong_TapThe, trong hàm: LoadDataToGridAsync
+//    - Form4_4_KhenThuong_CaNhanNamCu, trong hàm: CapNhatComboBoLocKep
+//
+// 17. Hàm Module_BoLocKhenThuong.DauVetTep được gọi ở 4 tệp:
+//    - Form3_1_ThiDua_Vo, trong hàm: ChuKyDuLieu
+//    - Form4_4_KhenThuong_CaNhanNamCu, trong hàm: Form4_4_KhenThuong_CaNhanNamCu_VisibleChanged_LamMoiNam, TaiDanhSachTuCSDL, TaiVaApDungMotLanAsync,
+//         kryptonButton_GoiFromChiTietKhenThuong_Click
+//    - Form4_5_KhenThuong_TapTheNamCu, trong hàm: BuildGlobalCacheAsync, DongBoDanhSachNamMotLuotAsync
+//    - Module_HoTroLuuDataTheoNamCu, trong hàm: DaXetVaChuaDoi, XoaTepLichSuNeuRong
+//
+// 18. Hàm Module_BoLocKhenThuong.DieuKienTimKiem được gọi ở 4 tệp:
+//    - Form2_3_PhanLoai_NhapCBCS, trong hàm: ApDungBoLoc
+//    - Form3_9_ThiDua_TinhPhanLoaiThang, trong hàm: BuildFilterString
+//    - Form5_2_BaNhat_QuanLy, trong hàm: ThucHienLocDuLieu
+//    - Form5_3_BaNhat_SoVang, trong hàm: LocDuLieu
+//
+// 19. Hàm Module_BoLocKhenThuong.DongConSong được gọi ở 4 tệp:
+//    - Form2_3_PhanLoai_NhapCBCS, trong hàm: ApDungBoLoc
+//    - Form3_9_ThiDua_TinhPhanLoaiThang, trong hàm: ApDungBoLoc
+//    - Form5_2_BaNhat_QuanLy, trong hàm: CapNhatComboBoLocKep
+//    - Form5_3_BaNhat_SoVang, trong hàm: LocDuLieu
+//
+// 20. Hằng Module_BoLocKhenThuong.GhiChuTrong được dùng ở 2 tệp:
+//    - Form3_9_ThiDua_TinhPhanLoaiThang, trong hàm: GHICHU_TRONG
+//    - Form5_3_BaNhat_SoVang, trong hàm: BoChonGhiChuKhongCon, LocDuLieu, NapDanhSachGhiChu
+//
+// 21. Hàm Module_BoLocKhenThuong.GiaTriLoc được gọi ở 8 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: ApDungBoLoc
+//    - Form2_3_PhanLoai_NhapCBCS, trong hàm: ApDungBoLoc
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: ApplyFilter
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: ApDungBoLoc
+//    - Form4_3_KhenThuong_TapThe, trong hàm: LoadDataToGridAsync
+//    - Form4_4_KhenThuong_CaNhanNamCu, trong hàm: ApDungBoLoc
+//    - Form4_5_KhenThuong_TapTheNamCu, trong hàm: LoadDataToGridAsync, VeKhongLocNeuKhongCon
+//    - Form5_3_BaNhat_SoVang, trong hàm: BoChonGhiChuKhongCon, LocDuLieu
+//
+// 22. Sự kiện Module_BoLocKhenThuong.KhoNamCuThayDoi được dùng ở 1 tệp:
+//    - Form4_5_KhenThuong_TapTheNamCu, trong hàm: khởi tạo
+//
+// 23. Hàm Module_BoLocKhenThuong.KhopCotTimKiem được gọi ở 4 tệp:
+//    - Form2_3_PhanLoai_NhapCBCS, trong hàm: ApDungBoLoc
+//    - Form3_9_ThiDua_TinhPhanLoaiThang, trong hàm: ApDungBoLoc
+//    - Form5_2_BaNhat_QuanLy, trong hàm: CapNhatComboBoLocKep
+//    - Form5_3_BaNhat_SoVang, trong hàm: LocDuLieu
+//
+// 24. Hàm Module_BoLocKhenThuong.KhopTuKhoa được gọi ở 5 tệp:
+//    - Form2_10_PhanLoai_CBCSTrongDienQuanLy, trong hàm: ApplyFilter_Virtual
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: ApplyFilter
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: ApDungBoLoc
+//    - Form4_3_KhenThuong_TapThe, trong hàm: LoadDataToGridAsync
+//    - Form4_4_KhenThuong_CaNhanNamCu, trong hàm: ApDungBoLoc
+//
+// 25. Hàm Module_BoLocKhenThuong.LocKep được gọi ở 6 tệp:
+//    - Form2_3_PhanLoai_NhapCBCS, trong hàm: ApDungBoLoc
+//    - Form2_10_PhanLoai_CBCSTrongDienQuanLy, trong hàm: ApplyFilter_Virtual
+//    - Form3_9_ThiDua_TinhPhanLoaiThang, trong hàm: ApDungBoLoc
+//    - Form4_3_KhenThuong_TapThe, trong hàm: LoadDataToGridAsync
+//    - Form5_2_BaNhat_QuanLy, trong hàm: CapNhatComboBoLocKep
+//    - Form5_3_BaNhat_SoVang, trong hàm: LocDuLieu
+//
+// 26. Hàm Module_BoLocKhenThuong.NapLaiCombo được gọi ở 13 tệp:
+//    - Form1_9_HeThong_NhatKy, trong hàm: CapNhatComboBoLocKep
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: CapNhatComboDonViTheoBoLocKep, CapNhatComboGhiChuTheoBoLocKep
+//    - Form2_3_PhanLoai_NhapCBCS, trong hàm: ApDungBoLoc
+//    - Form2_10_PhanLoai_CBCSTrongDienQuanLy, trong hàm: ApplyFilter_Virtual
+//    - Form3_2_ThiDua_CaNhan, trong hàm: CapNhatComboBoLocKep
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: ApplyFilter
+//    - Form3_9_ThiDua_TinhPhanLoaiThang, trong hàm: ApDungBoLoc
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: CapNhatComboBoLocKep
+//    - Form4_3_KhenThuong_TapThe, trong hàm: LoadDataToGridAsync
+//    - Form4_4_KhenThuong_CaNhanNamCu, trong hàm: CapNhatComboBoLocKep
+//    - Form4_5_KhenThuong_TapTheNamCu, trong hàm: LoadDataToGridAsync
+//    - Form5_2_BaNhat_QuanLy, trong hàm: CapNhatComboBoLocKep
+//    - Form5_3_BaNhat_SoVang, trong hàm: LocDuLieu, NapDanhSachGhiChu
+//
+// 27. Hàm Module_BoLocKhenThuong.Px được gọi ở 1 tệp:
+//    - Form4_6_KhenThuong_ChiTiet, trong hàm: DinhDangLuoi
+//
+// 28. Hằng Module_BoLocKhenThuong.RongNut được dùng ở 1 tệp:
+//    - Module_GiaoDien_4_2_KhenThuong_CaNhan, trong hàm: DinhTheChiTiet
+//
+// 29. Hàm Module_BoLocKhenThuong.SapABC được gọi ở 13 tệp:
+//    - Form1_9_HeThong_NhatKy, trong hàm: CapNhatComboBoLocKep
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: CapNhatComboGhiChuTheoBoLocKep
+//    - Form2_3_PhanLoai_NhapCBCS, trong hàm: ApDungBoLoc
+//    - Form2_10_PhanLoai_CBCSTrongDienQuanLy, trong hàm: ApplyFilter_Virtual
+//    - Form3_2_ThiDua_CaNhan, trong hàm: CapNhatComboBoLocKep
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: ApplyFilter
+//    - Form3_9_ThiDua_TinhPhanLoaiThang, trong hàm: ApDungBoLoc
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: CapNhatComboBoLocKep
+//    - Form4_3_KhenThuong_TapThe, trong hàm: LoadDataToGridAsync
+//    - Form4_4_KhenThuong_CaNhanNamCu, trong hàm: CapNhatComboBoLocKep
+//    - Form4_5_KhenThuong_TapTheNamCu, trong hàm: LoadDataToGridAsync
+//    - Form5_2_BaNhat_QuanLy, trong hàm: CapNhatComboBoLocKep
+//    - Form5_3_BaNhat_SoVang, trong hàm: NapDanhSachGhiChu
+//
+// 30. Hàm Module_BoLocKhenThuong.SapTheoThuTuChuan được gọi ở 9 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: CapNhatComboDonViTheoBoLocKep
+//    - Form2_3_PhanLoai_NhapCBCS, trong hàm: ApDungBoLoc
+//    - Form2_10_PhanLoai_CBCSTrongDienQuanLy, trong hàm: ApplyFilter_Virtual
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: ApplyFilter
+//    - Form3_9_ThiDua_TinhPhanLoaiThang, trong hàm: ApDungBoLoc
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: CapNhatComboBoLocKep
+//    - Form4_4_KhenThuong_CaNhanNamCu, trong hàm: CapNhatComboBoLocKep
+//    - Form5_2_BaNhat_QuanLy, trong hàm: CapNhatComboBoLocKep
+//    - Form5_3_BaNhat_SoVang, trong hàm: LocDuLieu
+//
+// 31. Hàm Module_BoLocKhenThuong.TachTuKhoa được gọi ở 7 tệp:
+//    - Form2_3_PhanLoai_NhapCBCS, trong hàm: ApDungBoLoc
+//    - Form2_10_PhanLoai_CBCSTrongDienQuanLy, trong hàm: ApplyFilter_Virtual
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: ApplyFilter
+//    - Form3_9_ThiDua_TinhPhanLoaiThang, trong hàm: ApDungBoLoc
+//    - Form4_3_KhenThuong_TapThe, trong hàm: LoadDataToGridAsync
+//    - Form5_2_BaNhat_QuanLy, trong hàm: ThucHienLocDuLieu
+//    - Form5_3_BaNhat_SoVang, trong hàm: LocDuLieu
+//
+// 32. Hàm Module_BoLocKhenThuong.ThoatBang được gọi ở 2 tệp:
+//    - Form3_9_ThiDua_TinhPhanLoaiThang, trong hàm: BuildFilterString
+//    - Form5_3_BaNhat_SoVang, trong hàm: LocDuLieu
+//
+// 33. Hàm Module_BoLocKhenThuong.ThoatLike được gọi ở 1 tệp:
+//    - Form3_9_ThiDua_TinhPhanLoaiThang, trong hàm: BuildFilterString
+//
+// 34. Hàm Module_BoLocKhenThuong.XepNutThaoTacGon được gọi ở 2 tệp:
+//    - Module_GiaoDien_4_3_KhenThuong_TapThe, trong hàm: DinhNutThaoTac
+//    - Module_GiaoDien_4_5_KhenThuong_TapTheNamCu, trong hàm: DinhNutThaoTac
+//
+// 35. Lớp TieuChiKep được dùng ở 6 tệp:
+//    - Form2_3_PhanLoai_NhapCBCS, trong hàm: ApDungBoLoc
+//    - Form2_10_PhanLoai_CBCSTrongDienQuanLy, trong hàm: ApplyFilter_Virtual
+//    - Form3_9_ThiDua_TinhPhanLoaiThang, trong hàm: ApDungBoLoc
+//    - Form4_3_KhenThuong_TapThe, trong hàm: LoadDataToGridAsync
+//    - Form5_2_BaNhat_QuanLy, trong hàm: CapNhatComboBoLocKep
+//    - Form5_3_BaNhat_SoVang, trong hàm: LocDuLieu
+//
+// 36. Thuộc tính TieuChiKep.Con được dùng ở 6 tệp:
+//    - Form2_3_PhanLoai_NhapCBCS, trong hàm: ApDungBoLoc
+//    - Form2_10_PhanLoai_CBCSTrongDienQuanLy, trong hàm: ApplyFilter_Virtual
+//    - Form3_9_ThiDua_TinhPhanLoaiThang, trong hàm: ApDungBoLoc
+//    - Form4_3_KhenThuong_TapThe, trong hàm: LoadDataToGridAsync
+//    - Form5_2_BaNhat_QuanLy, trong hàm: CapNhatComboBoLocKep
+//    - Form5_3_BaNhat_SoVang, trong hàm: LocDuLieu
+// HẾT TÓM TẮT MODULE Module_BoLoc
 // Tệp gộp (2026-11-30) từ 2 module: Module_BoLocKhenThuong, Module_LocDanhSach. Mỗi phần sau phần đầu bắt đầu bằng dòng "═══ Phần gộp từ ...".
 using Krypton.Toolkit;
 using System.Data;

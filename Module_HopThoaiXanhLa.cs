@@ -1,3 +1,70 @@
+// TÓM TẮT MODULE Module_HopThoaiXanhLa (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: MucLuaChon (record struct), Module_HopThoaiXanhLa (static class), BoGocCuaSo (static class), FormHopThoaiXanh (class), TheVanBan (class), VanBanLamNoi (class), TheLuaChon (class), HopTich (class), ThanhTienTrinh3D (class)
+// Được dùng ở 24 tệp: 15 form, 8 module, 1 tệp khác.
+//    Các form gọi: Form1_2_HeThong_DangKyTaiKhoan, Form1_3_HeThong_QuenMatKhau, Form1_5_HeThong_KhungChinh, Form2_2_PhanLoai_DanhSach,
+//       Form2_3_PhanLoai_NhapCBCS, Form3_2_ThiDua_CaNhan, Form3_4_ThiDua_CaNhanNamCu, Form6_1_CaiDat_TrangChinh, Form6_11_CaiDat_TyLeXetThiDuaNam,
+//       Form6_14_CaiDat_GoCaiDat, Form7_1_CongCu_SucKhoeCSDL, Form7_3_CongCu_ChuyenGiaoDuLieu, Form7_4_CongCu_XuatTepPdf, Form7_5_CongCu_HuongDanPDF,
+//       Form7_7_CongCu_XemTruocKhiIn
+//    Các module gọi: Module_GiaoDien_7_4_CongCu_XuatTepPdf, Module_GiaoDienHopThongTin, Module_HeThong, Module_HopThoaiViTriSai, Module_KeoThaExcel,
+//       Module_ManifestCSDL, Module_NapKetQuaTuDonVi, Module_NhatKy
+//    Tệp khác gọi: Program
+//
+// 1. Hàm BoGocCuaSo.BoBangDwm được gọi ở 2 tệp:
+//    - Module_GiaoDienHopThongTin, trong hàm: Hien
+//    - Module_HopThoaiViTriSai, trong hàm: OnHandleCreated
+//
+// 2. Hàm BoGocCuaSo.DatRegion được gọi ở 2 tệp:
+//    - Module_GiaoDienHopThongTin, trong hàm: Hien
+//    - Module_HopThoaiViTriSai, trong hàm: OnHandleCreated, khởi tạo
+//
+// 3. Hàm BoGocCuaSo.Keo được gọi ở 2 tệp:
+//    - Module_GiaoDienHopThongTin, trong hàm: Hien
+//    - Module_HopThoaiViTriSai, trong hàm: khởi tạo
+//
+// 4. Hàm ChonCachVaChay được gọi ở 1 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: ChayNhapDuLieuTuFileExcelAsync
+//
+// 5. Hàm FormHopThoaiXanh.DatTienTrinh được gọi ở 1 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: ChayNhapDuLieuTuFileExcelAsync
+//
+// 6. Hàm Hien được gọi ở 18 tệp:
+//    - Form1_2_HeThong_DangKyTaiKhoan, trong hàm: PictureBox1_Click, pictureBox2_ThongTin_DKTK_Click
+//    - Form1_3_HeThong_QuenMatKhau, trong hàm: HienThiThongBaoQuenThongTinKhoiPhuc
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: MnuXuatCapPhatCSTD_Click
+//    - Form3_2_ThiDua_CaNhan, trong hàm: NhapTuTepExcelAsync
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: huongDan_ToolStripMenuItem_Click
+//    - Form6_1_CaiDat_TrangChinh, trong hàm: BaoThieu, kryptonButton_ResetDuLieu_Click, pictureBox9_Click
+//    - Form6_11_CaiDat_TyLeXetThiDuaNam, trong hàm: TaiDuLieuTyLe
+//    - Form6_14_CaiDat_GoCaiDat, trong hàm: kryptonButton_HuongDanToi_Click
+//    - Form7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: HienThiKetQuaAsync, kryptonButton1_HuongDanSuDung_Click
+//    - Form7_4_CongCu_XuatTepPdf, trong hàm: XuLyKetQua
+//    - Form7_5_CongCu_HuongDanPDF, trong hàm: PdfViewer_LinkClick
+//    - Program, trong hàm: HienThongBaoXanh
+//    - Module_GiaoDien_7_4_CongCu_XuatTepPdf, trong hàm: HienHuongDan
+//    - Module_HeThong, trong hàm: BaoNamVuaTuChuyenAsync
+//    - Module_KeoThaExcel, trong hàm: KiemTraCauTrucAsync
+//    - Module_ManifestCSDL, trong hàm: HienThongBaoSauDangNhap
+//    - Module_NapKetQuaTuDonVi, trong hàm: NapAsync, TuChoi, khởi tạo
+//    - Module_NhatKy, trong hàm: HienThiHuongDanFormNhatKy
+//
+// 7. Hàm HienLoi được gọi ở 7 tệp:
+//    - Form1_5_HeThong_KhungChinh, trong hàm: PictureBox1_DoubleClick
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: MnuXuatCapPhatCSTD_Click
+//    - Form2_3_PhanLoai_NhapCBCS, trong hàm: xuatTepMau_ToolStripMenuItem_Click
+//    - Form6_1_CaiDat_TrangChinh, trong hàm: BaoLoi
+//    - Form7_1_CongCu_SucKhoeCSDL, trong hàm: kryptonButton1_CauhinhCSDL_Click, kryptonButton1_KiemTraTaiNguyenLoi_Click
+//    - Form7_5_CongCu_HuongDanPDF, trong hàm: LuuBanSaoTaiLieu, PdfViewer_LinkClick
+//    - Form7_7_CongCu_XemTruocKhiIn, trong hàm: In, XuatPdf
+//
+// 8. Hàm HoiDongY được gọi ở 4 tệp:
+//    - Form2_3_PhanLoai_NhapCBCS, trong hàm: xuatTepMau_ToolStripMenuItem_Click
+//    - Form6_1_CaiDat_TrangChinh, trong hàm: HoiDongY, checkBox1_ChoPhepDupChuotVaoAnhGoiYssaP_CheckedChanged, kryptonButton_ResetDuLieu_Click
+//    - Form7_5_CongCu_HuongDanPDF, trong hàm: PdfViewer_LinkClick
+//    - Form7_7_CongCu_XemTruocKhiIn, trong hàm: XuatPdf
+//
+// 9. Kiểu MucLuaChon được dùng ở 1 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: ChayNhapDuLieuTuFileExcelAsync
+// HẾT TÓM TẮT MODULE Module_HopThoaiXanhLa
 using System.ComponentModel;
 using System.Drawing.Drawing2D;
 using Color = System.Drawing.Color;

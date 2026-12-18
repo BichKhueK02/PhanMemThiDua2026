@@ -1,4 +1,49 @@
-﻿using Krypton.Toolkit;
+﻿// TÓM TẮT MODULE Module_KhenThuongCaNhanChung (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_KhenThuongCaNhanChung (static class)
+// Được dùng ở 2 tệp: 2 form.
+//    Các form gọi: Form4_2_KhenThuong_CaNhan, Form4_4_KhenThuong_CaNhanNamCu
+//
+// 1. Thuộc tính AnTinhTrang được dùng ở 2 tệp:
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: GhiFileExcelKhenThuongToanBo, GhiTepThongKeSoLieu
+//    - Form4_4_KhenThuong_CaNhanNamCu, trong hàm: GhiTepThongKeSoLieu
+//
+// 2. Hàm ApTinhTrangTheoCheDo được gọi ở 2 tệp:
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: ReloadDuLieu
+//    - Form4_4_KhenThuong_CaNhanNamCu, trong hàm: ReloadDuLieu
+//
+// 3. Hàm BangTonTai được gọi ở 2 tệp:
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: TaiDanhSachTuCSDL
+//    - Form4_4_KhenThuong_CaNhanNamCu, trong hàm: TaiDanhSachTuCSDL
+//
+// 4. Hàm DinhDangLuoiDanhSachCBCS được gọi ở 2 tệp:
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: DinhDangDataGridHienDai
+//    - Form4_4_KhenThuong_CaNhanNamCu, trong hàm: DinhDangDataGridHienDai
+//
+// 5. Hàm DocChuoi được gọi ở 2 tệp:
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: TaiDanhSachTuCSDL
+//    - Form4_4_KhenThuong_CaNhanNamCu, trong hàm: TaiDanhSachTuCSDL
+//
+// 6. Hàm GanText được gọi ở 2 tệp:
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: CapNhatThongKeQuanSo
+//    - Form4_4_KhenThuong_CaNhanNamCu, trong hàm: CapNhatThongKeQuanSo
+//
+// 7. Hàm GhiChuHopLe được gọi ở 2 tệp:
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: ApDungBoLoc
+//    - Form4_4_KhenThuong_CaNhanNamCu, trong hàm: ApDungBoLoc
+//
+// 8. Hằng LOI_GIAI_MA được dùng ở 2 tệp:
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: SafeDecrypt
+//    - Form4_4_KhenThuong_CaNhanNamCu, trong hàm: SafeDecrypt
+//
+// 9. Hàm LayGiaTriLoc được gọi ở 2 tệp:
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: ApDungBoLoc
+//    - Form4_4_KhenThuong_CaNhanNamCu, trong hàm: ApDungBoLoc
+//
+// 10. Hàm NapItemsVaKhoiPhuc được gọi ở 2 tệp:
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: CapNhatComboBoxTuList
+//    - Form4_4_KhenThuong_CaNhanNamCu, trong hàm: CapNhatComboBoxTuList
+// HẾT TÓM TẮT MODULE Module_KhenThuongCaNhanChung
+using Krypton.Toolkit;
 using Microsoft.Data.Sqlite;
 using System.Globalization;
 namespace PhanMemThiDua2026

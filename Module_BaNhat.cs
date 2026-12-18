@@ -1,4 +1,134 @@
-﻿using ClosedXML.Excel;
+﻿// TÓM TẮT MODULE Module_BaNhat (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: DanhSachGocBaNhatDTO (class), DeNghiBaNhatDTO (class), SoVangDTO (class), Module_BaNhat (static class)
+// Được dùng ở 6 tệp: 4 form, 2 module.
+//    Các form gọi: Form2_2_PhanLoai_DanhSach, Form5_2_BaNhat_QuanLy, Form5_3_BaNhat_SoVang, Form5_4_BaNhat_TomTatThanhTich
+//    Các module gọi: Module_NapKetQuaTuDonVi, Module_XuatNhapDuLieuThiDua
+//
+// 1. Hàm CapNhatTinhTrangSoVangAsync được gọi ở 2 tệp:
+//    - Form5_2_BaNhat_QuanLy, trong hàm: DongBoNenSauKhiMoAsync, NhapTuTepExcelAsync, kryptonButton_RefershCSDL_Click,
+//         toolStripMenuItem_XoaChonTatCa_Click, toolStripMenuItem_luuVaoSoVang_Click
+//    - Form5_3_BaNhat_SoVang, trong hàm: NhapTuTepExcelAsync, kryptonButton1_XoaCBCS_Click, kryptonButton_LuuDataSoVang_Click,
+//         toolStripMenuItem_XoaChonTatCa_Click
+//
+// 2. Hàm CapSoVaoSoConThieu được gọi ở 2 tệp:
+//    - Form5_2_BaNhat_QuanLy, trong hàm: GhiVaoSoVang
+//    - Form5_3_BaNhat_SoVang, trong hàm: GhiMotDong
+//
+// 3. Lớp DanhSachGocBaNhatDTO được dùng ở 1 tệp:
+//    - Form5_2_BaNhat_QuanLy, trong hàm: DocDanhSachGoc
+//
+// 4. Thuộc tính DanhSachGocBaNhatDTO.CapBac được dùng ở 1 tệp:
+//    - Form5_2_BaNhat_QuanLy, trong hàm: DocDanhSachGoc
+//
+// 5. Thuộc tính DanhSachGocBaNhatDTO.ChucVu được dùng ở 1 tệp:
+//    - Form5_2_BaNhat_QuanLy, trong hàm: DocDanhSachGoc
+//
+// 6. Thuộc tính DanhSachGocBaNhatDTO.DeNghi được dùng ở 1 tệp:
+//    - Form5_2_BaNhat_QuanLy, trong hàm: DocDanhSachGoc
+//
+// 7. Thuộc tính DanhSachGocBaNhatDTO.DonVi được dùng ở 1 tệp:
+//    - Form5_2_BaNhat_QuanLy, trong hàm: DocDanhSachGoc
+//
+// 8. Thuộc tính DanhSachGocBaNhatDTO.GhiChu được dùng ở 1 tệp:
+//    - Form5_2_BaNhat_QuanLy, trong hàm: DocDanhSachGoc
+//
+// 9. Thuộc tính DanhSachGocBaNhatDTO.HoVaTen được dùng ở 1 tệp:
+//    - Form5_2_BaNhat_QuanLy, trong hàm: DocDanhSachGoc
+//
+// 10. Thuộc tính DanhSachGocBaNhatDTO.ID được dùng ở 1 tệp:
+//    - Form5_2_BaNhat_QuanLy, trong hàm: DocDanhSachGoc
+//
+// 11. Thuộc tính DanhSachGocBaNhatDTO.NamSinh được dùng ở 1 tệp:
+//    - Form5_2_BaNhat_QuanLy, trong hàm: DocDanhSachGoc
+//
+// 12. Thuộc tính DanhSachGocBaNhatDTO.NgayVaoCAND được dùng ở 1 tệp:
+//    - Form5_2_BaNhat_QuanLy, trong hàm: DocDanhSachGoc
+//
+// 13. Thuộc tính DanhSachGocBaNhatDTO.PhanLoai được dùng ở 1 tệp:
+//    - Form5_2_BaNhat_QuanLy, trong hàm: DocDanhSachGoc
+//
+// 14. Thuộc tính DanhSachGocBaNhatDTO.QueQuan được dùng ở 1 tệp:
+//    - Form5_2_BaNhat_QuanLy, trong hàm: DocDanhSachGoc
+//
+// 15. Thuộc tính DanhSachGocBaNhatDTO.SoHieu được dùng ở 1 tệp:
+//    - Form5_2_BaNhat_QuanLy, trong hàm: DocDanhSachGoc
+//
+// 16. Thuộc tính DanhSachGocBaNhatDTO.ThanhTich được dùng ở 1 tệp:
+//    - Form5_2_BaNhat_QuanLy, trong hàm: DocDanhSachGoc
+//
+// 17. Lớp DeNghiBaNhatDTO được dùng ở 1 tệp:
+//    - Form5_2_BaNhat_QuanLy, trong hàm: (khai báo DuLieuDeNghi), DocDuLieuDeNghi
+//
+// 18. Thuộc tính DeNghiBaNhatDTO.CapBac được dùng ở 1 tệp:
+//    - Form5_2_BaNhat_QuanLy, trong hàm: DocDuLieuDeNghi, toolStripMenuItem_ToTrinhBaNhat_Click
+//
+// 19. Thuộc tính DeNghiBaNhatDTO.ChucVu được dùng ở 1 tệp:
+//    - Form5_2_BaNhat_QuanLy, trong hàm: DocDuLieuDeNghi, toolStripMenuItem_ToTrinhBaNhat_Click
+//
+// 20. Thuộc tính DeNghiBaNhatDTO.DonVi được dùng ở 1 tệp:
+//    - Form5_2_BaNhat_QuanLy, trong hàm: DocDuLieuDeNghi, toolStripMenuItem_ToTrinhBaNhat_Click
+//
+// 21. Thuộc tính DeNghiBaNhatDTO.HoVaTen được dùng ở 1 tệp:
+//    - Form5_2_BaNhat_QuanLy, trong hàm: DocDuLieuDeNghi, toolStripMenuItem_ToTrinhBaNhat_Click
+//
+// 22. Thuộc tính DeNghiBaNhatDTO.ID được dùng ở 1 tệp:
+//    - Form5_2_BaNhat_QuanLy, trong hàm: DocDuLieuDeNghi
+//
+// 23. Thuộc tính DeNghiBaNhatDTO.NamSinh được dùng ở 1 tệp:
+//    - Form5_2_BaNhat_QuanLy, trong hàm: DocDuLieuDeNghi, toolStripMenuItem_ToTrinhBaNhat_Click
+//
+// 24. Thuộc tính DeNghiBaNhatDTO.NgayVaoCAND được dùng ở 1 tệp:
+//    - Form5_2_BaNhat_QuanLy, trong hàm: DocDuLieuDeNghi, toolStripMenuItem_ToTrinhBaNhat_Click
+//
+// 25. Thuộc tính DeNghiBaNhatDTO.PhanLoai được dùng ở 1 tệp:
+//    - Form5_2_BaNhat_QuanLy, trong hàm: DocDuLieuDeNghi, toolStripMenuItem_ToTrinhBaNhat_Click
+//
+// 26. Thuộc tính DeNghiBaNhatDTO.SoHieu được dùng ở 1 tệp:
+//    - Form5_2_BaNhat_QuanLy, trong hàm: DocDuLieuDeNghi, toolStripMenuItem_ToTrinhBaNhat_Click
+//
+// 27. Thuộc tính DeNghiBaNhatDTO.ThanhTich được dùng ở 1 tệp:
+//    - Form5_2_BaNhat_QuanLy, trong hàm: DocDuLieuDeNghi
+//
+// 28. Hằng GioiHanToiDa được dùng ở 3 tệp:
+//    - Form5_2_BaNhat_QuanLy, trong hàm: CapNhatSoLuongKyTu, kryptonButton_LuuDataDeNghi_Click
+//    - Form5_3_BaNhat_SoVang, trong hàm: kryptonButton_LuuDataSoVang_Click
+//    - Form5_4_BaNhat_TomTatThanhTich, trong hàm: CapNhatSoLuongKyTu, kryptonButton_LuuDataDeNghi_Click
+//
+// 29. Hàm KiemTraCauTrucSoVang được gọi ở 1 tệp:
+//    - Form5_3_BaNhat_SoVang, trong hàm: NhapTuTepExcelAsync
+//
+// 30. Hàm MoTepExcelThiDuaPhongTrao3Nhat được gọi ở 1 tệp:
+//    - Form5_2_BaNhat_QuanLy, trong hàm: toolStripMenuItem_ToTrinhBaNhat_Click
+//
+// 31. Hàm NhapDuLieuTuTepExcelVaoCSDL được gọi ở 1 tệp:
+//    - Form5_2_BaNhat_QuanLy, trong hàm: NhapTuTepExcelAsync
+//
+// 32. Hàm NhapDuLieuVaoBangQuanLyBaNhat được gọi ở 2 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: ChayNhapDuLieuTuFileExcelAsync
+//    - Module_NapKetQuaTuDonVi, trong hàm: NapAsync
+//
+// 33. Hàm NhapDuLieuVaoSoVangTuExcel được gọi ở 1 tệp:
+//    - Form5_3_BaNhat_SoVang, trong hàm: NhapTuTepExcelAsync
+//
+// 34. Hàm TinhToanVaHienThiTyLeBaNhatAsync được gọi ở 1 tệp:
+//    - Form5_2_BaNhat_QuanLy, trong hàm: CapNhatTrangThaiDuoiNen, DongBoNenSauKhiMoAsync
+//
+// 35. Hàm XuatDanhSachBaNhatToExcelAsync được gọi ở 1 tệp:
+//    - Form5_2_BaNhat_QuanLy, trong hàm: ToolStripMenuItem_XuatDanhSach_Click
+//
+// 36. Hàm XuatDanhSachSoVangToExcelAsync được gọi ở 1 tệp:
+//    - Form5_3_BaNhat_SoVang, trong hàm: ToolStripMenuItem_XuatDanhSach_Click
+//
+// 37. Hàm XuatDuLieuGocSoVangRaExcelAsync được gọi ở 1 tệp:
+//    - Form5_3_BaNhat_SoVang, trong hàm: toolStripMenuItem_XuatSoVangGoc_Click
+//
+// 38. Hàm XuatDuLieuRaTepExcelTuCSDL_ToiUu được gọi ở 1 tệp:
+//    - Form5_2_BaNhat_QuanLy, trong hàm: toolStripMenuItem5_XuatDanhSachGoc_Click
+//
+// 39. Hàm XuatDuLieuVaoBangQuanLyBaNhat được gọi ở 1 tệp:
+//    - Module_XuatNhapDuLieuThiDua, trong hàm: XuatTongHop
+// HẾT TÓM TẮT MODULE Module_BaNhat
+using ClosedXML.Excel;
 using Microsoft.Data.Sqlite;
 using PhanMemThiDua2026;
 using System.Diagnostics;

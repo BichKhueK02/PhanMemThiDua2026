@@ -1,4 +1,30 @@
-﻿using Krypton.Toolkit;
+﻿// TÓM TẮT MODULE Module_GiaoDien_7_1_CongCu_SucKhoeCSDL (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_GiaoDien_7_1_CongCu_SucKhoeCSDL (static class)
+// Được dùng ở 1 tệp: 1 form.
+//    Các form gọi: Form7_1_CongCu_SucKhoeCSDL
+//
+// 1. Hàm ApDung được gọi ở 1 tệp:
+//    - Form7_1_CongCu_SucKhoeCSDL, trong hàm: khởi tạo
+//
+// 2. Hàm DatCot được gọi ở 1 tệp:
+//    - Form7_1_CongCu_SucKhoeCSDL, trong hàm: TrangDiemChoEm_FormatDataGridView
+//
+// 3. Biến MauCanhBao được dùng ở 1 tệp:
+//    - Form7_1_CongCu_SucKhoeCSDL, trong hàm: UpdateStatusKetLuan
+//
+// 4. Biến MauChuPhu được dùng ở 1 tệp:
+//    - Form7_1_CongCu_SucKhoeCSDL, trong hàm: Form7_1_CongCu_SucKhoeCSDL_Load, RunCheckCoreAsync, ThuGonCacCSDLAsync
+//
+// 5. Biến MauLoi được dùng ở 1 tệp:
+//    - Form7_1_CongCu_SucKhoeCSDL, trong hàm: UpdateStatusKetLuan
+//
+// 6. Biến MauOk được dùng ở 1 tệp:
+//    - Form7_1_CongCu_SucKhoeCSDL, trong hàm: UpdateStatusKetLuan
+//
+// 7. Hàm MauTheoMuc được gọi ở 1 tệp:
+//    - Form7_1_CongCu_SucKhoeCSDL, trong hàm: ToMauMotHang
+// HẾT TÓM TẮT MODULE Module_GiaoDien_7_1_CongCu_SucKhoeCSDL
+using Krypton.Toolkit;
 using System.Diagnostics;
 using System.Drawing.Drawing2D;
 namespace PhanMemThiDua2026

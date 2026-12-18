@@ -1,4 +1,42 @@
-﻿using System.Diagnostics;
+﻿// TÓM TẮT MODULE Module_GiaoDien_6_9_CaiDat_TyLeBanChiHuy (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_GiaoDien_6_9_CaiDat_TyLeBanChiHuy (static class)
+// Được dùng ở 1 tệp: 1 form.
+//    Các form gọi: Form6_9_CaiDat_TyLeBanChiHuy
+//
+// 1. Hàm ApDung được gọi ở 1 tệp:
+//    - Form6_9_CaiDat_TyLeBanChiHuy, trong hàm: khởi tạo
+//
+// 2. Lớp PhanChiHuy được dùng ở 1 tệp:
+//    - Form6_9_CaiDat_TyLeBanChiHuy, trong hàm: _chiHuy
+//
+// 3. Hàm PhanChiHuy.HienCachTinh được gọi ở 1 tệp:
+//    - Form6_9_CaiDat_TyLeBanChiHuy, trong hàm: GanSuKienChiHuy, LoadCauHinhChiHuyAsync
+//
+// 4. Biến PhanChiHuy.LblDonVi được dùng ở 1 tệp:
+//    - Form6_9_CaiDat_TyLeBanChiHuy, trong hàm: LoadCauHinhChiHuyAsync
+//
+// 5. Biến PhanChiHuy.LblQuanSo được dùng ở 1 tệp:
+//    - Form6_9_CaiDat_TyLeBanChiHuy, trong hàm: CapNhatThongTinQuanSo
+//
+// 6. Biến PhanChiHuy.LblTong được dùng ở 1 tệp:
+//    - Form6_9_CaiDat_TyLeBanChiHuy, trong hàm: CapNhatTongSoLuong
+//
+// 7. Biến PhanChiHuy.RdoSoLuong được dùng ở 1 tệp:
+//    - Form6_9_CaiDat_TyLeBanChiHuy, trong hàm: GanSuKienChiHuy, LayCauHinhTuForm, LoadCauHinhChiHuyAsync
+//
+// 8. Biến PhanChiHuy.RdoTyLe được dùng ở 1 tệp:
+//    - Form6_9_CaiDat_TyLeBanChiHuy, trong hàm: GanSuKienChiHuy, LoadCauHinhChiHuyAsync
+//
+// 9. Biến PhanChiHuy.TxtSo được dùng ở 1 tệp:
+//    - Form6_9_CaiDat_TyLeBanChiHuy, trong hàm: CapNhatTongSoLuong, GanSuKienChiHuy, LayCauHinhTuForm, LoadCauHinhChiHuyAsync
+//
+// 10. Hàm ThemPhanChiHuy được gọi ở 1 tệp:
+//    - Form6_9_CaiDat_TyLeBanChiHuy, trong hàm: khởi tạo
+//
+// 11. Hàm VienFocus được gọi ở 1 tệp:
+//    - Form6_9_CaiDat_TyLeBanChiHuy, trong hàm: TextBox_Enter, TextBox_Leave
+// HẾT TÓM TẮT MODULE Module_GiaoDien_6_9_CaiDat_TyLeBanChiHuy
+using System.Diagnostics;
 using Color = System.Drawing.Color;
 using Font = System.Drawing.Font;
 namespace PhanMemThiDua2026

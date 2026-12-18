@@ -1,4 +1,23 @@
-﻿using Color = System.Drawing.Color;
+﻿// TÓM TẮT MODULE Module_GiaoDien_5_2_3_BaNhat_QuanLyVaSoVang (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_GiaoDien_5_2_3_BaNhat_QuanLyVaSoVang (static class)
+// Được dùng ở 4 tệp: 4 form.
+//    Các form gọi: Form3_9_ThiDua_TinhPhanLoaiThang, Form5_2_BaNhat_QuanLy, Form5_3_BaNhat_SoVang, Form6_1_CaiDat_TrangChinh
+//
+// 1. Hàm ApDung được gọi ở 2 tệp:
+//    - Form5_2_BaNhat_QuanLy, trong hàm: khởi tạo
+//    - Form5_3_BaNhat_SoVang, trong hàm: khởi tạo
+//
+// 2. Hàm GanChuMoTimKiem được gọi ở 4 tệp:
+//    - Form3_9_ThiDua_TinhPhanLoaiThang, trong hàm: khởi tạo
+//    - Form5_2_BaNhat_QuanLy, trong hàm: khởi tạo
+//    - Form5_3_BaNhat_SoVang, trong hàm: khởi tạo
+//    - Form6_1_CaiDat_TrangChinh, trong hàm: khởi tạo
+//
+// 3. Hàm XepBoCucGon được gọi ở 2 tệp:
+//    - Form5_2_BaNhat_QuanLy, trong hàm: khởi tạo
+//    - Form5_3_BaNhat_SoVang, trong hàm: khởi tạo
+// HẾT TÓM TẮT MODULE Module_GiaoDien_5_2_3_BaNhat_QuanLyVaSoVang
+using Color = System.Drawing.Color;
 using Font = System.Drawing.Font;
 using static PhanMemThiDua2026.Module_GiaoDienChung;
 namespace PhanMemThiDua2026

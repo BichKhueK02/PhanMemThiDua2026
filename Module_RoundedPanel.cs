@@ -1,4 +1,49 @@
-﻿using System.Drawing.Drawing2D;
+﻿// TÓM TẮT MODULE Module_RoundedPanel (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: RoundedPanel (class)
+// Được dùng ở 6 tệp: 4 form, 2 module.
+//    Các form gọi: Form3_8_ThiDua_KetQuaTuan, Form3_11_ThiDua_XoaDuLieuThang, Form6_7_CaiDat_LichXet, FormWelcome
+//    Các module gọi: Module_HeThong, Module_NapKetQuaTuDonVi
+//
+// 1. Lớp RoundedPanel được dùng ở 6 tệp:
+//    - Form3_8_ThiDua_KetQuaTuan, trong hàm: InitializeComponent (Designer), roundedPanel_Luoi (Designer)
+//    - Form3_11_ThiDua_XoaDuLieuThang, trong hàm: InitializeComponent (Designer), pnlAnh (Designer), pnlCard (Designer)
+//    - Form6_7_CaiDat_LichXet, trong hàm: InitializeComponent (Designer), roundedPanel_XemTruoc (Designer)
+//    - FormWelcome, trong hàm: InitializeComponent (Designer), panelNoiDung (Designer)
+//    - Module_HeThong, trong hàm: BocBoTronGiaoDien
+//    - Module_NapKetQuaTuDonVi, trong hàm: khởi tạo
+//
+// 2. Thuộc tính RoundedPanel.BoGocControlCon được dùng ở 2 tệp:
+//    - Form3_8_ThiDua_KetQuaTuan, trong hàm: InitializeComponent (Designer)
+//    - Form6_7_CaiDat_LichXet, trong hàm: InitializeComponent (Designer)
+//
+// 3. Thuộc tính RoundedPanel.BorderColor được dùng ở 4 tệp:
+//    - Form3_8_ThiDua_KetQuaTuan, trong hàm: InitializeComponent (Designer)
+//    - Form3_11_ThiDua_XoaDuLieuThang, trong hàm: InitializeComponent (Designer)
+//    - Form6_7_CaiDat_LichXet, trong hàm: InitializeComponent (Designer)
+//    - Module_NapKetQuaTuDonVi, trong hàm: khởi tạo
+//
+// 4. Thuộc tính RoundedPanel.BorderWidth được dùng ở 3 tệp:
+//    - Form3_8_ThiDua_KetQuaTuan, trong hàm: InitializeComponent (Designer)
+//    - Form3_11_ThiDua_XoaDuLieuThang, trong hàm: InitializeComponent (Designer)
+//    - Form6_7_CaiDat_LichXet, trong hàm: InitializeComponent (Designer)
+//
+// 5. Thuộc tính RoundedPanel.FillColor được dùng ở 6 tệp:
+//    - Form3_8_ThiDua_KetQuaTuan, trong hàm: InitializeComponent (Designer)
+//    - Form3_11_ThiDua_XoaDuLieuThang, trong hàm: InitializeComponent (Designer)
+//    - Form6_7_CaiDat_LichXet, trong hàm: InitializeComponent (Designer)
+//    - FormWelcome, trong hàm: InitializeComponent (Designer)
+//    - Module_HeThong, trong hàm: BocBoTronGiaoDien
+//    - Module_NapKetQuaTuDonVi, trong hàm: khởi tạo
+//
+// 6. Thuộc tính RoundedPanel.Radius được dùng ở 6 tệp:
+//    - Form3_8_ThiDua_KetQuaTuan, trong hàm: InitializeComponent (Designer)
+//    - Form3_11_ThiDua_XoaDuLieuThang, trong hàm: InitializeComponent (Designer)
+//    - Form6_7_CaiDat_LichXet, trong hàm: InitializeComponent (Designer)
+//    - FormWelcome, trong hàm: InitializeComponent (Designer)
+//    - Module_HeThong, trong hàm: BocBoTronGiaoDien
+//    - Module_NapKetQuaTuDonVi, trong hàm: khởi tạo
+// HẾT TÓM TẮT MODULE Module_RoundedPanel
+using System.Drawing.Drawing2D;
 namespace PhanMemThiDua2026
 {
     public class RoundedPanel : Panel

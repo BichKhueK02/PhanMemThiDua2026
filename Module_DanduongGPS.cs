@@ -1,4 +1,138 @@
-﻿///Phiên bản 3 – ổn định dài hạn: nạp khóa an toàn đa luồng, không cấp phát khi giải mã ma trận, mở SQLite không khóa tệp, ghi tệp nguyên tử
+﻿// TÓM TẮT MODULE Module_DanduongGPS (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_DanduongGPS (static class), Module_TaiKhoan (static class)
+// Được dùng ở 106 tệp: 59 form, 46 module, 1 tệp khác.
+//    Các form gọi: Form1_1_HeThong_DangNhap, Form1_2_HeThong_DangKyTaiKhoan, Form1_3_HeThong_QuenMatKhau, Form1_4_HeThong_XacMinhAdmin,
+//       Form1_5_HeThong_KhungChinh, Form1_6_HeThong_TrangChu, Form1_7_HeThong_ThongTinNguoiDung, Form1_8_HeThong_TaiKhoanDaDangKy,
+//       Form1_9_HeThong_NhatKy, Form2_2_PhanLoai_DanhSach, Form2_3_PhanLoai_NhapCBCS, Form2_5_PhanLoai_LamMoiKetQua, Form2_6_PhanLoai_XuatSangThongKe,
+//       Form2_7_PhanLoai_KiemTraTyLe, Form2_8_PhanLoai_PhanTichQuanSo, Form2_9_PhanLoai_TrungTen, Form2_10_PhanLoai_CBCSTrongDienQuanLy,
+//       Form2_11_PhanLoai_TraCuuThiDuaGanDay, Form3_1_ThiDua_Vo, Form3_2_ThiDua_CaNhan, Form3_3_ThiDua_TapThe, Form3_4_ThiDua_CaNhanNamCu,
+//       Form3_5_ThiDua_TapTheNamCu, Form3_6_ThiDua_XemTapTheNamCu, Form3_7_ThiDua_HoSoCBCS, Form3_8_ThiDua_KetQuaTuan,
+//       Form3_9_ThiDua_TinhPhanLoaiThang, Form3_10_ThiDua_XuatExcelTinhToan, Form3_11_ThiDua_XoaDuLieuThang, Form3_12_ThiDua_XoaThongKeNangCao,
+//       Form3_13_ThiDua_DongBoNamTruoc, Form3_14_ThiDua_QuanLyQuyetDinh, Form3_15_ThiDua_NapQuyetDinh, Form4_1_KhenThuong_Vo,
+//       Form4_2_KhenThuong_CaNhan, Form4_3_KhenThuong_TapThe, Form4_4_KhenThuong_CaNhanNamCu, Form4_5_KhenThuong_TapTheNamCu,
+//       Form4_6_KhenThuong_ChiTiet, Form5_2_BaNhat_QuanLy, Form5_3_BaNhat_SoVang, Form5_4_BaNhat_TomTatThanhTich, Form6_1_CaiDat_TrangChinh,
+//       Form6_2_CaiDat_DanhSachDonVi, Form6_3_CaiDat_DonViTrucThuoc, Form6_5_CaiDat_ChiHuyKyDuyet, Form6_6_CaiDat_TinhThanhPho,
+//       Form6_7_CaiDat_LichXet, Form6_8_CaiDat_TyLeQuyDinhE29, Form6_9_CaiDat_TyLeBanChiHuy, Form6_10_CaiDat_TyLeBaNhat,
+//       Form6_11_CaiDat_TyLeXetThiDuaNam, Form6_12_CaiDat_BoQuaCanhBaoTyLe, Form6_14_CaiDat_GoCaiDat, Form7_1_CongCu_SucKhoeCSDL,
+//       Form7_2_CongCu_CauHinhCSDL, Form7_3_CongCu_ChuyenGiaoDuLieu, Form7_4_CongCu_XuatTepPdf, Form7_5_CongCu_HuongDanPDF
+//    Các module gọi: Module_BaNhat, Module_BaoMatAES, Module_CapKhoaDichVu, Module_CheDoDoiTuong, Module_ChiHuy, Module_ChuyenGiaoDuLieu,
+//       Module_ChuyenGiaoThuMucLuuTru, Module_CoChuVanBan, Module_DamBaoCauTruc, Module_DataLoader, Module_DongBo, Module_DonVi, Module_ExcelAnToan,
+//       Module_GiaoDien_1_1_HeThong_DangNhap, Module_GiaoDien_1_5_HeThong_KhungChinh, Module_GiaoDien_1_6_HeThong_TrangChu,
+//       Module_GiaoDien_6_8_CaiDat_TyLeQuyDinhE29, Module_GiaoDien_7_4_CongCu_XuatTepPdf, Module_GiaoDien_7_7_CongCu_XemTruocKhiIn, Module_HeThong,
+//       Module_HoSoThiDua, Module_HoTroLuuDataTheoNamCu, Module_HuongDanSuDung, Module_KetNoiCSDL, Module_KhoiTaoCSDL, Module_KieuGiaoDien,
+//       Module_KieuIcon, Module_LichXet, Module_LoiTatDesktop, Module_ManifestCSDL, Module_NapKetQuaTuDonVi, Module_NhatKy, Module_QuyetDinhThiDua,
+//       Module_SaoLuuKhoiPhucKhenThuong, Module_Sidebar, Module_TenCotKhongDau, Module_ThiDuaTapThe, Module_ThongBao, Module_TokenCSDL,
+//       Module_TrangThaiHeThong, Module_XacThucAdmin, Module_XuatBienBan, Module_XuatNhapDuLieuThiDua, Module_XuatPhanLoai, Module_XuatPhieu,
+//       Module_XuatTongHop
+//    Tệp khác gọi: Program
+//    (Module dùng rộng: mỗi mục dưới đây chỉ ghi tên tệp gọi; tìm hàm gọi cụ thể bằng Find All References / Shift+F12.)
+// 1. Biến AvatarLock được dùng ở 1 tệp: Form1_7_HeThong_ThongTinNguoiDung
+// 2. Biến CachedAvatarAdmin được dùng ở 1 tệp: Form1_7_HeThong_ThongTinNguoiDung
+// 3. Thuộc tính CanhBaoMoiTruong được dùng ở 1 tệp: Program
+// 4. Hàm DamBaoKhoaDaNap được gọi ở 4 tệp: Form6_1_CaiDat_TrangChinh, Module_KhoiTaoCSDL, Module_ManifestCSDL, Module_XacThucAdmin
+// 5. Thuộc tính DuongDanCSDL1 được dùng ở 16 tệp: Form1_1_HeThong_DangNhap, Form1_2_HeThong_DangKyTaiKhoan, Form1_3_HeThong_QuenMatKhau,
+//       Form1_4_HeThong_XacMinhAdmin, Form1_5_HeThong_KhungChinh, Form1_7_HeThong_ThongTinNguoiDung, Form6_14_CaiDat_GoCaiDat,
+//       Form7_1_CongCu_SucKhoeCSDL, Program, Module_BaoMatAES, Module_DamBaoCauTruc, Module_GiaoDien_1_1_HeThong_DangNhap, Module_KetNoiCSDL,
+//       Module_NhatKy, Module_TokenCSDL, Module_XacThucAdmin
+// 6. Thuộc tính DuongDanCSDL2 được dùng ở 63 tệp: Form1_1_HeThong_DangNhap, Form1_4_HeThong_XacMinhAdmin, Form1_5_HeThong_KhungChinh,
+//       Form1_6_HeThong_TrangChu, Form2_2_PhanLoai_DanhSach, Form2_3_PhanLoai_NhapCBCS, Form2_5_PhanLoai_LamMoiKetQua,
+//       Form2_6_PhanLoai_XuatSangThongKe, Form2_7_PhanLoai_KiemTraTyLe, Form2_8_PhanLoai_PhanTichQuanSo, Form2_9_PhanLoai_TrungTen,
+//       Form2_10_PhanLoai_CBCSTrongDienQuanLy, Form3_2_ThiDua_CaNhan, Form3_3_ThiDua_TapThe, Form3_4_ThiDua_CaNhanNamCu, Form3_5_ThiDua_TapTheNamCu,
+//       Form3_6_ThiDua_XemTapTheNamCu, Form3_9_ThiDua_TinhPhanLoaiThang, Form3_10_ThiDua_XuatExcelTinhToan, Form4_2_KhenThuong_CaNhan,
+//       Form4_4_KhenThuong_CaNhanNamCu, Form5_2_BaNhat_QuanLy, Form5_3_BaNhat_SoVang, Form5_4_BaNhat_TomTatThanhTich, Form6_1_CaiDat_TrangChinh,
+//       Form6_2_CaiDat_DanhSachDonVi, Form6_3_CaiDat_DonViTrucThuoc, Form6_5_CaiDat_ChiHuyKyDuyet, Form6_6_CaiDat_TinhThanhPho,
+//       Form6_8_CaiDat_TyLeQuyDinhE29, Form6_9_CaiDat_TyLeBanChiHuy, Form6_10_CaiDat_TyLeBaNhat, Form6_11_CaiDat_TyLeXetThiDuaNam,
+//       Form6_12_CaiDat_BoQuaCanhBaoTyLe, Form7_1_CongCu_SucKhoeCSDL, Form7_4_CongCu_XuatTepPdf, Program, Module_BaNhat, Module_ChiHuy,
+//       Module_CoChuVanBan, Module_DamBaoCauTruc, Module_DongBo, Module_DonVi, Module_GiaoDien_1_5_HeThong_KhungChinh,
+//       Module_GiaoDien_1_6_HeThong_TrangChu, Module_GiaoDien_6_8_CaiDat_TyLeQuyDinhE29, Module_HeThong, Module_HoTroLuuDataTheoNamCu,
+//       Module_HuongDanSuDung, Module_KetNoiCSDL, Module_KhoiTaoCSDL, Module_KieuGiaoDien, Module_KieuIcon, Module_LichXet, Module_NapKetQuaTuDonVi,
+//       Module_Sidebar, Module_TenCotKhongDau, Module_ThongBao, Module_XuatBienBan, Module_XuatNhapDuLieuThiDua, Module_XuatPhanLoai,
+//       Module_XuatPhieu, Module_XuatTongHop
+// 7. Thuộc tính DuongDanCSDL3 được dùng ở 10 tệp: Form1_5_HeThong_KhungChinh, Form1_8_HeThong_TaiKhoanDaDangKy, Form1_9_HeThong_NhatKy,
+//       Form6_1_CaiDat_TrangChinh, Form7_1_CongCu_SucKhoeCSDL, Module_ChuyenGiaoDuLieu, Module_DamBaoCauTruc, Module_KhoiTaoCSDL, Module_NhatKy,
+//       Module_TenCotKhongDau
+// 8. Thuộc tính DuongDanCSDL4 được dùng ở 29 tệp: Form1_5_HeThong_KhungChinh, Form2_6_PhanLoai_XuatSangThongKe, Form3_2_ThiDua_CaNhan,
+//       Form3_3_ThiDua_TapThe, Form3_7_ThiDua_HoSoCBCS, Form3_8_ThiDua_KetQuaTuan, Form3_9_ThiDua_TinhPhanLoaiThang, Form3_11_ThiDua_XoaDuLieuThang,
+//       Form3_12_ThiDua_XoaThongKeNangCao, Form3_13_ThiDua_DongBoNamTruoc, Form4_2_KhenThuong_CaNhan, Form4_3_KhenThuong_TapThe,
+//       Form4_6_KhenThuong_ChiTiet, Form6_7_CaiDat_LichXet, Form7_1_CongCu_SucKhoeCSDL, Module_DamBaoCauTruc, Module_DongBo, Module_HoSoThiDua,
+//       Module_HoTroLuuDataTheoNamCu, Module_KetNoiCSDL, Module_KhoiTaoCSDL, Module_SaoLuuKhoiPhucKhenThuong, Module_TenCotKhongDau,
+//       Module_ThiDuaTapThe, Module_XuatBienBan, Module_XuatNhapDuLieuThiDua, Module_XuatPhanLoai, Module_XuatPhieu, Module_XuatTongHop
+// 9. Thuộc tính DuongDanCSDL4ex được dùng ở 8 tệp: Form5_2_BaNhat_QuanLy, Form6_1_CaiDat_TrangChinh, Form7_1_CongCu_SucKhoeCSDL, Module_BaNhat,
+//       Module_GiaoDien_7_7_CongCu_XemTruocKhiIn, Module_XuatBienBan, Module_XuatPhanLoai, Module_XuatPhieu
+// 10. Thuộc tính DuongDanDBBrowserSQLite được dùng ở 1 tệp: Form7_2_CongCu_CauHinhCSDL
+// 11. Hàm HanhTrinhToiColombiaAsync được gọi ở 1 tệp: Program
+// 12. Thuộc tính KhoaDaSanSang được dùng ở 7 tệp: Form6_1_CaiDat_TrangChinh, Program, Module_BaoMatAES, Module_CapKhoaDichVu, Module_KhoiTaoCSDL,
+//       Module_ManifestCSDL, Module_XacThucAdmin
+// 13. Hàm KiemTraTrangThaiSanSangCuaHeThongCSDL được gọi ở 1 tệp: Module_TrangThaiHeThong
+// 14. Hàm LoiChaoTuSiberia được gọi ở 1 tệp: Program
+// 15. Thuộc tính LoiQuyenGhiThuMuc được dùng ở 1 tệp: Program
+// 16. Hàm MoKetNoiDoc được gọi ở 7 tệp: Form2_2_PhanLoai_DanhSach, Form2_6_PhanLoai_XuatSangThongKe, Form3_2_ThiDua_CaNhan, Form7_4_CongCu_XuatTepPdf,
+//       Module_BaoMatAES, Module_NhatKy, Module_XacThucAdmin
+// 17. Lớp Module_DanduongGPS được dùng ở 1 tệp: Form1_6_HeThong_TrangChu
+// 18. Thuộc tính Module_TaiKhoan.BANG_DANHSACH_CBCS được dùng ở 1 tệp: Module_XuatNhapDuLieuThiDua
+// 19. Thuộc tính Module_TaiKhoan.BangDanhSach được dùng ở 17 tệp: Form1_6_HeThong_TrangChu, Form2_2_PhanLoai_DanhSach, Form2_5_PhanLoai_LamMoiKetQua,
+//       Form2_8_PhanLoai_PhanTichQuanSo, Form2_9_PhanLoai_TrungTen, Form2_10_PhanLoai_CBCSTrongDienQuanLy, Form3_2_ThiDua_CaNhan,
+//       Form3_9_ThiDua_TinhPhanLoaiThang, Form3_10_ThiDua_XuatExcelTinhToan, Form4_2_KhenThuong_CaNhan, Form4_4_KhenThuong_CaNhanNamCu,
+//       Form5_2_BaNhat_QuanLy, Module_BaNhat, Module_DataLoader, Module_NapKetQuaTuDonVi, Module_XuatBienBan, Module_XuatPhanLoai
+// 20. Thuộc tính Module_TaiKhoan.CheDoHienTai được dùng ở 2 tệp: Module_CheDoDoiTuong, Module_HoTroLuuDataTheoNamCu
+// 21. Hàm Module_TaiKhoan.LaPhienBanHocVien được gọi ở 2 tệp: Form2_2_PhanLoai_DanhSach, Module_XuatNhapDuLieuThiDua
+// 22. Hàm Module_TaiKhoan.LaPhienBanTanBinh được gọi ở 8 tệp: Form1_6_HeThong_TrangChu, Form2_2_PhanLoai_DanhSach, Form6_1_CaiDat_TrangChinh,
+//       Form6_2_CaiDat_DanhSachDonVi, Form6_8_CaiDat_TyLeQuyDinhE29, Module_HeThong, Module_XuatBienBan, Module_XuatPhieu
+// 23. Hàm Module_TaiKhoan.LayPhienBanPhanMem được gọi ở 23 tệp: Form1_1_HeThong_DangNhap, Form1_4_HeThong_XacMinhAdmin, Form1_5_HeThong_KhungChinh,
+//       Form1_6_HeThong_TrangChu, Form2_2_PhanLoai_DanhSach, Form2_7_PhanLoai_KiemTraTyLe, Form2_9_PhanLoai_TrungTen, Form3_2_ThiDua_CaNhan,
+//       Form3_4_ThiDua_CaNhanNamCu, Form3_11_ThiDua_XoaDuLieuThang, Form3_12_ThiDua_XoaThongKeNangCao, Form5_2_BaNhat_QuanLy, Form5_3_BaNhat_SoVang,
+//       Form5_4_BaNhat_TomTatThanhTich, Form6_5_CaiDat_ChiHuyKyDuyet, Module_BaNhat, Module_ExcelAnToan, Module_GiaoDien_7_7_CongCu_XemTruocKhiIn,
+//       Module_HeThong, Module_HoTroLuuDataTheoNamCu, Module_LoiTatDesktop, Module_XuatNhapDuLieuThiDua, Module_XuatPhanLoai
+// 24. Hàm Module_TaiKhoan.LayThongTinPhienBanVaToken được gọi ở 2 tệp: Form1_1_HeThong_DangNhap, Form6_1_CaiDat_TrangChinh
+// 25. Hàm Module_TaiKhoan.NapTaiKhoanTuCSDL được gọi ở 2 tệp: Form1_5_HeThong_KhungChinh, Form1_9_HeThong_NhatKy
+// 26. Sự kiện Module_TaiKhoan.OnPhienBanThayDoi được dùng ở 4 tệp: Form1_6_HeThong_TrangChu, Form3_1_ThiDua_Vo, Form3_2_ThiDua_CaNhan,
+//       Form4_1_KhenThuong_Vo
+// 27. Thuộc tính Module_TaiKhoan.TenTB_Hoa được dùng ở 9 tệp: Form1_6_HeThong_TrangChu, Form2_2_PhanLoai_DanhSach, Form2_3_PhanLoai_NhapCBCS,
+//       Form3_2_ThiDua_CaNhan, Form3_4_ThiDua_CaNhanNamCu, Form6_5_CaiDat_ChiHuyKyDuyet, Module_ExcelAnToan, Module_XuatNhapDuLieuThiDua,
+//       Module_XuatPhanLoai
+// 28. Thuộc tính Module_TaiKhoan.TenTB_InHoa được dùng ở 5 tệp: Form2_9_PhanLoai_TrungTen, Form3_2_ThiDua_CaNhan, Form6_8_CaiDat_TyLeQuyDinhE29,
+//       Module_HoTroLuuDataTheoNamCu, Module_XuatPhanLoai
+// 29. Thuộc tính Module_TaiKhoan.TenTB_Thuong được dùng ở 7 tệp: Form2_2_PhanLoai_DanhSach, Form2_3_PhanLoai_NhapCBCS, Form2_9_PhanLoai_TrungTen,
+//       Form3_1_ThiDua_Vo, Form3_2_ThiDua_CaNhan, Form3_12_ThiDua_XoaThongKeNangCao, Module_XuatNhapDuLieuThiDua
+// 30. Thuộc tính Module_TaiKhoan.TenTB_TieuDe được dùng ở 2 tệp: Form3_2_ThiDua_CaNhan, Form6_2_CaiDat_DanhSachDonVi
+// 31. Biến Module_TaiKhoan.TenTaiKhoan_RAM được dùng ở 65 tệp: Form1_2_HeThong_DangKyTaiKhoan, Form1_5_HeThong_KhungChinh, Form1_6_HeThong_TrangChu,
+//       Form1_7_HeThong_ThongTinNguoiDung, Form1_8_HeThong_TaiKhoanDaDangKy, Form1_9_HeThong_NhatKy, Form2_2_PhanLoai_DanhSach,
+//       Form2_3_PhanLoai_NhapCBCS, Form2_5_PhanLoai_LamMoiKetQua, Form2_6_PhanLoai_XuatSangThongKe, Form2_10_PhanLoai_CBCSTrongDienQuanLy,
+//       Form2_11_PhanLoai_TraCuuThiDuaGanDay, Form3_2_ThiDua_CaNhan, Form3_3_ThiDua_TapThe, Form3_4_ThiDua_CaNhanNamCu, Form3_5_ThiDua_TapTheNamCu,
+//       Form3_6_ThiDua_XemTapTheNamCu, Form3_7_ThiDua_HoSoCBCS, Form3_8_ThiDua_KetQuaTuan, Form3_9_ThiDua_TinhPhanLoaiThang,
+//       Form3_10_ThiDua_XuatExcelTinhToan, Form3_11_ThiDua_XoaDuLieuThang, Form3_12_ThiDua_XoaThongKeNangCao, Form3_13_ThiDua_DongBoNamTruoc,
+//       Form3_14_ThiDua_QuanLyQuyetDinh, Form3_15_ThiDua_NapQuyetDinh, Form4_2_KhenThuong_CaNhan, Form4_3_KhenThuong_TapThe,
+//       Form4_4_KhenThuong_CaNhanNamCu, Form4_5_KhenThuong_TapTheNamCu, Form4_6_KhenThuong_ChiTiet, Form5_2_BaNhat_QuanLy, Form5_3_BaNhat_SoVang,
+//       Form5_4_BaNhat_TomTatThanhTich, Form6_1_CaiDat_TrangChinh, Form6_2_CaiDat_DanhSachDonVi, Form6_3_CaiDat_DonViTrucThuoc,
+//       Form6_5_CaiDat_ChiHuyKyDuyet, Form6_6_CaiDat_TinhThanhPho, Form6_7_CaiDat_LichXet, Form6_8_CaiDat_TyLeQuyDinhE29,
+//       Form6_9_CaiDat_TyLeBanChiHuy, Form6_10_CaiDat_TyLeBaNhat, Form6_11_CaiDat_TyLeXetThiDuaNam, Form6_12_CaiDat_BoQuaCanhBaoTyLe,
+//       Form7_1_CongCu_SucKhoeCSDL, Form7_2_CongCu_CauHinhCSDL, Form7_3_CongCu_ChuyenGiaoDuLieu, Form7_4_CongCu_XuatTepPdf, Module_BaNhat,
+//       Module_ExcelAnToan, Module_GiaoDien_1_6_HeThong_TrangChu, Module_GiaoDien_7_4_CongCu_XuatTepPdf, Module_HeThong, Module_HoTroLuuDataTheoNamCu,
+//       Module_KhoiTaoCSDL, Module_ManifestCSDL, Module_NapKetQuaTuDonVi, Module_NhatKy, Module_SaoLuuKhoiPhucKhenThuong, Module_ThiDuaTapThe,
+//       Module_TrangThaiHeThong, Module_XuatBienBan, Module_XuatNhapDuLieuThiDua, Module_XuatPhanLoai
+// 32. Hàm Module_TaiKhoan.ThongBaoPhienBanThayDoi được gọi ở 1 tệp: Form6_1_CaiDat_TrangChinh
+// 33. Hàm Module_TaiKhoan.XacDinhTenTieuDoan được gọi ở 2 tệp: Form2_8_PhanLoai_PhanTichQuanSo, Form6_2_CaiDat_DanhSachDonVi
+// 34. Hàm Module_TaiKhoan.XoaBoDemPhienBan được gọi ở 2 tệp: Form1_5_HeThong_KhungChinh, Form6_1_CaiDat_TrangChinh
+// 35. Biến OnDatabaseChanged được dùng ở 2 tệp: Form1_6_HeThong_TrangChu, Form2_2_PhanLoai_DanhSach
+// 36. Hằng TenFileDBBrowserSQLite được dùng ở 1 tệp: Form7_2_CongCu_CauHinhCSDL
+// 37. Hằng TenThuMucCongCuQuanLyCSDL được dùng ở 1 tệp: Form7_2_CongCu_CauHinhCSDL
+// 38. Thuộc tính ThuMucBackupCongCuQuanLyCSDL được dùng ở 1 tệp: Form7_2_CongCu_CauHinhCSDL
+// 39. Biến ThuMucCoSoDuLieu được dùng ở 6 tệp: Form1_6_HeThong_TrangChu, Form7_1_CongCu_SucKhoeCSDL, Module_ChuyenGiaoThuMucLuuTru, Module_HeThong,
+//       Module_KhoiTaoCSDL, Module_ManifestCSDL
+// 40. Thuộc tính ThuMucCongCuQuanLyCSDL được dùng ở 1 tệp: Form7_2_CongCu_CauHinhCSDL
+// 41. Thuộc tính ThuMucDatabaseBackup được dùng ở 1 tệp: Module_HeThong
+// 42. Thuộc tính ThuMucHuongDan được dùng ở 1 tệp: Form7_5_CongCu_HuongDanPDF
+// 43. Thuộc tính ThuMucLichSuThiDua được dùng ở 12 tệp: Form2_11_PhanLoai_TraCuuThiDuaGanDay, Form3_1_ThiDua_Vo, Form3_4_ThiDua_CaNhanNamCu,
+//       Form3_5_ThiDua_TapTheNamCu, Form3_13_ThiDua_DongBoNamTruoc, Form6_1_CaiDat_TrangChinh, Module_ChuyenGiaoThuMucLuuTru,
+//       Module_HoTroLuuDataTheoNamCu, Module_KhoiTaoCSDL, Module_ManifestCSDL, Module_QuyetDinhThiDua, Module_TenCotKhongDau
+// 44. Biến ToiCanChuIVMeoCam1 được dùng ở 1 tệp: Module_BaoMatAES
+// 45. Biến ToiCanChuIVMeoCam2 được dùng ở 1 tệp: Module_BaoMatAES
+// 46. Biến ToiYeuMeoCam1 được dùng ở 2 tệp: Module_BaoMatAES, Module_KhoiTaoCSDL
+// 47. Biến ToiYeuMeoCam2 được dùng ở 1 tệp: Module_BaoMatAES
+// 48. Hàm XinTraLaiThoiGianNapKeyBase64 được gọi ở 1 tệp: Program
+// 49. Hàm XoaCacheAvatarToanCuc được gọi ở 2 tệp: Form1_2_HeThong_DangKyTaiKhoan, Form1_7_HeThong_ThongTinNguoiDung
+// HẾT TÓM TẮT MODULE Module_DanduongGPS
+///Phiên bản 3 – ổn định dài hạn: nạp khóa an toàn đa luồng, không cấp phát khi giải mã ma trận, mở SQLite không khóa tệp, ghi tệp nguyên tử
 ///
 using Microsoft.Data.Sqlite;
 using System.Diagnostics;

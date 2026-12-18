@@ -1,4 +1,15 @@
-﻿using System.Diagnostics;
+﻿// TÓM TẮT MODULE Module_GiaoDien_1_4_HeThong_XacMinhAdmin (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_GiaoDien_1_4_HeThong_XacMinhAdmin (static class)
+// Được dùng ở 1 tệp: 1 form.
+//    Các form gọi: Form1_4_HeThong_XacMinhAdmin
+//
+// 1. Hàm ApDung được gọi ở 1 tệp:
+//    - Form1_4_HeThong_XacMinhAdmin, trong hàm: ApDungGiaoDienHienDai
+//
+// 2. Biến MauNenO được dùng ở 1 tệp:
+//    - Form1_4_HeThong_XacMinhAdmin, trong hàm: NormalBorderColor
+// HẾT TÓM TẮT MODULE Module_GiaoDien_1_4_HeThong_XacMinhAdmin
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Drawing.Drawing2D;
 using Krypton.Toolkit;

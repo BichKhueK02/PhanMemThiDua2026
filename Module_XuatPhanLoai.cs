@@ -1,4 +1,65 @@
-﻿///Phiên bản 3 – tối ưu hiệu năng / RAM / an toàn. GIỮ NGUYÊN toàn bộ thành viên public của phiên bản 2.
+﻿// TÓM TẮT MODULE Module_XuatPhanLoai (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_XuatPhanLoai (static class), CbcDTO (class)
+// Được dùng ở 10 tệp: 5 form, 5 module.
+//    Các form gọi: Form1_6_HeThong_TrangChu, Form2_6_PhanLoai_XuatSangThongKe, Form6_11_CaiDat_TyLeXetThiDuaNam, Form7_4_CongCu_XuatTepPdf,
+//       Form7_7_CongCu_XemTruocKhiIn
+//    Các module gọi: Module_BaNhat, Module_GiaoDien_7_7_CongCu_XemTruocKhiIn, Module_XuatBienBan, Module_XuatPhieu, Module_XuatTongHop
+//
+// 1. Hàm GetLinkLuuDuongDanTepXuat được gọi ở 1 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: kryptonButton_ChonDuongDanLuu_Click
+//
+// 2. Hàm GetTenSheet được gọi ở 1 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: kryptonButton_XemTep_Click
+//
+// 3. Biến LastFilePath được dùng ở 1 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: kryptonButton_XuatPhieu_Click
+//
+// 4. Hàm LayNamHeThong được gọi ở 3 tệp:
+//    - Form6_11_CaiDat_TyLeXetThiDuaNam, trong hàm: Form6_11_CaiDat_TyLeXetThiDuaNam_Load
+//    - Form7_4_CongCu_XuatTepPdf, trong hàm: TaiThongTinDonViVaThoiGian
+//    - Module_XuatTongHop, trong hàm: GhiKhenThuongMucII, GhiTieuDeThoiGian
+//
+// 5. Hàm LayThangHeThong được gọi ở 6 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: kryptonButton_MoThuMuc_Click, kryptonButton_XuatTatCa_Click
+//    - Form2_6_PhanLoai_XuatSangThongKe, trong hàm: GoiYMocNhomTuan
+//    - Form7_4_CongCu_XuatTepPdf, trong hàm: TaiThongTinDonViVaThoiGian
+//    - Module_BaNhat, trong hàm: GhiBaoCaoTongHop
+//    - Module_XuatPhieu, trong hàm: DocDauPhieu
+//    - Module_XuatTongHop, trong hàm: GhiTieuDeThoiGian
+//
+// 6. Biến LinkDanTep được dùng ở 1 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: kryptonButton_MoThuMuc_Click, kryptonButton_XuatPhieu_Click, kryptonButton_XuatTatCa_Click
+//
+// 7. Hàm MoThuMucVaChonTep được gọi ở 2 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: kryptonButton_MoThuMuc_Click, kryptonButton_XuatPhieu_Click, kryptonButton_XuatTatCa_Click
+//    - Form7_7_CongCu_XemTruocKhiIn, trong hàm: XuatPdf
+//
+// 8. Hàm NapLinkLuuDuongDanTepXuat được gọi ở 1 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: ThucHienReloadAsync
+//
+// 9. Hàm TenSheetBaoCaoTongHop được gọi ở 1 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: kryptonButton_XemTep_Click
+//
+// 10. Hàm ViTriGachChan được gọi ở 2 tệp:
+//    - Module_XuatBienBan, trong hàm: GhiDauTrang
+//    - Module_XuatPhieu, trong hàm: GhiDauTrangNam
+//
+// 11. Hàm XemTatCaTrongRam được gọi ở 1 tệp:
+//    - Module_GiaoDien_7_7_CongCu_XemTruocKhiIn, trong hàm: Dung
+//
+// 12. Hàm XemTrinhKyTrongRam được gọi ở 1 tệp:
+//    - Module_GiaoDien_7_7_CongCu_XemTruocKhiIn, trong hàm: Dung
+//
+// 13. Hàm XuatTatCaVaTongHop được gọi ở 1 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: kryptonButton_XuatTatCa_Click
+//
+// 14. Hàm XuatTrinhKyCBCS được gọi ở 1 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: kryptonButton_XuatTrinhKy_Click
+//
+// 15. Hàm XuatTrinhKyTanBinh được gọi ở 1 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: kryptonButton_XuatTrinhKy_Click
+// HẾT TÓM TẮT MODULE Module_XuatPhanLoai
+///Phiên bản 3 – tối ưu hiệu năng / RAM / an toàn. GIỮ NGUYÊN toàn bộ thành viên public của phiên bản 2.
 //TrungKien - https://github.com/BichKhueK02/PhanMemThiDua2026
 using ClosedXML.Excel;
 using Microsoft.Data.Sqlite;

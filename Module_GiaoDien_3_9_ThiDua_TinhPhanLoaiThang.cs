@@ -1,4 +1,18 @@
-﻿using System.Diagnostics;
+﻿// TÓM TẮT MODULE Module_GiaoDien_3_9_ThiDua_TinhPhanLoaiThang (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_GiaoDien_3_9_ThiDua_TinhPhanLoaiThang (static class), Module_QuyTacPhanLoai (static class)
+// Được dùng ở 1 tệp: 1 form.
+//    Các form gọi: Form3_9_ThiDua_TinhPhanLoaiThang
+//
+// 1. Hàm ApDung được gọi ở 1 tệp:
+//    - Form3_9_ThiDua_TinhPhanLoaiThang, trong hàm: khởi tạo
+//
+// 2. Hàm CanTraiThanhTrangThai được gọi ở 1 tệp:
+//    - Form3_9_ThiDua_TinhPhanLoaiThang, trong hàm: CauHinhUI_StatusStrip
+//
+// 3. Hàm Module_QuyTacPhanLoai.PhanLoaiThangTu4Tuan được gọi ở 1 tệp:
+//    - Form3_9_ThiDua_TinhPhanLoaiThang, trong hàm: TinhLogicPhanLoaiMDK_Fast
+// HẾT TÓM TẮT MODULE Module_GiaoDien_3_9_ThiDua_TinhPhanLoaiThang
+using System.Diagnostics;
 using Color = System.Drawing.Color;
 using Font = System.Drawing.Font;
 using static PhanMemThiDua2026.Module_GiaoDienChung;

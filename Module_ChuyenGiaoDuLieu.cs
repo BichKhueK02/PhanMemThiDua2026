@@ -1,4 +1,67 @@
-﻿using Microsoft.Data.Sqlite;
+﻿// TÓM TẮT MODULE Module_ChuyenGiaoDuLieu (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_ChuyenGiaoDuLieu (static class)
+// Được dùng ở 2 tệp: 1 form, 1 module.
+//    Các form gọi: Form7_3_CongCu_ChuyenGiaoDuLieu
+//    Các module gọi: Module_HeThong
+//
+// 1. Hàm CanHienThiThongBaoChuyenGiao được gọi ở 1 tệp:
+//    - Module_HeThong, trong hàm: KiemTraThuMucChuyenGiaoDesktop
+//
+// 2. Hàm DocPhienBanTuTep được gọi ở 1 tệp:
+//    - Form7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: DocPhienBanTuGoi
+//
+// 3. Hàm GhiNhanDaNapThanhCongVaoCSDL3 được gọi ở 1 tệp:
+//    - Form7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: ThemCacBuocNhap
+//
+// 4. Hàm InThongTinDatabaseLenRichTextBox được gọi ở 1 tệp:
+//    - Form7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: NapThongTinCSDLDangChonAsync
+//
+// 5. Hàm LayDanhSachBang được gọi ở 1 tệp:
+//    - Form7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: NapThongTinCSDLDangChonAsync, XuatDuLieuAsync
+//
+// 6. Hàm LayHoacTaoPhienBanXuatChung được gọi ở 1 tệp:
+//    - Form7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: TaoPhienBanXuat
+//
+// 7. Hàm LayThongTinChiTietCSDL được gọi ở 1 tệp:
+//    - Form7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: NapThongTinCSDLDangChonAsync
+//
+// 8. Hàm NhapDuLieuVaoCSDL được gọi ở 1 tệp:
+//    - Form7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: ThemCacBuocNhap
+//
+// 9. Hàm NoiVongTayLonKetNoiTimKiemCSDL được gọi ở 1 tệp:
+//    - Form7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: TaiDuLieuNenAsync
+//
+// 10. Hàm ResetPhienBanXuatChung được gọi ở 1 tệp:
+//    - Form7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: TaoPhienBanXuat
+//
+// 11. Hàm SaoLuuCSDLTruocKhiNhap được gọi ở 1 tệp:
+//    - Form7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: ThemCacBuocNhap
+//
+// 12. Hằng TEN_THU_MUC_BACKUP được dùng ở 1 tệp:
+//    - Form7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: ThemCacBuocNhapLuuTru, XoaThuMucGocNeuHetGoi
+//
+// 13. Hằng TEN_THU_MUC_GOI được dùng ở 1 tệp:
+//    - Form7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: TEN_THU_MUC_GOI
+//
+// 14. Hằng TIEN_TO_METADATA được dùng ở 1 tệp:
+//    - Form7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: TIEN_TO_METADATA
+//
+// 15. Hàm TaoFileMetadataChuan được gọi ở 1 tệp:
+//    - Form7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: ThemCacBuocXuat
+//
+// 16. Hàm TimThuMucGoiDuLieu được gọi ở 1 tệp:
+//    - Form7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: TimThuMucGoiDuLieu
+//
+// 17. Hàm VacuumDatabase được gọi ở 1 tệp:
+//    - Form7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: ThemCacBuocNhap
+//
+// 18. Hàm XoaBanSaoLuuAnToan được gọi ở 1 tệp:
+//    - Form7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: ThemCacBuocNhap
+//
+// 19. Hàm XuatDuLieuRaJson được gọi ở 1 tệp:
+//    - Form7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: ThemCacBuocXuat
+// HẾT TÓM TẮT MODULE Module_ChuyenGiaoDuLieu
+using Microsoft.Data.Sqlite;
 using System.Buffers;
 using System.Collections.Concurrent;
 using System.Diagnostics;

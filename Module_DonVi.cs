@@ -1,4 +1,118 @@
-﻿// Tệp gộp (2026-11-30) từ 2 module: Module_DonVi, Module_ChucVu. Mỗi phần sau phần đầu bắt đầu bằng dòng "═══ Phần gộp từ ...".
+﻿// TÓM TẮT MODULE Module_DonVi (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_DonVi (static class), Module_ChucVu (static class)
+// Được dùng ở 26 tệp: 17 form, 9 module.
+//    Các form gọi: Form1_6_HeThong_TrangChu, Form2_2_PhanLoai_DanhSach, Form2_3_PhanLoai_NhapCBCS, Form2_5_PhanLoai_LamMoiKetQua,
+//       Form2_8_PhanLoai_PhanTichQuanSo, Form2_10_PhanLoai_CBCSTrongDienQuanLy, Form3_2_ThiDua_CaNhan, Form3_4_ThiDua_CaNhanNamCu,
+//       Form3_9_ThiDua_TinhPhanLoaiThang, Form4_2_KhenThuong_CaNhan, Form4_4_KhenThuong_CaNhanNamCu, Form4_5_KhenThuong_TapTheNamCu,
+//       Form5_2_BaNhat_QuanLy, Form5_3_BaNhat_SoVang, Form6_1_CaiDat_TrangChinh, Form6_2_CaiDat_DanhSachDonVi, Form6_12_CaiDat_BoQuaCanhBaoTyLe
+//    Các module gọi: Module_BoLoc, Module_ChiHuy, Module_LuoiTuDanCot, Module_NapKetQuaTuDonVi, Module_ThiDuaTapThe, Module_ThongKeQuanSo,
+//       Module_XuatNhapDuLieuThiDua, Module_XuatPhanLoai, Module_XuatPhieu
+//
+// 1. Hàm BangThuTuDonVi.SapXep được gọi ở 1 tệp:
+//    - Module_BoLoc, trong hàm: SapTheoThuTuChuan
+//
+// 2. Hàm CungDonVi được gọi ở 7 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: LoadComboBoxDonVi, NapDanhSachDonVi
+//    - Form5_3_BaNhat_SoVang, trong hàm: CapNhatDanhSachDonVi
+//    - Form6_2_CaiDat_DanhSachDonVi, trong hàm: CboDonViChiHuy_SelectedIndexChanged, LoaiDonVi, NapDonViChiHuyAsync
+//    - Module_BoLoc, trong hàm: NapLaiCombo
+//    - Module_ChiHuy, trong hàm: LaDonViChiHuy
+//    - Module_NapKetQuaTuDonVi, trong hàm: GhiThongTin
+//    - Module_ThiDuaTapThe, trong hàm: CoTen, DocBangTenDonVi, GhepDanhSach, TenDayDu, TimDonVi, TimId
+//
+// 3. Hàm DieuKienRowFilter được gọi ở 4 tệp:
+//    - Form2_3_PhanLoai_NhapCBCS, trong hàm: ApDungBoLoc
+//    - Form3_9_ThiDua_TinhPhanLoaiThang, trong hàm: BuildFilterString
+//    - Form5_2_BaNhat_QuanLy, trong hàm: ThucHienLocDuLieu
+//    - Form5_3_BaNhat_SoVang, trong hàm: LocDuLieu
+//
+// 4. Hàm GetDanhSachDonVi được gọi ở 11 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: NapDanhSachDonVi, TaoSnapshot
+//    - Form2_8_PhanLoai_PhanTichQuanSo, trong hàm: TaiDuLieuAsync
+//    - Form2_10_PhanLoai_CBCSTrongDienQuanLy, trong hàm: ApplyFilter_Virtual
+//    - Form3_2_ThiDua_CaNhan, trong hàm: LoadComboBoxDonVi
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: KhoiTaoBoLocComboBox
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: TaiDanhSachTuCSDL
+//    - Form4_4_KhenThuong_CaNhanNamCu, trong hàm: TaiDanhSachTuCSDL
+//    - Form5_3_BaNhat_SoVang, trong hàm: LocDuLieu
+//    - Form6_2_CaiDat_DanhSachDonVi, trong hàm: NapDonViChiHuyAsync
+//    - Module_LuoiTuDanCot, trong hàm: LayTenDonVi
+//    - Module_ThiDuaTapThe, trong hàm: DocDongHienThi, LayBoDoiChieu, PhanTichKetQuaTep
+//
+// 5. Hàm GiaTriSoKhop được gọi ở 4 tệp:
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: ApplyFilter
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: ApDungBoLoc
+//    - Form4_4_KhenThuong_CaNhanNamCu, trong hàm: ApDungBoLoc
+//    - Module_BoLoc, trong hàm: GhiDong, Khop, Loc, khởi tạo
+//
+// 6. Hàm KhoaSapXep được gọi ở 3 tệp:
+//    - Form3_2_ThiDua_CaNhan, trong hàm: ChuanHoaDonViSoSanh
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: ChuanHoaDonViSoSanh
+//    - Form4_4_KhenThuong_CaNhanNamCu, trong hàm: ChuanHoaDonViSoSanh
+//
+// 7. Hàm KhoiTao được gọi ở 4 tệp:
+//    - Form3_2_ThiDua_CaNhan, trong hàm: DinhDangDataGirdView_HienThi
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: Form3_4_ThiDua_CaNhanNamCu_Load
+//    - Form4_5_KhenThuong_TapTheNamCu, trong hàm: Form4_5_KhenThuong_TapTheNamCu_Load
+//    - Form6_1_CaiDat_TrangChinh, trong hàm: ApDungCauHinhDaLuu, DocDuLieuKhoiTao
+//
+// 8. Hàm LaBCH được gọi ở 2 tệp:
+//    - Module_ChiHuy, trong hàm: LaDonViChiHuy
+//    - Module_ThiDuaTapThe, trong hàm: GhepDanhSach, TimDonVi
+//
+// 9. Hàm LayDanhSachDonViUuTienArray được gọi ở 9 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: Bang1_Async, kryptonButton_XuatPhieu_Click
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: CapNhatComboDonViTheoBoLocKep, LoadComboBoxDonVi, NapDanhSachDonVi, TaoSnapshot
+//    - Form2_3_PhanLoai_NhapCBCS, trong hàm: NapDuLieuNen
+//    - Form2_5_PhanLoai_LamMoiKetQua, trong hàm: LoadDanhSachDonViAsync
+//    - Form3_2_ThiDua_CaNhan, trong hàm: TaoBangUuTienDonVi
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: DocGoiLichSu
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: TaiDanhSachTuCSDL
+//    - Form4_4_KhenThuong_CaNhanNamCu, trong hàm: TaiDanhSachTuCSDL
+//    - Module_XuatPhanLoai, trong hàm: ChupBoiCanh
+//
+// 10. Hàm LayTenBangDonVi được gọi ở 4 tệp:
+//    - Form2_5_PhanLoai_LamMoiKetQua, trong hàm: LoadDanhSachDonViAsync
+//    - Form3_2_ThiDua_CaNhan, trong hàm: TinhVanTay
+//    - Form6_2_CaiDat_DanhSachDonVi, trong hàm: LoaiDonVi
+//    - Form6_12_CaiDat_BoQuaCanhBaoTyLe, trong hàm: _bangDonVi
+//
+// 11. Hàm LayThuTu được gọi ở 1 tệp:
+//    - Form3_2_ThiDua_CaNhan, trong hàm: TinhUuTienDonVi
+//
+// 12. Hàm Module_ChucVu.GetDanhSachChucVu được gọi ở 1 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: LoadComboBoxChucVu, TaoSnapshot
+//
+// 13. Hàm SapXep được gọi ở 4 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: LoadComboBoxDonVi, NapDanhSachDonVi
+//    - Form2_5_PhanLoai_LamMoiKetQua, trong hàm: LoadDanhSachDonViAsync
+//    - Form5_3_BaNhat_SoVang, trong hàm: CapNhatDanhSachDonVi
+//    - Form6_2_CaiDat_DanhSachDonVi, trong hàm: NapDonViChiHuyAsync
+//
+// 14. Biến SoSanhBang được dùng ở 15 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: QuetVaTinhBang1
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: ApDungBoLoc
+//    - Form2_5_PhanLoai_LamMoiKetQua, trong hàm: btn_ResetPhanLoai_Click
+//    - Form2_8_PhanLoai_PhanTichQuanSo, trong hàm: DocVaPhanTich
+//    - Form3_2_ThiDua_CaNhan, trong hàm: TaoBangUuTienDonVi
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: ApplyFilter, DocGoiLichSu
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: ApDungBoLoc, TaiDanhSachTuCSDL
+//    - Form4_4_KhenThuong_CaNhanNamCu, trong hàm: ApDungBoLoc, TaiDanhSachTuCSDL
+//    - Form6_2_CaiDat_DanhSachDonVi, trong hàm: _quanSoTheoDonVi
+//    - Module_BoLoc, trong hàm: khởi tạo
+//    - Module_ThiDuaTapThe, trong hàm: Doc, GhepDanhSach, TaoDongHienThi, TenDayDu, TimDonVi
+//    - Module_ThongKeQuanSo, trong hàm: Dem, QuanSoTheoDonVi, SapTheoUuTien, khởi tạo
+//    - Module_XuatNhapDuLieuThiDua, trong hàm: GhiTapTheVoi
+//    - Module_XuatPhanLoai, trong hàm: TaoTrinhKyCBCSCore
+//    - Module_XuatPhieu, trong hàm: ChiaPhieu
+//
+// 15. Biến SoSanhTuNhien được dùng ở 1 tệp:
+//    - Form2_8_PhanLoai_PhanTichQuanSo, trong hàm: DocVaPhanTich
+//
+// 16. Hàm TaoBangThuTu được gọi ở 1 tệp:
+//    - Module_BoLoc, trong hàm: SapTheoThuTuChuan
+// HẾT TÓM TẮT MODULE Module_DonVi
+// Tệp gộp (2026-11-30) từ 2 module: Module_DonVi, Module_ChucVu. Mỗi phần sau phần đầu bắt đầu bằng dòng "═══ Phần gộp từ ...".
 using Microsoft.Data.Sqlite;
 using System.Globalization;
 using System.Diagnostics;

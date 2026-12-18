@@ -1,4 +1,12 @@
-﻿using System.Diagnostics;
+﻿// TÓM TẮT MODULE Module_GiaoDien_1_7_HeThong_ThongTinNguoiDung (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_GiaoDien_1_7_HeThong_ThongTinNguoiDung (static class)
+// Được dùng ở 1 tệp: 1 form.
+//    Các form gọi: Form1_7_HeThong_ThongTinNguoiDung
+//
+// 1. Hàm ApDung được gọi ở 1 tệp:
+//    - Form1_7_HeThong_ThongTinNguoiDung, trong hàm: khởi tạo
+// HẾT TÓM TẮT MODULE Module_GiaoDien_1_7_HeThong_ThongTinNguoiDung
+using System.Diagnostics;
 using Krypton.Toolkit;
 using Color = System.Drawing.Color;
 using static PhanMemThiDua2026.Module_GiaoDienXanhLa;

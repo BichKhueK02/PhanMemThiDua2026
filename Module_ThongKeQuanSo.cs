@@ -1,4 +1,92 @@
-﻿using System.Data;
+﻿// TÓM TẮT MODULE Module_ThongKeQuanSo (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: DongQuanSo (record), AnhQuanSo (class), Module_ThongKeQuanSo (static class)
+// Được dùng ở 5 tệp: 2 form, 3 module.
+//    Các form gọi: Form1_6_HeThong_TrangChu, Form6_8_CaiDat_TyLeQuyDinhE29
+//    Các module gọi: Module_CheDoDoiTuong, Module_ChiHuy, Module_TyLeBang2
+//
+// 1. Lớp AnhQuanSo được dùng ở 3 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: Bang2_Async, QuetVaTinhBang1, _anhQuanSo
+//    - Form6_8_CaiDat_TyLeQuyDinhE29, trong hàm: NapCachTinhAsync
+//    - Module_TyLeBang2, trong hàm: Hien
+//
+// 2. Thuộc tính AnhQuanSo.CheDo được dùng ở 1 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: Bang2_Async, NapMucXemTep
+//
+// 3. Thuộc tính AnhQuanSo.DonVi được dùng ở 3 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: Bang2_Async, QuetVaTinhBang1
+//    - Form6_8_CaiDat_TyLeQuyDinhE29, trong hàm: NapCachTinhAsync
+//    - Module_TyLeBang2, trong hàm: Hien
+//
+// 4. Thuộc tính AnhQuanSo.PhanLoaiLa được dùng ở 1 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: QuetVaTinhBang1
+//
+// 5. Hàm AnhQuanSo.QuanSoTheoDonVi được gọi ở 1 tệp:
+//    - Module_ChiHuy, trong hàm: DemQuanSoTheoDonVi
+//
+// 6. Thuộc tính AnhQuanSo.SoDonViHong được dùng ở 1 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: QuetVaTinhBang1
+//
+// 7. Thuộc tính AnhQuanSo.SoKhongDonVi được dùng ở 1 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: QuetVaTinhBang1
+//
+// 8. Thuộc tính AnhQuanSo.SoPhanLoaiHong được dùng ở 1 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: QuetVaTinhBang1
+//
+// 9. Thuộc tính AnhQuanSo.Tong được dùng ở 3 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: Bang2_Async, NapMucXemTep
+//    - Form6_8_CaiDat_TyLeQuyDinhE29, trong hàm: NapCachTinhAsync
+//    - Module_TyLeBang2, trong hàm: Hien
+//
+// 10. Lớp DongQuanSo được dùng ở 2 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: Bang2_Async, NapMucXemTep, QuetVaTinhBang1
+//    - Module_TyLeBang2, trong hàm: Hien
+//
+// 11. Thuộc tính DongQuanSo.DonVi được dùng ở 1 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: QuetVaTinhBang1
+//
+// 12. Thuộc tính DongQuanSo.KhongPL được dùng ở 3 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: Bang2_Async, NapMucXemTep
+//    - Form6_8_CaiDat_TyLeQuyDinhE29, trong hàm: NapCachTinhAsync
+//    - Module_TyLeBang2, trong hàm: Hien
+//
+// 13. Thuộc tính DongQuanSo.Loai1 được dùng ở 2 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: Bang2_Async
+//    - Module_TyLeBang2, trong hàm: Hien
+//
+// 14. Thuộc tính DongQuanSo.Loai2 được dùng ở 2 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: Bang2_Async
+//    - Module_TyLeBang2, trong hàm: Hien
+//
+// 15. Thuộc tính DongQuanSo.Loai3 được dùng ở 2 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: Bang2_Async
+//    - Module_TyLeBang2, trong hàm: Hien
+//
+// 16. Thuộc tính DongQuanSo.Loai4 được dùng ở 3 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: Bang2_Async, NapMucXemTep
+//    - Form6_8_CaiDat_TyLeQuyDinhE29, trong hàm: NapCachTinhAsync
+//    - Module_TyLeBang2, trong hàm: Hien
+//
+// 17. Thuộc tính DongQuanSo.TongQS được dùng ở 3 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: Bang2_Async, QuetVaTinhBang1
+//    - Form6_8_CaiDat_TyLeQuyDinhE29, trong hàm: NapCachTinhAsync
+//    - Module_TyLeBang2, trong hàm: Hien
+//
+// 18. Hàm Lay được gọi ở 4 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: Bang2_Async, QuetVaTinhBang1
+//    - Form6_8_CaiDat_TyLeQuyDinhE29, trong hàm: NapCachTinhAsync
+//    - Module_ChiHuy, trong hàm: DemQuanSoTheoDonVi
+//    - Module_TyLeBang2, trong hàm: Hien
+//
+// 19. Hàm TaoBang1 được gọi ở 1 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: QuetVaTinhBang1
+//
+// 20. Hằng TenDongTong được dùng ở 1 tệp:
+//    - Module_TyLeBang2, trong hàm: Hien
+//
+// 21. Hàm XoaBoDem được gọi ở 1 tệp:
+//    - Module_CheDoDoiTuong, trong hàm: XoaBoDemDamBao
+// HẾT TÓM TẮT MODULE Module_ThongKeQuanSo
+using System.Data;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;

@@ -1,3 +1,64 @@
+// TÓM TẮT MODULE Module_ThuGonCSDL (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_ThuGonCSDL (partial static class)
+// Được dùng ở 2 tệp: 1 form, 1 module.
+//    Các form gọi: Form7_1_CongCu_SucKhoeCSDL
+//    Các module gọi: Module_BaoVeDuLieu
+//
+// 1. Lớp BaoCaoPhanTich được dùng ở 1 tệp:
+//    - Form7_1_CongCu_SucKhoeCSDL, trong hàm: PhanTichLangPhi
+//
+// 2. Thuộc tính BaoCaoPhanTich.ByteLangPhiUocTinh được dùng ở 1 tệp:
+//    - Form7_1_CongCu_SucKhoeCSDL, trong hàm: PhanTichLangPhi
+//
+// 3. Thuộc tính BaoCaoPhanTich.FreePages được dùng ở 1 tệp:
+//    - Form7_1_CongCu_SucKhoeCSDL, trong hàm: PhanTichLangPhi
+//
+// 4. Thuộc tính BaoCaoPhanTich.NenThuGon được dùng ở 1 tệp:
+//    - Form7_1_CongCu_SucKhoeCSDL, trong hàm: PhanTichLangPhi
+//
+// 5. Thuộc tính BaoCaoPhanTich.TiLeLangPhi được dùng ở 1 tệp:
+//    - Form7_1_CongCu_SucKhoeCSDL, trong hàm: PhanTichLangPhi
+//
+// 6. Hàm DinhDang được gọi ở 1 tệp:
+//    - Form7_1_CongCu_SucKhoeCSDL, trong hàm: PhanTichLangPhi, ThemThongTinBanSaoLuu, ThuGonCacCSDLAsync
+//
+// 7. Lớp KetQuaThuGon được dùng ở 2 tệp:
+//    - Form7_1_CongCu_SucKhoeCSDL, trong hàm: ThuGonCacCSDLAsync
+//    - Module_BaoVeDuLieu, trong hàm: ThuGonDinhKy, ThucHienFullVacuum
+//
+// 8. Thuộc tính KetQuaThuGon.AutoVacuumSau được dùng ở 1 tệp:
+//    - Module_BaoVeDuLieu, trong hàm: ThucHienFullVacuum
+//
+// 9. Thuộc tính KetQuaThuGon.ChiTiet được dùng ở 1 tệp:
+//    - Form7_1_CongCu_SucKhoeCSDL, trong hàm: ThuGonCacCSDLAsync
+//
+// 10. Thuộc tính KetQuaThuGon.DaThayDoi được dùng ở 1 tệp:
+//    - Form7_1_CongCu_SucKhoeCSDL, trong hàm: ThuGonCacCSDLAsync
+//
+// 11. Thuộc tính KetQuaThuGon.SauByte được dùng ở 1 tệp:
+//    - Form7_1_CongCu_SucKhoeCSDL, trong hàm: ThuGonCacCSDLAsync
+//
+// 12. Thuộc tính KetQuaThuGon.TepDangMo được dùng ở 1 tệp:
+//    - Module_BaoVeDuLieu, trong hàm: ThucHienFullVacuum
+//
+// 13. Thuộc tính KetQuaThuGon.ThanhCong được dùng ở 2 tệp:
+//    - Form7_1_CongCu_SucKhoeCSDL, trong hàm: ThuGonCacCSDLAsync
+//    - Module_BaoVeDuLieu, trong hàm: ThuGonDinhKy, ThucHienFullVacuum
+//
+// 14. Thuộc tính KetQuaThuGon.ThongBao được dùng ở 2 tệp:
+//    - Form7_1_CongCu_SucKhoeCSDL, trong hàm: ThuGonCacCSDLAsync
+//    - Module_BaoVeDuLieu, trong hàm: ThuGonDinhKy, ThucHienFullVacuum
+//
+// 15. Thuộc tính KetQuaThuGon.TruocByte được dùng ở 1 tệp:
+//    - Form7_1_CongCu_SucKhoeCSDL, trong hàm: ThuGonCacCSDLAsync
+//
+// 16. Hàm PhanTich được gọi ở 1 tệp:
+//    - Form7_1_CongCu_SucKhoeCSDL, trong hàm: PhanTichLangPhi
+//
+// 17. Hàm ThuGon được gọi ở 2 tệp:
+//    - Form7_1_CongCu_SucKhoeCSDL, trong hàm: ThuGonCacCSDLAsync
+//    - Module_BaoVeDuLieu, trong hàm: ThuGonDinhKy, ThucHienFullVacuum
+// HẾT TÓM TẮT MODULE Module_ThuGonCSDL
 ///Phiên bản 1 – Thu gọn CSDL an toàn: khử dòng trùng lặp hàng loạt + VACUUM INTO + tráo tệp có kiểm chứng
 ///
 using Microsoft.Data.Sqlite;

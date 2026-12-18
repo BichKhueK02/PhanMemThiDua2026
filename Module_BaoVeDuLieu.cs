@@ -1,4 +1,28 @@
-﻿using Microsoft.Data.Sqlite;
+﻿// TÓM TẮT MODULE Module_BaoVeDuLieu (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_BaoVeDuLieu (static class)
+// Được dùng ở 4 tệp: 3 form, 1 module.
+//    Các form gọi: Form1_5_HeThong_KhungChinh, Form1_9_HeThong_NhatKy, Form7_1_CongCu_SucKhoeCSDL
+//    Các module gọi: Module_ThoatAnToan
+//
+// 1. Hàm ChayDocQuyenAsync được gọi ở 1 tệp:
+//    - Form7_1_CongCu_SucKhoeCSDL, trong hàm: ThuGonCacCSDLAsync
+//
+// 2. Hàm FlushFinalLogs được gọi ở 1 tệp:
+//    - Module_ThoatAnToan, trong hàm: XaLogToiDa
+//
+// 3. Hàm GhiMocThuGon được gọi ở 1 tệp:
+//    - Form7_1_CongCu_SucKhoeCSDL, trong hàm: ThuGonCacCSDLAsync
+//
+// 4. Hàm GhiNhatKyBaoTri được gọi ở 1 tệp:
+//    - Form7_1_CongCu_SucKhoeCSDL, trong hàm: ThuGonCacCSDLAsync
+//
+// 5. Hàm KiemTraVaVaccumTheoSoDongAsync được gọi ở 1 tệp:
+//    - Form1_9_HeThong_NhatKy, trong hàm: TuDongXoaNhatKyNeuCanAsync
+//
+// 6. Hàm LenLichThuGonDinhKy được gọi ở 1 tệp:
+//    - Form1_5_HeThong_KhungChinh, trong hàm: Form1_5_HeThong_KhungChinh_Shown
+// HẾT TÓM TẮT MODULE Module_BaoVeDuLieu
+using Microsoft.Data.Sqlite;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Globalization;

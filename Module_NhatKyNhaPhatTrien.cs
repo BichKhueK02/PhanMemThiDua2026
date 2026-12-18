@@ -1,3 +1,54 @@
+// TÓM TẮT MODULE Module_NhatKyNhaPhatTrien (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_NhatKyNhaPhatTrien (static class)
+// Được dùng ở 16 tệp: 7 form, 8 module, 1 tệp khác.
+//    Các form gọi: Form1_1_HeThong_DangNhap, Form1_6_HeThong_TrangChu, Form3_2_ThiDua_CaNhan, Form6_8_CaiDat_TyLeQuyDinhE29,
+//       Form6_9_CaiDat_TyLeBanChiHuy, Form7_1_CongCu_SucKhoeCSDL, Form7_7_CongCu_XemTruocKhiIn
+//    Các module gọi: Module_BaoMatAES, Module_BaoVeDuLieu, Module_DoHieuNang, Module_GiaoDien_7_4_CongCu_XuatTepPdf, Module_HeThong,
+//       Module_KhoiTaoCSDL, Module_ManifestCSDL, Module_NhatKy
+//    Tệp khác gọi: Program
+//
+// 1. Hàm ChuyenDuLieuCuTuAppData được gọi ở 1 tệp:
+//    - Program, trong hàm: PruneOldFallbackLogs
+//
+// 2. Hàm DonDep được gọi ở 1 tệp:
+//    - Program, trong hàm: PruneOldFallbackLogs
+//
+// 3. Hàm GhiDong được gọi ở 4 tệp:
+//    - Form3_2_ThiDua_CaNhan, trong hàm: NK
+//    - Module_DoHieuNang, trong hàm: BatKiemTraLuongNeuCan
+//    - Module_HeThong, trong hàm: GhiLoiBieuTuong, ThuGonKhongBatBuoc
+//    - Module_NhatKy, trong hàm: BaoCaoSauKhiGhiDuoc, FlushQueueToDatabase
+//
+// 4. Hàm GhiDongNen được gọi ở 6 tệp:
+//    - Form1_1_HeThong_DangNhap, trong hàm: GhiDongNhatKyDo
+//    - Form1_6_HeThong_TrangChu, trong hàm: kryptonButton_XemTep_Click
+//    - Form6_8_CaiDat_TyLeQuyDinhE29, trong hàm: SaveQuyDinhTyLeAsync
+//    - Form6_9_CaiDat_TyLeBanChiHuy, trong hàm: SaveQuyDinhTyLeBCHAsync
+//    - Form7_7_CongCu_XemTruocKhiIn, trong hàm: XuatPdf
+//    - Module_NhatKy, trong hàm: GhiNhatKy
+//
+// 5. Hàm GhiTep được gọi ở 4 tệp:
+//    - Program, trong hàm: WriteFallbackLog
+//    - Module_BaoMatAES, trong hàm: GhiLoiMaHoa
+//    - Module_DoHieuNang, trong hàm: DoChiPhiVe, GhiBaoCao
+//    - Module_ManifestCSDL, trong hàm: ChotKhiThoat
+//
+// 6. Hằng TEN_THU_MUC được dùng ở 2 tệp:
+//    - Module_HeThong, trong hàm: ThuMucConDatabase
+//    - Module_KhoiTaoCSDL, trong hàm: AllowDirsDatabase
+//
+// 7. Hàm TaoThuMucTam được gọi ở 2 tệp:
+//    - Form7_1_CongCu_SucKhoeCSDL, trong hàm: ThuGonCacCSDLAsync
+//    - Module_BaoVeDuLieu, trong hàm: ThuGonDinhKy, ThucHienFullVacuum
+//
+// 8. Thuộc tính ThuMuc được dùng ở 3 tệp:
+//    - Program, trong hàm: BatJitDaLuong
+//    - Module_BaoVeDuLieu, trong hàm: ChuyenNhatKyCuNeuCan, DuongDanLichThuGon, DuongDanNhatKy, FlushFinalLogs, GhiMocThuGon, XaRaFileAsync
+//    - Module_ManifestCSDL, trong hàm: ChuyenManifestCu, DuongDanManifest, Ghi
+//
+// 9. Thuộc tính ThuMucTam được dùng ở 1 tệp:
+//    - Module_GiaoDien_7_4_CongCu_XuatTepPdf, trong hàm: XuatAsync
+// HẾT TÓM TẮT MODULE Module_NhatKyNhaPhatTrien
 ///Phiên bản 1 – nơi DUY NHẤT phần mềm ghi tệp nhật ký kỹ thuật / tệp tạm (không ghi vào %APPDATA%, %LOCALAPPDATA%, %TEMP%)
 ///
 using System.Diagnostics;

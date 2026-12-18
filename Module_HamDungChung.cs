@@ -1,4 +1,78 @@
-﻿using System.Data;
+﻿// TÓM TẮT MODULE Module_HamDungChung (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_HamDungChung (static class)
+// Được dùng ở 21 tệp: 20 form, 1 module.
+//    Các form gọi: Form1_6_HeThong_TrangChu, Form1_9_HeThong_NhatKy, Form2_2_PhanLoai_DanhSach, Form2_7_PhanLoai_KiemTraTyLe,
+//       Form2_9_PhanLoai_TrungTen, Form3_2_ThiDua_CaNhan, Form3_3_ThiDua_TapThe, Form3_4_ThiDua_CaNhanNamCu, Form3_6_ThiDua_XemTapTheNamCu,
+//       Form4_1_KhenThuong_Vo, Form4_3_KhenThuong_TapThe, Form4_5_KhenThuong_TapTheNamCu, Form5_1_BaNhat_Vo, Form5_2_BaNhat_QuanLy,
+//       Form5_3_BaNhat_SoVang, Form5_4_BaNhat_TomTatThanhTich, Form6_1_CaiDat_TrangChinh, Form6_2_CaiDat_DanhSachDonVi, Form6_8_CaiDat_TyLeQuyDinhE29,
+//       Form6_9_CaiDat_TyLeBanChiHuy
+//    Các module gọi: Module_GiaoDien_6_12_CaiDat_BoQuaCanhBaoTyLe
+//
+// 1. Hàm BatDoubleBufferDeQuy được gọi ở 8 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: khởi tạo
+//    - Form1_9_HeThong_NhatKy, trong hàm: khởi tạo
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: khởi tạo
+//    - Form3_2_ThiDua_CaNhan, trong hàm: khởi tạo
+//    - Form4_1_KhenThuong_Vo, trong hàm: TaoForm, khởi tạo
+//    - Form5_1_BaNhat_Vo, trong hàm: khởi tạo
+//    - Form5_2_BaNhat_QuanLy, trong hàm: khởi tạo
+//    - Form6_1_CaiDat_TrangChinh, trong hàm: khởi tạo
+//
+// 2. Hàm BoDauChuThuong được gọi ở 2 tệp:
+//    - Form2_9_PhanLoai_TrungTen, trong hàm: BoDau
+//    - Module_GiaoDien_6_12_CaiDat_BoQuaCanhBaoTyLe, trong hàm: ChuanHoaTimKiem
+//
+// 3. Hàm CauHinhThanhPhienBan được gọi ở 2 tệp:
+//    - Form6_8_CaiDat_TyLeQuyDinhE29, trong hàm: SetupStatusStrip
+//    - Form6_9_CaiDat_TyLeBanChiHuy, trong hàm: SetupStatusStrip
+//
+// 4. Hàm DanhLaiSoThuTuKhenThuongTapThe được gọi ở 2 tệp:
+//    - Form4_3_KhenThuong_TapThe, trong hàm: DanhLaiSoThuTu
+//    - Form4_5_KhenThuong_TapTheNamCu, trong hàm: DanhLaiSoThuTu
+//
+// 5. Hàm DatHienThiAnToan được gọi ở 2 tệp:
+//    - Form4_3_KhenThuong_TapThe, trong hàm: CapNhatTrangThaiNutThaoTac, KiemTraHienThiNutCoChu
+//    - Form4_5_KhenThuong_TapTheNamCu, trong hàm: CapNhatTrangThaiNutThaoTac, KiemTraHienThiNutCoChu
+//
+// 6. Hàm DatRongDanhSach được gọi ở 2 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: CapNhatComboGhiChuTheoBoLocKep
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: ApplyFilter
+//
+// 7. Hàm DinhDangOTienThuong được gọi ở 2 tệp:
+//    - Form4_3_KhenThuong_TapThe, trong hàm: kryptonTextBox_TienThuong_TextChanged
+//    - Form4_5_KhenThuong_TapTheNamCu, trong hàm: kryptonTextBox_TienThuong_TextChanged
+//
+// 8. Hàm DoiFont được gọi ở 5 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: DieuChinhCoChuLabel11
+//    - Form2_7_PhanLoai_KiemTraTyLe, trong hàm: Form2_7_PhanLoai_KiemTraTyLe_Load
+//    - Form4_3_KhenThuong_TapThe, trong hàm: ApDungCoChuDaLuu, kryptonButton2_GiamCoChuRichText_Click, kryptonButton2_TangCoChuRichText_Click
+//    - Form4_5_KhenThuong_TapTheNamCu, trong hàm: ApDungCoChuDaLuu, kryptonButton2_GiamCoChuRichText_Click, kryptonButton2_TangCoChuRichText_Click
+//    - Form5_4_BaNhat_TomTatThanhTich, trong hàm: ApDungCoChuDaLuu, ThayDoiCoChuRichText
+//
+// 9. Hàm GanSuKienTieuDiem được gọi ở 2 tệp:
+//    - Form6_8_CaiDat_TyLeQuyDinhE29, trong hàm: GanDeQuyTextBox
+//    - Form6_9_CaiDat_TyLeBanChiHuy, trong hàm: GanDeQuyTextBox
+//
+// 10. Hàm HienThongBaoCoGio được gọi ở 2 tệp:
+//    - Form6_8_CaiDat_TyLeQuyDinhE29, trong hàm: HienThiThongBao
+//    - Form6_9_CaiDat_TyLeBanChiHuy, trong hàm: HienThiThongBao
+//
+// 11. Hàm QuayVeTrangPhanLoai được gọi ở 2 tệp:
+//    - Form5_2_BaNhat_QuanLy, trong hàm: kryptonButton1_Thoat_Click
+//    - Form5_3_BaNhat_SoVang, trong hàm: kryptonButton1_Thoat_Click
+//
+// 12. Hàm TaoBangKhenThuongTapThe được gọi ở 2 tệp:
+//    - Form4_3_KhenThuong_TapThe, trong hàm: CreateDataTableSchema
+//    - Form4_5_KhenThuong_TapTheNamCu, trong hàm: CreateDataTableSchema
+//
+// 13. Hàm TenCotTheoThang được gọi ở 2 tệp:
+//    - Form3_3_ThiDua_TapThe, trong hàm: LayTenCotTheoThang
+//    - Form3_6_ThiDua_XemTapTheNamCu, trong hàm: LayTenCotTheoThang
+//
+// 14. Hàm VeBieuTuongDongHo được gọi ở 1 tệp:
+//    - Form6_2_CaiDat_DanhSachDonVi, trong hàm: kryptonDataGridView1_DanhSach_DonVi_CellPainting
+// HẾT TÓM TẮT MODULE Module_HamDungChung
+using System.Data;
 using System.Globalization;
 using System.Text;
 using Krypton.Toolkit;

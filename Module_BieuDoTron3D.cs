@@ -1,4 +1,28 @@
-﻿using System.Diagnostics;
+﻿// TÓM TẮT MODULE Module_BieuDoTron3D (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: BieuDoTron3D (class)
+// Được dùng ở 3 tệp: 2 form, 1 module.
+//    Các form gọi: Form1_1_HeThong_DangNhap, Form1_6_HeThong_TrangChu
+//    Các module gọi: Module_GiaoDien_6_10_CaiDat_TyLeBaNhat
+//
+// 1. Lớp BieuDoTron3D được dùng ở 3 tệp:
+//    - Form1_1_HeThong_DangNhap, trong hàm: khởi tạo
+//    - Form1_6_HeThong_TrangChu, trong hàm: KhoiTaoPieChart, VeBieuDoTuBang2
+//    - Module_GiaoDien_6_10_CaiDat_TyLeBaNhat, trong hàm: ThemTheBieuDo
+//
+// 2. Thuộc tính BieuDoTron3D.ChuThichGon được dùng ở 1 tệp:
+//    - Module_GiaoDien_6_10_CaiDat_TyLeBaNhat, trong hàm: ThemTheBieuDo
+//
+// 3. Thuộc tính BieuDoTron3D.GhiChuChuThich được dùng ở 1 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: KhoiTaoPieChart, VeBieuDoTuBang2
+//
+// 4. Thuộc tính BieuDoTron3D.NguonDuLieu được dùng ở 1 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: KhoiTaoPieChart
+//
+// 5. Thuộc tính BieuDoTron3D.NguonLat được dùng ở 2 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: KhoiTaoPieChart
+//    - Module_GiaoDien_6_10_CaiDat_TyLeBaNhat, trong hàm: ThemTheBieuDo
+// HẾT TÓM TẮT MODULE Module_BieuDoTron3D
+using System.Diagnostics;
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
 namespace PhanMemThiDua2026

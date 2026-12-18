@@ -1,4 +1,16 @@
-﻿using System.Diagnostics;
+﻿// TÓM TẮT MODULE Module_DamBaoCauTruc (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_DamBaoCauTruc (static class)
+// Được dùng ở 3 tệp: 3 module.
+//    Các module gọi: Module_BangKhenThuong, Module_CheDoDoiTuong, Module_DanduongGPS
+//
+// 1. Hàm BoSungCotThieu được gọi ở 2 tệp:
+//    - Module_BangKhenThuong, trong hàm: DamBaoMotBang
+//    - Module_CheDoDoiTuong, trong hàm: DamBaoMotTep
+//
+// 2. Hàm DamBaoTatCa được gọi ở 1 tệp:
+//    - Module_DanduongGPS, trong hàm: NapLaiDuongDan
+// HẾT TÓM TẮT MODULE Module_DamBaoCauTruc
+using System.Diagnostics;
 using Microsoft.Data.Sqlite;
 namespace PhanMemThiDua2026
 {

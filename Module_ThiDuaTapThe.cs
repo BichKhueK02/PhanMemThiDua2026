@@ -1,4 +1,118 @@
-﻿using ClosedXML.Excel;
+﻿// TÓM TẮT MODULE Module_ThiDuaTapThe (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_ThiDuaTapThe (static class)
+// Được dùng ở 7 tệp: 3 form, 4 module.
+//    Các form gọi: Form2_2_PhanLoai_DanhSach, Form3_3_ThiDua_TapThe, Form3_5_ThiDua_TapTheNamCu
+//    Các module gọi: Module_DamBaoCauTruc, Module_NapKetQuaTuDonVi, Module_TenCotKhongDau, Module_XuatNhapDuLieuThiDua
+//
+// 1. Hằng Bang được dùng ở 1 tệp:
+//    - Module_DamBaoCauTruc, trong hàm: DamBaoCSDL4
+//
+// 2. Hàm BangTenDonVi.CoTen được gọi ở 1 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: ChayNhapDuLieuTuFileExcelAsync
+//
+// 3. Hàm BoSungCotDonVi được gọi ở 2 tệp:
+//    - Form3_5_ThiDua_TapTheNamCu, trong hàm: LuuDuLieuLichSu
+//    - Module_TenCotKhongDau, trong hàm: ChuanHoaTatCa
+//
+// 4. Biến CacKy được dùng ở 2 tệp:
+//    - Form3_3_ThiDua_TapThe, trong hàm: LoadBangThongKe, _headerMapBangThongKe, kryptonButton_XuatTepExcel_Click
+//    - Form3_5_ThiDua_TapTheNamCu, trong hàm: DongBoTheoOChon, TaiDuLieuVaoDataGridView, XuatTepExcel
+//
+// 5. Hằng CotDonVi được dùng ở 1 tệp:
+//    - Module_XuatNhapDuLieuThiDua, trong hàm: GhiTapTheVoi
+//
+// 6. Hàm DamBaoBang được gọi ở 3 tệp:
+//    - Form3_3_ThiDua_TapThe, trong hàm: DamBaoBangThongKeTonTai
+//    - Module_DamBaoCauTruc, trong hàm: DamBaoCSDL4
+//    - Module_XuatNhapDuLieuThiDua, trong hàm: GhiTapTheVoi
+//
+// 7. Thuộc tính Ddl được dùng ở 1 tệp:
+//    - Module_DamBaoCauTruc, trong hàm: DamBaoCSDL4
+//
+// 8. Hàm DocDongHienThi được gọi ở 2 tệp:
+//    - Form3_3_ThiDua_TapThe, trong hàm: LoadBangThongKe
+//    - Form3_5_ThiDua_TapTheNamCu, trong hàm: TaiDuLieuVaoDataGridView
+//
+// 9. Hàm DocTuExcel được gọi ở 2 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: ChayNhapDuLieuTuFileExcelAsync
+//    - Module_NapKetQuaTuDonVi, trong hàm: NapAsync
+//
+// 10. Lớp DongHienThi được dùng ở 2 tệp:
+//    - Form3_3_ThiDua_TapThe, trong hàm: LoadBangThongKe
+//    - Form3_5_ThiDua_TapTheNamCu, trong hàm: TaiDuLieuVaoDataGridView
+//
+// 11. Thuộc tính DongHienThi.GiaTri được dùng ở 2 tệp:
+//    - Form3_3_ThiDua_TapThe, trong hàm: LoadBangThongKe
+//    - Form3_5_ThiDua_TapTheNamCu, trong hàm: TaiDuLieuVaoDataGridView
+//
+// 12. Thuộc tính DongHienThi.Khoa được dùng ở 2 tệp:
+//    - Form3_3_ThiDua_TapThe, trong hàm: LoadBangThongKe
+//    - Form3_5_ThiDua_TapTheNamCu, trong hàm: TaiDuLieuVaoDataGridView
+//
+// 13. Thuộc tính DongHienThi.Ten được dùng ở 2 tệp:
+//    - Form3_3_ThiDua_TapThe, trong hàm: LoadBangThongKe
+//    - Form3_5_ThiDua_TapTheNamCu, trong hàm: TaiDuLieuVaoDataGridView
+//
+// 14. Hàm Ghi được gọi ở 2 tệp:
+//    - Form3_3_ThiDua_TapThe, trong hàm: kryptonButton1_CapNhat_Click
+//    - Form3_5_ThiDua_TapTheNamCu, trong hàm: LuuDuLieuLichSu
+//
+// 15. Hàm GhiKetQuaTep được gọi ở 2 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: ChayNhapDuLieuTuFileExcelAsync
+//    - Module_NapKetQuaTuDonVi, trong hàm: NapThiDuaTapThe
+//
+// 16. Hằng IdDonViChinh được dùng ở 1 tệp:
+//    - Module_XuatNhapDuLieuThiDua, trong hàm: GhiTapTheVoi
+//
+// 17. Lớp KetQuaDonVi được dùng ở 2 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: ChayNhapDuLieuTuFileExcelAsync
+//    - Module_NapKetQuaTuDonVi, trong hàm: NapAsync, NapThiDuaTapThe
+//
+// 18. Thuộc tính KetQuaDonVi.DonVi được dùng ở 2 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: ChayNhapDuLieuTuFileExcelAsync
+//    - Module_NapKetQuaTuDonVi, trong hàm: NapThiDuaTapThe
+//
+// 19. Thuộc tính KetQuaDonVi.PhanLoai được dùng ở 2 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: ChayNhapDuLieuTuFileExcelAsync
+//    - Module_NapKetQuaTuDonVi, trong hàm: NapThiDuaTapThe
+//
+// 20. Hàm LayBoDoiChieu được gọi ở 1 tệp:
+//    - Module_XuatNhapDuLieuThiDua, trong hàm: GhiTapTheVoi
+//
+// 21. Hàm PhanTichKetQuaTep được gọi ở 2 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: ChayNhapDuLieuTuFileExcelAsync
+//    - Module_NapKetQuaTuDonVi, trong hàm: NapThiDuaTapThe
+//
+// 22. Lớp PhanTichTep được dùng ở 2 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: ChayNhapDuLieuTuFileExcelAsync
+//    - Module_NapKetQuaTuDonVi, trong hàm: NapThiDuaTapThe
+//
+// 23. Thuộc tính PhanTichTep.BangTen được dùng ở 1 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: ChayNhapDuLieuTuFileExcelAsync
+//
+// 24. Thuộc tính PhanTichTep.DonVi được dùng ở 2 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: ChayNhapDuLieuTuFileExcelAsync
+//    - Module_NapKetQuaTuDonVi, trong hàm: NapThiDuaTapThe
+//
+// 25. Thuộc tính PhanTichTep.Ky được dùng ở 1 tệp:
+//    - Module_NapKetQuaTuDonVi, trong hàm: NapThiDuaTapThe
+//
+// 26. Thuộc tính PhanTichTep.Loi được dùng ở 2 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: ChayNhapDuLieuTuFileExcelAsync
+//    - Module_NapKetQuaTuDonVi, trong hàm: NapThiDuaTapThe
+//
+// 27. Hàm TimDonVi được gọi ở 1 tệp:
+//    - Module_XuatNhapDuLieuThiDua, trong hàm: GhiTapTheVoi
+//
+// 28. Biến ValueTuple.Cot được dùng ở 2 tệp:
+//    - Form3_3_ThiDua_TapThe, trong hàm: LoadBangThongKe, _headerMapBangThongKe, kryptonButton_XuatTepExcel_Click
+//    - Form3_5_ThiDua_TapTheNamCu, trong hàm: DongBoTheoOChon, TaiDuLieuVaoDataGridView, XuatTepExcel
+//
+// 29. Biến ValueTuple.TieuDe được dùng ở 2 tệp:
+//    - Form3_3_ThiDua_TapThe, trong hàm: _headerMapBangThongKe, kryptonButton_XuatTepExcel_Click
+//    - Form3_5_ThiDua_TapTheNamCu, trong hàm: DongBoTheoOChon, XuatTepExcel
+// HẾT TÓM TẮT MODULE Module_ThiDuaTapThe
+using ClosedXML.Excel;
 using Microsoft.Data.Sqlite;
 namespace PhanMemThiDua2026
 {

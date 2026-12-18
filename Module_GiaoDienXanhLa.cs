@@ -1,4 +1,200 @@
-﻿using System.ComponentModel;
+﻿// TÓM TẮT MODULE Module_GiaoDienXanhLa (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_GiaoDienXanhLa (static class), KhungXanh (class), TheXanh (class)
+// Được dùng ở 13 tệp: 4 form, 9 module.
+//    Các form gọi: Form3_10_ThiDua_XuatExcelTinhToan, Form3_14_ThiDua_QuanLyQuyetDinh, Form3_15_ThiDua_NapQuyetDinh, Form6_14_CaiDat_GoCaiDat
+//    Các module gọi: Module_GiaoDien_1_2_HeThong_DangKyTaiKhoan, Module_GiaoDien_1_3_HeThong_QuenMatKhau,
+//       Module_GiaoDien_1_7_HeThong_ThongTinNguoiDung, Module_GiaoDien_6_13_CaiDat_PhienBanVaLienHe, Module_GiaoDien_6_14_CaiDat_GoCaiDat,
+//       Module_GiaoDienHopThongTin, Module_HopThoaiViTriSai, Module_HopThoaiXanhLa, Module_QuyetDinhThiDua
+//
+// 1. Hằng CaoDauTrang được dùng ở 9 tệp:
+//    - Form3_15_ThiDua_NapQuyetDinh, trong hàm: DungGiaoDien
+//    - Module_GiaoDien_1_2_HeThong_DangKyTaiKhoan, trong hàm: Dung
+//    - Module_GiaoDien_1_3_HeThong_QuenMatKhau, trong hàm: Dung
+//    - Module_GiaoDien_1_7_HeThong_ThongTinNguoiDung, trong hàm: Dung
+//    - Module_GiaoDien_6_13_CaiDat_PhienBanVaLienHe, trong hàm: Dung, DungKhung
+//    - Module_GiaoDien_6_14_CaiDat_GoCaiDat, trong hàm: Dung
+//    - Module_GiaoDienHopThongTin, trong hàm: Hien
+//    - Module_HopThoaiViTriSai, trong hàm: khởi tạo
+//    - Module_HopThoaiXanhLa, trong hàm: khởi tạo
+//
+// 2. Hàm Chuyen được gọi ở 5 tệp:
+//    - Module_GiaoDien_1_2_HeThong_DangKyTaiKhoan, trong hàm: Dung
+//    - Module_GiaoDien_1_3_HeThong_QuenMatKhau, trong hàm: Dung, khởi tạo
+//    - Module_GiaoDien_1_7_HeThong_ThongTinNguoiDung, trong hàm: Dung
+//    - Module_GiaoDien_6_13_CaiDat_PhienBanVaLienHe, trong hàm: DungKhung
+//    - Module_GiaoDien_6_14_CaiDat_GoCaiDat, trong hàm: Dung
+//
+// 3. Biến FontNhan được dùng ở 3 tệp:
+//    - Form3_14_ThiDua_QuanLyQuyetDinh, trong hàm: HoiNam
+//    - Form3_15_ThiDua_NapQuyetDinh, trong hàm: BangThongTin
+//    - Module_GiaoDien_1_3_HeThong_QuenMatKhau, trong hàm: Dung
+//
+// 4. Biến FontNut được dùng ở 1 tệp:
+//    - Module_GiaoDien_6_13_CaiDat_PhienBanVaLienHe, trong hàm: khởi tạo
+//
+// 5. Biến FontO được dùng ở 4 tệp:
+//    - Form3_14_ThiDua_QuanLyQuyetDinh, trong hàm: DungGiaoDien, HoiNam, HoiTen
+//    - Form3_15_ThiDua_NapQuyetDinh, trong hàm: DungGiaoDien
+//    - Module_GiaoDien_1_2_HeThong_DangKyTaiKhoan, trong hàm: Dung
+//    - Module_GiaoDien_1_3_HeThong_QuenMatKhau, trong hàm: khởi tạo
+//
+// 6. Biến FontTieuDeThe được dùng ở 2 tệp:
+//    - Form3_14_ThiDua_QuanLyQuyetDinh, trong hàm: TieuDeThe
+//    - Form3_15_ThiDua_NapQuyetDinh, trong hàm: TieuDeThe
+//
+// 7. Lớp KhungXanh được dùng ở 6 tệp:
+//    - Module_GiaoDien_1_2_HeThong_DangKyTaiKhoan, trong hàm: Dung
+//    - Module_GiaoDien_1_3_HeThong_QuenMatKhau, trong hàm: Dung
+//    - Module_GiaoDien_1_7_HeThong_ThongTinNguoiDung, trong hàm: Dung
+//    - Module_GiaoDien_6_13_CaiDat_PhienBanVaLienHe, trong hàm: Dung, DungKhung
+//    - Module_GiaoDien_6_14_CaiDat_GoCaiDat, trong hàm: Dung
+//    - Module_GiaoDienHopThongTin, trong hàm: Hien
+//
+// 8. Hàm KieuNhan được gọi ở 5 tệp:
+//    - Module_GiaoDien_1_2_HeThong_DangKyTaiKhoan, trong hàm: ThemCauHoi, ThemO
+//    - Module_GiaoDien_1_3_HeThong_QuenMatKhau, trong hàm: ThemCauHoi, ThemO
+//    - Module_GiaoDien_1_7_HeThong_ThongTinNguoiDung, trong hàm: ThemO
+//    - Module_GiaoDien_6_13_CaiDat_PhienBanVaLienHe, trong hàm: DungThe
+//    - Module_GiaoDien_6_14_CaiDat_GoCaiDat, trong hàm: Dung
+//
+// 9. Hàm KieuNutChinh được gọi ở 5 tệp:
+//    - Form3_10_ThiDua_XuatExcelTinhToan, trong hàm: khởi tạo
+//    - Module_GiaoDien_1_2_HeThong_DangKyTaiKhoan, trong hàm: Dung
+//    - Module_GiaoDien_1_3_HeThong_QuenMatKhau, trong hàm: Dung
+//    - Module_GiaoDien_1_7_HeThong_ThongTinNguoiDung, trong hàm: Dung
+//    - Module_GiaoDien_6_13_CaiDat_PhienBanVaLienHe, trong hàm: Dung
+//
+// 10. Hàm KieuNutNguyHiem được gọi ở 1 tệp:
+//    - Module_GiaoDien_6_14_CaiDat_GoCaiDat, trong hàm: Dung
+//
+// 11. Hàm KieuNutPhu được gọi ở 4 tệp:
+//    - Form3_10_ThiDua_XuatExcelTinhToan, trong hàm: khởi tạo
+//    - Module_GiaoDien_1_2_HeThong_DangKyTaiKhoan, trong hàm: Dung
+//    - Module_GiaoDien_1_3_HeThong_QuenMatKhau, trong hàm: Dung
+//    - Module_GiaoDien_6_14_CaiDat_GoCaiDat, trong hàm: Dung
+//
+// 12. Hàm KieuONhap được gọi ở 4 tệp:
+//    - Module_GiaoDien_1_2_HeThong_DangKyTaiKhoan, trong hàm: ThemO
+//    - Module_GiaoDien_1_7_HeThong_ThongTinNguoiDung, trong hàm: ThemO
+//    - Module_GiaoDien_6_13_CaiDat_PhienBanVaLienHe, trong hàm: DungThe
+//    - Module_GiaoDien_6_14_CaiDat_GoCaiDat, trong hàm: Dung
+//
+// 13. Biến Nen được dùng ở 11 tệp:
+//    - Form3_14_ThiDua_QuanLyQuyetDinh, trong hàm: DungGiaoDien, HoiNam, HoiTen
+//    - Form3_15_ThiDua_NapQuyetDinh, trong hàm: DungGiaoDien
+//    - Module_GiaoDien_1_2_HeThong_DangKyTaiKhoan, trong hàm: Dung
+//    - Module_GiaoDien_1_3_HeThong_QuenMatKhau, trong hàm: Dung
+//    - Module_GiaoDien_1_7_HeThong_ThongTinNguoiDung, trong hàm: Dung
+//    - Module_GiaoDien_6_13_CaiDat_PhienBanVaLienHe, trong hàm: Dung, DungTrang, OnPaint
+//    - Module_GiaoDien_6_14_CaiDat_GoCaiDat, trong hàm: Dung
+//    - Module_GiaoDienHopThongTin, trong hàm: Hien
+//    - Module_HopThoaiViTriSai, trong hàm: OnPaint, khởi tạo
+//    - Module_HopThoaiXanhLa, trong hàm: OnPaint, OnPaintBackground, khởi tạo
+//    - Module_QuyetDinhThiDua, trong hàm: OnPaintBackground
+//
+// 14. Hàm Px được gọi ở 8 tệp:
+//    - Form3_14_ThiDua_QuanLyQuyetDinh, trong hàm: Px
+//    - Form3_15_ThiDua_NapQuyetDinh, trong hàm: Px
+//    - Module_GiaoDien_1_2_HeThong_DangKyTaiKhoan, trong hàm: Dung
+//    - Module_GiaoDien_1_3_HeThong_QuenMatKhau, trong hàm: Dung, OnLayout, OnPaint, ThemO
+//    - Module_GiaoDien_1_7_HeThong_ThongTinNguoiDung, trong hàm: Dung
+//    - Module_GiaoDien_6_13_CaiDat_PhienBanVaLienHe, trong hàm: Dung, DungKhung, OnLayout, OnPaint
+//    - Module_GiaoDien_6_14_CaiDat_GoCaiDat, trong hàm: Dung
+//    - Module_GiaoDienHopThongTin, trong hàm: CaoCua, Hien, OnPaint
+//
+// 15. Hàm TaoDauTrang được gọi ở 9 tệp:
+//    - Form3_15_ThiDua_NapQuyetDinh, trong hàm: DungGiaoDien
+//    - Module_GiaoDien_1_2_HeThong_DangKyTaiKhoan, trong hàm: Dung
+//    - Module_GiaoDien_1_3_HeThong_QuenMatKhau, trong hàm: Dung
+//    - Module_GiaoDien_1_7_HeThong_ThongTinNguoiDung, trong hàm: Dung
+//    - Module_GiaoDien_6_13_CaiDat_PhienBanVaLienHe, trong hàm: Dung
+//    - Module_GiaoDien_6_14_CaiDat_GoCaiDat, trong hàm: Dung
+//    - Module_GiaoDienHopThongTin, trong hàm: Hien
+//    - Module_HopThoaiViTriSai, trong hàm: khởi tạo
+//    - Module_HopThoaiXanhLa, trong hàm: khởi tạo
+//
+// 16. Lớp TheXanh được dùng ở 6 tệp:
+//    - Module_GiaoDien_1_2_HeThong_DangKyTaiKhoan, trong hàm: Dung, ThemCauHoi, ThemO
+//    - Module_GiaoDien_1_3_HeThong_QuenMatKhau, trong hàm: Dung, ThemCauHoi, ThemO
+//    - Module_GiaoDien_1_7_HeThong_ThongTinNguoiDung, trong hàm: Dung, ThemO
+//    - Module_GiaoDien_6_13_CaiDat_PhienBanVaLienHe, trong hàm: DungThe, DungTrang, OnLayout
+//    - Module_GiaoDien_6_14_CaiDat_GoCaiDat, trong hàm: Dung
+//    - Module_GiaoDienHopThongTin, trong hàm: Hien
+//
+// 17. Thuộc tính TheXanh.CaoChuan được dùng ở 2 tệp:
+//    - Module_GiaoDien_6_13_CaiDat_PhienBanVaLienHe, trong hàm: OnLayout
+//    - Module_GiaoDien_6_14_CaiDat_GoCaiDat, trong hàm: Dung
+//
+// 18. Hằng TheXanh.CaoHang được dùng ở 2 tệp:
+//    - Module_GiaoDien_1_3_HeThong_QuenMatKhau, trong hàm: CaoTheCauHoi, CaoTheKetQua
+//    - Module_GiaoDien_1_7_HeThong_ThongTinNguoiDung, trong hàm: CaoThe
+//
+// 19. Hằng TheXanh.CaoTieuDe được dùng ở 3 tệp:
+//    - Module_GiaoDien_1_3_HeThong_QuenMatKhau, trong hàm: CaoTheCauHoi, CaoTheKetQua
+//    - Module_GiaoDien_1_7_HeThong_ThongTinNguoiDung, trong hàm: CaoThe
+//    - Module_GiaoDienHopThongTin, trong hàm: Hien
+//
+// 20. Thuộc tính TheXanh.GianHang được dùng ở 1 tệp:
+//    - Module_GiaoDien_6_14_CaiDat_GoCaiDat, trong hàm: Dung
+//
+// 21. Hằng TheXanh.LeDuoi được dùng ở 4 tệp:
+//    - Module_GiaoDien_1_3_HeThong_QuenMatKhau, trong hàm: CaoTheCauHoi, CaoTheKetQua
+//    - Module_GiaoDien_1_7_HeThong_ThongTinNguoiDung, trong hàm: CaoThe
+//    - Module_GiaoDien_6_14_CaiDat_GoCaiDat, trong hàm: Dung
+//    - Module_GiaoDienHopThongTin, trong hàm: Hien
+//
+// 22. Hằng TheXanh.LeNgang được dùng ở 3 tệp:
+//    - Module_GiaoDien_1_2_HeThong_DangKyTaiKhoan, trong hàm: Dung
+//    - Module_GiaoDien_6_14_CaiDat_GoCaiDat, trong hàm: Dung
+//    - Module_GiaoDienHopThongTin, trong hàm: Hien
+//
+// 23. Hàm TheXanh.Px được gọi ở 5 tệp:
+//    - Module_GiaoDien_1_2_HeThong_DangKyTaiKhoan, trong hàm: Dung
+//    - Module_GiaoDien_1_3_HeThong_QuenMatKhau, trong hàm: Dung
+//    - Module_GiaoDien_1_7_HeThong_ThongTinNguoiDung, trong hàm: Dung
+//    - Module_GiaoDien_6_14_CaiDat_GoCaiDat, trong hàm: Dung
+//    - Module_GiaoDienHopThongTin, trong hàm: Hien
+//
+// 24. Hàm TheXanh.Them được gọi ở 5 tệp:
+//    - Module_GiaoDien_1_2_HeThong_DangKyTaiKhoan, trong hàm: ThemCauHoi, ThemO
+//    - Module_GiaoDien_1_3_HeThong_QuenMatKhau, trong hàm: ThemCauHoi, ThemO
+//    - Module_GiaoDien_1_7_HeThong_ThongTinNguoiDung, trong hàm: ThemO
+//    - Module_GiaoDien_6_13_CaiDat_PhienBanVaLienHe, trong hàm: DungThe
+//    - Module_GiaoDien_6_14_CaiDat_GoCaiDat, trong hàm: Dung
+//
+// 25. Hàm TheXanh.ThemTuDo được gọi ở 5 tệp:
+//    - Module_GiaoDien_1_2_HeThong_DangKyTaiKhoan, trong hàm: Dung
+//    - Module_GiaoDien_1_3_HeThong_QuenMatKhau, trong hàm: Dung
+//    - Module_GiaoDien_1_7_HeThong_ThongTinNguoiDung, trong hàm: Dung
+//    - Module_GiaoDien_6_14_CaiDat_GoCaiDat, trong hàm: Dung
+//    - Module_GiaoDienHopThongTin, trong hàm: Hien
+//
+// 26. Hàm Tim được gọi ở 5 tệp:
+//    - Module_GiaoDien_1_2_HeThong_DangKyTaiKhoan, trong hàm: Dung, ThemCauHoi, ThemO
+//    - Module_GiaoDien_1_3_HeThong_QuenMatKhau, trong hàm: Dung, ThemCauHoi, ThemO
+//    - Module_GiaoDien_1_7_HeThong_ThongTinNguoiDung, trong hàm: Dung, ThemO
+//    - Module_GiaoDien_6_13_CaiDat_PhienBanVaLienHe, trong hàm: Dung, DungThe, DungTrang
+//    - Module_GiaoDien_6_14_CaiDat_GoCaiDat, trong hàm: Dung
+//
+// 27. Biến Vien được dùng ở 6 tệp:
+//    - Form6_14_CaiDat_GoCaiDat, trong hàm: NormalBorderColor
+//    - Module_GiaoDien_1_3_HeThong_QuenMatKhau, trong hàm: OnPaint
+//    - Module_GiaoDien_6_13_CaiDat_PhienBanVaLienHe, trong hàm: OnPaint
+//    - Module_HopThoaiViTriSai, trong hàm: OnPaint, khởi tạo
+//    - Module_HopThoaiXanhLa, trong hàm: OnPaint, OnPaintBackground, khởi tạo
+//    - Module_QuyetDinhThiDua, trong hàm: OnPaint, OnPaintBackground
+//
+// 28. Hàm VienKhiChon được gọi ở 2 tệp:
+//    - Module_GiaoDien_1_2_HeThong_DangKyTaiKhoan, trong hàm: ThemO
+//    - Module_GiaoDien_1_7_HeThong_ThongTinNguoiDung, trong hàm: ThemO
+//
+// 29. Biến XanhRe được dùng ở 4 tệp:
+//    - Module_GiaoDien_1_2_HeThong_DangKyTaiKhoan, trong hàm: Dung
+//    - Module_GiaoDien_1_3_HeThong_QuenMatKhau, trong hàm: Dung
+//    - Module_GiaoDien_6_13_CaiDat_PhienBanVaLienHe, trong hàm: OnPaint
+//    - Module_QuyetDinhThiDua, trong hàm: GanCombo, OnPaint
+// HẾT TÓM TẮT MODULE Module_GiaoDienXanhLa
+using System.ComponentModel;
 using System.Drawing.Drawing2D;
 using Krypton.Toolkit;
 using Color = System.Drawing.Color;

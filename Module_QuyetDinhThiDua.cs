@@ -1,4 +1,110 @@
-﻿using PdfiumViewer;
+﻿// TÓM TẮT MODULE Module_QuyetDinhThiDua (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: QuyetDinhThiDua (record), Module_QuyetDinhThiDua (partial static class), KhungTheQD (class), KhungVienBoGoc (class), OHienThiBoGoc (class), Module_GiaoDienQuyetDinh (static class), ThanhXanhQD (class)
+// Được dùng ở 2 tệp: 2 form.
+//    Các form gọi: Form3_14_ThiDua_QuanLyQuyetDinh, Form3_15_ThiDua_NapQuyetDinh
+//
+// 1. Hàm ChuyenNam được gọi ở 1 tệp:
+//    - Form3_14_ThiDua_QuanLyQuyetDinh, trong hàm: DoiNamQuyetDinh
+//
+// 2. Hàm DinhDangDungLuong được gọi ở 2 tệp:
+//    - Form3_14_ThiDua_QuanLyQuyetDinh, trong hàm: ChuMoTa, DatTrangThaiXem, LamMoiAsync
+//    - Form3_15_ThiDua_NapQuyetDinh, trong hàm: CapNhatTomTat, TaoMuc
+//
+// 3. Hàm DoanNam được gọi ở 1 tệp:
+//    - Form3_15_ThiDua_NapQuyetDinh, trong hàm: TaoMuc
+//
+// 4. Hàm DoiNamCaThuMuc được gọi ở 1 tệp:
+//    - Form3_14_ThiDua_QuanLyQuyetDinh, trong hàm: DoiNamCaThuMuc
+//
+// 5. Hàm DoiTen được gọi ở 1 tệp:
+//    - Form3_14_ThiDua_QuanLyQuyetDinh, trong hàm: DoiTenQuyetDinh
+//
+// 6. Lớp KhungTheQD được dùng ở 2 tệp:
+//    - Form3_14_ThiDua_QuanLyQuyetDinh, trong hàm: DungGiaoDien, TaoTheThongTin
+//    - Form3_15_ThiDua_NapQuyetDinh, trong hàm: DungGiaoDien, DungTheTep
+//
+// 7. Lớp KhungVienBoGoc được dùng ở 2 tệp:
+//    - Form3_14_ThiDua_QuanLyQuyetDinh, trong hàm: DungGiaoDien
+//    - Form3_15_ThiDua_NapQuyetDinh, trong hàm: DungTheTep
+//
+// 8. Hàm KiemTraMoThuAsync được gọi ở 1 tệp:
+//    - Form3_15_ThiDua_NapQuyetDinh, trong hàm: KiemTraMucAsync
+//
+// 9. Hàm KiemTraNhanhAsync được gọi ở 1 tệp:
+//    - Form3_15_ThiDua_NapQuyetDinh, trong hàm: KiemTraMucAsync
+//
+// 10. Hàm LietKe được gọi ở 1 tệp:
+//    - Form3_14_ThiDua_QuanLyQuyetDinh, trong hàm: LamMoiAsync
+//
+// 11. Hàm Module_GiaoDienQuyetDinh.GanCombo được gọi ở 2 tệp:
+//    - Form3_14_ThiDua_QuanLyQuyetDinh, trong hàm: DungGiaoDien, HoiNam
+//    - Form3_15_ThiDua_NapQuyetDinh, trong hàm: DungGiaoDien
+//
+// 12. Hàm NapAsync được gọi ở 1 tệp:
+//    - Form3_15_ThiDua_NapQuyetDinh, trong hàm: NapAsync
+//
+// 13. Hàm NgayDep được gọi ở 1 tệp:
+//    - Form3_14_ThiDua_QuanLyQuyetDinh, trong hàm: ChuMoTa, DatTrangThaiXem
+//
+// 14. Lớp QuyetDinhThiDua được dùng ở 2 tệp:
+//    - Form3_14_ThiDua_QuanLyQuyetDinh, trong hàm: ChonNutAsync, ChonSauKhiDungAsync, ChuMoTa, DatTrangThaiXem, DoiNamQuyetDinh, DoiTenQuyetDinh,
+//         và 9 hàm khác
+//    - Form3_15_ThiDua_NapQuyetDinh, trong hàm: KiemTraMucAsync, NapAsync
+//
+// 15. Thuộc tính QuyetDinhThiDua.DungLuong được dùng ở 1 tệp:
+//    - Form3_14_ThiDua_QuanLyQuyetDinh, trong hàm: ChuMoTa, DatTrangThaiXem, LamMoiAsync
+//
+// 16. Thuộc tính QuyetDinhThiDua.DuongDan được dùng ở 1 tệp:
+//    - Form3_14_ThiDua_QuanLyQuyetDinh, trong hàm: ChonNutAsync, DoiNamQuyetDinh, DoiTenQuyetDinh, DungCay, LamMoiAsync, MoHopNap, và 2 hàm khác
+//
+// 17. Thuộc tính QuyetDinhThiDua.MaSo được dùng ở 1 tệp:
+//    - Form3_14_ThiDua_QuanLyQuyetDinh, trong hàm: DatTrangThaiXem
+//
+// 18. Thuộc tính QuyetDinhThiDua.MayNap được dùng ở 1 tệp:
+//    - Form3_14_ThiDua_QuanLyQuyetDinh, trong hàm: ChuMoTa, DatTrangThaiXem
+//
+// 19. Thuộc tính QuyetDinhThiDua.Nam được dùng ở 2 tệp:
+//    - Form3_14_ThiDua_QuanLyQuyetDinh, trong hàm: DatTrangThaiXem, DoiNamCaThuMuc, DoiNamQuyetDinh, DungCay, LamMoiAsync, MoHopNap, và 3 hàm khác
+//    - Form3_15_ThiDua_NapQuyetDinh, trong hàm: KiemTraMucAsync
+//
+// 20. Thuộc tính QuyetDinhThiDua.NgayNap được dùng ở 1 tệp:
+//    - Form3_14_ThiDua_QuanLyQuyetDinh, trong hàm: ChuMoTa, DatTrangThaiXem, MoHopNap
+//
+// 21. Thuộc tính QuyetDinhThiDua.Stt được dùng ở 2 tệp:
+//    - Form3_14_ThiDua_QuanLyQuyetDinh, trong hàm: MoHopNap, TenNut
+//    - Form3_15_ThiDua_NapQuyetDinh, trong hàm: KiemTraMucAsync, NapAsync
+//
+// 22. Thuộc tính QuyetDinhThiDua.TaiKhoanNap được dùng ở 1 tệp:
+//    - Form3_14_ThiDua_QuanLyQuyetDinh, trong hàm: ChuMoTa
+//
+// 23. Thuộc tính QuyetDinhThiDua.TenGoc được dùng ở 1 tệp:
+//    - Form3_14_ThiDua_QuanLyQuyetDinh, trong hàm: ChonNutAsync, ChuMoTa, DoiTenQuyetDinh, TenNut
+//
+// 24. Thuộc tính QuyetDinhThiDua.TenHienThi được dùng ở 1 tệp:
+//    - Form3_14_ThiDua_QuanLyQuyetDinh, trong hàm: ChonNutAsync, ChuMoTa, DoiTenQuyetDinh, TenNut
+//
+// 25. Lớp ThanhXanhQD được dùng ở 1 tệp:
+//    - Form3_15_ThiDua_NapQuyetDinh, trong hàm: DungTheTep, _tienDo
+//
+// 26. Thuộc tính ThanhXanhQD.TyLe được dùng ở 1 tệp:
+//    - Form3_15_ThiDua_NapQuyetDinh, trong hàm: NapAsync
+//
+// 27. Hàm TimTrungAsync được gọi ở 1 tệp:
+//    - Form3_15_ThiDua_NapQuyetDinh, trong hàm: KiemTraMucAsync
+//
+// 28. Hàm TinhBamAsync được gọi ở 1 tệp:
+//    - Form3_15_ThiDua_NapQuyetDinh, trong hàm: KiemTraMucAsync
+//
+// 29. Hàm Xoa được gọi ở 1 tệp:
+//    - Form3_14_ThiDua_QuanLyQuyetDinh, trong hàm: XoaQuyetDinh
+//
+// 30. Hàm XoaCaNam được gọi ở 1 tệp:
+//    - Form3_14_ThiDua_QuanLyQuyetDinh, trong hàm: XoaCaNam
+//
+// 31. Hàm XuatTatCaAsync được gọi ở 1 tệp:
+//    - Form3_14_ThiDua_QuanLyQuyetDinh, trong hàm: XuatTatCaKho
+// HẾT TÓM TẮT MODULE Module_QuyetDinhThiDua
+using PdfiumViewer;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;

@@ -1,4 +1,21 @@
-﻿using System.Diagnostics;
+﻿// TÓM TẮT MODULE Module_GiaoDien_2_8_PhanLoai_PhanTichQuanSo (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_GiaoDien_2_8_PhanLoai_PhanTichQuanSo (static class), BieuDoCot3DF26 (class)
+// Được dùng ở 1 tệp: 1 form.
+//    Các form gọi: Form2_8_PhanLoai_PhanTichQuanSo
+//
+// 1. Hàm ApDung được gọi ở 1 tệp:
+//    - Form2_8_PhanLoai_PhanTichQuanSo, trong hàm: khởi tạo
+//
+// 2. Lớp BieuDoCot3DF26 được dùng ở 1 tệp:
+//    - Form2_8_PhanLoai_PhanTichQuanSo, trong hàm: _bieuDo
+//
+// 3. Hàm BieuDoCot3DF26.DatDuLieu được gọi ở 1 tệp:
+//    - Form2_8_PhanLoai_PhanTichQuanSo, trong hàm: HienThi
+//
+// 4. Kiểu Dong được dùng ở 1 tệp:
+//    - Form2_8_PhanLoai_PhanTichQuanSo, trong hàm: (khai báo KetQuaPhanTich), DocVaPhanTich
+// HẾT TÓM TẮT MODULE Module_GiaoDien_2_8_PhanLoai_PhanTichQuanSo
+using System.Diagnostics;
 using System.Drawing.Drawing2D;
 using Color = System.Drawing.Color;
 using Font = System.Drawing.Font;

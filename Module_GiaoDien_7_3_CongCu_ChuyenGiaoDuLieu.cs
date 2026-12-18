@@ -1,4 +1,39 @@
-﻿// Tệp gộp (2026-11-30) từ 2 module: Module_GiaoDien_7_3_CongCu_ChuyenGiaoDuLieu, Module_ChuyenGiaoDuLieuWebProgressBar. Mỗi phần sau phần đầu bắt đầu bằng dòng "═══ Phần gộp từ ...".
+﻿// TÓM TẮT MODULE Module_GiaoDien_7_3_CongCu_ChuyenGiaoDuLieu (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_GiaoDien_7_3_CongCu_ChuyenGiaoDuLieu (class), TrangThaiTienTrinh (enum), Module_ChuyenGiaoDuLieuWebProgressBar (class)
+// Được dùng ở 1 tệp: 1 form.
+//    Các form gọi: Form7_3_CongCu_ChuyenGiaoDuLieu
+//
+// 1. Hàm ApDung được gọi ở 1 tệp:
+//    - Form7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: khởi tạo
+//
+// 2. Lớp Module_ChuyenGiaoDuLieuWebProgressBar được dùng ở 1 tệp:
+//    - Form7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: InitializeComponent (Designer), prb_TienTrinhChuyenGiao (Designer)
+//
+// 3. Hàm Module_ChuyenGiaoDuLieuWebProgressBar.BaoTienDo được gọi ở 1 tệp:
+//    - Form7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: ChayCacBuocAsync
+//
+// 4. Hàm Module_ChuyenGiaoDuLieuWebProgressBar.BatDau được gọi ở 1 tệp:
+//    - Form7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: ChayCacBuocAsync, HienThanhTienTrinh
+//
+// 5. Hàm Module_ChuyenGiaoDuLieuWebProgressBar.DatLai được gọi ở 1 tệp:
+//    - Form7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: AnThanhTienTrinhSauKhiXongAsync, GiaiPhongTaiNguonForm
+//
+// 6. Hàm Module_ChuyenGiaoDuLieuWebProgressBar.HoanTat được gọi ở 1 tệp:
+//    - Form7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: BaoLoiHeThongAsync, HienThiKetQuaAsync, ThucThiTacVuAsync
+//
+// 7. Kiểu enum TrangThaiTienTrinh được dùng ở 1 tệp:
+//    - Form7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: HienThiKetQuaAsync
+//
+// 8. Giá trị TrangThaiTienTrinh.CanhBao được dùng ở 1 tệp:
+//    - Form7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: HienThiKetQuaAsync, ThucThiTacVuAsync
+//
+// 9. Giá trị TrangThaiTienTrinh.Loi được dùng ở 1 tệp:
+//    - Form7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: BaoLoiHeThongAsync
+//
+// 10. Giá trị TrangThaiTienTrinh.ThanhCong được dùng ở 1 tệp:
+//    - Form7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: HienThiKetQuaAsync
+// HẾT TÓM TẮT MODULE Module_GiaoDien_7_3_CongCu_ChuyenGiaoDuLieu
+// Tệp gộp (2026-11-30) từ 2 module: Module_GiaoDien_7_3_CongCu_ChuyenGiaoDuLieu, Module_ChuyenGiaoDuLieuWebProgressBar. Mỗi phần sau phần đầu bắt đầu bằng dòng "═══ Phần gộp từ ...".
 using System.Drawing.Drawing2D;
 using System.Reflection;
 using Color = System.Drawing.Color;

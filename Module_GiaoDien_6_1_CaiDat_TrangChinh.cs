@@ -1,4 +1,33 @@
-﻿// Tệp gộp (2026-11-30) từ 4 module: Module_GiaoDien_6_1_CaiDat_TrangChinh, Module_TabWeb, Module_ComboWebF12, Module_BieuTuongCaiDat. Mỗi phần sau phần đầu bắt đầu bằng dòng "═══ Phần gộp từ ...".
+﻿// TÓM TẮT MODULE Module_GiaoDien_6_1_CaiDat_TrangChinh (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_GiaoDien_6_1_CaiDat_TrangChinh (static class), Module_TabWeb (static class), Module_ComboWebF12 (static class), OComboWebF12 (class), PopupDanhSachF12 (class), Module_BieuTuongCaiDat (static class)
+// Được dùng ở 9 tệp: 2 form, 7 module.
+//    Các form gọi: Form4_6_KhenThuong_ChiTiet, Form6_1_CaiDat_TrangChinh
+//    Các module gọi: Module_GiaoDien_1_2_HeThong_DangKyTaiKhoan, Module_GiaoDien_1_3_HeThong_QuenMatKhau, Module_GiaoDien_4_3_KhenThuong_TapThe,
+//       Module_GiaoDien_4_5_KhenThuong_TapTheNamCu, Module_GiaoDien_6_2_CaiDat_DanhSachDonVi, Module_GiaoDien_7_1_CongCu_SucKhoeCSDL,
+//       Module_QuyetDinhThiDua
+//
+// 1. Hàm ApDung được gọi ở 1 tệp:
+//    - Form6_1_CaiDat_TrangChinh, trong hàm: khởi tạo
+//
+// 2. Hàm DatKieuNut được gọi ở 1 tệp:
+//    - Module_GiaoDien_7_1_CongCu_SucKhoeCSDL, trong hàm: ChinhNut
+//
+// 3. Hàm Module_BieuTuongCaiDat.ApDung được gọi ở 1 tệp:
+//    - Form6_1_CaiDat_TrangChinh, trong hàm: khởi tạo
+//
+// 4. Hàm Module_ComboWebF12.ApDung được gọi ở 2 tệp:
+//    - Form4_6_KhenThuong_ChiTiet, trong hàm: khởi tạo
+//    - Form6_1_CaiDat_TrangChinh, trong hàm: Form6_1_CaiDat_TrangChinh_Load
+//
+// 5. Hàm OComboWebF12.Gan được gọi ở 6 tệp:
+//    - Module_GiaoDien_1_2_HeThong_DangKyTaiKhoan, trong hàm: Dung
+//    - Module_GiaoDien_1_3_HeThong_QuenMatKhau, trong hàm: Dung
+//    - Module_GiaoDien_4_3_KhenThuong_TapThe, trong hàm: BoTronCacCombo
+//    - Module_GiaoDien_4_5_KhenThuong_TapTheNamCu, trong hàm: BoTronCacCombo
+//    - Module_GiaoDien_6_2_CaiDat_DanhSachDonVi, trong hàm: ThemPhanChiHuy
+//    - Module_QuyetDinhThiDua, trong hàm: GanCombo
+// HẾT TÓM TẮT MODULE Module_GiaoDien_6_1_CaiDat_TrangChinh
+// Tệp gộp (2026-11-30) từ 4 module: Module_GiaoDien_6_1_CaiDat_TrangChinh, Module_TabWeb, Module_ComboWebF12, Module_BieuTuongCaiDat. Mỗi phần sau phần đầu bắt đầu bằng dòng "═══ Phần gộp từ ...".
 using Krypton.Toolkit;
 using System.Diagnostics;
 using System.Drawing.Drawing2D;

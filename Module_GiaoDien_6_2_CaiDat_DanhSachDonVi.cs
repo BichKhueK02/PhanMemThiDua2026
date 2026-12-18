@@ -1,4 +1,24 @@
-﻿using System.Diagnostics;
+﻿// TÓM TẮT MODULE Module_GiaoDien_6_2_CaiDat_DanhSachDonVi (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_GiaoDien_6_2_CaiDat_DanhSachDonVi (static class)
+// Được dùng ở 1 tệp: 1 form.
+//    Các form gọi: Form6_2_CaiDat_DanhSachDonVi
+//
+// 1. Hàm ApDung được gọi ở 1 tệp:
+//    - Form6_2_CaiDat_DanhSachDonVi, trong hàm: khởi tạo
+//
+// 2. Lớp PhanChiHuy được dùng ở 1 tệp:
+//    - Form6_2_CaiDat_DanhSachDonVi, trong hàm: _chiHuy
+//
+// 3. Biến PhanChiHuy.CboDonVi được dùng ở 1 tệp:
+//    - Form6_2_CaiDat_DanhSachDonVi, trong hàm: DonViChiHuyDangChon, NapDonViChiHuyAsync, khởi tạo
+//
+// 4. Biến PhanChiHuy.LblQuanSo được dùng ở 1 tệp:
+//    - Form6_2_CaiDat_DanhSachDonVi, trong hàm: CapNhatThongTinChiHuy, CboDonViChiHuy_SelectedIndexChanged
+//
+// 5. Hàm ThemPhanChiHuy được gọi ở 1 tệp:
+//    - Form6_2_CaiDat_DanhSachDonVi, trong hàm: khởi tạo
+// HẾT TÓM TẮT MODULE Module_GiaoDien_6_2_CaiDat_DanhSachDonVi
+using System.Diagnostics;
 using Color = System.Drawing.Color;
 using Font = System.Drawing.Font;
 using static PhanMemThiDua2026.Module_GiaoDienChung;

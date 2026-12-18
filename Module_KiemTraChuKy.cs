@@ -1,3 +1,50 @@
+// TÓM TẮT MODULE Module_KiemTraChuKy (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_KiemTraChuKy (static class)
+// Được dùng ở 5 tệp: 2 form, 3 module.
+//    Các form gọi: Form_CapKhoa, Form6_13_CaiDat_PhienBanVaLienHe
+//    Các module gọi: Module_CapKhoaDichVu, Module_DatabaseBackup, Module_GiaoDien_6_14_CaiDat_GoCaiDat
+//
+// 1. Hàm KhoaVaKiemTraTepDiKem được gọi ở 3 tệp:
+//    - Form_CapKhoa, trong hàm: TaoYeuCauVaCapTuDong
+//    - Module_CapKhoaDichVu, trong hàm: KhoiChay
+//    - Module_GiaoDien_6_14_CaiDat_GoCaiDat, trong hàm: KhoiChay
+//
+// 2. Hàm KiemTra được gọi ở 2 tệp:
+//    - Form6_13_CaiDat_PhienBanVaLienHe, trong hàm: KiemTraChuKySo
+//    - Module_DatabaseBackup, trong hàm: DocChungThu
+//
+// 3. Kiểu enum TrangThai được dùng ở 2 tệp:
+//    - Form6_13_CaiDat_PhienBanVaLienHe, trong hàm: KiemTraChuKySo
+//    - Module_DatabaseBackup, trong hàm: DocChungThu
+//
+// 4. Giá trị TrangThai.BiSua được dùng ở 2 tệp:
+//    - Form6_13_CaiDat_PhienBanVaLienHe, trong hàm: KiemTraChuKySo
+//    - Module_DatabaseBackup, trong hàm: DocChungThu
+//
+// 5. Giá trị TrangThai.ChuaKy được dùng ở 2 tệp:
+//    - Form6_13_CaiDat_PhienBanVaLienHe, trong hàm: KiemTraChuKySo
+//    - Module_DatabaseBackup, trong hàm: DocChungThu
+//
+// 6. Giá trị TrangThai.ChuaTinCay được dùng ở 2 tệp:
+//    - Form6_13_CaiDat_PhienBanVaLienHe, trong hàm: KiemTraChuKySo
+//    - Module_DatabaseBackup, trong hàm: DocChungThu
+//
+// 7. Giá trị TrangThai.DaThuHoi được dùng ở 2 tệp:
+//    - Form6_13_CaiDat_PhienBanVaLienHe, trong hàm: KiemTraChuKySo
+//    - Module_DatabaseBackup, trong hàm: DocChungThu
+//
+// 8. Giá trị TrangThai.HetHan được dùng ở 2 tệp:
+//    - Form6_13_CaiDat_PhienBanVaLienHe, trong hàm: KiemTraChuKySo
+//    - Module_DatabaseBackup, trong hàm: DocChungThu
+//
+// 9. Giá trị TrangThai.HopLe được dùng ở 2 tệp:
+//    - Form6_13_CaiDat_PhienBanVaLienHe, trong hàm: KiemTraChuKySo
+//    - Module_DatabaseBackup, trong hàm: DocChungThu
+//
+// 10. Giá trị TrangThai.KhacNguoiPhatHanh được dùng ở 2 tệp:
+//    - Form6_13_CaiDat_PhienBanVaLienHe, trong hàm: KiemTraChuKySo
+//    - Module_DatabaseBackup, trong hàm: DocChungThu
+// HẾT TÓM TẮT MODULE Module_KiemTraChuKy
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;

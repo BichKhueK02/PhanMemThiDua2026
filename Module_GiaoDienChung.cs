@@ -1,4 +1,129 @@
-﻿using System.Drawing.Drawing2D;
+﻿// TÓM TẮT MODULE Module_GiaoDienChung (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_GiaoDienChung (static class), Module_FormKhongVien (static class)
+// Được dùng ở 27 tệp: 1 form, 26 module.
+//    Các form gọi: Form7_2_CongCu_CauHinhCSDL
+//    Các module gọi: Module_GiaoDien_1_6_HeThong_TrangChu, Module_GiaoDien_1_8_HeThong_TaiKhoanDaDangKy, Module_GiaoDien_1_9_HeThong_NhatKy,
+//       Module_GiaoDien_2_2_PhanLoai_DanhSach, Module_GiaoDien_2_3_PhanLoai_NhapCBCS, Module_GiaoDien_2_10_PhanLoai_CBCSTrongDienQuanLy,
+//       Module_GiaoDien_3_2_ThiDua_CaNhan, Module_GiaoDien_3_3_ThiDua_TapThe, Module_GiaoDien_3_4_ThiDua_CaNhanNamCu,
+//       Module_GiaoDien_3_8_ThiDua_KetQuaTuan, Module_GiaoDien_3_9_ThiDua_TinhPhanLoaiThang, Module_GiaoDien_4_2_KhenThuong_CaNhan,
+//       Module_GiaoDien_4_3_KhenThuong_TapThe, Module_GiaoDien_4_5_KhenThuong_TapTheNamCu, Module_GiaoDien_5_2_3_BaNhat_QuanLyVaSoVang,
+//       Module_GiaoDien_6_1_CaiDat_TrangChinh, Module_GiaoDien_6_2_CaiDat_DanhSachDonVi, Module_GiaoDien_6_3_CaiDat_DonViTrucThuoc,
+//       Module_GiaoDien_6_5_CaiDat_ChiHuyKyDuyet, Module_GiaoDien_6_6_CaiDat_TinhThanhPho, Module_GiaoDien_6_7_CaiDat_LichXet,
+//       Module_GiaoDien_6_8_CaiDat_TyLeQuyDinhE29, Module_GiaoDien_6_9_CaiDat_TyLeBanChiHuy, Module_GiaoDien_6_10_CaiDat_TyLeBaNhat,
+//       Module_GiaoDien_6_11_CaiDat_TyLeXetThiDuaNam, Module_KhoiDongLai
+//
+// 1. Hàm BocControlBangThe được gọi ở 2 tệp:
+//    - Module_GiaoDien_4_3_KhenThuong_TapThe, trong hàm: BocCacThe
+//    - Module_GiaoDien_4_5_KhenThuong_TapTheNamCu, trong hàm: BocCacThe
+//
+// 2. Hàm DatCot được gọi ở 2 tệp:
+//    - Module_GiaoDien_2_2_PhanLoai_DanhSach, trong hàm: CanHangTren
+//    - Module_GiaoDien_6_1_CaiDat_TrangChinh, trong hàm: CanTabThongSo, CanTabTieuDe
+//
+// 3. Hàm DatHang được gọi ở 2 tệp:
+//    - Module_GiaoDien_2_2_PhanLoai_DanhSach, trong hàm: CanHangTren
+//    - Module_GiaoDien_6_1_CaiDat_TrangChinh, trong hàm: CanBoCuc, CanTabThongSo, CanTabTieuDe
+//
+// 4. Hàm KieuNutBoTron được gọi ở 20 tệp:
+//    - Module_GiaoDien_1_6_HeThong_TrangChu, trong hàm: KieuNut
+//    - Module_GiaoDien_1_8_HeThong_TaiKhoanDaDangKy, trong hàm: KieuNut
+//    - Module_GiaoDien_1_9_HeThong_NhatKy, trong hàm: KieuNut
+//    - Module_GiaoDien_3_2_ThiDua_CaNhan, trong hàm: KieuNut
+//    - Module_GiaoDien_3_3_ThiDua_TapThe, trong hàm: KieuNut
+//    - Module_GiaoDien_3_4_ThiDua_CaNhanNamCu, trong hàm: KieuNut
+//    - Module_GiaoDien_3_8_ThiDua_KetQuaTuan, trong hàm: KieuNut
+//    - Module_GiaoDien_4_2_KhenThuong_CaNhan, trong hàm: KieuNut
+//    - Module_GiaoDien_4_3_KhenThuong_TapThe, trong hàm: KieuNut
+//    - Module_GiaoDien_4_5_KhenThuong_TapTheNamCu, trong hàm: KieuNut
+//    - Module_GiaoDien_5_2_3_BaNhat_QuanLyVaSoVang, trong hàm: KieuNut
+//    - Module_GiaoDien_6_2_CaiDat_DanhSachDonVi, trong hàm: KieuNut
+//    - Module_GiaoDien_6_3_CaiDat_DonViTrucThuoc, trong hàm: KieuNut
+//    - Module_GiaoDien_6_5_CaiDat_ChiHuyKyDuyet, trong hàm: KieuNut
+//    - Module_GiaoDien_6_6_CaiDat_TinhThanhPho, trong hàm: KieuNut
+//    - Module_GiaoDien_6_7_CaiDat_LichXet, trong hàm: KieuNut
+//    - Module_GiaoDien_6_8_CaiDat_TyLeQuyDinhE29, trong hàm: KieuNut
+//    - Module_GiaoDien_6_9_CaiDat_TyLeBanChiHuy, trong hàm: KieuNut
+//    - Module_GiaoDien_6_10_CaiDat_TyLeBaNhat, trong hàm: KieuNut
+//    - Module_GiaoDien_6_11_CaiDat_TyLeXetThiDuaNam, trong hàm: KieuNut
+//
+// 5. Hàm KieuNutVienDeuTrangThai được gọi ở 3 tệp:
+//    - Module_GiaoDien_2_2_PhanLoai_DanhSach, trong hàm: KieuNut
+//    - Module_GiaoDien_2_3_PhanLoai_NhapCBCS, trong hàm: KieuNut
+//    - Module_GiaoDien_2_10_PhanLoai_CBCSTrongDienQuanLy, trong hàm: KieuNut
+//
+// 6. Hàm KieuVienOBoTron được gọi ở 12 tệp:
+//    - Module_GiaoDien_1_9_HeThong_NhatKy, trong hàm: KieuOKrypton
+//    - Module_GiaoDien_3_2_ThiDua_CaNhan, trong hàm: KieuVienO
+//    - Module_GiaoDien_3_4_ThiDua_CaNhanNamCu, trong hàm: KieuVienO
+//    - Module_GiaoDien_4_2_KhenThuong_CaNhan, trong hàm: KieuVienO
+//    - Module_GiaoDien_4_3_KhenThuong_TapThe, trong hàm: KieuVienO
+//    - Module_GiaoDien_4_5_KhenThuong_TapTheNamCu, trong hàm: KieuVienO
+//    - Module_GiaoDien_6_2_CaiDat_DanhSachDonVi, trong hàm: KieuOKrypton
+//    - Module_GiaoDien_6_5_CaiDat_ChiHuyKyDuyet, trong hàm: KieuOKrypton
+//    - Module_GiaoDien_6_8_CaiDat_TyLeQuyDinhE29, trong hàm: KieuOKrypton
+//    - Module_GiaoDien_6_9_CaiDat_TyLeBanChiHuy, trong hàm: KieuOKrypton
+//    - Module_GiaoDien_6_10_CaiDat_TyLeBaNhat, trong hàm: KieuOKrypton
+//    - Module_GiaoDien_6_11_CaiDat_TyLeXetThiDuaNam, trong hàm: KieuOKrypton
+//
+// 7. Hàm MauLuoiSauNap được gọi ở 2 tệp:
+//    - Module_GiaoDien_5_2_3_BaNhat_QuanLyVaSoVang, trong hàm: MauSauNap
+//    - Module_GiaoDien_6_3_CaiDat_DonViTrucThuoc, trong hàm: MauSauNap
+//
+// 8. Hàm Module_FormKhongVien.ApDung được gọi ở 1 tệp:
+//    - Form7_2_CongCu_CauHinhCSDL, trong hàm: khởi tạo
+//
+// 9. Hàm Module_FormKhongVien.BoGocCoVien được gọi ở 1 tệp:
+//    - Module_KhoiDongLai, trong hàm: khởi tạo
+//
+// 10. Hàm TatCa được gọi ở 12 tệp:
+//    - Module_GiaoDien_1_6_HeThong_TrangChu, trong hàm: BoTronCacCombo, CanBoCuc
+//    - Module_GiaoDien_1_9_HeThong_NhatKy, trong hàm: BoTronCacCombo
+//    - Module_GiaoDien_3_2_ThiDua_CaNhan, trong hàm: BoTronCacCombo
+//    - Module_GiaoDien_3_3_ThiDua_TapThe, trong hàm: BoTronCacCombo
+//    - Module_GiaoDien_3_4_ThiDua_CaNhanNamCu, trong hàm: BoTronCacCombo
+//    - Module_GiaoDien_3_9_ThiDua_TinhPhanLoaiThang, trong hàm: BoTronCacCombo
+//    - Module_GiaoDien_4_2_KhenThuong_CaNhan, trong hàm: BoTronCacCombo
+//    - Module_GiaoDien_4_3_KhenThuong_TapThe, trong hàm: BoTronCacCombo
+//    - Module_GiaoDien_4_5_KhenThuong_TapTheNamCu, trong hàm: BoTronCacCombo
+//    - Module_GiaoDien_5_2_3_BaNhat_QuanLyVaSoVang, trong hàm: BoTronCacCombo, HoanThien
+//    - Module_GiaoDien_6_3_CaiDat_DonViTrucThuoc, trong hàm: HoanThien
+//    - Module_GiaoDien_6_6_CaiDat_TinhThanhPho, trong hàm: HoanThien
+//
+// 11. Hàm ThayBangThe được gọi ở 3 tệp:
+//    - Module_GiaoDien_3_8_ThiDua_KetQuaTuan, trong hàm: BocDauTrang
+//    - Module_GiaoDien_6_2_CaiDat_DanhSachDonVi, trong hàm: BocTheNhap
+//    - Module_GiaoDien_6_5_CaiDat_ChiHuyKyDuyet, trong hàm: BocTheNhap
+//
+// 12. Hàm ThayGroupBoxBangThe được gọi ở 2 tệp:
+//    - Module_GiaoDien_4_3_KhenThuong_TapThe, trong hàm: BocCacThe
+//    - Module_GiaoDien_4_5_KhenThuong_TapTheNamCu, trong hàm: BocCacThe
+//
+// 13. Hàm TieuDeBangPhang được gọi ở 15 tệp:
+//    - Module_GiaoDien_1_6_HeThong_TrangChu, trong hàm: TieuDePhang
+//    - Module_GiaoDien_1_8_HeThong_TaiKhoanDaDangKy, trong hàm: TieuDePhang
+//    - Module_GiaoDien_1_9_HeThong_NhatKy, trong hàm: TieuDePhang
+//    - Module_GiaoDien_3_2_ThiDua_CaNhan, trong hàm: TieuDePhang
+//    - Module_GiaoDien_3_3_ThiDua_TapThe, trong hàm: TieuDePhang
+//    - Module_GiaoDien_3_4_ThiDua_CaNhanNamCu, trong hàm: TieuDePhang
+//    - Module_GiaoDien_3_9_ThiDua_TinhPhanLoaiThang, trong hàm: TieuDePhang
+//    - Module_GiaoDien_4_2_KhenThuong_CaNhan, trong hàm: TieuDePhang
+//    - Module_GiaoDien_4_3_KhenThuong_TapThe, trong hàm: TieuDePhang
+//    - Module_GiaoDien_4_5_KhenThuong_TapTheNamCu, trong hàm: TieuDePhang
+//    - Module_GiaoDien_5_2_3_BaNhat_QuanLyVaSoVang, trong hàm: TieuDePhang
+//    - Module_GiaoDien_6_2_CaiDat_DanhSachDonVi, trong hàm: TieuDePhang
+//    - Module_GiaoDien_6_3_CaiDat_DonViTrucThuoc, trong hàm: TieuDePhang
+//    - Module_GiaoDien_6_5_CaiDat_ChiHuyKyDuyet, trong hàm: TieuDePhang
+//    - Module_GiaoDien_6_6_CaiDat_TinhThanhPho, trong hàm: TieuDePhang
+//
+// 14. Hàm VeKhungBangNhap được gọi ở 2 tệp:
+//    - Module_GiaoDien_6_8_CaiDat_TyLeQuyDinhE29, trong hàm: VeBangNhap
+//    - Module_GiaoDien_6_9_CaiDat_TyLeBanChiHuy, trong hàm: VeBangNhap
+//
+// 15. Hàm VeOGocSTT được gọi ở 2 tệp:
+//    - Module_GiaoDien_2_2_PhanLoai_DanhSach, trong hàm: DinhVungLuoi
+//    - Module_GiaoDien_2_3_PhanLoai_NhapCBCS, trong hàm: DinhLuoi
+// HẾT TÓM TẮT MODULE Module_GiaoDienChung
+using System.Drawing.Drawing2D;
 using Krypton.Toolkit;
 using static PhanMemThiDua2026.Module_HinhVe;
 using System.Runtime.InteropServices;

@@ -1,3 +1,53 @@
+// TÓM TẮT MODULE Module_GiaoDien_2_11_PhanLoai_TraCuuThiDuaGanDay (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_GiaoDien_2_11_PhanLoai_TraCuuThiDuaGanDay (static class), Module_TraCuuGanDay (partial static class)
+// Được dùng ở 1 tệp: 1 form.
+//    Các form gọi: Form2_11_PhanLoai_TraCuuThiDuaGanDay
+//
+// 1. Hàm ApDung được gọi ở 1 tệp:
+//    - Form2_11_PhanLoai_TraCuuThiDuaGanDay, trong hàm: khởi tạo
+//
+// 2. Lớp BangHienThi được dùng ở 1 tệp:
+//    - Form2_11_PhanLoai_TraCuuThiDuaGanDay, trong hàm: DoLenLuoi, HienKetQua, _dangHien
+//
+// 3. Thuộc tính BangHienThi.Cot được dùng ở 1 tệp:
+//    - Form2_11_PhanLoai_TraCuuThiDuaGanDay, trong hàm: DoLenLuoi
+//
+// 4. Thuộc tính BangHienThi.Dong được dùng ở 1 tệp:
+//    - Form2_11_PhanLoai_TraCuuThiDuaGanDay, trong hàm: DoLenLuoi
+//
+// 5. Thuộc tính BangHienThi.LyDo được dùng ở 1 tệp:
+//    - Form2_11_PhanLoai_TraCuuThiDuaGanDay, trong hàm: DoLenLuoi
+//
+// 6. Thuộc tính DongThiDua.ThiDua được dùng ở 1 tệp:
+//    - Form2_11_PhanLoai_TraCuuThiDuaGanDay, trong hàm: HienKetQua
+//
+// 7. Thuộc tính DongThiDua.XepLoaiCanBo được dùng ở 1 tệp:
+//    - Form2_11_PhanLoai_TraCuuThiDuaGanDay, trong hàm: HienKetQua
+//
+// 8. Thuộc tính DongThiDua.XepLoaiDangVien được dùng ở 1 tệp:
+//    - Form2_11_PhanLoai_TraCuuThiDuaGanDay, trong hàm: HienKetQua
+//
+// 9. Lớp KetQua được dùng ở 1 tệp:
+//    - Form2_11_PhanLoai_TraCuuThiDuaGanDay, trong hàm: HienKetQua, TraCuuAsync, _ketQua
+//
+// 10. Hàm Module_TraCuuGanDay.BangKhenThuong được gọi ở 1 tệp:
+//    - Form2_11_PhanLoai_TraCuuThiDuaGanDay, trong hàm: HienKetQua
+//
+// 11. Hàm Module_TraCuuGanDay.BangTheoNam được gọi ở 1 tệp:
+//    - Form2_11_PhanLoai_TraCuuThiDuaGanDay, trong hàm: HienKetQua
+//
+// 12. Hàm Module_TraCuuGanDay.ChonNamKhenThuong được gọi ở 1 tệp:
+//    - Form2_11_PhanLoai_TraCuuThiDuaGanDay, trong hàm: HienKetQua
+//
+// 13. Hàm Module_TraCuuGanDay.ChonNamThiDua được gọi ở 1 tệp:
+//    - Form2_11_PhanLoai_TraCuuThiDuaGanDay, trong hàm: HienKetQua
+//
+// 14. Hàm Module_TraCuuGanDay.TraCuuAsync được gọi ở 1 tệp:
+//    - Form2_11_PhanLoai_TraCuuThiDuaGanDay, trong hàm: TraCuuAsync
+//
+// 15. Hàm Module_TraCuuGanDay.XuatExcel được gọi ở 1 tệp:
+//    - Form2_11_PhanLoai_TraCuuThiDuaGanDay, trong hàm: kryptonButton_XuatData_Click
+// HẾT TÓM TẮT MODULE Module_GiaoDien_2_11_PhanLoai_TraCuuThiDuaGanDay
 using System.Diagnostics;
 using Color = System.Drawing.Color;
 using Font = System.Drawing.Font;

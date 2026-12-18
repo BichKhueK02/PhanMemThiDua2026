@@ -1,4 +1,42 @@
-﻿using System.Diagnostics;
+﻿// TÓM TẮT MODULE Module_TenCotKhongDau (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_TenCotKhongDau (static class)
+// Được dùng ở 9 tệp: 3 form, 6 module.
+//    Các form gọi: Form1_5_HeThong_KhungChinh, Form3_13_ThiDua_DongBoNamTruoc, Form6_1_CaiDat_TrangChinh
+//    Các module gọi: Module_BoLoc, Module_ChuyenGiaoDuLieu, Module_DanduongGPS, Module_GiaoDien_2_11_PhanLoai_TraCuuThiDuaGanDay,
+//       Module_HoTroLuuDataTheoNamCu, Module_NhatKy
+//
+// 1. Hàm CacTenCuCua được gọi ở 1 tệp:
+//    - Module_HoTroLuuDataTheoNamCu, trong hàm: XoaTepLichSuNeuRong
+//
+// 2. Hàm ChuanHoaCSDL2 được gọi ở 2 tệp:
+//    - Form1_5_HeThong_KhungChinh, trong hàm: EnsureSuKienThoatTonTai
+//    - Form6_1_CaiDat_TrangChinh, trong hàm: DocCauHinhChung
+//
+// 3. Hàm ChuanHoaCSDL3 được gọi ở 1 tệp:
+//    - Module_NhatKy, trong hàm: DamBaoBangTuDongXoa
+//
+// 4. Hàm ChuanHoaTatCa được gọi ở 1 tệp:
+//    - Module_DanduongGPS, trong hàm: NapLaiDuongDan
+//
+// 5. Hàm ChuanHoaTepNamCu được gọi ở 1 tệp:
+//    - Module_HoTroLuuDataTheoNamCu, trong hàm: SaoChepBangVaDuLieuChuanXac, XoaTepLichSuNeuRong
+//
+// 6. Hàm LaBangDaLoaiBo được gọi ở 1 tệp:
+//    - Module_ChuyenGiaoDuLieu, trong hàm: NhapDuLieuVaoCSDL
+//
+// 7. Hàm TenBangCoTrongTep được gọi ở 4 tệp:
+//    - Form3_13_ThiDua_DongBoNamTruoc, trong hàm: DongBo
+//    - Module_BoLoc, trong hàm: DocCoDuLieuBang
+//    - Module_GiaoDien_2_11_PhanLoai_TraCuuThiDuaGanDay, trong hàm: DocTep
+//    - Module_HoTroLuuDataTheoNamCu, trong hàm: CoCSDLThiDuaCBCSNamCu
+//
+// 8. Hàm TenBangHienTai được gọi ở 1 tệp:
+//    - Module_ChuyenGiaoDuLieu, trong hàm: NhapDuLieuVaoCSDL
+//
+// 9. Hàm TenCotHienTai được gọi ở 1 tệp:
+//    - Module_ChuyenGiaoDuLieu, trong hàm: NhapDuLieuVaoCSDL
+// HẾT TÓM TẮT MODULE Module_TenCotKhongDau
+using System.Diagnostics;
 using Microsoft.Data.Sqlite;
 namespace PhanMemThiDua2026
 {

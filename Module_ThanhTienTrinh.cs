@@ -1,3 +1,59 @@
+// TÓM TẮT MODULE Module_ThanhTienTrinh (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: ThanhTienTrinhMuot (class), ToolStripThanhMuot (class)
+// Được dùng ở 9 tệp: 7 form, 2 module.
+//    Các form gọi: Form1_6_HeThong_TrangChu, Form2_2_PhanLoai_DanhSach, Form2_9_PhanLoai_TrungTen, Form4_2_KhenThuong_CaNhan, Form5_2_BaNhat_QuanLy,
+//       Form7_1_CongCu_SucKhoeCSDL, Form7_4_CongCu_XuatTepPdf
+//    Các module gọi: Module_GiaoDien_7_4_CongCu_XuatTepPdf, Module_NapKetQuaTuDonVi
+//
+// 1. Lớp ThanhTienTrinhMuot được dùng ở 2 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: KhoiTaoProgressBarLamMoi, _thanhLamMoi
+//    - Module_NapKetQuaTuDonVi, trong hàm: _thanh, khởi tạo
+//
+// 2. Thuộc tính ThanhTienTrinhMuot.GiaTri được dùng ở 2 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: HienTienTrinh
+//    - Module_NapKetQuaTuDonVi, trong hàm: NapAsync
+//
+// 3. Hàm ThanhTienTrinhMuot.HoanTat được gọi ở 2 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: NghiTienTrinh
+//    - Module_NapKetQuaTuDonVi, trong hàm: NapAsync
+//
+// 4. Lớp ToolStripThanhMuot được dùng ở 7 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: CoDinhThanhTienTrinh, InitializeComponent (Designer), toolStripProgressBar1 (Designer)
+//    - Form2_9_PhanLoai_TrungTen, trong hàm: BuildUi, _progress
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: HienTienTrinh, InitializeComponent (Designer), toolStripProgressBar1_LamMoi (Designer)
+//    - Form5_2_BaNhat_QuanLy, trong hàm: InitializeComponent (Designer), toolStripProgressBar1_LamMoi (Designer)
+//    - Form7_1_CongCu_SucKhoeCSDL, trong hàm: InitializeComponent (Designer), toolStripProgressBar1 (Designer)
+//    - Form7_4_CongCu_XuatTepPdf, trong hàm: BaoDaXong, BatDauXuat, InitializeComponent (Designer), KetThucXuatAsync, TimerTienTrinh_Tick,
+//         toolStripProgressBar1_TienTrinhXuatTep (Designer)
+//    - Module_GiaoDien_7_4_CongCu_XuatTepPdf, trong hàm: HoanThienSauLoad, khởi tạo, toolStripProgressBar1_TienTrinhXuatTep
+//
+// 5. Thuộc tính ToolStripThanhMuot.MarqueeAnimationSpeed được dùng ở 4 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: InitializeComponent (Designer)
+//    - Form2_9_PhanLoai_TrungTen, trong hàm: BuildUi
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: HienTienTrinh
+//    - Form7_1_CongCu_SucKhoeCSDL, trong hàm: StartProgressBar, StopProgressBar
+//
+// 6. Thuộc tính ToolStripThanhMuot.Maximum được dùng ở 2 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: CoDinhThanhTienTrinh, InitializeComponent (Designer), Progress_End, Progress_EndAsync, Progress_Step,
+//         Progress_StepAsync
+//    - Form7_4_CongCu_XuatTepPdf, trong hàm: BaoDaXong, BatDauXuat, KetThucXuatAsync, TimerTienTrinh_Tick
+//
+// 7. Thuộc tính ToolStripThanhMuot.Minimum được dùng ở 2 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: CoDinhThanhTienTrinh, InitializeComponent (Designer), Progress_Step, Progress_StepAsync
+//    - Form7_4_CongCu_XuatTepPdf, trong hàm: BatDauXuat
+//
+// 8. Thuộc tính ToolStripThanhMuot.Style được dùng ở 4 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: CoDinhThanhTienTrinh, InitializeComponent (Designer)
+//    - Form2_9_PhanLoai_TrungTen, trong hàm: BuildUi
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: HienTienTrinh
+//    - Form7_1_CongCu_SucKhoeCSDL, trong hàm: StartProgressBar, StopProgressBar
+//
+// 9. Thuộc tính ToolStripThanhMuot.Value được dùng ở 3 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: InitializeComponent (Designer), Progress_End, Progress_EndAsync, Progress_Start, Progress_Step,
+//         Progress_StepAsync
+//    - Form5_2_BaNhat_QuanLy, trong hàm: DatTienTrinh, kryptonButton_RefershCSDL_Click
+//    - Form7_4_CongCu_XuatTepPdf, trong hàm: BaoDaXong, BatDauXuat, KetThucXuatAsync, ReloadGiaoDienVaDuLieu, TimerTienTrinh_Tick
+// HẾT TÓM TẮT MODULE Module_ThanhTienTrinh
 // Thanh tiến trình DÙNG CHUNG cho mọi thanh trạng thái (StatusStrip): "xx% [thanh xanh bo tròn]".
 //  - Tự vẽ GDI+, KHÔNG dùng ProgressBar gốc của Windows (không tạo HWND/animation riêng, không dính hoạt ảnh trễ của Windows).
 //  - Giá trị hiển thị chạy MƯỢT tới mục tiêu: bắt đầu nhanh rồi giảm dần (ease-out), không nhảy cóc.

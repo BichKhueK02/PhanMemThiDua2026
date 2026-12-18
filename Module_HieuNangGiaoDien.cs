@@ -1,4 +1,77 @@
-﻿// Tệp gộp (2026-11-30) từ 6 module: Module_KhoGiaoDien, Module_NhuongUI, Module_UuTienDangNhap, Module_JitSong, Module_LuoiAo, Module_TamDungBoCuc. Mỗi phần sau phần đầu bắt đầu bằng dòng "═══ Phần gộp từ ...".
+﻿// TÓM TẮT MODULE Module_HieuNangGiaoDien (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_KhoGiaoDien (static class), FormKho (class), Module_NhuongUI (static class), Module_CauHinhMay (static class), Module_UuTienDangNhap (static class), Module_JitSong (static class), Module_LuoiAo (static class), Module_TamDungBoCuc (static class), Module_ComboNhanh (static class), Module_DonBoNhoRanh (static class)
+// Được dùng ở 56 tệp: 19 form, 36 module, 1 tệp khác.
+//    Các form gọi: Form_Loading, Form1_1_HeThong_DangNhap, Form1_5_HeThong_KhungChinh, Form1_6_HeThong_TrangChu, Form1_9_HeThong_NhatKy,
+//       Form2_2_PhanLoai_DanhSach, Form3_1_ThiDua_Vo, Form3_2_ThiDua_CaNhan, Form3_4_ThiDua_CaNhanNamCu, Form4_1_KhenThuong_Vo,
+//       Form4_2_KhenThuong_CaNhan, Form4_3_KhenThuong_TapThe, Form4_4_KhenThuong_CaNhanNamCu, Form4_5_KhenThuong_TapTheNamCu,
+//       Form4_6_KhenThuong_ChiTiet, Form5_1_BaNhat_Vo, Form5_2_BaNhat_QuanLy, Form5_3_BaNhat_SoVang, Form6_1_CaiDat_TrangChinh
+//    Các module gọi: Module_BieuTuong, Module_BoCucThichUng, Module_GiaoDien_1_1_HeThong_DangNhap, Module_GiaoDien_1_5_HeThong_KhungChinh,
+//       Module_GiaoDien_1_6_HeThong_TrangChu, Module_GiaoDien_1_7_HeThong_ThongTinNguoiDung, Module_GiaoDien_1_8_HeThong_TaiKhoanDaDangKy,
+//       Module_GiaoDien_1_9_HeThong_NhatKy, Module_GiaoDien_2_2_PhanLoai_DanhSach, Module_GiaoDien_2_6_PhanLoai_XuatSangThongKe,
+//       Module_GiaoDien_3_2_ThiDua_CaNhan, Module_GiaoDien_3_3_ThiDua_TapThe, Module_GiaoDien_3_4_ThiDua_CaNhanNamCu,
+//       Module_GiaoDien_3_5_ThiDua_TapTheNamCu, Module_GiaoDien_3_8_ThiDua_KetQuaTuan, Module_GiaoDien_3_9_ThiDua_TinhPhanLoaiThang,
+//       Module_GiaoDien_4_2_KhenThuong_CaNhan, Module_GiaoDien_4_3_KhenThuong_TapThe, Module_GiaoDien_4_5_KhenThuong_TapTheNamCu,
+//       Module_GiaoDien_5_2_3_BaNhat_QuanLyVaSoVang, Module_GiaoDien_6_1_CaiDat_TrangChinh, Module_GiaoDien_6_2_CaiDat_DanhSachDonVi,
+//       Module_GiaoDien_6_3_CaiDat_DonViTrucThuoc, Module_GiaoDien_6_5_CaiDat_ChiHuyKyDuyet, Module_GiaoDien_6_6_CaiDat_TinhThanhPho,
+//       Module_GiaoDien_6_8_CaiDat_TyLeQuyDinhE29, Module_GiaoDien_6_9_CaiDat_TyLeBanChiHuy, Module_GiaoDien_6_10_CaiDat_TyLeBaNhat,
+//       Module_GiaoDien_6_11_CaiDat_TyLeXetThiDuaNam, Module_GiaoDien_6_14_CaiDat_GoCaiDat, Module_GiaoDien_7_3_CongCu_ChuyenGiaoDuLieu,
+//       Module_HeThong, Module_HopThoaiXanhLa, Module_HoSoThiDua, Module_ThanhTienTrinh, Module_TyLeDpi
+//    Tệp khác gọi: Program
+//    (Module dùng rộng: mỗi mục dưới đây chỉ ghi tên tệp gọi; tìm hàm gọi cụ thể bằng Find All References / Shift+F12.)
+// 1. Thuộc tính Module_CauHinhMay.MayManh được dùng ở 1 tệp: Form1_5_HeThong_KhungChinh
+// 2. Thuộc tính Module_CauHinhMay.MayYeu được dùng ở 1 tệp: Form1_5_HeThong_KhungChinh
+// 3. Thuộc tính Module_CauHinhMay.NhipKhungHinhMs được dùng ở 4 tệp: Form_Loading, Module_HeThong, Module_HopThoaiXanhLa, Module_ThanhTienTrinh
+// 4. Hàm Module_ComboNhanh.ApDung được gọi ở 1 tệp: Module_BieuTuong
+// 5. Hàm Module_DonBoNhoRanh.BatDau được gọi ở 1 tệp: Program
+// 6. Hàm Module_JitSong.BatDauNen được gọi ở 1 tệp: Form1_1_HeThong_DangNhap
+// 7. Hàm Module_KhoGiaoDien.ChupAnhTrang được gọi ở 1 tệp: Form1_5_HeThong_KhungChinh
+// 8. Hàm Module_KhoGiaoDien.DatKichThuoc được gọi ở 1 tệp: Form1_5_HeThong_KhungChinh
+// 9. Hàm Module_KhoGiaoDien.DuaVaoKho được gọi ở 3 tệp: Form1_5_HeThong_KhungChinh, Form3_2_ThiDua_CaNhan, Form4_2_KhenThuong_CaNhan
+// 10. Hàm Module_KhoGiaoDien.DuaVeVungChua được gọi ở 2 tệp: Form3_1_ThiDua_Vo, Form4_1_KhenThuong_Vo
+// 11. Hàm Module_KhoGiaoDien.Huy được gọi ở 1 tệp: Form1_5_HeThong_KhungChinh
+// 12. Hàm Module_KhoGiaoDien.LaTrongKho được gọi ở 8 tệp: Form1_5_HeThong_KhungChinh, Form1_6_HeThong_TrangChu, Form1_9_HeThong_NhatKy,
+//       Form3_1_ThiDua_Vo, Form3_2_ThiDua_CaNhan, Form4_1_KhenThuong_Vo, Form4_6_KhenThuong_ChiTiet, Form6_1_CaiDat_TrangChinh
+// 13. Hàm Module_KhoGiaoDien.LayAnhKho được gọi ở 1 tệp: Form1_5_HeThong_KhungChinh
+// 14. Hàm Module_KhoGiaoDien.NapTruocTrangCon được gọi ở 2 tệp: Form3_1_ThiDua_Vo, Form4_1_KhenThuong_Vo
+// 15. Hàm Module_KhoGiaoDien.ShowTrongKho được gọi ở 5 tệp: Form1_5_HeThong_KhungChinh, Form3_1_ThiDua_Vo, Form3_2_ThiDua_CaNhan,
+//       Form4_1_KhenThuong_Vo, Form4_2_KhenThuong_CaNhan
+// 16. Hàm Module_KhoGiaoDien.VeLaiNgay được gọi ở 2 tệp: Form1_5_HeThong_KhungChinh, Form4_1_KhenThuong_Vo
+// 17. Hàm Module_KhoGiaoDien.VeNong được gọi ở 3 tệp: Form1_5_HeThong_KhungChinh, Form3_2_ThiDua_CaNhan, Form6_1_CaiDat_TrangChinh
+// 18. Hàm Module_KhoGiaoDien.XoaAnhKho được gọi ở 1 tệp: Form1_5_HeThong_KhungChinh
+// 19. Hàm Module_LuoiAo.DatSoDong được gọi ở 4 tệp: Form3_2_ThiDua_CaNhan, Form3_4_ThiDua_CaNhanNamCu, Form4_2_KhenThuong_CaNhan,
+//       Form4_4_KhenThuong_CaNhanNamCu
+// 20. Hàm Module_LuoiAo.TamDungVe được gọi ở 6 tệp: Form3_2_ThiDua_CaNhan, Form3_4_ThiDua_CaNhanNamCu, Form4_2_KhenThuong_CaNhan,
+//       Form4_3_KhenThuong_TapThe, Form4_4_KhenThuong_CaNhanNamCu, Form4_5_KhenThuong_TapTheNamCu
+// 21. Hàm Module_NhuongUI.BaoKhoChinhXong được gọi ở 1 tệp: Form1_5_HeThong_KhungChinh
+// 22. Hàm Module_NhuongUI.ChoKhoChinhXongAsync được gọi ở 5 tệp: Form2_2_PhanLoai_DanhSach, Form3_1_ThiDua_Vo, Form3_2_ThiDua_CaNhan,
+//       Form4_1_KhenThuong_Vo, Module_HoSoThiDua
+// 23. Hàm Module_NhuongUI.ChoRanhAsync được gọi ở 6 tệp: Form1_5_HeThong_KhungChinh, Form3_1_ThiDua_Vo, Form3_2_ThiDua_CaNhan, Form4_1_KhenThuong_Vo,
+//       Form5_1_BaNhat_Vo, Module_HoSoThiDua
+// 24. Hàm Module_NhuongUI.GiuLuotChoTrangConAsync được gọi ở 2 tệp: Form3_1_ThiDua_Vo, Form4_1_KhenThuong_Vo
+// 25. Hàm Module_NhuongUI.GiuLuotKhiTrangRanhAsync được gọi ở 4 tệp: Form2_2_PhanLoai_DanhSach, Form3_2_ThiDua_CaNhan, Form4_2_KhenThuong_CaNhan,
+//       Module_HoSoThiDua
+// 26. Hàm Module_NhuongUI.MsKeTuLanThaoTacCuoi được gọi ở 1 tệp: Form5_1_BaNhat_Vo
+// 27. Biến Module_NhuongUI.TangToc được dùng ở 3 tệp: Form1_1_HeThong_DangNhap, Form1_5_HeThong_KhungChinh, Module_GiaoDien_1_5_HeThong_KhungChinh
+// 28. Hàm Module_NhuongUI.TaoHandleTheoLatAsync được gọi ở 8 tệp: Form1_5_HeThong_KhungChinh, Form3_1_ThiDua_Vo, Form3_2_ThiDua_CaNhan,
+//       Form4_1_KhenThuong_Vo, Form4_2_KhenThuong_CaNhan, Form5_1_BaNhat_Vo, Form6_1_CaiDat_TrangChinh, Module_HoSoThiDua
+// 29. Hàm Module_TamDungBoCuc.ChayKhongDanTrang được gọi ở 32 tệp: Form5_2_BaNhat_QuanLy, Form5_3_BaNhat_SoVang, Module_BoCucThichUng,
+//       Module_GiaoDien_1_1_HeThong_DangNhap, Module_GiaoDien_1_6_HeThong_TrangChu, Module_GiaoDien_1_7_HeThong_ThongTinNguoiDung,
+//       Module_GiaoDien_1_8_HeThong_TaiKhoanDaDangKy, Module_GiaoDien_1_9_HeThong_NhatKy, Module_GiaoDien_2_2_PhanLoai_DanhSach,
+//       Module_GiaoDien_2_6_PhanLoai_XuatSangThongKe, Module_GiaoDien_3_2_ThiDua_CaNhan, Module_GiaoDien_3_3_ThiDua_TapThe,
+//       Module_GiaoDien_3_4_ThiDua_CaNhanNamCu, Module_GiaoDien_3_5_ThiDua_TapTheNamCu, Module_GiaoDien_3_8_ThiDua_KetQuaTuan,
+//       Module_GiaoDien_3_9_ThiDua_TinhPhanLoaiThang, Module_GiaoDien_4_2_KhenThuong_CaNhan, Module_GiaoDien_4_3_KhenThuong_TapThe,
+//       Module_GiaoDien_4_5_KhenThuong_TapTheNamCu, Module_GiaoDien_5_2_3_BaNhat_QuanLyVaSoVang, Module_GiaoDien_6_1_CaiDat_TrangChinh,
+//       Module_GiaoDien_6_2_CaiDat_DanhSachDonVi, Module_GiaoDien_6_3_CaiDat_DonViTrucThuoc, Module_GiaoDien_6_5_CaiDat_ChiHuyKyDuyet,
+//       Module_GiaoDien_6_6_CaiDat_TinhThanhPho, Module_GiaoDien_6_8_CaiDat_TyLeQuyDinhE29, Module_GiaoDien_6_9_CaiDat_TyLeBanChiHuy,
+//       Module_GiaoDien_6_10_CaiDat_TyLeBaNhat, Module_GiaoDien_6_11_CaiDat_TyLeXetThiDuaNam, Module_GiaoDien_6_14_CaiDat_GoCaiDat,
+//       Module_GiaoDien_7_3_CongCu_ChuyenGiaoDuLieu, Module_TyLeDpi
+// 30. Hàm Module_UuTienDangNhap.Bat được gọi ở 1 tệp: Form1_1_HeThong_DangNhap
+// 31. Hàm Module_UuTienDangNhap.NhuongAsync được gọi ở 2 tệp: Form1_5_HeThong_KhungChinh, Module_GiaoDien_1_5_HeThong_KhungChinh
+// 32. Hàm Module_UuTienDangNhap.NhuongNen được gọi ở 1 tệp: Program
+// 33. Kiểu PhamViTamDungVe được dùng ở 4 tệp: Form3_2_ThiDua_CaNhan, Form3_4_ThiDua_CaNhanNamCu, Form4_2_KhenThuong_CaNhan,
+//       Form4_4_KhenThuong_CaNhanNamCu
+// HẾT TÓM TẮT MODULE Module_HieuNangGiaoDien
+// Tệp gộp (2026-11-30) từ 6 module: Module_KhoGiaoDien, Module_NhuongUI, Module_UuTienDangNhap, Module_JitSong, Module_LuoiAo, Module_TamDungBoCuc. Mỗi phần sau phần đầu bắt đầu bằng dòng "═══ Phần gộp từ ...".
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Reflection;

@@ -1,3 +1,62 @@
+// TÓM TẮT MODULE Module_DoHieuNang (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_DoHieuNang (static class)
+// Được dùng ở 16 tệp: 11 form, 4 module, 1 tệp khác.
+//    Các form gọi: Form1_1_HeThong_DangNhap, Form1_5_HeThong_KhungChinh, Form1_6_HeThong_TrangChu, Form1_9_HeThong_NhatKy, Form2_1_PhanLoai_Vo,
+//       Form3_1_ThiDua_Vo, Form3_2_ThiDua_CaNhan, Form4_1_KhenThuong_Vo, Form4_2_KhenThuong_CaNhan, Form4_4_KhenThuong_CaNhanNamCu, Form5_1_BaNhat_Vo
+//    Các module gọi: Module_GiaoDien_1_5_HeThong_KhungChinh, Module_GiaoDien_7_7_CongCu_XemTruocKhiIn, Module_HenLocThichUng, Module_HieuNangGiaoDien
+//    Tệp khác gọi: Program
+//
+// 1. Hàm BatDau được gọi ở 4 tệp:
+//    - Form1_1_HeThong_DangNhap, trong hàm: btn_DangNhap_Click
+//    - Form1_5_HeThong_KhungChinh, trong hàm: NapTruocTrangConSauKhiHienAsync, OpenChildForm
+//    - Form2_1_PhanLoai_Vo, trong hàm: MoTabBaNhatAsync
+//    - Program, trong hàm: Main
+//
+// 2. Hàm BatKiemTraLuongNeuCan được gọi ở 1 tệp:
+//    - Program, trong hàm: ConfigureWinForms
+//
+// 3. Thuộc tính DangDo được dùng ở 2 tệp:
+//    - Form1_5_HeThong_KhungChinh, trong hàm: OpenChildForm
+//    - Module_HieuNangGiaoDien, trong hàm: TaoHandleTheoLatAsync
+//
+// 4. Hàm DoChiPhiVe được gọi ở 1 tệp:
+//    - Form1_5_HeThong_KhungChinh, trong hàm: OpenChildForm
+//
+// 5. Hàm Doan được gọi ở 14 tệp:
+//    - Form1_1_HeThong_DangNhap, trong hàm: DanhThucFrom2, Form1_1_HeThong_DangNhap_Load
+//    - Form1_5_HeThong_KhungChinh, trong hàm: ChayKhoAsync, Form1_5_HeThong_KhungChinh_LoadCore, NapTruocFormConAsync, OpenChildForm
+//    - Form1_6_HeThong_TrangChu, trong hàm: Bang1_Async, Form1_6_HeThong_TrangChu_Load, ThucHienReloadAsync
+//    - Form1_9_HeThong_NhatKy, trong hàm: GiaiMaNenRoiNapComboAsync, NapDauAsync
+//    - Form2_1_PhanLoai_Vo, trong hàm: MoTabBaNhatAsync
+//    - Form3_1_ThiDua_Vo, trong hàm: DungSanTrangDauAsync, DungVaNapTruocAsync, TaoSanAsync
+//    - Form3_2_ThiDua_CaNhan, trong hàm: ApDungDuLieuVaoLuoi, ApplyFilter_DataMaxAsync, NapLaiBoLocVaLocAsync
+//    - Form4_1_KhenThuong_Vo, trong hàm: ChuyenTab, DungSanTrangDauAsync, MoTabAsync, TaoDuPhongAsync
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: DungChiTietKhenThuongDuPhongAsync, NapTruocDuLieuAsync, TaiVaApDungMotLanAsync
+//    - Form4_4_KhenThuong_CaNhanNamCu, trong hàm: NapTruocDuLieuAsync, TaiVaApDungMotLanAsync
+//    - Form5_1_BaNhat_Vo, trong hàm: DungSanKhiAnAsync, MoQuanLyBaNhatAsync
+//    - Program, trong hàm: Main
+//    - Module_GiaoDien_1_5_HeThong_KhungChinh, trong hàm: ChayAsync
+//    - Module_HieuNangGiaoDien, trong hàm: TaoHandleTheoLatAsync
+//
+// 6. Hàm KetThuc được gọi ở 3 tệp:
+//    - Form1_1_HeThong_DangNhap, trong hàm: btn_DangNhap_Click
+//    - Form1_5_HeThong_KhungChinh, trong hàm: NapTruocTrangConSauKhiHienCoreAsync
+//    - Program, trong hàm: CleanupResources
+//
+// 7. Hàm Khoang được gọi ở 6 tệp:
+//    - Form1_5_HeThong_KhungChinh, trong hàm: ChayKhoAsync, Form1_5_HeThong_KhungChinh_Load, NapTruocTrangConSauKhiHienCoreAsync
+//    - Form1_6_HeThong_TrangChu, trong hàm: Form1_6_HeThong_TrangChu_Load, ThucHienReloadAsync
+//    - Form5_1_BaNhat_Vo, trong hàm: DungSanKhiAnAsync
+//    - Program, trong hàm: RunBackgroundStep
+//    - Module_GiaoDien_1_5_HeThong_KhungChinh, trong hàm: ChayAsync
+//    - Module_GiaoDien_7_7_CongCu_XemTruocKhiIn, trong hàm: Dung
+//
+// 8. Hàm Moc được gọi ở 4 tệp:
+//    - Form1_1_HeThong_DangNhap, trong hàm: DanhThucFrom2, Form1_1_HeThong_DangNhap_Show, btn_DangNhap_Click
+//    - Form1_5_HeThong_KhungChinh, trong hàm: PhuAnhChuyenTrang
+//    - Program, trong hàm: Main
+//    - Module_HenLocThichUng, trong hàm: DatCho
+// HẾT TÓM TẮT MODULE Module_DoHieuNang
 ///Phiên bản 1 – Bộ đo hiệu năng khởi động / đăng nhập (chạy được trên máy người dùng, bản Release, không cần Visual Studio)
 ///
 using System.Collections.Concurrent;

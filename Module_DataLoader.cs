@@ -1,4 +1,28 @@
-﻿// Tệp gộp (2026-11-30) từ 3 module: Module_DataLoader, Module_DataCache, Module_NapDanhSach. Mỗi phần sau phần đầu bắt đầu bằng dòng "═══ Phần gộp từ ...".
+﻿// TÓM TẮT MODULE Module_DataLoader (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_DataLoader (static class), Module_DataCache (static class), Module_NapDanhSach (static class)
+// Được dùng ở 6 tệp: 3 form, 3 module.
+//    Các form gọi: Form1_5_HeThong_KhungChinh, Form2_2_PhanLoai_DanhSach, Form2_3_PhanLoai_NhapCBCS
+//    Các module gọi: Module_DongBo, Module_GiaoDien_1_5_HeThong_KhungChinh, Module_NapKetQuaTuDonVi
+//
+// 1. Hàm Module_DataCache.Clear được gọi ở 5 tệp:
+//    - Form1_5_HeThong_KhungChinh, trong hàm: CapNhatGiaoDienTheoPhienBan
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: ChayNhapDuLieuTuFileExcelAsync, GanPhanLoaiChoCacDongDaChonAsync, NapLaiSauKhiNhapCBCSDongAsync,
+//         RefreshCSDL, ThucHienXoaNhieuAsync, kryptonButton_LuuDataCapNhat_Click, và 3 hàm khác
+//    - Form2_3_PhanLoai_NhapCBCS, trong hàm: NapLaiPhanLoaiNeuCanAsync
+//    - Module_DongBo, trong hàm: DongBoNenAsync
+//    - Module_NapKetQuaTuDonVi, trong hàm: NapAsync
+//
+// 2. Hàm Module_DataCache.LayDanhSachChiDoc được gọi ở 1 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: ReloadDuLieuNoiBo
+//
+// 3. Hàm Module_NapDanhSach.Doc được gọi ở 1 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: XuLyDuLieuNgam
+//
+// 4. Hàm PreloadDanhSach được gọi ở 2 tệp:
+//    - Form1_5_HeThong_KhungChinh, trong hàm: HoanTatPreloadDuLieuAsync
+//    - Module_GiaoDien_1_5_HeThong_KhungChinh, trong hàm: ChayAsync
+// HẾT TÓM TẮT MODULE Module_DataLoader
+// Tệp gộp (2026-11-30) từ 3 module: Module_DataLoader, Module_DataCache, Module_NapDanhSach. Mỗi phần sau phần đầu bắt đầu bằng dòng "═══ Phần gộp từ ...".
 using Microsoft.Data.Sqlite;
 using PhanMemThiDua2026;
 using System.Data;

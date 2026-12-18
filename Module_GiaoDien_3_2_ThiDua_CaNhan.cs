@@ -1,4 +1,21 @@
-﻿using System.Diagnostics;
+﻿// TÓM TẮT MODULE Module_GiaoDien_3_2_ThiDua_CaNhan (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_GiaoDien_3_2_ThiDua_CaNhan (static class), Module_VanTayDuLieu (static class)
+// Được dùng ở 1 tệp: 1 form.
+//    Các form gọi: Form3_2_ThiDua_CaNhan
+//
+// 1. Hàm ApDung được gọi ở 1 tệp:
+//    - Form3_2_ThiDua_CaNhan, trong hàm: khởi tạo
+//
+// 2. Hàm Module_VanTayDuLieu.CuaTruyVan được gọi ở 1 tệp:
+//    - Form3_2_ThiDua_CaNhan, trong hàm: TinhVanTay
+//
+// 3. Hàm Module_VanTayDuLieu.Tron được gọi ở 1 tệp:
+//    - Form3_2_ThiDua_CaNhan, trong hàm: TinhVanTay
+//
+// 4. Hàm Module_VanTayDuLieu.TronChuoi được gọi ở 1 tệp:
+//    - Form3_2_ThiDua_CaNhan, trong hàm: TinhVanTay
+// HẾT TÓM TẮT MODULE Module_GiaoDien_3_2_ThiDua_CaNhan
+using System.Diagnostics;
 using Color = System.Drawing.Color;
 using Font = System.Drawing.Font;
 using static PhanMemThiDua2026.Module_GiaoDienChung;

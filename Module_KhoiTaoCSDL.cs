@@ -1,4 +1,66 @@
-﻿///Phiên bản 2
+﻿// TÓM TẮT MODULE Module_KhoiTaoCSDL (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_KhoiTaoCSDL (static class)
+// Được dùng ở 11 tệp: 4 form, 6 module, 1 tệp khác.
+//    Các form gọi: Form1_2_HeThong_DangKyTaiKhoan, Form1_3_HeThong_QuenMatKhau, Form6_1_CaiDat_TrangChinh, Form7_1_CongCu_SucKhoeCSDL
+//    Các module gọi: Module_DanduongGPS, Module_HeThong, Module_HoTroLuuDataTheoNamCu, Module_ManifestCSDL, Module_NhatKyNhaPhatTrien,
+//       Module_TenCotKhongDau
+//    Tệp khác gọi: Program
+//
+// 1. Hàm BaoTriSauKhoiDong được gọi ở 1 tệp:
+//    - Program, trong hàm: RunBackgroundMaintenanceAsync
+//
+// 2. Hàm BinhMinhOSantoriniAsync được gọi ở 1 tệp:
+//    - Module_DanduongGPS, trong hàm: HanhTrinhToiColombiaAsync
+//
+// 3. Thuộc tính CanhBaoKhoiPhucCSDL được dùng ở 1 tệp:
+//    - Program, trong hàm: ShowDatabaseRecoveryWarning
+//
+// 4. Hàm ChinhSachLamSach được gọi ở 1 tệp:
+//    - Program, trong hàm: RunBackgroundMaintenanceAsync
+//
+// 5. Hàm DangKyNapThuVienDuPhong được gọi ở 1 tệp:
+//    - Program, trong hàm: Main
+//
+// 6. Biến DanhSachCauHoiNhom1 được dùng ở 2 tệp:
+//    - Form1_2_HeThong_DangKyTaiKhoan, trong hàm: InitCauHoiVaFocus_DangKy
+//    - Form1_3_HeThong_QuenMatKhau, trong hàm: InitCauHoiVaFocus
+//
+// 7. Biến DanhSachCauHoiNhom2 được dùng ở 2 tệp:
+//    - Form1_2_HeThong_DangKyTaiKhoan, trong hàm: InitCauHoiVaFocus_DangKy
+//    - Form1_3_HeThong_QuenMatKhau, trong hàm: InitCauHoiVaFocus
+//
+// 8. Biến DanhSachDataTheoThuTu được dùng ở 1 tệp:
+//    - Form7_1_CongCu_SucKhoeCSDL, trong hàm: kryptonButton1_KiemTraTaiNguyenLoi_Click
+//
+// 9. Hàm DatLaiVeTrangThaiDongGoi được gọi ở 1 tệp:
+//    - Form6_1_CaiDat_TrangChinh, trong hàm: kryptonButton_ResetDuLieu_Click
+//
+// 10. Hàm DiQuaLienKet được gọi ở 3 tệp:
+//    - Module_HoTroLuuDataTheoNamCu, trong hàm: XoaTepLichSuNeuRong
+//    - Module_NhatKyNhaPhatTrien, trong hàm: DonDep
+//    - Module_TenCotKhongDau, trong hàm: ChuanHoaThuMucLichSu
+//
+// 11. Lớp KetQuaDatLai được dùng ở 1 tệp:
+//    - Form6_1_CaiDat_TrangChinh, trong hàm: kryptonButton_ResetDuLieu_Click
+//
+// 12. Thuộc tính KetQuaDatLai.DaLam được dùng ở 1 tệp:
+//    - Form6_1_CaiDat_TrangChinh, trong hàm: kryptonButton_ResetDuLieu_Click
+//
+// 13. Thuộc tính KetQuaDatLai.Loi được dùng ở 1 tệp:
+//    - Form6_1_CaiDat_TrangChinh, trong hàm: kryptonButton_ResetDuLieu_Click
+//
+// 14. Hàm LaMoiTruongPhatTrien được gọi ở 2 tệp:
+//    - Module_HeThong, trong hàm: CapNhatBieuTuongThuMucPhanMem
+//    - Module_ManifestCSDL, trong hàm: DangChayMoiTruongPhatTrien
+//
+// 15. Hàm NapDuLieuCauHoiBaoMat được gọi ở 2 tệp:
+//    - Form1_2_HeThong_DangKyTaiKhoan, trong hàm: InitCauHoiVaFocus_DangKy
+//    - Form1_3_HeThong_QuenMatKhau, trong hàm: InitCauHoiVaFocus
+//
+// 16. Hàm TimMucLaTrongThuMucPhanMem được gọi ở 1 tệp:
+//    - Program, trong hàm: KiemTraViTriPhanMem
+// HẾT TÓM TẮT MODULE Module_KhoiTaoCSDL
+///Phiên bản 2
 ///
 //TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026
 using Microsoft.Data.Sqlite;

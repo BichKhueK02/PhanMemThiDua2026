@@ -1,3 +1,33 @@
+// TÓM TẮT MODULE Module_TepKhoa (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_TepKhoa (static class)
+// Được dùng ở 5 tệp: 1 form, 3 module, 1 tệp khác.
+//    Các form gọi: Form_CapKhoa
+//    Các module gọi: Module_DanduongGPS, Module_HeThong, Module_KhoiTaoCSDL
+//    Tệp khác gọi: Program
+//
+// 1. Hàm CaiKey được gọi ở 1 tệp:
+//    - Form_CapKhoa, trong hàm: CaiTepKhoa
+//
+// 2. Thuộc tính DuongDanChinh được dùng ở 1 tệp:
+//    - Form_CapKhoa, trong hàm: TaoYeuCauVaCapTuDong
+//
+// 3. Thuộc tính LoiGanNhat được dùng ở 3 tệp:
+//    - Form_CapKhoa, trong hàm: khởi tạo
+//    - Program, trong hàm: DamBaoCoKhoaBaoMat, InitializeCore
+//    - Module_DanduongGPS, trong hàm: XinTraLaiThoiGianNapKeyBase64
+//
+// 4. Hàm Nap được gọi ở 3 tệp:
+//    - Form_CapKhoa, trong hàm: TaoYeuCauVaCapTuDong
+//    - Program, trong hàm: DamBaoCoKhoaBaoMat
+//    - Module_DanduongGPS, trong hàm: XinTraLaiThoiGianNapKeyBase64
+//
+// 5. Hằng TEN_THU_MUC được dùng ở 2 tệp:
+//    - Module_HeThong, trong hàm: ThuMucConDatabase, ThuMucConDatabaseBackup
+//    - Module_KhoiTaoCSDL, trong hàm: AllowDirsBackup, AllowDirsDatabase, ThuMucGocHopLe
+//
+// 6. Hàm ThongBaoThieuKhoa được gọi ở 1 tệp:
+//    - Program, trong hàm: ShowKeyFileFailure
+// HẾT TÓM TẮT MODULE Module_TepKhoa
 #nullable enable
 using System.Diagnostics;
 namespace PhanMemThiDua2026

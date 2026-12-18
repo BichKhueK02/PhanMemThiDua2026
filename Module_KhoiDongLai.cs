@@ -1,4 +1,20 @@
-﻿using System.ComponentModel;
+﻿// TÓM TẮT MODULE Module_KhoiDongLai (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_KhoiDongLai (static class)
+// Được dùng ở 3 tệp: 2 form, 1 tệp khác.
+//    Các form gọi: Form6_1_CaiDat_TrangChinh, Form7_3_CongCu_ChuyenGiaoDuLieu
+//    Tệp khác gọi: Program
+//
+// 1. Hàm ChoTienTrinhCuThoat được gọi ở 1 tệp:
+//    - Program, trong hàm: Main
+//
+// 2. Hàm DongManHinhCho được gọi ở 1 tệp:
+//    - Program, trong hàm: DamBaoCoKhoaBaoMat, HienThongBaoXanh, KiemTraViTriPhanMem, Main
+//
+// 3. Hàm KhoiDongLaiPhanMem được gọi ở 2 tệp:
+//    - Form6_1_CaiDat_TrangChinh, trong hàm: HoiDongPhanMemDeApDungGiaoDien, kryptonButton_ResetDuLieu_Click
+//    - Form7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: HienThiKetQuaAsync
+// HẾT TÓM TẮT MODULE Module_KhoiDongLai
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Drawing.Drawing2D;
 namespace PhanMemThiDua2026

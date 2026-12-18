@@ -1,4 +1,51 @@
-﻿///Phiên bản 2 (Đang test)
+﻿// TÓM TẮT MODULE Module_XuatNhapDuLieuThiDua (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: CBCSModel (class), Module_XuatNhapDuLieuThiDua (static class)
+// Được dùng ở 19 tệp: 17 form, 2 module.
+//    Các form gọi: Form1_9_HeThong_NhatKy, Form2_2_PhanLoai_DanhSach, Form2_3_PhanLoai_NhapCBCS, Form2_10_PhanLoai_CBCSTrongDienQuanLy,
+//       Form2_11_PhanLoai_TraCuuThiDuaGanDay, Form3_2_ThiDua_CaNhan, Form3_3_ThiDua_TapThe, Form3_4_ThiDua_CaNhanNamCu, Form3_5_ThiDua_TapTheNamCu,
+//       Form3_6_ThiDua_XemTapTheNamCu, Form3_10_ThiDua_XuatExcelTinhToan, Form3_14_ThiDua_QuanLyQuyetDinh, Form4_2_KhenThuong_CaNhan,
+//       Form4_3_KhenThuong_TapThe, Form4_5_KhenThuong_TapTheNamCu, Form6_6_CaiDat_TinhThanhPho, Form7_5_CongCu_HuongDanPDF
+//    Các module gọi: Module_SaoLuuKhoiPhucKhenThuong, Module_XuatBienBan
+//
+// 1. Hàm DocSoHieuDaDung được gọi ở 1 tệp:
+//    - Form2_3_PhanLoai_NhapCBCS, trong hàm: DocMaDaDung
+//
+// 2. Hàm KiemTraSoHieuTepThiDua được gọi ở 1 tệp:
+//    - Form3_2_ThiDua_CaNhan, trong hàm: NhapTuTepExcelAsync
+//
+// 3. Hàm KiemTraVaNapDuLieuTapTheAsync được gọi ở 1 tệp:
+//    - Form3_2_ThiDua_CaNhan, trong hàm: NhapTuTepExcelAsync
+//
+// 4. Hàm MoVaChonTepTrongExplorer được gọi ở 17 tệp:
+//    - Form1_9_HeThong_NhatKy, trong hàm: xuatNhatKy_ToolStripMenuItem_Click
+//    - Form2_10_PhanLoai_CBCSTrongDienQuanLy, trong hàm: xuatDuLieu_ToolStripMenuItem_Click
+//    - Form2_11_PhanLoai_TraCuuThiDuaGanDay, trong hàm: kryptonButton_XuatData_Click
+//    - Form3_2_ThiDua_CaNhan, trong hàm: kryptonButton_XuatData_Click
+//    - Form3_3_ThiDua_TapThe, trong hàm: kryptonButton_XuatTepExcel_Click
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: kryptonButton_XuatData_Click
+//    - Form3_5_ThiDua_TapTheNamCu, trong hàm: XuatTepExcel
+//    - Form3_6_ThiDua_XemTapTheNamCu, trong hàm: kryptonButton_XuatTepExcel_Click
+//    - Form3_10_ThiDua_XuatExcelTinhToan, trong hàm: kryptonButton_TaoTepExcel_Click
+//    - Form3_14_ThiDua_QuanLyQuyetDinh, trong hàm: XuatTatCaKho
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: toolStripMenuItem_XuatToanBoDanhSachRaTepExcel_Click
+//    - Form4_3_KhenThuong_TapThe, trong hàm: xuatDuLieuRaTepExcel_ToolStripMenuItem_Click
+//    - Form4_5_KhenThuong_TapTheNamCu, trong hàm: xuatDuLieuRaTepExcel_ToolStripMenuItem_Click
+//    - Form6_6_CaiDat_TinhThanhPho, trong hàm: kryptonButton1_XuatData_Click
+//    - Form7_5_CongCu_HuongDanPDF, trong hàm: LuuBanSaoTaiLieu
+//    - Module_SaoLuuKhoiPhucKhenThuong, trong hàm: saoLuuToanBoDuLieuKhenThuong_toolStripMenuItem_Click
+//    - Module_XuatBienBan, trong hàm: HoanTat
+//
+// 5. Hàm NhapDanhSachExcel được gọi ở 1 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: ChayNhapDuLieuTuFileExcelAsync
+//
+// 6. Hàm ThucThiXuatExcel được gọi ở 2 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: xuatDuLieuThiDuaRaTepExcel_ToolStripMenuItem_Click
+//    - Form2_3_PhanLoai_NhapCBCS, trong hàm: xuatTepMau_ToolStripMenuItem_Click
+//
+// 7. Biến ValueTuple.SoHieu được dùng ở 1 tệp:
+//    - Form2_3_PhanLoai_NhapCBCS, trong hàm: DocMaDaDung
+// HẾT TÓM TẮT MODULE Module_XuatNhapDuLieuThiDua
+///Phiên bản 2 (Đang test)
 /// Hỗ trợ form6 nhập và xuất dữ liệu thi đua CBCS / Tân binh ra Excel, nhập từ Excel vào CSDL2.
 using ClosedXML.Excel;
 using ExcelDataReader;

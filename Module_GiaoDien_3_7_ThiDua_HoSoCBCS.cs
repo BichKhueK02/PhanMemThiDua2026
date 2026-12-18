@@ -1,4 +1,18 @@
-﻿using Krypton.Toolkit;
+﻿// TÓM TẮT MODULE Module_GiaoDien_3_7_ThiDua_HoSoCBCS (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_GiaoDien_3_7_ThiDua_HoSoCBCS (static class)
+// Được dùng ở 1 tệp: 1 form.
+//    Các form gọi: Form3_7_ThiDua_HoSoCBCS
+//
+// 1. Hàm ApDung được gọi ở 1 tệp:
+//    - Form3_7_ThiDua_HoSoCBCS, trong hàm: khởi tạo
+//
+// 2. Lớp OChonNhe được dùng ở 1 tệp:
+//    - Form3_7_ThiDua_HoSoCBCS, trong hàm: DatKhoaOChon, XoaTrangComboBox
+//
+// 3. Thuộc tính OChonNhe.Goc được dùng ở 1 tệp:
+//    - Form3_7_ThiDua_HoSoCBCS, trong hàm: XoaTrangComboBox
+// HẾT TÓM TẮT MODULE Module_GiaoDien_3_7_ThiDua_HoSoCBCS
+using Krypton.Toolkit;
 using System.Drawing.Drawing2D;
 using System.Runtime.InteropServices;
 using System.Text;

@@ -1,4 +1,24 @@
-﻿using System.Drawing.Drawing2D;
+﻿// TÓM TẮT MODULE Module_GiaoDien_2_10_PhanLoai_CBCSTrongDienQuanLy (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_GiaoDien_2_10_PhanLoai_CBCSTrongDienQuanLy (class)
+// Được dùng ở 2 tệp: 2 form.
+//    Các form gọi: Form2_10_PhanLoai_CBCSTrongDienQuanLy, Form3_11_ThiDua_XoaDuLieuThang
+//
+// 1. Hàm ApDung được gọi ở 1 tệp:
+//    - Form2_10_PhanLoai_CBCSTrongDienQuanLy, trong hàm: khởi tạo
+//
+// 2. Biến MauKeDong được dùng ở 1 tệp:
+//    - Form2_10_PhanLoai_CBCSTrongDienQuanLy, trong hàm: _coKe
+//
+// 3. Biến MauOChon được dùng ở 1 tệp:
+//    - Form2_10_PhanLoai_CBCSTrongDienQuanLy, trong hàm: _coNenChon
+//
+// 4. Biến MauODong được dùng ở 1 tệp:
+//    - Form2_10_PhanLoai_CBCSTrongDienQuanLy, trong hàm: _coNen
+//
+// 5. Hàm ThayComboBoTronTrongKhung được gọi ở 1 tệp:
+//    - Form3_11_ThiDua_XoaDuLieuThang, trong hàm: khởi tạo
+// HẾT TÓM TẮT MODULE Module_GiaoDien_2_10_PhanLoai_CBCSTrongDienQuanLy
+using System.Drawing.Drawing2D;
 using System.Reflection;
 ///Phiên bản 1
 using Color = System.Drawing.Color;

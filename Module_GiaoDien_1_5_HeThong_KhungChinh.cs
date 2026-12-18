@@ -1,3 +1,61 @@
+// TÓM TẮT MODULE Module_GiaoDien_1_5_HeThong_KhungChinh (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_GiaoDien_1_5_HeThong_KhungChinh (static class), Module_HinhAnhTrangChu (static class), LopTruotMenu (class), LopChuyenTrang (class)
+// Được dùng ở 4 tệp: 3 form, 1 module.
+//    Các form gọi: Form1_1_HeThong_DangNhap, Form1_5_HeThong_KhungChinh, Form6_1_CaiDat_TrangChinh
+//    Các module gọi: Module_MenuChuotPhai
+//
+// 1. Hàm DamBaoSanSangAsync được gọi ở 1 tệp:
+//    - Form1_1_HeThong_DangNhap, trong hàm: btn_DangNhap_Click
+//
+// 2. Hàm DamBaoTrangChuAsync được gọi ở 1 tệp:
+//    - Form1_1_HeThong_DangNhap, trong hàm: btn_DangNhap_Click
+//
+// 3. Hàm Lay được gọi ở 1 tệp:
+//    - Form1_1_HeThong_DangNhap, trong hàm: DanhThucFrom2, LinkLabel1_DangKyTaiKhoanMoi_LinkClicked
+//
+// 4. Lớp LopChuyenTrang được dùng ở 1 tệp:
+//    - Form1_5_HeThong_KhungChinh, trong hàm: HienTrangPhu, OpenChildForm, PhuAnhChuyenTrang
+//
+// 5. Hàm LopChuyenTrang.BatDau được gọi ở 1 tệp:
+//    - Form1_5_HeThong_KhungChinh, trong hàm: HienTrangPhu, PhuAnhChuyenTrang
+//
+// 6. Hàm LopChuyenTrang.ChupVung được gọi ở 1 tệp:
+//    - Form1_5_HeThong_KhungChinh, trong hàm: HienTrangPhu, PhuAnhChuyenTrang
+//
+// 7. Hàm LopChuyenTrang.KetThuc được gọi ở 1 tệp:
+//    - Form1_5_HeThong_KhungChinh, trong hàm: HienTrangPhu, OpenChildForm
+//
+// 8. Hàm LopChuyenTrang.TinhVung được gọi ở 1 tệp:
+//    - Form1_5_HeThong_KhungChinh, trong hàm: PhuAnhChuyenTrang
+//
+// 9. Hàm LopTruotMenu.Chay được gọi ở 1 tệp:
+//    - Form1_5_HeThong_KhungChinh, trong hàm: DoiRongMenu
+//
+// 10. Hàm LopTruotMenu.ChuanBiNen được gọi ở 1 tệp:
+//    - Form1_5_HeThong_KhungChinh, trong hàm: khởi tạo
+//
+// 11. Hàm LopTruotMenu.ChupTuCuaSo được gọi ở 1 tệp:
+//    - Module_MenuChuotPhai, trong hàm: TaoNenMo
+//
+// 12. Biến LopTruotMenu.DangChay được dùng ở 1 tệp:
+//    - Form1_5_HeThong_KhungChinh, trong hàm: ChoTruotXongRoiBam, MoMenuPhanMem_Click
+//
+// 13. Hàm Module_HinhAnhTrangChu.DocCauHinhThoiGian được gọi ở 2 tệp:
+//    - Form1_5_HeThong_KhungChinh, trong hàm: KhoiTaoHeThongHinhNenAsync
+//    - Form6_1_CaiDat_TrangChinh, trong hàm: Form6_1_CaiDat_TrangChinh_Load, kryptonButton_LuuCauHinh_Click
+//
+// 14. Hàm Module_HinhAnhTrangChu.LayHinhMacDinh được gọi ở 1 tệp:
+//    - Form1_5_HeThong_KhungChinh, trong hàm: KhoiTaoHeThongHinhNenAsync
+//
+// 15. Hàm Module_HinhAnhTrangChu.LayHinhTiepTheo được gọi ở 1 tệp:
+//    - Form1_5_HeThong_KhungChinh, trong hàm: ThucThiDoiAnhNgam
+//
+// 16. Hàm Module_HinhAnhTrangChu.LuuCauHinhThoiGian được gọi ở 1 tệp:
+//    - Form6_1_CaiDat_TrangChinh, trong hàm: kryptonButton_LuuCauHinh_Click
+//
+// 17. Hàm NapTruocAsync được gọi ở 1 tệp:
+//    - Form1_1_HeThong_DangNhap, trong hàm: NapTruocRoiNongBcryptAsync
+// HẾT TÓM TẮT MODULE Module_GiaoDien_1_5_HeThong_KhungChinh
 using System.Diagnostics;
 using Microsoft.Data.Sqlite;
 using System.Runtime.InteropServices;

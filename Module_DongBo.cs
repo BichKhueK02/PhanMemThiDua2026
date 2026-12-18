@@ -1,4 +1,145 @@
-﻿// Tệp gộp (2026-11-30) từ 3 module: Module_DongBoThongTinCBCS, Module_DongBoThiDua, Module_DongBoKhenThuong. Mỗi phần sau phần đầu bắt đầu bằng dòng "═══ Phần gộp từ ...".
+﻿// TÓM TẮT MODULE Module_DongBo (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_DongBoThongTinCBCS (static class), Module_DongBoThiDua (static class), Module_DongBoKhenThuong (static class)
+// Được dùng ở 15 tệp: 7 form, 8 module.
+//    Các form gọi: Form2_2_PhanLoai_DanhSach, Form2_6_PhanLoai_XuatSangThongKe, Form3_2_ThiDua_CaNhan, Form4_2_KhenThuong_CaNhan,
+//       Form4_4_KhenThuong_CaNhanNamCu, Form5_2_BaNhat_QuanLy, Form5_3_BaNhat_SoVang
+//    Các module gọi: Module_BaNhat, Module_NapKetQuaTuDonVi, Module_SaoLuuKhoiPhucKhenThuong, Module_SoHieuKhiNhap, Module_XuatBienBan,
+//       Module_XuatNhapDuLieuThiDua, Module_XuatPhanLoai, Module_XuatPhieu
+//
+// 1. Lớp GiayKhenTom được dùng ở 1 tệp:
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: TaiDanhSachTuCSDL
+//
+// 2. Biến GiayKhenTom.RawDonVi được dùng ở 1 tệp:
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: TaiDanhSachTuCSDL
+//
+// 3. Biến GiayKhenTom.RawHoTen được dùng ở 1 tệp:
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: TaiDanhSachTuCSDL
+//
+// 4. Biến GiayKhenTom.RawSoHieu được dùng ở 1 tệp:
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: TaiDanhSachTuCSDL
+//
+// 5. Biến GiayKhenTom.SoLuong được dùng ở 1 tệp:
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: TaiDanhSachTuCSDL
+//
+// 6. Lớp KetQua được dùng ở 2 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: kryptonButton_LuuDataCapNhat_Click
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: TaiDanhSachTuCSDL
+//
+// 7. Biến KetQua.CapNhat được dùng ở 1 tệp:
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: TaiDanhSachTuCSDL
+//
+// 8. Biến KetQua.DaGhi được dùng ở 1 tệp:
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: TaiDanhSachTuCSDL
+//
+// 9. Biến KetQua.DanhSach được dùng ở 1 tệp:
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: TaiDanhSachTuCSDL
+//
+// 10. Biến KetQua.GopTrung được dùng ở 1 tệp:
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: TaiDanhSachTuCSDL
+//
+// 11. Biến KetQua.Loi được dùng ở 1 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: kryptonButton_LuuDataCapNhat_Click
+//
+// 12. Biến KetQua.Them được dùng ở 1 tệp:
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: TaiDanhSachTuCSDL
+//
+// 13. Hàm Module_DongBoKhenThuong.DongBo được gọi ở 1 tệp:
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: TaiDanhSachTuCSDL
+//
+// 14. Hàm Module_DongBoKhenThuong.GiaiMa được gọi ở 3 tệp:
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: DocDanhSachKhenThuongToanBoDTO, TaiDanhSachTuCSDL, XoaTheoBang
+//    - Form4_4_KhenThuong_CaNhanNamCu, trong hàm: TaiDanhSachTuCSDL
+//    - Module_SaoLuuKhoiPhucKhenThuong, trong hàm: Ro
+//
+// 15. Biến Module_DongBoKhenThuong.SoSanhSoHieu được dùng ở 4 tệp:
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: DocDanhSachKhenThuongToanBoDTO, GhiFileExcelKhenThuongToanBo, LayNguoiTheoSoHieu, LaySoHieuCacDongDaChon,
+//         TaiDanhSachTuCSDL
+//    - Form4_4_KhenThuong_CaNhanNamCu, trong hàm: LayNguoiTheoSoHieu, TaiDanhSachTuCSDL
+//    - Module_SaoLuuKhoiPhucKhenThuong, trong hàm: LuuCBCS
+//    - Module_XuatBienBan, trong hàm: DocGiayKhen
+//
+// 16. Hàm Module_DongBoThiDua.BoQua được gọi ở 2 tệp:
+//    - Form2_6_PhanLoai_XuatSangThongKe, trong hàm: LayDanhSachCBCS
+//    - Form3_2_ThiDua_CaNhan, trong hàm: CapNhatThongKe
+//
+// 17. Hàm Module_DongBoThiDua.ChuanHoa được gọi ở 2 tệp:
+//    - Module_SoHieuKhiNhap, trong hàm: Chu
+//    - Module_XuatNhapDuLieuThiDua, trong hàm: KiemTraTieuDeCot
+//
+// 18. Hàm Module_DongBoThiDua.GhepMotMot được gọi ở 4 tệp:
+//    - Form2_6_PhanLoai_XuatSangThongKe, trong hàm: GhiThiDuaThang
+//    - Form3_2_ThiDua_CaNhan, trong hàm: CapNhatThongKe
+//    - Module_XuatPhanLoai, trong hàm: TomTatSoThangTheoLoai
+//    - Module_XuatPhieu, trong hàm: DocSoThangLoai1
+//
+// 19. Hàm Module_DongBoThiDua.GiaiMaAnToan được gọi ở 2 tệp:
+//    - Form2_6_PhanLoai_XuatSangThongKe, trong hàm: LayDanhSachCBCS, LayDanhSachDich
+//    - Form3_2_ThiDua_CaNhan, trong hàm: GiaiMaDongBo
+//
+// 20. Hàm Module_DongBoThiDua.TaoKey được gọi ở 1 tệp:
+//    - Module_XuatPhieu, trong hàm: DocSoThangLoai1
+//
+// 21. Hàm Module_DongBoThongTinCBCS.BaoBaNhatDaDoi được gọi ở 1 tệp:
+//    - Module_BaNhat, trong hàm: NhapDuLieuVaoBangQuanLyBaNhat
+//
+// 22. Hàm Module_DongBoThongTinCBCS.DongBoNenAsync được gọi ở 2 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: ChayNhapDuLieuTuFileExcelAsync, NapLaiSauKhiNhapCBCSDongAsync, NapLaiSauThayDoiTuNgoaiAsync,
+//         kryptonButton_LuuDataCapNhat_Click, kryptonButton_RefershCSDL_Click
+//    - Module_NapKetQuaTuDonVi, trong hàm: NapAsync
+//
+// 23. Thuộc tính Module_DongBoThongTinCBCS.PhienBanBaNhat được dùng ở 2 tệp:
+//    - Form5_2_BaNhat_QuanLy, trong hàm: DongBoNenSauKhiMoAsync, LoadDuLieuToanBoDanhSachBaNhatAsync
+//    - Form5_3_BaNhat_SoVang, trong hàm: DuLieuDaCu, NapLuoiAsync
+//
+// 24. Kiểu Nguoi được dùng ở 4 tệp:
+//    - Form2_6_PhanLoai_XuatSangThongKe, trong hàm: GhiThiDuaThang, LayDanhSachDich
+//    - Form3_2_ThiDua_CaNhan, trong hàm: CapNhatThongKe, GiaiMaDongBo
+//    - Module_XuatPhanLoai, trong hàm: TomTatSoThangTheoLoai
+//    - Module_XuatPhieu, trong hàm: DocSoThangLoai1
+//
+// 25. Thuộc tính Nguoi.Dv được dùng ở 1 tệp:
+//    - Form3_2_ThiDua_CaNhan, trong hàm: CapNhatThongKe
+//
+// 26. Thuộc tính Nguoi.Ht được dùng ở 1 tệp:
+//    - Form3_2_ThiDua_CaNhan, trong hàm: CapNhatThongKe
+//
+// 27. Thuộc tính Nguoi.Sh được dùng ở 1 tệp:
+//    - Form3_2_ThiDua_CaNhan, trong hàm: CapNhatThongKe
+//
+// 28. Lớp NguoiKhenThuong được dùng ở 1 tệp:
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: TaiDanhSachTuCSDL
+//
+// 29. Biến NguoiKhenThuong.DonVi được dùng ở 1 tệp:
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: TaiDanhSachTuCSDL
+//
+// 30. Biến NguoiKhenThuong.GhiChu được dùng ở 1 tệp:
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: TaiDanhSachTuCSDL
+//
+// 31. Biến NguoiKhenThuong.HoTen được dùng ở 1 tệp:
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: TaiDanhSachTuCSDL
+//
+// 32. Biến NguoiKhenThuong.Id được dùng ở 1 tệp:
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: TaiDanhSachTuCSDL
+//
+// 33. Biến NguoiKhenThuong.SoHieu được dùng ở 1 tệp:
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: TaiDanhSachTuCSDL
+//
+// 34. Lớp NguoiPhanLoai được dùng ở 1 tệp:
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: TaiDanhSachTuCSDL
+//
+// 35. Biến NguoiPhanLoai.DonVi được dùng ở 1 tệp:
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: TaiDanhSachTuCSDL
+//
+// 36. Biến NguoiPhanLoai.GhiChu được dùng ở 1 tệp:
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: TaiDanhSachTuCSDL
+//
+// 37. Biến NguoiPhanLoai.HoTen được dùng ở 1 tệp:
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: TaiDanhSachTuCSDL
+//
+// 38. Biến NguoiPhanLoai.Stt được dùng ở 1 tệp:
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: TaiDanhSachTuCSDL
+// HẾT TÓM TẮT MODULE Module_DongBo
+// Tệp gộp (2026-11-30) từ 3 module: Module_DongBoThongTinCBCS, Module_DongBoThiDua, Module_DongBoKhenThuong. Mỗi phần sau phần đầu bắt đầu bằng dòng "═══ Phần gộp từ ...".
 using Microsoft.Data.Sqlite;
 using System.Text;
 using System.Globalization;

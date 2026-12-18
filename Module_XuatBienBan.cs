@@ -1,3 +1,57 @@
+// TÓM TẮT MODULE Module_XuatBienBan (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_XuatBienBan (static class), Module_XuatBienBanGiaoDien (static class)
+// Được dùng ở 6 tệp: 4 form, 2 module.
+//    Các form gọi: Form2_2_PhanLoai_DanhSach, Form4_2_KhenThuong_CaNhan, Form4_3_KhenThuong_TapThe, Form6_1_CaiDat_TrangChinh
+//    Các module gọi: Module_DamBaoCauTruc, Module_KhoiTaoCSDL
+//
+// 1. Hằng BangCanBoLapDanhSach được dùng ở 3 tệp:
+//    - Form6_1_CaiDat_TrangChinh, trong hàm: SaveToSQLiteCore
+//    - Module_DamBaoCauTruc, trong hàm: BangCSDL2
+//    - Module_KhoiTaoCSDL, trong hàm: OXoaTrangCSDL2
+//
+// 2. Lớp BienBanTapTheDTO được dùng ở 1 tệp:
+//    - Form4_3_KhenThuong_TapThe, trong hàm: MnuBienBan_Click
+//
+// 3. Hàm DocCanBoLapDanhSach được gọi ở 1 tệp:
+//    - Form6_1_CaiDat_TrangChinh, trong hàm: DocDuLieuKhoiTao
+//
+// 4. Hàm DocTien được gọi ở 1 tệp:
+//    - Form4_3_KhenThuong_TapThe, trong hàm: MnuBienBan_Click
+//
+// 5. Lớp KetQua được dùng ở 3 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: MnuXuatCapPhatCSTD_Click
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: MnuBienBan_Click
+//    - Form4_3_KhenThuong_TapThe, trong hàm: MnuBienBan_Click
+//
+// 6. Thuộc tính KetQua.FilePath được dùng ở 1 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: MnuXuatCapPhatCSTD_Click
+//
+// 7. Thuộc tính KetQua.LuuY được dùng ở 1 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: MnuXuatCapPhatCSTD_Click
+//
+// 8. Hàm Module_XuatBienBanGiaoDien.ChonTepLuu được gọi ở 3 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: MnuXuatCapPhatCSTD_Click
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: MnuBienBan_Click
+//    - Form4_3_KhenThuong_TapThe, trong hàm: MnuBienBan_Click
+//
+// 9. Hàm Module_XuatBienBanGiaoDien.HoanTat được gọi ở 3 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: MnuXuatCapPhatCSTD_Click
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: MnuBienBan_Click
+//    - Form4_3_KhenThuong_TapThe, trong hàm: MnuBienBan_Click
+//
+// 10. Hằng TaoBangCanBoLapDanhSach được dùng ở 2 tệp:
+//    - Form6_1_CaiDat_TrangChinh, trong hàm: SaveToSQLiteCore
+//    - Module_DamBaoCauTruc, trong hàm: BangCSDL2
+//
+// 11. Hàm XuatCaNhan được gọi ở 1 tệp:
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: MnuBienBan_Click
+//
+// 12. Hàm XuatCapPhatCSTD được gọi ở 1 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: MnuXuatCapPhatCSTD_Click
+//
+// 13. Hàm XuatTapThe được gọi ở 1 tệp:
+//    - Form4_3_KhenThuong_TapThe, trong hàm: MnuBienBan_Click
+// HẾT TÓM TẮT MODULE Module_XuatBienBan
 //TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026
 // Xuất DANH SÁCH CẤP PHÁT khen thưởng (người nhận ký bàn giao) (cả 3 chế độ) từ 2 sheet mẫu trong csdlex.xlsx:
 //  - Cá nhân (Form4_2_KhenThuong_CaNhan): DSCN_KHENTHUONG - mỗi giấy khen của người được chọn là 1 dòng.

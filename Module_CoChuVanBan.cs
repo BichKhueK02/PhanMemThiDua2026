@@ -1,4 +1,42 @@
-﻿using System.Diagnostics;
+﻿// TÓM TẮT MODULE Module_CoChuVanBan (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_CoChuVanBan (static class)
+// Được dùng ở 5 tệp: 5 form.
+//    Các form gọi: Form4_3_KhenThuong_TapThe, Form4_5_KhenThuong_TapTheNamCu, Form5_2_BaNhat_QuanLy, Form5_3_BaNhat_SoVang,
+//       Form5_4_BaNhat_TomTatThanhTich
+//
+// 1. Hàm Doc được gọi ở 5 tệp:
+//    - Form4_3_KhenThuong_TapThe, trong hàm: ApDungCoChuDaLuu
+//    - Form4_5_KhenThuong_TapTheNamCu, trong hàm: ApDungCoChuDaLuu
+//    - Form5_2_BaNhat_QuanLy, trong hàm: ApDungCoChuDaLuu
+//    - Form5_3_BaNhat_SoVang, trong hàm: ApDungCoChuDaLuu
+//    - Form5_4_BaNhat_TomTatThanhTich, trong hàm: ApDungCoChuDaLuu
+//
+// 2. Hàm Ghi được gọi ở 5 tệp:
+//    - Form4_3_KhenThuong_TapThe, trong hàm: kryptonButton2_GiamCoChuRichText_Click, kryptonButton2_TangCoChuRichText_Click
+//    - Form4_5_KhenThuong_TapTheNamCu, trong hàm: kryptonButton2_GiamCoChuRichText_Click, kryptonButton2_TangCoChuRichText_Click
+//    - Form5_2_BaNhat_QuanLy, trong hàm: ThayDoiCoChuRichText
+//    - Form5_3_BaNhat_SoVang, trong hàm: ThayDoiCoChuRichText
+//    - Form5_4_BaNhat_TomTatThanhTich, trong hàm: ThayDoiCoChuRichText
+//
+// 3. Hằng KhoaKhenThuongTapThe được dùng ở 1 tệp:
+//    - Form4_3_KhenThuong_TapThe, trong hàm: ApDungCoChuDaLuu, kryptonButton2_GiamCoChuRichText_Click, kryptonButton2_TangCoChuRichText_Click
+//
+// 4. Hằng KhoaKhenThuongTapTheNamCu được dùng ở 1 tệp:
+//    - Form4_5_KhenThuong_TapTheNamCu, trong hàm: ApDungCoChuDaLuu, kryptonButton2_GiamCoChuRichText_Click, kryptonButton2_TangCoChuRichText_Click
+//
+// 5. Hằng KhoaQuanLyBaNhat được dùng ở 1 tệp:
+//    - Form5_2_BaNhat_QuanLy, trong hàm: ApDungCoChuDaLuu, ThayDoiCoChuRichText
+//
+// 6. Hằng KhoaSoVangBaNhat được dùng ở 1 tệp:
+//    - Form5_3_BaNhat_SoVang, trong hàm: ApDungCoChuDaLuu, ThayDoiCoChuRichText
+//
+// 7. Hằng KhoaTomTatBaNhat được dùng ở 1 tệp:
+//    - Form5_4_BaNhat_TomTatThanhTich, trong hàm: KhoaCoChu
+//
+// 8. Hằng KhoaTomTatTapThe được dùng ở 1 tệp:
+//    - Form5_4_BaNhat_TomTatThanhTich, trong hàm: KhoaCoChu
+// HẾT TÓM TẮT MODULE Module_CoChuVanBan
+using System.Diagnostics;
 using System.Globalization;
 using Microsoft.Data.Sqlite;
 namespace PhanMemThiDua2026

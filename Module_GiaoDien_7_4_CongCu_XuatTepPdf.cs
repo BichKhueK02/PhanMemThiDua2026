@@ -1,4 +1,60 @@
-﻿using System.Drawing.Drawing2D;
+﻿// TÓM TẮT MODULE Module_GiaoDien_7_4_CongCu_XuatTepPdf (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_GiaoDien_7_4_CongCu_XuatTepPdf (class), MucXuatPdf (record struct), ThongTinThayThe (record struct), KetQuaXuatPdf (class), LoiNguoiDungException (class), LoiDongCoException (class), Module_XuatPdfOffice (static class)
+// Được dùng ở 2 tệp: 2 form.
+//    Các form gọi: Form7_4_CongCu_XuatTepPdf, Form7_7_CongCu_XemTruocKhiIn
+//
+// 1. Hàm ApDung được gọi ở 1 tệp:
+//    - Form7_4_CongCu_XuatTepPdf, trong hàm: khởi tạo
+//
+// 2. Lớp KetQuaXuatPdf được dùng ở 1 tệp:
+//    - Form7_4_CongCu_XuatTepPdf, trong hàm: XuLyKetQua, kryptonButton_XuatTepPdf_Click
+//
+// 3. Thuộc tính KetQuaXuatPdf.DaTao được dùng ở 1 tệp:
+//    - Form7_4_CongCu_XuatTepPdf, trong hàm: XuLyKetQua
+//
+// 4. Thuộc tính KetQuaXuatPdf.FileCuoi được dùng ở 1 tệp:
+//    - Form7_4_CongCu_XuatTepPdf, trong hàm: XuLyKetQua
+//
+// 5. Thuộc tính KetQuaXuatPdf.LyDoKhongDungOffice được dùng ở 1 tệp:
+//    - Form7_4_CongCu_XuatTepPdf, trong hàm: XuLyKetQua
+//
+// 6. Thuộc tính KetQuaXuatPdf.SheetCoHinh được dùng ở 1 tệp:
+//    - Form7_4_CongCu_XuatTepPdf, trong hàm: XuLyKetQua
+//
+// 7. Thuộc tính KetQuaXuatPdf.SoTepBoVe được dùng ở 1 tệp:
+//    - Form7_4_CongCu_XuatTepPdf, trong hàm: XuLyKetQua
+//
+// 8. Thuộc tính KetQuaXuatPdf.TenDongCo được dùng ở 1 tệp:
+//    - Form7_4_CongCu_XuatTepPdf, trong hàm: XuLyKetQua
+//
+// 9. Thuộc tính KetQuaXuatPdf.ThatBai được dùng ở 1 tệp:
+//    - Form7_4_CongCu_XuatTepPdf, trong hàm: XuLyKetQua
+//
+// 10. Lớp LoiNguoiDungException được dùng ở 1 tệp:
+//    - Form7_4_CongCu_XuatTepPdf, trong hàm: kryptonButton_XuatTepPdf_Click
+//
+// 11. Hàm Module_XuatPdfOffice.LietKeTenSheet được gọi ở 1 tệp:
+//    - Form7_4_CongCu_XuatTepPdf, trong hàm: PhanTichVaAnhXaSheetTuExcelAsync
+//
+// 12. Hàm Module_XuatPdfOffice.TenTepHopLe được gọi ở 1 tệp:
+//    - Form7_7_CongCu_XemTruocKhiIn, trong hàm: XuatPdf
+//
+// 13. Hàm Module_XuatPdfOffice.XuatAsync được gọi ở 1 tệp:
+//    - Form7_4_CongCu_XuatTepPdf, trong hàm: kryptonButton_XuatTepPdf_Click
+//
+// 14. Kiểu MucXuatPdf được dùng ở 1 tệp:
+//    - Form7_4_CongCu_XuatTepPdf, trong hàm: kryptonButton_XuatTepPdf_Click
+//
+// 15. Kiểu ThongTinThayThe được dùng ở 1 tệp:
+//    - Form7_4_CongCu_XuatTepPdf, trong hàm: DocThongTinThayThe, kryptonButton_XuatTepPdf_Click
+//
+// 16. Biến ValueTuple.Loi được dùng ở 1 tệp:
+//    - Form7_4_CongCu_XuatTepPdf, trong hàm: XuLyKetQua
+//
+// 17. Biến ValueTuple.Sheet được dùng ở 1 tệp:
+//    - Form7_4_CongCu_XuatTepPdf, trong hàm: XuLyKetQua
+// HẾT TÓM TẮT MODULE Module_GiaoDien_7_4_CongCu_XuatTepPdf
+using System.Drawing.Drawing2D;
 using System.Reflection;
 ///Phiên bản 1
 using Color = System.Drawing.Color;

@@ -1,4 +1,133 @@
-﻿//TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026
+﻿// TÓM TẮT MODULE Module_GiaoDien_7_7_CongCu_XemTruocKhiIn (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: MoHinhTrangIn (partial class), BoTrangIn (class), KhungXemTrangIn (class), KhoXemTruocKhiIn (static class), IBeMatVe (interface), BeMatGdi (class), GhiPdf (class), PhongPdf (class), BeMatPdf (class), ChiMucPhong (static class), PhongTtf (class)
+// Được dùng ở 4 tệp: 2 form, 2 module.
+//    Các form gọi: Form1_6_HeThong_TrangChu, Form7_7_CongCu_XemTruocKhiIn
+//    Các module gọi: Module_GiaoDien_7_4_CongCu_XuatTepPdf, Module_XuatPhanLoai
+//
+// 1. Lớp BoTrangIn được dùng ở 3 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: kryptonButton_XemTep_Click
+//    - Form7_7_CongCu_XemTruocKhiIn, trong hàm: XuatPdf, _m, khởi tạo
+//    - Module_GiaoDien_7_4_CongCu_XuatTepPdf, trong hàm: XuatBangBoVe
+//
+// 2. Hàm BoTrangIn.ChiSoTaiLieu được gọi ở 1 tệp:
+//    - Form7_7_CongCu_XemTruocKhiIn, trong hàm: CapNhatThanhTrangThai
+//
+// 3. Thuộc tính BoTrangIn.DanhSach được dùng ở 2 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: kryptonButton_XemTep_Click
+//    - Form7_7_CongCu_XemTruocKhiIn, trong hàm: khởi tạo
+//
+// 4. Hàm BoTrangIn.MoHinhCuaTrang được gọi ở 1 tệp:
+//    - Form7_7_CongCu_XemTruocKhiIn, trong hàm: GanTrang
+//
+// 5. Thuộc tính BoTrangIn.SoTrang được dùng ở 1 tệp:
+//    - Form7_7_CongCu_XemTruocKhiIn, trong hàm: CapNhatThanhTrangThai, In, XuatPdf
+//
+// 6. Hàm BoTrangIn.TaiLieuCuaTrang được gọi ở 1 tệp:
+//    - Form7_7_CongCu_XemTruocKhiIn, trong hàm: CapNhatThanhTrangThai
+//
+// 7. Hàm BoTrangIn.Them được gọi ở 1 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: kryptonButton_XemTep_Click
+//
+// 8. Hàm BoTrangIn.VeTrang được gọi ở 1 tệp:
+//    - Form7_7_CongCu_XemTruocKhiIn, trong hàm: GanTrang
+//
+// 9. Hàm BoTrangIn.XuatPdf được gọi ở 2 tệp:
+//    - Form7_7_CongCu_XemTruocKhiIn, trong hàm: XuatPdf
+//    - Module_GiaoDien_7_4_CongCu_XuatTepPdf, trong hàm: XuatBangBoVe
+//
+// 10. Kiểu enum CheDoVua được dùng ở 1 tệp:
+//    - Form7_7_CongCu_XemTruocKhiIn, trong hàm: CapNhatThanhTrangThai, ChonKhungXem, ChonZoom
+//
+// 11. Giá trị CheDoVua.KhongVua được dùng ở 1 tệp:
+//    - Form7_7_CongCu_XemTruocKhiIn, trong hàm: ChonKhungXem
+//
+// 12. Giá trị CheDoVua.TuDong được dùng ở 1 tệp:
+//    - Form7_7_CongCu_XemTruocKhiIn, trong hàm: CapNhatThanhTrangThai, ChonZoom
+//
+// 13. Giá trị CheDoVua.VuaRong được dùng ở 1 tệp:
+//    - Form7_7_CongCu_XemTruocKhiIn, trong hàm: CapNhatThanhTrangThai, ChonZoom
+//
+// 14. Giá trị CheDoVua.VuaTrang được dùng ở 1 tệp:
+//    - Form7_7_CongCu_XemTruocKhiIn, trong hàm: CapNhatThanhTrangThai, ChonZoom
+//
+// 15. Lớp KetQua được dùng ở 1 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: kryptonButton_XemTep_Click
+//
+// 16. Biến KetQua.TheoSheet được dùng ở 1 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: kryptonButton_XemTep_Click
+//
+// 17. Biến KetQua.ThongBao được dùng ở 1 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: kryptonButton_XemTep_Click
+//
+// 18. Hàm KhoXemTruocKhiIn.DungSan được gọi ở 1 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: HenDungSanXemTruoc, TaoHangXemTep
+//
+// 19. Hàm KhoXemTruocKhiIn.Lay được gọi ở 1 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: kryptonButton_XemTep_Click
+//
+// 20. Lớp KhungXemTrangIn được dùng ở 1 tệp:
+//    - Form7_7_CongCu_XemTruocKhiIn, trong hàm: _khung, khởi tạo
+//
+// 21. Sự kiện KhungXemTrangIn.DaDoiHienThi được dùng ở 1 tệp:
+//    - Form7_7_CongCu_XemTruocKhiIn, trong hàm: khởi tạo
+//
+// 22. Hàm KhungXemTrangIn.DatVua được gọi ở 1 tệp:
+//    - Form7_7_CongCu_XemTruocKhiIn, trong hàm: ChonKhungXem, ChonZoom
+//
+// 23. Hàm KhungXemTrangIn.DatZoom được gọi ở 1 tệp:
+//    - Form7_7_CongCu_XemTruocKhiIn, trong hàm: ChonZoom, ProcessCmdKey, khởi tạo
+//
+// 24. Hàm KhungXemTrangIn.DenTrang được gọi ở 1 tệp:
+//    - Form7_7_CongCu_XemTruocKhiIn, trong hàm: ChonKhungXem, khởi tạo
+//
+// 25. Biến KhungXemTrangIn.MauNen được dùng ở 1 tệp:
+//    - Form7_7_CongCu_XemTruocKhiIn, trong hàm: khởi tạo
+//
+// 26. Thuộc tính KhungXemTrangIn.MoHinh được dùng ở 1 tệp:
+//    - Form7_7_CongCu_XemTruocKhiIn, trong hàm: khởi tạo
+//
+// 27. Thuộc tính KhungXemTrangIn.TrangHienTai được dùng ở 1 tệp:
+//    - Form7_7_CongCu_XemTruocKhiIn, trong hàm: CapNhatThanhTrangThai, In, khởi tạo
+//
+// 28. Thuộc tính KhungXemTrangIn.Vua được dùng ở 1 tệp:
+//    - Form7_7_CongCu_XemTruocKhiIn, trong hàm: CapNhatThanhTrangThai, ChonKhungXem
+//
+// 29. Thuộc tính KhungXemTrangIn.Zoom được dùng ở 1 tệp:
+//    - Form7_7_CongCu_XemTruocKhiIn, trong hàm: CapNhatThanhTrangThai, ProcessCmdKey, khởi tạo
+//
+// 30. Lớp MoHinhTrangIn được dùng ở 3 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: kryptonButton_XemTep_Click
+//    - Form7_7_CongCu_XemTruocKhiIn, trong hàm: CapNhatThanhTrangThai, DatKhoGiay, khởi tạo
+//    - Module_GiaoDien_7_4_CongCu_XuatTepPdf, trong hàm: XuatBangBoVe
+//
+// 31. Hàm MoHinhTrangIn.Dung được gọi ở 1 tệp:
+//    - Module_GiaoDien_7_4_CongCu_XuatTepPdf, trong hàm: XuatBangBoVe
+//
+// 32. Hàm MoHinhTrangIn.GiuChanBangCungTrang được gọi ở 1 tệp:
+//    - Module_XuatPhanLoai, trong hàm: GiuChanBangTrinhKy, TaoFileTatCaCore
+//
+// 33. Thuộc tính MoHinhTrangIn.KhoGiay được dùng ở 1 tệp:
+//    - Form7_7_CongCu_XemTruocKhiIn, trong hàm: CapNhatThanhTrangThai, DatKhoGiay
+//
+// 34. Thuộc tính MoHinhTrangIn.Ngang được dùng ở 1 tệp:
+//    - Form7_7_CongCu_XemTruocKhiIn, trong hàm: CapNhatThanhTrangThai, DatKhoGiay
+//
+// 35. Thuộc tính MoHinhTrangIn.SoTrang được dùng ở 1 tệp:
+//    - Form7_7_CongCu_XemTruocKhiIn, trong hàm: CapNhatThanhTrangThai, khởi tạo
+//
+// 36. Lớp TaiLieu được dùng ở 1 tệp:
+//    - Form7_7_CongCu_XemTruocKhiIn, trong hàm: CapNhatThanhTrangThai, khởi tạo
+//
+// 37. Biến TaiLieu.MoHinh được dùng ở 1 tệp:
+//    - Form7_7_CongCu_XemTruocKhiIn, trong hàm: CapNhatThanhTrangThai, khởi tạo
+//
+// 38. Biến TaiLieu.Ten được dùng ở 1 tệp:
+//    - Form7_7_CongCu_XemTruocKhiIn, trong hàm: CapNhatThanhTrangThai, khởi tạo
+//
+// 39. Biến TaiLieu.TrangDau được dùng ở 1 tệp:
+//    - Form7_7_CongCu_XemTruocKhiIn, trong hàm: CapNhatThanhTrangThai, khởi tạo
+// HẾT TÓM TẮT MODULE Module_GiaoDien_7_7_CongCu_XemTruocKhiIn
+//TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026
 // Phần vẽ của Form7_7_CongCu_XemTruocKhiIn: chụp MỘT trang tính ClosedXML (đang nằm trong RAM) thành mô hình trang in,
 // rồi vẽ từng trang giấy bằng GDI+. Cùng một hàm VeTrang dùng cho cả khung xem trước lẫn máy in thật,
 // nên bản in giống hệt bản xem. Không tạo tệp tạm, không cần Excel/Office.

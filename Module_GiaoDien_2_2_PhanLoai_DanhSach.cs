@@ -1,4 +1,15 @@
-﻿using System.Drawing.Drawing2D;
+﻿// TÓM TẮT MODULE Module_GiaoDien_2_2_PhanLoai_DanhSach (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_GiaoDien_2_2_PhanLoai_DanhSach (class)
+// Được dùng ở 2 tệp: 2 form.
+//    Các form gọi: Form1_1_HeThong_DangNhap, Form2_2_PhanLoai_DanhSach
+//
+// 1. Hàm ApDung được gọi ở 1 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: khởi tạo
+//
+// 2. Lớp Module_GiaoDien_2_2_PhanLoai_DanhSach được dùng ở 1 tệp:
+//    - Form1_1_HeThong_DangNhap, trong hàm: khởi tạo
+// HẾT TÓM TẮT MODULE Module_GiaoDien_2_2_PhanLoai_DanhSach
+using System.Drawing.Drawing2D;
 using System.Reflection;
 ///Phiên bản 4
 using Color = System.Drawing.Color;

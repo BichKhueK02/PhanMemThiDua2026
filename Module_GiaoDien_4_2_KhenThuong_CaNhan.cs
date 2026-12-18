@@ -1,4 +1,44 @@
-﻿using System.Diagnostics;
+﻿// TÓM TẮT MODULE Module_GiaoDien_4_2_KhenThuong_CaNhan (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_GiaoDien_4_2_KhenThuong_CaNhan (static class), ThongTinNguoiKhenThuong (record struct), INguonChiTietKhenThuong (interface)
+// Được dùng ở 3 tệp: 3 form.
+//    Các form gọi: Form4_2_KhenThuong_CaNhan, Form4_4_KhenThuong_CaNhanNamCu, Form4_6_KhenThuong_ChiTiet
+//
+// 1. Hàm ApDung được gọi ở 2 tệp:
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: khởi tạo
+//    - Form4_4_KhenThuong_CaNhanNamCu, trong hàm: khởi tạo
+//
+// 2. Giao diện INguonChiTietKhenThuong được dùng ở 3 tệp:
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: (khai báo Form4_2_KhenThuong_CaNhan), BaoDaThayDoi, LayThongTinNguoi
+//    - Form4_4_KhenThuong_CaNhanNamCu, trong hàm: (khai báo Form4_4_KhenThuong_CaNhanNamCu), BaoDaThayDoi, LayThongTinNguoi
+//    - Form4_6_KhenThuong_ChiTiet, trong hàm: BaoNguonDaDoiAsync, NapLaiThongTinNguoiAsync, NhanDuLieuTuKhenThuongCaNhan, _form34Nguon
+//
+// 3. Hàm INguonChiTietKhenThuong.BaoDaThayDoi được gọi ở 1 tệp:
+//    - Form4_6_KhenThuong_ChiTiet, trong hàm: BaoNguonDaDoiAsync
+//
+// 4. Thuộc tính INguonChiTietKhenThuong.IsDisposed được dùng ở 1 tệp:
+//    - Form4_6_KhenThuong_ChiTiet, trong hàm: BaoNguonDaDoiAsync, CapNhatTinhTrangTuKhenThuongCaNhan, NapLaiThongTinNguoiAsync
+//
+// 5. Hàm INguonChiTietKhenThuong.LayThongTinNguoi được gọi ở 1 tệp:
+//    - Form4_6_KhenThuong_ChiTiet, trong hàm: CapNhatTinhTrangTuKhenThuongCaNhan
+//
+// 6. Hàm INguonChiTietKhenThuong.ReloadDuLieu được gọi ở 1 tệp:
+//    - Form4_6_KhenThuong_ChiTiet, trong hàm: BaoNguonDaDoiAsync, NapLaiThongTinNguoiAsync
+//
+// 7. Kiểu ThongTinNguoiKhenThuong được dùng ở 3 tệp:
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: LayThongTinNguoi
+//    - Form4_4_KhenThuong_CaNhanNamCu, trong hàm: LayThongTinNguoi
+//    - Form4_6_KhenThuong_ChiTiet, trong hàm: CapNhatTinhTrangTuKhenThuongCaNhan
+//
+// 8. Thuộc tính ThongTinNguoiKhenThuong.DonVi được dùng ở 1 tệp:
+//    - Form4_6_KhenThuong_ChiTiet, trong hàm: CapNhatTinhTrangTuKhenThuongCaNhan
+//
+// 9. Thuộc tính ThongTinNguoiKhenThuong.HoVaTen được dùng ở 1 tệp:
+//    - Form4_6_KhenThuong_ChiTiet, trong hàm: CapNhatTinhTrangTuKhenThuongCaNhan
+//
+// 10. Thuộc tính ThongTinNguoiKhenThuong.TinhTrang được dùng ở 1 tệp:
+//    - Form4_6_KhenThuong_ChiTiet, trong hàm: CapNhatTinhTrangTuKhenThuongCaNhan
+// HẾT TÓM TẮT MODULE Module_GiaoDien_4_2_KhenThuong_CaNhan
+using System.Diagnostics;
 using Color = System.Drawing.Color;
 using Font = System.Drawing.Font;
 using static PhanMemThiDua2026.Module_GiaoDienChung;

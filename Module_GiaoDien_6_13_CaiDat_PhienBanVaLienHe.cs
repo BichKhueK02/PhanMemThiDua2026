@@ -1,4 +1,12 @@
-﻿using System.ComponentModel;
+﻿// TÓM TẮT MODULE Module_GiaoDien_6_13_CaiDat_PhienBanVaLienHe (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_GiaoDien_6_13_CaiDat_PhienBanVaLienHe (static class)
+// Được dùng ở 1 tệp: 1 form.
+//    Các form gọi: Form6_13_CaiDat_PhienBanVaLienHe
+//
+// 1. Hàm ApDung được gọi ở 1 tệp:
+//    - Form6_13_CaiDat_PhienBanVaLienHe, trong hàm: khởi tạo
+// HẾT TÓM TẮT MODULE Module_GiaoDien_6_13_CaiDat_PhienBanVaLienHe
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Drawing.Drawing2D;
 using Krypton.Toolkit;

@@ -1,3 +1,52 @@
+// TÓM TẮT MODULE Module_KetNoiCSDL (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_KetNoiCSDL (static class), Module_ChuKyCSDL (static class)
+// Được dùng ở 83 tệp: 45 form, 38 module.
+//    Các form gọi: Form1_1_HeThong_DangNhap, Form1_2_HeThong_DangKyTaiKhoan, Form1_3_HeThong_QuenMatKhau, Form1_4_HeThong_XacMinhAdmin,
+//       Form1_5_HeThong_KhungChinh, Form1_6_HeThong_TrangChu, Form1_7_HeThong_ThongTinNguoiDung, Form2_2_PhanLoai_DanhSach, Form2_3_PhanLoai_NhapCBCS,
+//       Form2_5_PhanLoai_LamMoiKetQua, Form2_7_PhanLoai_KiemTraTyLe, Form2_8_PhanLoai_PhanTichQuanSo, Form2_10_PhanLoai_CBCSTrongDienQuanLy,
+//       Form3_1_ThiDua_Vo, Form3_2_ThiDua_CaNhan, Form3_3_ThiDua_TapThe, Form3_4_ThiDua_CaNhanNamCu, Form3_5_ThiDua_TapTheNamCu,
+//       Form3_6_ThiDua_XemTapTheNamCu, Form3_7_ThiDua_HoSoCBCS, Form3_8_ThiDua_KetQuaTuan, Form3_9_ThiDua_TinhPhanLoaiThang,
+//       Form3_10_ThiDua_XuatExcelTinhToan, Form3_11_ThiDua_XoaDuLieuThang, Form3_12_ThiDua_XoaThongKeNangCao, Form3_13_ThiDua_DongBoNamTruoc,
+//       Form4_1_KhenThuong_Vo, Form4_2_KhenThuong_CaNhan, Form4_3_KhenThuong_TapThe, Form4_4_KhenThuong_CaNhanNamCu, Form4_5_KhenThuong_TapTheNamCu,
+//       Form4_6_KhenThuong_ChiTiet, Form5_2_BaNhat_QuanLy, Form5_3_BaNhat_SoVang, Form5_4_BaNhat_TomTatThanhTich, Form6_1_CaiDat_TrangChinh,
+//       Form6_2_CaiDat_DanhSachDonVi, Form6_3_CaiDat_DonViTrucThuoc, Form6_5_CaiDat_ChiHuyKyDuyet, Form6_7_CaiDat_LichXet,
+//       Form6_8_CaiDat_TyLeQuyDinhE29, Form6_9_CaiDat_TyLeBanChiHuy, Form6_10_CaiDat_TyLeBaNhat, Form6_14_CaiDat_GoCaiDat, Form7_1_CongCu_SucKhoeCSDL
+//    Các module gọi: Module_BaNhat, Module_BaoMatAES, Module_BoLoc, Module_ChiHuy, Module_CoChuVanBan, Module_DamBaoCauTruc, Module_DanduongGPS,
+//       Module_DataLoader, Module_DongBo, Module_DonVi, Module_GiaoDien_1_1_HeThong_DangNhap, Module_GiaoDien_1_5_HeThong_KhungChinh,
+//       Module_GiaoDien_1_6_HeThong_TrangChu, Module_GiaoDien_2_3_PhanLoai_NhapCBCS, Module_GiaoDien_2_11_PhanLoai_TraCuuThiDuaGanDay,
+//       Module_GiaoDien_3_2_ThiDua_CaNhan, Module_GiaoDien_6_8_CaiDat_TyLeQuyDinhE29, Module_GiaoDien_7_7_CongCu_XemTruocKhiIn, Module_HeThong,
+//       Module_HoSoThiDua, Module_HoTroLuuDataTheoNamCu, Module_KhoiTaoCSDL, Module_KieuGiaoDien, Module_KieuIcon, Module_LichXet,
+//       Module_ManifestCSDL, Module_MenuChuotPhai, Module_NapKetQuaTuDonVi, Module_SaoLuuKhoiPhucKhenThuong, Module_Sidebar, Module_TenCotKhongDau,
+//       Module_ThiDuaTapThe, Module_ThongBao, Module_ThongKeQuanSo, Module_TokenCSDL, Module_XuatBienBan, Module_XuatNhapDuLieuThiDua,
+//       Module_XuatPhieu
+//    (Module dùng rộng: mỗi mục dưới đây chỉ ghi tên tệp gọi; tìm hàm gọi cụ thể bằng Find All References / Shift+F12.)
+// 1. Hàm ChuoiKetNoi được gọi ở 62 tệp: Form1_1_HeThong_DangNhap, Form1_2_HeThong_DangKyTaiKhoan, Form1_3_HeThong_QuenMatKhau,
+//       Form1_4_HeThong_XacMinhAdmin, Form1_5_HeThong_KhungChinh, Form1_6_HeThong_TrangChu, Form1_7_HeThong_ThongTinNguoiDung,
+//       Form2_2_PhanLoai_DanhSach, Form2_3_PhanLoai_NhapCBCS, Form2_5_PhanLoai_LamMoiKetQua, Form2_7_PhanLoai_KiemTraTyLe,
+//       Form2_8_PhanLoai_PhanTichQuanSo, Form2_10_PhanLoai_CBCSTrongDienQuanLy, Form3_2_ThiDua_CaNhan, Form3_3_ThiDua_TapThe,
+//       Form3_4_ThiDua_CaNhanNamCu, Form3_5_ThiDua_TapTheNamCu, Form3_6_ThiDua_XemTapTheNamCu, Form3_7_ThiDua_HoSoCBCS, Form3_8_ThiDua_KetQuaTuan,
+//       Form3_9_ThiDua_TinhPhanLoaiThang, Form3_10_ThiDua_XuatExcelTinhToan, Form3_11_ThiDua_XoaDuLieuThang, Form3_12_ThiDua_XoaThongKeNangCao,
+//       Form4_2_KhenThuong_CaNhan, Form4_3_KhenThuong_TapThe, Form4_4_KhenThuong_CaNhanNamCu, Form4_5_KhenThuong_TapTheNamCu,
+//       Form4_6_KhenThuong_ChiTiet, Form5_4_BaNhat_TomTatThanhTich, Form6_1_CaiDat_TrangChinh, Form6_2_CaiDat_DanhSachDonVi,
+//       Form6_3_CaiDat_DonViTrucThuoc, Form6_5_CaiDat_ChiHuyKyDuyet, Form6_7_CaiDat_LichXet, Form6_8_CaiDat_TyLeQuyDinhE29,
+//       Form6_9_CaiDat_TyLeBanChiHuy, Form6_10_CaiDat_TyLeBaNhat, Form6_14_CaiDat_GoCaiDat, Form7_1_CongCu_SucKhoeCSDL, Module_BoLoc, Module_ChiHuy,
+//       Module_DataLoader, Module_DonVi, Module_GiaoDien_1_5_HeThong_KhungChinh, Module_GiaoDien_1_6_HeThong_TrangChu,
+//       Module_GiaoDien_2_11_PhanLoai_TraCuuThiDuaGanDay, Module_GiaoDien_3_2_ThiDua_CaNhan, Module_GiaoDien_6_8_CaiDat_TyLeQuyDinhE29,
+//       Module_HeThong, Module_HoSoThiDua, Module_HoTroLuuDataTheoNamCu, Module_KhoiTaoCSDL, Module_KieuGiaoDien, Module_LichXet,
+//       Module_MenuChuotPhai, Module_NapKetQuaTuDonVi, Module_SaoLuuKhoiPhucKhenThuong, Module_ThiDuaTapThe, Module_ThongBao, Module_XuatBienBan,
+//       Module_XuatPhieu
+// 2. Hàm MoKetNoi được gọi ở 20 tệp: Form3_4_ThiDua_CaNhanNamCu, Form3_13_ThiDua_DongBoNamTruoc, Form5_2_BaNhat_QuanLy, Form5_3_BaNhat_SoVang,
+//       Module_BaNhat, Module_BaoMatAES, Module_CoChuVanBan, Module_DamBaoCauTruc, Module_DanduongGPS, Module_DongBo,
+//       Module_GiaoDien_1_1_HeThong_DangNhap, Module_GiaoDien_2_3_PhanLoai_NhapCBCS, Module_KieuGiaoDien, Module_KieuIcon, Module_ManifestCSDL,
+//       Module_Sidebar, Module_TenCotKhongDau, Module_ThongKeQuanSo, Module_TokenCSDL, Module_XuatNhapDuLieuThiDua
+// 3. Lớp Module_ChuKyCSDL được dùng ở 1 tệp: Module_DataLoader
+// 4. Hàm Module_ChuKyCSDL.DanhDauThayDoi được gọi ở 5 tệp: Form1_6_HeThong_TrangChu, Form4_2_KhenThuong_CaNhan, Form6_1_CaiDat_TrangChinh,
+//       Module_DataLoader, Module_SaoLuuKhoiPhucKhenThuong
+// 5. Hàm Module_ChuKyCSDL.Lay được gọi ở 9 tệp: Form1_6_HeThong_TrangChu, Form2_10_PhanLoai_CBCSTrongDienQuanLy, Form3_1_ThiDua_Vo,
+//       Form3_2_ThiDua_CaNhan, Form3_3_ThiDua_TapThe, Form4_1_KhenThuong_Vo, Form4_2_KhenThuong_CaNhan, Form4_6_KhenThuong_ChiTiet,
+//       Module_GiaoDien_7_7_CongCu_XemTruocKhiIn
+// 6. Thuộc tính Module_ChuKyCSDL.SoLanThayDoi được dùng ở 2 tệp: Form3_2_ThiDua_CaNhan, Form4_2_KhenThuong_CaNhan
+// HẾT TÓM TẮT MODULE Module_KetNoiCSDL
 // Tệp gộp (2026-11-30) từ 2 module: Module_KetNoiCSDL, Module_ChuKyCSDL. Mỗi phần sau phần đầu bắt đầu bằng dòng "═══ Phần gộp từ ...".
 using Microsoft.Data.Sqlite;
 namespace PhanMemThiDua2026

@@ -1,4 +1,12 @@
-﻿using System.Diagnostics;
+﻿// TÓM TẮT MODULE Module_GiaoDien_6_11_CaiDat_TyLeXetThiDuaNam (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_GiaoDien_6_11_CaiDat_TyLeXetThiDuaNam (static class)
+// Được dùng ở 1 tệp: 1 form.
+//    Các form gọi: Form6_11_CaiDat_TyLeXetThiDuaNam
+//
+// 1. Hàm ApDung được gọi ở 1 tệp:
+//    - Form6_11_CaiDat_TyLeXetThiDuaNam, trong hàm: khởi tạo
+// HẾT TÓM TẮT MODULE Module_GiaoDien_6_11_CaiDat_TyLeXetThiDuaNam
+using System.Diagnostics;
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
 using Color = System.Drawing.Color;

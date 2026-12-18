@@ -1,4 +1,24 @@
-﻿///TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026
+﻿// TÓM TẮT MODULE Module_XacThucAdmin (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_XacThucAdmin (static class)
+// Được dùng ở 1 tệp: 1 form.
+//    Các form gọi: Form7_2_CongCu_CauHinhCSDL
+//
+// 1. Hàm DocTenAdmin được gọi ở 1 tệp:
+//    - Form7_2_CongCu_CauHinhCSDL, trong hàm: Form7_2_CongCu_CauHinhCSDL_Load
+//
+// 2. Kiểu enum KetQua được dùng ở 1 tệp:
+//    - Form7_2_CongCu_CauHinhCSDL, trong hàm: btn_DangNhap_Click
+//
+// 3. Giá trị KetQua.SaiThongTin được dùng ở 1 tệp:
+//    - Form7_2_CongCu_CauHinhCSDL, trong hàm: btn_DangNhap_Click
+//
+// 4. Giá trị KetQua.ThanhCong được dùng ở 1 tệp:
+//    - Form7_2_CongCu_CauHinhCSDL, trong hàm: btn_DangNhap_Click
+//
+// 5. Hàm XacThuc được gọi ở 1 tệp:
+//    - Form7_2_CongCu_CauHinhCSDL, trong hàm: btn_DangNhap_Click
+// HẾT TÓM TẮT MODULE Module_XacThucAdmin
+///TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026
 using System.Data;
 using System.Diagnostics;
 using System.Security.Cryptography;

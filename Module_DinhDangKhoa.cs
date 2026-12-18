@@ -1,3 +1,92 @@
+// TÓM TẮT MODULE Module_DinhDangKhoa (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: BoKhoaGoc (record), DeNghiCapKey (record), ThongTinKey (record), TrangThaiKey (enum), KetQuaMoKey (record), Module_DinhDangKhoa (static class)
+// Được dùng ở 4 tệp: 1 form, 3 module.
+//    Các form gọi: Form_CapKhoa
+//    Các module gọi: Module_DanduongGPS, Module_KhoiTaoCSDL, Module_TepKhoa
+//
+// 1. Hàm BoChiDoc được gọi ở 2 tệp:
+//    - Form_CapKhoa, trong hàm: DonTepDeNghi
+//    - Module_TepKhoa, trong hàm: XoaKhoaThoDaThayThe, XoaTepDaCai
+//
+// 2. Lớp BoKhoaGoc được dùng ở 2 tệp:
+//    - Module_DanduongGPS, trong hàm: XinTraLaiThoiGianNapKeyBase64
+//    - Module_TepKhoa, trong hàm: LaKhoaGocChapNhan, Nap, TuPhucHoi, XoaKhoaThoDaThayThe, XoaTepDaCai, _khoaDaDoiChieu
+//
+// 3. Thuộc tính BoKhoaGoc.IV1 được dùng ở 1 tệp:
+//    - Module_DanduongGPS, trong hàm: XinTraLaiThoiGianNapKeyBase64
+//
+// 4. Thuộc tính BoKhoaGoc.IV2 được dùng ở 1 tệp:
+//    - Module_DanduongGPS, trong hàm: XinTraLaiThoiGianNapKeyBase64
+//
+// 5. Thuộc tính BoKhoaGoc.Khoa1 được dùng ở 1 tệp:
+//    - Module_DanduongGPS, trong hàm: XinTraLaiThoiGianNapKeyBase64
+//
+// 6. Thuộc tính BoKhoaGoc.Khoa2 được dùng ở 1 tệp:
+//    - Module_DanduongGPS, trong hàm: XinTraLaiThoiGianNapKeyBase64
+//
+// 7. Hằng DUOI_TEP_DE_NGHI được dùng ở 2 tệp:
+//    - Form_CapKhoa, trong hàm: TaoYeuCau
+//    - Module_KhoiTaoCSDL, trong hàm: DuoiTepGocHopLe
+//
+// 8. Lớp DeNghiCapKey được dùng ở 1 tệp:
+//    - Form_CapKhoa, trong hàm: DonTepDeNghi, GhiTepDeNghi
+//
+// 9. Thuộc tính DeNghiCapKey.VanTay được dùng ở 1 tệp:
+//    - Form_CapKhoa, trong hàm: DonTepDeNghi
+//
+// 10. Hàm DocDeNghi được gọi ở 1 tệp:
+//    - Form_CapKhoa, trong hàm: DonTepDeNghi
+//
+// 11. Hàm DocKhoaTho được gọi ở 1 tệp:
+//    - Module_TepKhoa, trong hàm: XoaKhoaThoDaThayThe
+//
+// 12. Hàm DocTepVanBan được gọi ở 2 tệp:
+//    - Form_CapKhoa, trong hàm: DonTepDeNghi
+//    - Module_TepKhoa, trong hàm: DocKey, XoaKhoaThoDaThayThe
+//
+// 13. Hàm GhiNguyenTu được gọi ở 2 tệp:
+//    - Form_CapKhoa, trong hàm: GhiTepDeNghi
+//    - Module_TepKhoa, trong hàm: CaiKey, TuPhucHoi
+//
+// 14. Lớp KetQuaMoKey được dùng ở 1 tệp:
+//    - Module_TepKhoa, trong hàm: DocKey
+//
+// 15. Thuộc tính KetQuaMoKey.Khoa được dùng ở 1 tệp:
+//    - Module_TepKhoa, trong hàm: CaiKey, DocKey, Nap, TuPhucHoi, XoaTepDaCai
+//
+// 16. Thuộc tính KetQuaMoKey.ThongBao được dùng ở 1 tệp:
+//    - Module_TepKhoa, trong hàm: CaiKey, Nap
+//
+// 17. Thuộc tính KetQuaMoKey.ThongTin được dùng ở 1 tệp:
+//    - Module_TepKhoa, trong hàm: DocKey
+//
+// 18. Hàm LaDungKhoaGoc được gọi ở 1 tệp:
+//    - Module_TepKhoa, trong hàm: LaKhoaGocChapNhan
+//
+// 19. Hàm MoKey được gọi ở 1 tệp:
+//    - Module_TepKhoa, trong hàm: DocKey
+//
+// 20. Hằng TEN_EXE_CAP_KEY được dùng ở 2 tệp:
+//    - Form_CapKhoa, trong hàm: DuongDanServiceKey, HienHuongDan, TaoYeuCauVaCapTuDong, khởi tạo
+//    - Module_KhoiTaoCSDL, trong hàm: TepGocHopLe
+//
+// 21. Hằng TEN_TEP_DE_NGHI được dùng ở 1 tệp:
+//    - Form_CapKhoa, trong hàm: DonTepDeNghi, HienHuongDan, TaoYeuCau, TaoYeuCauVaCapTuDong, khởi tạo
+//
+// 22. Hằng TEN_TEP_KHOA được dùng ở 3 tệp:
+//    - Form_CapKhoa, trong hàm: HienHuongDan, khởi tạo
+//    - Module_KhoiTaoCSDL, trong hàm: DuoiTepGocHopLe
+//    - Module_TepKhoa, trong hàm: TEN_TEP
+//
+// 23. Hằng THAM_SO_TU_DONG được dùng ở 1 tệp:
+//    - Form_CapKhoa, trong hàm: TaoYeuCauVaCapTuDong
+//
+// 24. Hàm TaoDeNghi được gọi ở 1 tệp:
+//    - Form_CapKhoa, trong hàm: GhiTepDeNghi
+//
+// 25. Giá trị TrangThaiKey.Hong được dùng ở 1 tệp:
+//    - Module_TepKhoa, trong hàm: DocKey
+// HẾT TÓM TẮT MODULE Module_DinhDangKhoa
 #nullable enable
 using System.Globalization;
 using System.Security.Cryptography;

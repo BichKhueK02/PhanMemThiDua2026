@@ -1,4 +1,12 @@
-﻿using System.Diagnostics;
+﻿// TÓM TẮT MODULE Module_GiaoDien_3_5_ThiDua_TapTheNamCu (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_GiaoDien_3_5_ThiDua_TapTheNamCu (static class)
+// Được dùng ở 1 tệp: 1 form.
+//    Các form gọi: Form3_5_ThiDua_TapTheNamCu
+//
+// 1. Hàm ApDung được gọi ở 1 tệp:
+//    - Form3_5_ThiDua_TapTheNamCu, trong hàm: khởi tạo
+// HẾT TÓM TẮT MODULE Module_GiaoDien_3_5_ThiDua_TapTheNamCu
+using System.Diagnostics;
 using G33 = PhanMemThiDua2026.Module_GiaoDien_3_3_ThiDua_TapThe;
 namespace PhanMemThiDua2026
 {

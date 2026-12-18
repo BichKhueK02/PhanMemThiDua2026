@@ -1,4 +1,24 @@
-﻿using System.Diagnostics;
+﻿// TÓM TẮT MODULE Module_GiaoDien_6_5_CaiDat_ChiHuyKyDuyet (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_GiaoDien_6_5_CaiDat_ChiHuyKyDuyet (static class)
+// Được dùng ở 1 tệp: 1 form.
+//    Các form gọi: Form6_5_CaiDat_ChiHuyKyDuyet
+//
+// 1. Hàm ApDung được gọi ở 1 tệp:
+//    - Form6_5_CaiDat_ChiHuyKyDuyet, trong hàm: khởi tạo
+//
+// 2. Biến MauVienChon được dùng ở 1 tệp:
+//    - Form6_5_CaiDat_ChiHuyKyDuyet, trong hàm: _focusColor
+//
+// 3. Biến MauVienHover được dùng ở 1 tệp:
+//    - Form6_5_CaiDat_ChiHuyKyDuyet, trong hàm: _hoverColor
+//
+// 4. Biến MauVienO được dùng ở 1 tệp:
+//    - Form6_5_CaiDat_ChiHuyKyDuyet, trong hàm: _normalColor
+//
+// 5. Hàm StyleLuoi được gọi ở 1 tệp:
+//    - Form6_5_CaiDat_ChiHuyKyDuyet, trong hàm: DinhDangGrid
+// HẾT TÓM TẮT MODULE Module_GiaoDien_6_5_CaiDat_ChiHuyKyDuyet
+using System.Diagnostics;
 using Color = System.Drawing.Color;
 using Font = System.Drawing.Font;
 using static PhanMemThiDua2026.Module_GiaoDienChung;

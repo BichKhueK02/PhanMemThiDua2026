@@ -1,4 +1,34 @@
-﻿using System.Diagnostics;
+﻿// TÓM TẮT MODULE Module_HoSoThiDua (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: IHoSoDungLai (interface), Module_HoSoThiDua (static class)
+// Được dùng ở 6 tệp: 6 form.
+//    Các form gọi: Form1_5_HeThong_KhungChinh, Form2_2_PhanLoai_DanhSach, Form3_2_ThiDua_CaNhan, Form3_4_ThiDua_CaNhanNamCu, Form3_7_ThiDua_HoSoCBCS,
+//       Form3_8_ThiDua_KetQuaTuan
+//
+// 1. Hàm DungSanAsync được gọi ở 2 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: OnLoad
+//    - Form3_2_ThiDua_CaNhan, trong hàm: Form3_2_ThiDua_CaNhan_Load
+//
+// 2. Hàm Huy được gọi ở 1 tệp:
+//    - Form1_5_HeThong_KhungChinh, trong hàm: ApDungNamHeThongMoi, CapNhatGiaoDienTheoPhienBan
+//
+// 3. Giao diện IHoSoDungLai được dùng ở 2 tệp:
+//    - Form3_7_ThiDua_HoSoCBCS, trong hàm: (khai báo Form3_7_ThiDua_HoSoCBCS)
+//    - Form3_8_ThiDua_KetQuaTuan, trong hàm: (khai báo Form3_8_ThiDua_KetQuaTuan)
+//
+// 4. Hàm MoFormNhomTuan được gọi ở 2 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: kryptonDataGridView1_CellDoubleClick
+//    - Form3_2_ThiDua_CaNhan, trong hàm: MoFormSuaThongTin
+//
+// 5. Hàm MoHoSoCBCS được gọi ở 3 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: kryptonDataGridView1_CellDoubleClick
+//    - Form3_2_ThiDua_CaNhan, trong hàm: MoFormSuaThongTin
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: capNhatKetQuaThiDua_Click
+//
+// 6. Hàm XuLyDong được gọi ở 2 tệp:
+//    - Form3_7_ThiDua_HoSoCBCS, trong hàm: OnFormClosing
+//    - Form3_8_ThiDua_KetQuaTuan, trong hàm: OnFormClosing
+// HẾT TÓM TẮT MODULE Module_HoSoThiDua
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 namespace PhanMemThiDua2026
 {

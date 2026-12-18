@@ -1,4 +1,15 @@
-﻿using System.Drawing.Drawing2D;
+﻿// TÓM TẮT MODULE Module_DatabaseBackup (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_DatabaseBackup (static class)
+// Được dùng ở 1 tệp: 1 form.
+//    Các form gọi: Form1_5_HeThong_KhungChinh
+//
+// 1. Hàm HienThiLoi được gọi ở 1 tệp:
+//    - Form1_5_HeThong_KhungChinh, trong hàm: pictureBox3_Click
+//
+// 2. Hàm HienThiThongTinChungThuAsync được gọi ở 1 tệp:
+//    - Form1_5_HeThong_KhungChinh, trong hàm: pictureBox3_Click
+// HẾT TÓM TẮT MODULE Module_DatabaseBackup
+using System.Drawing.Drawing2D;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;

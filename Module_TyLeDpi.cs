@@ -1,4 +1,35 @@
-﻿// Tệp gộp (2026-11-30) từ 2 module: Module_TyLeDpi, Module_KhoiDongTrangChu. Mỗi phần sau phần đầu bắt đầu bằng dòng "═══ Phần gộp từ ...".
+﻿// TÓM TẮT MODULE Module_TyLeDpi (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_TyLeDpi (static class), Module_KhoiDongTrangChu (static class)
+// Được dùng ở 6 tệp: 5 module, 1 tệp khác.
+//    Các module gọi: Module_BieuTuong, Module_GiaoDien_3_8_ThiDua_KetQuaTuan, Module_GiaoDien_6_7_CaiDat_LichXet,
+//       Module_GiaoDien_6_8_CaiDat_TyLeQuyDinhE29, Module_GiaoDien_6_9_CaiDat_TyLeBanChiHuy
+//    Tệp khác gọi: Program
+//
+// 1. Lớp BanChup được dùng ở 5 tệp:
+//    - Module_BieuTuong, trong hàm: ApDung
+//    - Module_GiaoDien_3_8_ThiDua_KetQuaTuan, trong hàm: ApDung
+//    - Module_GiaoDien_6_7_CaiDat_LichXet, trong hàm: ApDung
+//    - Module_GiaoDien_6_8_CaiDat_TyLeQuyDinhE29, trong hàm: ApDung
+//    - Module_GiaoDien_6_9_CaiDat_TyLeBanChiHuy, trong hàm: ApDung
+//
+// 2. Hàm Chup được gọi ở 5 tệp:
+//    - Module_BieuTuong, trong hàm: ApDung
+//    - Module_GiaoDien_3_8_ThiDua_KetQuaTuan, trong hàm: ApDung
+//    - Module_GiaoDien_6_7_CaiDat_LichXet, trong hàm: ApDung
+//    - Module_GiaoDien_6_8_CaiDat_TyLeQuyDinhE29, trong hàm: ApDung
+//    - Module_GiaoDien_6_9_CaiDat_TyLeBanChiHuy, trong hàm: ApDung
+//
+// 3. Hàm HieuChinh được gọi ở 5 tệp:
+//    - Module_BieuTuong, trong hàm: ApDung
+//    - Module_GiaoDien_3_8_ThiDua_KetQuaTuan, trong hàm: ApDung
+//    - Module_GiaoDien_6_7_CaiDat_LichXet, trong hàm: ApDung
+//    - Module_GiaoDien_6_8_CaiDat_TyLeQuyDinhE29, trong hàm: ApDung
+//    - Module_GiaoDien_6_9_CaiDat_TyLeBanChiHuy, trong hàm: ApDung
+//
+// 4. Hàm Module_KhoiDongTrangChu.KiemTraVaCanhBaoTyLeManHinh được gọi ở 1 tệp:
+//    - Program, trong hàm: Main
+// HẾT TÓM TẮT MODULE Module_TyLeDpi
+// Tệp gộp (2026-11-30) từ 2 module: Module_TyLeDpi, Module_KhoiDongTrangChu. Mỗi phần sau phần đầu bắt đầu bằng dòng "═══ Phần gộp từ ...".
 using System.Diagnostics;
 using Krypton.Toolkit;
 namespace PhanMemThiDua2026

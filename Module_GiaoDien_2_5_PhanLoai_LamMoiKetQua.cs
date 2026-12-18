@@ -1,4 +1,22 @@
-﻿using System.Drawing.Drawing2D;
+﻿// TÓM TẮT MODULE Module_GiaoDien_2_5_PhanLoai_LamMoiKetQua (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_GiaoDien_2_5_PhanLoai_LamMoiKetQua (static class), TheF16 (class)
+// Được dùng ở 2 tệp: 1 form, 1 module.
+//    Các form gọi: Form2_5_PhanLoai_LamMoiKetQua
+//    Các module gọi: Module_GiaoDien_2_8_PhanLoai_PhanTichQuanSo
+//
+// 1. Hàm ApDung được gọi ở 1 tệp:
+//    - Form2_5_PhanLoai_LamMoiKetQua, trong hàm: khởi tạo
+//
+// 2. Hàm BoGoc được gọi ở 1 tệp:
+//    - Module_GiaoDien_2_8_PhanLoai_PhanTichQuanSo, trong hàm: OnPaint
+//
+// 3. Lớp TheF16 được dùng ở 1 tệp:
+//    - Module_GiaoDien_2_8_PhanLoai_PhanTichQuanSo, trong hàm: TaoThe
+//
+// 4. Thuộc tính TheF16.TieuDe được dùng ở 1 tệp:
+//    - Module_GiaoDien_2_8_PhanLoai_PhanTichQuanSo, trong hàm: TaoThe
+// HẾT TÓM TẮT MODULE Module_GiaoDien_2_5_PhanLoai_LamMoiKetQua
+using System.Drawing.Drawing2D;
 using Color = System.Drawing.Color;
 using Font = System.Drawing.Font;
 namespace PhanMemThiDua2026

@@ -1,3 +1,36 @@
+// TÓM TẮT MODULE Module_KieuIcon (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_KieuIcon (static class)
+// Được dùng ở 4 tệp: 1 form, 3 module.
+//    Các form gọi: Form6_1_CaiDat_TrangChinh
+//    Các module gọi: Module_BieuTuong, Module_GiaoDien_6_1_CaiDat_TrangChinh, Module_GoiY
+//
+// 1. Hàm ApDungNgay được gọi ở 1 tệp:
+//    - Form6_1_CaiDat_TrangChinh, trong hàm: kryptonButton_LuuCauHinh_Click, kryptonButton_LuuThongTin_Click
+//
+// 2. Hàm ChuanHoa được gọi ở 1 tệp:
+//    - Form6_1_CaiDat_TrangChinh, trong hàm: ApCauHinhChung, CaptureUIData
+//
+// 3. Biến DanhSach được dùng ở 1 tệp:
+//    - Form6_1_CaiDat_TrangChinh, trong hàm: ApCauHinhChung
+//
+// 4. Hàm Ghi được gọi ở 1 tệp:
+//    - Form6_1_CaiDat_TrangChinh, trong hàm: SaveToSQLiteCore
+//
+// 5. Hàm GhiNhoForm được gọi ở 2 tệp:
+//    - Module_BieuTuong, trong hàm: ApDung
+//    - Module_GiaoDien_6_1_CaiDat_TrangChinh, trong hàm: ApDung
+//
+// 6. Thuộc tính HienTai được dùng ở 2 tệp:
+//    - Form6_1_CaiDat_TrangChinh, trong hàm: DocCauHinhChung
+//    - Module_GoiY, trong hàm: BieuTuongCho
+//
+// 7. Hằng MacDinh được dùng ở 1 tệp:
+//    - Form6_1_CaiDat_TrangChinh, trong hàm: KieuIcon
+//
+// 8. Hàm Ve được gọi ở 2 tệp:
+//    - Module_BieuTuong, trong hàm: Ve, VeBieuTuong
+//    - Module_GiaoDien_6_1_CaiDat_TrangChinh, trong hàm: Ve
+// HẾT TÓM TẮT MODULE Module_KieuIcon
 using System.Diagnostics;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;

@@ -1,4 +1,21 @@
-﻿using System.Diagnostics;
+﻿// TÓM TẮT MODULE Module_GiaoDien_6_14_CaiDat_GoCaiDat (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_GiaoDien_6_14_CaiDat_GoCaiDat (static class), Module_GoCaiDat (static class)
+// Được dùng ở 3 tệp: 1 form, 1 module, 1 tệp khác.
+//    Các form gọi: Form6_14_CaiDat_GoCaiDat
+//    Các module gọi: Module_ManifestCSDL
+//    Tệp khác gọi: Program
+//
+// 1. Hàm ApDung được gọi ở 1 tệp:
+//    - Form6_14_CaiDat_GoCaiDat, trong hàm: khởi tạo
+//
+// 2. Hàm Module_GoCaiDat.DangGoCaiDat được gọi ở 2 tệp:
+//    - Program, trong hàm: Main
+//    - Module_ManifestCSDL, trong hàm: ChotKhiThoat
+//
+// 3. Hàm Module_GoCaiDat.KhoiChay được gọi ở 1 tệp:
+//    - Form6_14_CaiDat_GoCaiDat, trong hàm: Btn_GoCaiDat_Click
+// HẾT TÓM TẮT MODULE Module_GiaoDien_6_14_CaiDat_GoCaiDat
+using System.Diagnostics;
 using Krypton.Toolkit;
 using Color = System.Drawing.Color;
 using static PhanMemThiDua2026.Module_GiaoDienXanhLa;

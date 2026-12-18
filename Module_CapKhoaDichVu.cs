@@ -1,3 +1,15 @@
+// TÓM TẮT MODULE Module_CapKhoaDichVu (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_CapKhoaDichVu (static class)
+// Được dùng ở 2 tệp: 1 form, 1 tệp khác.
+//    Các form gọi: Form6_1_CaiDat_TrangChinh
+//    Tệp khác gọi: Program
+//
+// 1. Hàm ChoDichVuSaoLuuKhoiPhucXong được gọi ở 1 tệp:
+//    - Program, trong hàm: Main
+//
+// 2. Hàm KhoiChay được gọi ở 1 tệp:
+//    - Form6_1_CaiDat_TrangChinh, trong hàm: kryptonButton1_Khoiphuc_Click, kryptonButton1_SaoLuu_Click
+// HẾT TÓM TẮT MODULE Module_CapKhoaDichVu
 #nullable enable
 using System.Buffers.Text;
 using System.ComponentModel;

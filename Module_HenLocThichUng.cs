@@ -1,4 +1,37 @@
-﻿///Phiên bản 1 – Hẹn lọc khi gõ ô tìm kiếm, tự chỉnh thời gian chờ theo thời gian lọc + vẽ lại lưới đo thật trên máy
+﻿// TÓM TẮT MODULE Module_HenLocThichUng (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_HenLocThichUng (static class)
+// Được dùng ở 10 tệp: 10 form.
+//    Các form gọi: Form2_2_PhanLoai_DanhSach, Form2_3_PhanLoai_NhapCBCS, Form2_9_PhanLoai_TrungTen, Form2_10_PhanLoai_CBCSTrongDienQuanLy,
+//       Form3_2_ThiDua_CaNhan, Form3_4_ThiDua_CaNhanNamCu, Form4_2_KhenThuong_CaNhan, Form4_4_KhenThuong_CaNhanNamCu, Form5_2_BaNhat_QuanLy,
+//       Form5_3_BaNhat_SoVang
+//
+// 1. Hàm Chay được gọi ở 9 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: TimerLocDuLieu_Tick
+//    - Form2_3_PhanLoai_NhapCBCS, trong hàm: GanSuKienToanCuc
+//    - Form2_9_PhanLoai_TrungTen, trong hàm: khởi tạo
+//    - Form2_10_PhanLoai_CBCSTrongDienQuanLy, trong hàm: SearchTimer_Tick
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: Form3_4_ThiDua_CaNhanNamCu_Load
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: TimKiemTimer_Tick
+//    - Form4_4_KhenThuong_CaNhanNamCu, trong hàm: TimKiemTimer_Tick
+//    - Form5_2_BaNhat_QuanLy, trong hàm: KhoiDongLocTre
+//    - Form5_3_BaNhat_SoVang, trong hàm: KhoiDongLocTre
+//
+// 2. Hàm ChayAsync được gọi ở 1 tệp:
+//    - Form3_2_ThiDua_CaNhan, trong hàm: DinhDangDataGirdView_HienThi
+//
+// 3. Hằng ChoBanDauMs được dùng ở 10 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: khởi tạo
+//    - Form2_3_PhanLoai_NhapCBCS, trong hàm: GanSuKienToanCuc
+//    - Form2_9_PhanLoai_TrungTen, trong hàm: _searchTimer
+//    - Form2_10_PhanLoai_CBCSTrongDienQuanLy, trong hàm: InitSearchTimer
+//    - Form3_2_ThiDua_CaNhan, trong hàm: DinhDangDataGirdView_HienThi
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: Form3_4_ThiDua_CaNhanNamCu_Load
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: KhoiTaoTimerTimKiem
+//    - Form4_4_KhenThuong_CaNhanNamCu, trong hàm: KhoiTaoTimerTimKiem
+//    - Form5_2_BaNhat_QuanLy, trong hàm: KhoiDongLocTre
+//    - Form5_3_BaNhat_SoVang, trong hàm: KhoiDongLocTre
+// HẾT TÓM TẮT MODULE Module_HenLocThichUng
+///Phiên bản 1 – Hẹn lọc khi gõ ô tìm kiếm, tự chỉnh thời gian chờ theo thời gian lọc + vẽ lại lưới đo thật trên máy
 ///
 using System.Diagnostics;
 namespace PhanMemThiDua2026

@@ -1,4 +1,109 @@
-﻿using System.Globalization;
+﻿// TÓM TẮT MODULE Module_TyLeBang2 (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: KetQuaBang2 (record), LatBieuDo (record), Module_TyLeBang2 (static class)
+// Được dùng ở 6 tệp: 1 form, 5 module.
+//    Các form gọi: Form1_6_HeThong_TrangChu
+//    Các module gọi: Module_BaNhat, Module_BieuDoTron3D, Module_GiaoDien_6_10_CaiDat_TyLeBaNhat, Module_XuatPhanLoai, Module_XuatTongHop
+//
+// 1. Hàm CongBo được gọi ở 1 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: Bang2_Async, CongBoBang2Rong
+//
+// 2. Thuộc tính DaTinhGanNhat được dùng ở 1 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: KhoiTaoPieChart
+//
+// 3. Hàm DungLatBieuDo được gọi ở 1 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: VeBieuDoTuBang2
+//
+// 4. Hằng GhiChuChuThich được dùng ở 1 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: KhoiTaoPieChart
+//
+// 5. Thuộc tính Hien được dùng ở 3 tệp:
+//    - Module_BaNhat, trong hàm: DocThongTin, XuatDanhSachBaNhatToExcelAsync
+//    - Module_XuatPhanLoai, trong hàm: DocBangTyLe, GhiTongQSVaGhiChu
+//    - Module_XuatTongHop, trong hàm: LayTyLeTuBang2
+//
+// 6. Lớp KetQuaBang2 được dùng ở 4 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: Bang2_Async, TinhBang2, VeBieuDoTuBang2
+//    - Module_BaNhat, trong hàm: DocThongTin
+//    - Module_XuatPhanLoai, trong hàm: DocBangTyLe, GhiTongQSVaGhiChu
+//    - Module_XuatTongHop, trong hàm: GhiBaoCaoTongHopCore, GhiSoLieuVaTyLe, LayTyLeTuBang2
+//
+// 7. Thuộc tính KetQuaBang2.KhongPL được dùng ở 1 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: VeBieuDoTuBang2
+//
+// 8. Thuộc tính KetQuaBang2.Loai1 được dùng ở 1 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: VeBieuDoTuBang2
+//
+// 9. Thuộc tính KetQuaBang2.Loai2 được dùng ở 1 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: VeBieuDoTuBang2
+//
+// 10. Thuộc tính KetQuaBang2.Loai3 được dùng ở 1 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: VeBieuDoTuBang2
+//
+// 11. Thuộc tính KetQuaBang2.Loai4 được dùng ở 1 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: VeBieuDoTuBang2
+//
+// 12. Thuộc tính KetQuaBang2.TheoSoLuong được dùng ở 1 tệp:
+//    - Module_XuatPhanLoai, trong hàm: GhiTongQSVaGhiChu
+//
+// 13. Hàm KetQuaBang2.ToTyLe được gọi ở 2 tệp:
+//    - Module_BaNhat, trong hàm: DocThongTin
+//    - Module_XuatTongHop, trong hàm: GhiSoLieuVaTyLe
+//
+// 14. Thuộc tính KetQuaBang2.TongQS được dùng ở 1 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: VeBieuDoTuBang2
+//
+// 15. Thuộc tính KetQuaBang2.TyLeLoai1 được dùng ở 1 tệp:
+//    - Module_XuatPhanLoai, trong hàm: GhiTongQSVaGhiChu
+//
+// 16. Thuộc tính KetQuaBang2.TyLeLoai2 được dùng ở 1 tệp:
+//    - Module_XuatPhanLoai, trong hàm: GhiTongQSVaGhiChu
+//
+// 17. Thuộc tính KetQuaBang2.TyLeLoai3 được dùng ở 2 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: TinhBang2
+//    - Module_XuatPhanLoai, trong hàm: GhiTongQSVaGhiChu
+//
+// 18. Lớp LatBieuDo được dùng ở 3 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: _latBieuDo
+//    - Module_BieuDoTron3D, trong hàm: NguonLat
+//    - Module_GiaoDien_6_10_CaiDat_TyLeBaNhat, trong hàm: ThemTheBieuDo
+//
+// 19. Thuộc tính LatBieuDo.ChuThich được dùng ở 1 tệp:
+//    - Module_BieuDoTron3D, trong hàm: DongBoDuLieu
+//
+// 20. Thuộc tính LatBieuDo.GiaTri được dùng ở 1 tệp:
+//    - Module_BieuDoTron3D, trong hàm: DongBoDuLieu
+//
+// 21. Thuộc tính LatBieuDo.MauIndex được dùng ở 1 tệp:
+//    - Module_BieuDoTron3D, trong hàm: DongBoDuLieu
+//
+// 22. Thuộc tính LatBieuDo.Nhan được dùng ở 1 tệp:
+//    - Module_BieuDoTron3D, trong hàm: DongBoDuLieu
+//
+// 23. Thuộc tính LatBieuDo.NhanTrenLat được dùng ở 1 tệp:
+//    - Module_BieuDoTron3D, trong hàm: DongBoDuLieu
+//
+// 24. Hàm TaoBangTyLe được gọi ở 2 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: Bang2_Async
+//    - Module_XuatPhanLoai, trong hàm: DocBangTyLe
+//
+// 25. Hằng ThongBaoChuaTinh được dùng ở 3 tệp:
+//    - Module_BaNhat, trong hàm: XuatDanhSachBaNhatToExcelAsync
+//    - Module_XuatPhanLoai, trong hàm: DocBangTyLe
+//    - Module_XuatTongHop, trong hàm: LayTyLeTuBang2
+//
+// 26. Hàm Tinh được gọi ở 1 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: TinhBang2
+//
+// 27. Hàm TinhTheoSoLuong được gọi ở 1 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: TinhBang2
+//
+// 28. Biến ValueTuple.canDat được dùng ở 1 tệp:
+//    - Module_XuatTongHop, trong hàm: GhiSoLieuVaTyLe
+//
+// 29. Biến ValueTuple.hienTai được dùng ở 1 tệp:
+//    - Module_XuatTongHop, trong hàm: GhiSoLieuVaTyLe
+// HẾT TÓM TẮT MODULE Module_TyLeBang2
+using System.Globalization;
 namespace PhanMemThiDua2026
 {
     /// <summary>

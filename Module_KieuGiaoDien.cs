@@ -1,4 +1,71 @@
-﻿// Tệp gộp (2026-11-30) từ 2 module: Module_KieuGiaoDien, Module_GiaoDien. Mỗi phần sau phần đầu bắt đầu bằng dòng "═══ Phần gộp từ ...".
+﻿// TÓM TẮT MODULE Module_KieuGiaoDien (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_KieuGiaoDien (static class), Module_GiaoDien (static class)
+// Được dùng ở 10 tệp: 6 form, 3 module, 1 tệp khác.
+//    Các form gọi: Form_Loading, Form1_1_HeThong_DangNhap, Form1_4_HeThong_XacMinhAdmin, Form1_5_HeThong_KhungChinh, Form6_1_CaiDat_TrangChinh,
+//       Form7_6_CongCu_MayTinh
+//    Các module gọi: Module_BieuTuong, Module_GiaoDien_3_9_ThiDua_TinhPhanLoaiThang, Module_ThongBao
+//    Tệp khác gọi: Program
+//
+// 1. Hàm ChuanHoa được gọi ở 1 tệp:
+//    - Form6_1_CaiDat_TrangChinh, trong hàm: ApCauHinhChung, CaptureUIData, HoiDongPhanMemDeApDungGiaoDien
+//
+// 2. Hằng CoDien được dùng ở 1 tệp:
+//    - Form1_5_HeThong_KhungChinh, trong hàm: khởi tạo
+//
+// 3. Thuộc tính DangApDung được dùng ở 9 tệp:
+//    - Form_Loading, trong hàm: khởi tạo
+//    - Form1_1_HeThong_DangNhap, trong hàm: khởi tạo
+//    - Form1_4_HeThong_XacMinhAdmin, trong hàm: _hienDai
+//    - Form1_5_HeThong_KhungChinh, trong hàm: khởi tạo
+//    - Form6_1_CaiDat_TrangChinh, trong hàm: ApCauHinhChung, HoiDongPhanMemDeApDungGiaoDien
+//    - Form7_6_CongCu_MayTinh, trong hàm: InitializeForm
+//    - Module_BieuTuong, trong hàm: ApDung
+//    - Module_GiaoDien_3_9_ThiDua_TinhPhanLoaiThang, trong hàm: ApDung
+//    - Module_ThongBao, trong hàm: GanListBox
+//
+// 4. Biến DanhSach được dùng ở 1 tệp:
+//    - Form6_1_CaiDat_TrangChinh, trong hàm: ApCauHinhChung
+//
+// 5. Hàm Doc được gọi ở 1 tệp:
+//    - Form6_1_CaiDat_TrangChinh, trong hàm: DocCauHinhChung
+//
+// 6. Hàm DocChiDoc được gọi ở 8 tệp:
+//    - Form_Loading, trong hàm: khởi tạo
+//    - Form1_1_HeThong_DangNhap, trong hàm: khởi tạo
+//    - Form1_4_HeThong_XacMinhAdmin, trong hàm: _hienDai
+//    - Form6_1_CaiDat_TrangChinh, trong hàm: ApCauHinhChung
+//    - Form7_6_CongCu_MayTinh, trong hàm: InitializeForm
+//    - Module_BieuTuong, trong hàm: ApDung
+//    - Module_GiaoDien_3_9_ThiDua_TinhPhanLoaiThang, trong hàm: ApDung
+//    - Module_ThongBao, trong hàm: GanListBox
+//
+// 7. Hàm DocTuCSDL2 được gọi ở 1 tệp:
+//    - Form1_5_HeThong_KhungChinh, trong hàm: khởi tạo
+//
+// 8. Hàm Ghi được gọi ở 1 tệp:
+//    - Form6_1_CaiDat_TrangChinh, trong hàm: SaveToSQLiteCore
+//
+// 9. Hằng HienDai được dùng ở 1 tệp:
+//    - Form1_5_HeThong_KhungChinh, trong hàm: khởi tạo
+//
+// 10. Hàm LaCoDien được gọi ở 9 tệp:
+//    - Form_Loading, trong hàm: khởi tạo
+//    - Form1_1_HeThong_DangNhap, trong hàm: khởi tạo
+//    - Form1_4_HeThong_XacMinhAdmin, trong hàm: _hienDai
+//    - Form1_5_HeThong_KhungChinh, trong hàm: khởi tạo
+//    - Form6_1_CaiDat_TrangChinh, trong hàm: ApCauHinhChung
+//    - Form7_6_CongCu_MayTinh, trong hàm: InitializeForm
+//    - Module_BieuTuong, trong hàm: ApDung
+//    - Module_GiaoDien_3_9_ThiDua_TinhPhanLoaiThang, trong hàm: ApDung
+//    - Module_ThongBao, trong hàm: GanListBox
+//
+// 11. Hằng MacDinh được dùng ở 1 tệp:
+//    - Form6_1_CaiDat_TrangChinh, trong hàm: KieuGiaoDien
+//
+// 12. Hàm Module_GiaoDien.KhoiDongDocTheme được gọi ở 1 tệp:
+//    - Program, trong hàm: Main
+// HẾT TÓM TẮT MODULE Module_KieuGiaoDien
+// Tệp gộp (2026-11-30) từ 2 module: Module_KieuGiaoDien, Module_GiaoDien. Mỗi phần sau phần đầu bắt đầu bằng dòng "═══ Phần gộp từ ...".
 using System.Diagnostics;
 using Microsoft.Data.Sqlite;
 namespace PhanMemThiDua2026

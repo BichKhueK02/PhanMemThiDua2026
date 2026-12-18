@@ -1,4 +1,76 @@
-﻿//TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026
+﻿// TÓM TẮT MODULE Module_XuatPhieu (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_XuatPhieu (static class)
+// Được dùng ở 2 tệp: 1 form, 1 module.
+//    Các form gọi: Form1_6_HeThong_TrangChu
+//    Các module gọi: Module_XuatBienBan
+//
+// 1. Lớp DauPhieu được dùng ở 1 tệp:
+//    - Module_XuatBienBan, trong hàm: DocThongTinDau
+//
+// 2. Thuộc tính DauPhieu.BanHanh được dùng ở 1 tệp:
+//    - Module_XuatBienBan, trong hàm: DocThongTinDau
+//
+// 3. Thuộc tính DauPhieu.ChuQuan được dùng ở 1 tệp:
+//    - Module_XuatBienBan, trong hàm: DocThongTinDau
+//
+// 4. Thuộc tính DauPhieu.ChuQuanDong1 được dùng ở 1 tệp:
+//    - Module_XuatBienBan, trong hàm: DocThongTinDau
+//
+// 5. Thuộc tính DauPhieu.DiaDiem được dùng ở 1 tệp:
+//    - Module_XuatBienBan, trong hàm: DocThongTinDau
+//
+// 6. Thuộc tính DauPhieu.Nam được dùng ở 1 tệp:
+//    - Module_XuatBienBan, trong hàm: DocThongTinDau
+//
+// 7. Thuộc tính DauPhieu.ThangNgay được dùng ở 1 tệp:
+//    - Module_XuatBienBan, trong hàm: DocThongTinDau
+//
+// 8. Hàm DemTepExcel được gọi ở 1 tệp:
+//    - Module_XuatBienBan, trong hàm: ChonTepLuu
+//
+// 9. Hàm DocDauPhieu được gọi ở 1 tệp:
+//    - Module_XuatBienBan, trong hàm: DocThongTinDau
+//
+// 10. Hàm GiaiMaO được gọi ở 1 tệp:
+//    - Module_XuatBienBan, trong hàm: DocCanBoLapDanhSach, DocThongTinDau, DocThuMucXuat
+//
+// 11. Lớp KetQua được dùng ở 1 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: kryptonButton_XuatPhieu_Click
+//
+// 12. Thuộc tính KetQua.CacPhieu được dùng ở 1 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: kryptonButton_XuatPhieu_Click
+//
+// 13. Thuộc tính KetQua.FilePath được dùng ở 1 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: kryptonButton_XuatPhieu_Click
+//
+// 14. Thuộc tính KetQua.LuuY được dùng ở 1 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: kryptonButton_XuatPhieu_Click
+//
+// 15. Hàm LayNamSinh được gọi ở 1 tệp:
+//    - Module_XuatBienBan, trong hàm: DocCapPhatCSTD, DocGiayKhen
+//
+// 16. Hàm MoChiDoc được gọi ở 1 tệp:
+//    - Module_XuatBienBan, trong hàm: DocCapPhatCSTD, DocGiayKhen, DocThongTinDau, DocThuMucXuat, Xuat
+//
+// 17. Hàm NapMau được gọi ở 1 tệp:
+//    - Module_XuatBienBan, trong hàm: Xuat
+//
+// 18. Hàm ThayTrongO được gọi ở 1 tệp:
+//    - Module_XuatBienBan, trong hàm: GhiNamTieuDe
+//
+// 19. Hàm Tho được gọi ở 1 tệp:
+//    - Module_XuatBienBan, trong hàm: DocCapPhatCSTD, DocTheoSoHieu, DocThongTinDau
+//
+// 20. Biến ValueTuple.SoNguoi được dùng ở 1 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: kryptonButton_XuatPhieu_Click
+//
+// 21. Biến ValueTuple.TenPhieu được dùng ở 1 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: kryptonButton_XuatPhieu_Click
+//
+// 22. Hàm Xuat được gọi ở 1 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: kryptonButton_XuatPhieu_Click
+// HẾT TÓM TẮT MODULE Module_XuatPhieu
+//TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026
 // Xuất PHIẾU BIỂU QUYẾT (chỉ chế độ CBCS) từ 6 sheet mẫu trong csdlex.xlsx:
 //  - Xét THÁNG: PHIEU_THANG_BCH (toàn bộ chỉ huy), nhân thành 4 / 3 / 2 phiếu bằng nhau trên 1 trang A4 để cắt
 //               => "N. PHIẾU BIỂU QUYẾT THÁNG xx NĂM xxxx - HHmmss_ddMMyyyy.xlsx"

@@ -1,4 +1,22 @@
-﻿// Tệp gộp (2026-11-30) từ 2 module: Module_GiaoDien_3_8_ThiDua_KetQuaTuan, Module_NhanMotDong. Mỗi phần sau phần đầu bắt đầu bằng dòng "═══ Phần gộp từ ...".
+﻿// TÓM TẮT MODULE Module_GiaoDien_3_8_ThiDua_KetQuaTuan (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_GiaoDien_3_8_ThiDua_KetQuaTuan (static class), NhanMotDong (class)
+// Được dùng ở 1 tệp: 1 form.
+//    Các form gọi: Form3_8_ThiDua_KetQuaTuan
+//
+// 1. Hàm ApDung được gọi ở 1 tệp:
+//    - Form3_8_ThiDua_KetQuaTuan, trong hàm: khởi tạo
+//
+// 2. Lớp NhanMotDong được dùng ở 1 tệp:
+//    - Form3_8_ThiDua_KetQuaTuan, trong hàm: InitializeComponent (Designer), VuaKhung, label_DonVi (Designer), label_HoTen (Designer),
+//         label_SoHieu (Designer)
+//
+// 3. Hàm NhanMotDong.VuaMotDong được gọi ở 1 tệp:
+//    - Form3_8_ThiDua_KetQuaTuan, trong hàm: VuaKhung
+//
+// 4. Thuộc tính NhanMotDong.VungChu được dùng ở 1 tệp:
+//    - Form3_8_ThiDua_KetQuaTuan, trong hàm: VuaKhung
+// HẾT TÓM TẮT MODULE Module_GiaoDien_3_8_ThiDua_KetQuaTuan
+// Tệp gộp (2026-11-30) từ 2 module: Module_GiaoDien_3_8_ThiDua_KetQuaTuan, Module_NhanMotDong. Mỗi phần sau phần đầu bắt đầu bằng dòng "═══ Phần gộp từ ...".
 using System.Diagnostics;
 using Color = System.Drawing.Color;
 using Font = System.Drawing.Font;

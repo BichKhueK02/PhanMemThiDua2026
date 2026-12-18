@@ -1,4 +1,54 @@
-﻿// Tệp gộp (2026-11-30) từ 2 module: Module_ThongBao, Module_ThongBaoHienDai. Mỗi phần sau phần đầu bắt đầu bằng dòng "═══ Phần gộp từ ...".
+﻿// TÓM TẮT MODULE Module_ThongBao (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: DongThongBao (class), Module_ThongBao (static class), Module_ThongBaoHienDai (partial static class)
+// Được dùng ở 15 tệp: 10 form, 5 module.
+//    Các form gọi: Form1_1_HeThong_DangNhap, Form1_6_HeThong_TrangChu, Form2_5_PhanLoai_LamMoiKetQua, Form3_2_ThiDua_CaNhan,
+//       Form3_4_ThiDua_CaNhanNamCu, Form5_3_BaNhat_SoVang, Form6_1_CaiDat_TrangChinh, Form6_6_CaiDat_TinhThanhPho, Form7_4_CongCu_XuatTepPdf,
+//       Form7_7_CongCu_XemTruocKhiIn
+//    Các module gọi: Module_BaNhat, Module_DataLoader, Module_XuatBienBan, Module_XuatPhanLoai, Module_XuatTongHop
+//
+// 1. Hàm CapNhatThongTin được gọi ở 1 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: kryptonButton_LuuThongTin_Click, kryptonButton_Refresh_Click
+//
+// 2. Hàm DangXuLy được gọi ở 4 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: kryptonButton_ChonDuongDanLuu_Click, kryptonButton_XemTep_Click, kryptonButton_XuatPhieu_Click,
+//         kryptonButton_XuatTatCa_Click, kryptonButton_XuatTrinhKy_Click
+//    - Module_BaNhat, trong hàm: XuatDanhSachBaNhatToExcelAsync
+//    - Module_XuatPhanLoai, trong hàm: BaoLoiTrinhKyTanBinh, HienKetQuaTrinhKyCBCS, HienKetQuaTrinhKyTanBinh
+//    - Module_XuatTongHop, trong hàm: GhiBaoCaoTongHop
+//
+// 3. Hàm GanListBox được gọi ở 1 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: Form1_6_HeThong_TrangChu_Shown
+//
+// 4. Hàm Info được gọi ở 2 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: Form1_6_HeThong_TrangChu_Shown
+//    - Form3_2_ThiDua_CaNhan, trong hàm: xemThongKeThiDuaTapThe_Click
+//
+// 5. Hàm Loi được gọi ở 6 tệp:
+//    - Form1_1_HeThong_DangNhap, trong hàm: LinkLabel1_DangKyTaiKhoanMoi_LinkClicked, PictureBox1_Click
+//    - Form1_6_HeThong_TrangChu, trong hàm: LoadThongTinCheDoXetThiDuaNamAsync, LuuLuaChonMoThuMuc, kryptonButton_LuuThongTin_Click,
+//         kryptonButton_MoThuMuc_Click, kryptonButton_Refresh_Click, kryptonButton_XemTep_Click, và 4 hàm khác
+//    - Form3_2_ThiDua_CaNhan, trong hàm: kryptonButton_CapNhat_Click
+//    - Module_DataLoader, trong hàm: NapDanhSachKhongKhoa
+//    - Module_XuatPhanLoai, trong hàm: BaoLoiTrinhKyCBCS, XuatTatCaVaTongHop
+//    - Module_XuatTongHop, trong hàm: DocThongTinKy, DocThongTinNgay
+//
+// 6. Hàm ResetCacheSoDong được gọi ở 1 tệp:
+//    - Form6_1_CaiDat_TrangChinh, trong hàm: ApDungCauHinhDaLuu
+//
+// 7. Hàm ThanhCong được gọi ở 10 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: kryptonButton_ChonDuongDanLuu_Click, kryptonButton_KiemTraTLvaQS_Click, kryptonButton_LuuThongTin_Click,
+//         kryptonButton_MayTinh_Click, kryptonButton_MoThuMuc_Click, kryptonButton_Refresh_Click, và 2 hàm khác
+//    - Form2_5_PhanLoai_LamMoiKetQua, trong hàm: btn_ResetPhanLoai_Click
+//    - Form3_2_ThiDua_CaNhan, trong hàm: NhapTuTepExcelAsync, kryptonButton_CapNhat_Click, kryptonButton_XuatData_Click
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: kryptonButton_CapNhat_Click
+//    - Form5_3_BaNhat_SoVang, trong hàm: NhapTuTepExcelAsync
+//    - Form6_6_CaiDat_TinhThanhPho, trong hàm: kryptonButton1_NhapData_Click, kryptonButton1_XuatData_Click
+//    - Form7_4_CongCu_XuatTepPdf, trong hàm: XuLyKetQua
+//    - Form7_7_CongCu_XemTruocKhiIn, trong hàm: In, XuatPdf
+//    - Module_XuatBienBan, trong hàm: HoanTat
+//    - Module_XuatPhanLoai, trong hàm: HienKetQuaTatCa, HienKetQuaTrinhKyCBCS, HienKetQuaTrinhKyTanBinh
+// HẾT TÓM TẮT MODULE Module_ThongBao
+// Tệp gộp (2026-11-30) từ 2 module: Module_ThongBao, Module_ThongBaoHienDai. Mỗi phần sau phần đầu bắt đầu bằng dòng "═══ Phần gộp từ ...".
 using Microsoft.Data.Sqlite;
 using System.Diagnostics;
 using System.Drawing.Drawing2D;

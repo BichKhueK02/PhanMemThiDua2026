@@ -1,4 +1,12 @@
-﻿using System.ComponentModel;
+﻿// TÓM TẮT MODULE Module_GiaoDien_1_3_HeThong_QuenMatKhau (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_GiaoDien_1_3_HeThong_QuenMatKhau (static class)
+// Được dùng ở 1 tệp: 1 form.
+//    Các form gọi: Form1_3_HeThong_QuenMatKhau
+//
+// 1. Hàm ApDung được gọi ở 1 tệp:
+//    - Form1_3_HeThong_QuenMatKhau, trong hàm: khởi tạo
+// HẾT TÓM TẮT MODULE Module_GiaoDien_1_3_HeThong_QuenMatKhau
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Drawing.Drawing2D;
 using Krypton.Toolkit;

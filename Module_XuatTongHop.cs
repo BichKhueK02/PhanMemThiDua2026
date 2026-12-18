@@ -1,4 +1,18 @@
-﻿//TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026
+﻿// TÓM TẮT MODULE Module_XuatTongHop (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_XuatTongHop (partial static class)
+// Được dùng ở 2 tệp: 2 module.
+//    Các module gọi: Module_BaNhat, Module_XuatPhanLoai
+//
+// 1. Hàm GhiBaoCaoTongHop được gọi ở 1 tệp:
+//    - Module_XuatPhanLoai, trong hàm: TaoFileTatCaCore, XemTatCaTrongRam
+//
+// 2. Biến LinkDanTep được dùng ở 1 tệp:
+//    - Module_XuatPhanLoai, trong hàm: TaoFileTatCaCore, XuatTatCaVaTongHop
+//
+// 3. Hàm TinhCoChuVuaO được gọi ở 1 tệp:
+//    - Module_BaNhat, trong hàm: GhiBaoCaoTongHop
+// HẾT TÓM TẮT MODULE Module_XuatTongHop
+//TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026
 //v4: Bảng 2 lấy từ Module_TyLeBang2.Hien (Form1_6_HeThong_TrangChu tính trên RAM) thay vì đọc bảng TyLe trong CSDL; quét khen thưởng không làm bẩn bộ đệm giải mã.
 using ClosedXML.Excel;
 using Microsoft.Data.Sqlite;

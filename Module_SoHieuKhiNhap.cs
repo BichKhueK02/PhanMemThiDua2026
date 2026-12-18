@@ -1,4 +1,78 @@
-﻿// Luật nhập danh sách từ Excel ở Form2_2_PhanLoai_DanhSach (xem QuyTatSoHieu.txt). Số hiệu là khóa nối Form2_2_PhanLoai_DanhSach với thi đua, khen thưởng, Ba nhất:
+﻿// TÓM TẮT MODULE Module_SoHieuKhiNhap (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: CachNapExcel (enum), Module_SoHieuKhiNhap (partial static class)
+// Được dùng ở 3 tệp: 1 form, 2 module.
+//    Các form gọi: Form2_2_PhanLoai_DanhSach
+//    Các module gọi: Module_BaNhat, Module_XuatNhapDuLieuThiDua
+//
+// 1. Kiểu enum CachNapExcel được dùng ở 2 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: ChayNhapDuLieuTuFileExcelAsync
+//    - Module_XuatNhapDuLieuThiDua, trong hàm: GhiNhatKyNhap, GhiVaoCsdl, NhapDanhSachExcel
+//
+// 2. Giá trị CachNapExcel.ChiCapNhat được dùng ở 2 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: ChayNhapDuLieuTuFileExcelAsync
+//    - Module_XuatNhapDuLieuThiDua, trong hàm: GhiNhatKyNhap, GhiVaoCsdl
+//
+// 3. Giá trị CachNapExcel.NapThem được dùng ở 2 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: ChayNhapDuLieuTuFileExcelAsync
+//    - Module_XuatNhapDuLieuThiDua, trong hàm: GhiNhatKyNhap
+//
+// 4. Giá trị CachNapExcel.XoaHetRoiNap được dùng ở 2 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: ChayNhapDuLieuTuFileExcelAsync
+//    - Module_XuatNhapDuLieuThiDua, trong hàm: GhiVaoCsdl
+//
+// 5. Kiểu DongNhap được dùng ở 1 tệp:
+//    - Module_XuatNhapDuLieuThiDua, trong hàm: GhiVaoCsdl
+//
+// 6. Hàm HopLe được gọi ở 1 tệp:
+//    - Module_BaNhat, trong hàm: NhapDuLieuVaoBangQuanLyBaNhat
+//
+// 7. Lớp KetQua được dùng ở 2 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: ChayNhapDuLieuTuFileExcelAsync
+//    - Module_XuatNhapDuLieuThiDua, trong hàm: GhiVaoCsdl, NhapDanhSachExcel
+//
+// 8. Biến KetQua.BoQua được dùng ở 1 tệp:
+//    - Module_XuatNhapDuLieuThiDua, trong hàm: GhiVaoCsdl
+//
+// 9. Biến KetQua.CanhBao được dùng ở 2 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: ChayNhapDuLieuTuFileExcelAsync
+//    - Module_XuatNhapDuLieuThiDua, trong hàm: GhiVaoCsdl, NhapDanhSachExcel
+//
+// 10. Biến KetQua.CapNhatCho được dùng ở 1 tệp:
+//    - Module_XuatNhapDuLieuThiDua, trong hàm: GhiVaoCsdl
+//
+// 11. Biến KetQua.DongCapMoi được dùng ở 1 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: ChayNhapDuLieuTuFileExcelAsync
+//
+// 12. Biến KetQua.DongLoi được dùng ở 1 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: ChayNhapDuLieuTuFileExcelAsync
+//
+// 13. Biến KetQua.LayLaiSoCu được dùng ở 1 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: ChayNhapDuLieuTuFileExcelAsync
+//
+// 14. Biến KetQua.SoDongKhongTen được dùng ở 2 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: ChayNhapDuLieuTuFileExcelAsync
+//    - Module_XuatNhapDuLieuThiDua, trong hàm: NhapDanhSachExcel
+//
+// 15. Thuộc tính KetQua.SoDongNap được dùng ở 2 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: ChayNhapDuLieuTuFileExcelAsync
+//    - Module_XuatNhapDuLieuThiDua, trong hàm: GhiVaoCsdl, NhapDanhSachExcel
+//
+// 16. Biến KetQua.SoHieu được dùng ở 1 tệp:
+//    - Module_XuatNhapDuLieuThiDua, trong hàm: GhiVaoCsdl
+//
+// 17. Hàm LamSachSoHieu được gọi ở 1 tệp:
+//    - Module_BaNhat, trong hàm: NhapDuLieuTuTepExcelVaoCSDL, NhapDuLieuVaoBangQuanLyBaNhat
+//
+// 18. Lớp NguoiCu được dùng ở 1 tệp:
+//    - Module_XuatNhapDuLieuThiDua, trong hàm: DocDanhSachCu
+//
+// 19. Thuộc tính NguoiCu.Id được dùng ở 1 tệp:
+//    - Module_XuatNhapDuLieuThiDua, trong hàm: GhiVaoCsdl
+//
+// 20. Hàm PhanTich được gọi ở 1 tệp:
+//    - Module_XuatNhapDuLieuThiDua, trong hàm: GhiVaoCsdl
+// HẾT TÓM TẮT MODULE Module_SoHieuKhiNhap
+// Luật nhập danh sách từ Excel ở Form2_2_PhanLoai_DanhSach (xem QuyTatSoHieu.txt). Số hiệu là khóa nối Form2_2_PhanLoai_DanhSach với thi đua, khen thưởng, Ba nhất:
 //  - Số hiệu trong ô thế nào nạp đúng thế ấy, chỉ bỏ dấu nháy đơn ở đầu và khoảng trắng hai đầu.
 //  - Sai quy định hoặc trùng trong tệp: từ chối ĐÚNG các dòng đó (không chọn dòng đầu), dòng khác vẫn nạp.
 //  - Để trống: CBCS từ chối; Tân binh / Học viên giữ số đang có, chưa có mới cấp mã chưa từng dùng.

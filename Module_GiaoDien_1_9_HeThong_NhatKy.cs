@@ -1,4 +1,21 @@
-﻿using System.Diagnostics;
+﻿// TÓM TẮT MODULE Module_GiaoDien_1_9_HeThong_NhatKy (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_GiaoDien_1_9_HeThong_NhatKy (static class)
+// Được dùng ở 2 tệp: 2 form.
+//    Các form gọi: Form1_1_HeThong_DangNhap, Form1_9_HeThong_NhatKy
+//
+// 1. Hàm ApDung được gọi ở 1 tệp:
+//    - Form1_9_HeThong_NhatKy, trong hàm: khởi tạo
+//
+// 2. Hàm CapNhatRadio được gọi ở 1 tệp:
+//    - Form1_9_HeThong_NhatKy, trong hàm: CapNhatMauRadioSapXep
+//
+// 3. Lớp Module_GiaoDien_1_9_HeThong_NhatKy được dùng ở 1 tệp:
+//    - Form1_1_HeThong_DangNhap, trong hàm: khởi tạo
+//
+// 4. Hàm StyleLuoi được gọi ở 1 tệp:
+//    - Form1_9_HeThong_NhatKy, trong hàm: CauHinhStyleWeb
+// HẾT TÓM TẮT MODULE Module_GiaoDien_1_9_HeThong_NhatKy
+using System.Diagnostics;
 using Color = System.Drawing.Color;
 using Font = System.Drawing.Font;
 using static PhanMemThiDua2026.Module_GiaoDienChung;

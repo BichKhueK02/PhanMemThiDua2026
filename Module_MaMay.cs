@@ -1,3 +1,17 @@
+// TÓM TẮT MODULE Module_MaMay (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_MaMay (static class)
+// Được dùng ở 3 tệp: 1 form, 2 module.
+//    Các form gọi: Form_CapKhoa
+//    Các module gọi: Module_DinhDangKhoa, Module_TepKhoa
+//
+// 1. Hàm LayVanTay được gọi ở 2 tệp:
+//    - Form_CapKhoa, trong hàm: DonTepDeNghi, GhiTepDeNghi, LayMaMay
+//    - Module_TepKhoa, trong hàm: CaiKey, Nap
+//
+// 2. Hàm MaHienThi được gọi ở 2 tệp:
+//    - Form_CapKhoa, trong hàm: LayMaMay
+//    - Module_DinhDangKhoa, trong hàm: MoKey, TaoKey
+// HẾT TÓM TẮT MODULE Module_MaMay
 #nullable enable
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;

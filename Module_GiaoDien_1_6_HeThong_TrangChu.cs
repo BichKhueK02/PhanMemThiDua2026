@@ -1,4 +1,67 @@
-﻿// Tệp gộp (2026-11-30) từ 3 module: Module_GiaoDien_1_6_HeThong_TrangChu, Module_ChamKetNoi, Module_BieuDoTronTrangChu. Mỗi phần sau phần đầu bắt đầu bằng dòng "═══ Phần gộp từ ...".
+﻿// TÓM TẮT MODULE Module_GiaoDien_1_6_HeThong_TrangChu (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_GiaoDien_1_6_HeThong_TrangChu (static class), TheBoGocF4 (class), ThanhTabDonGianF4 (class), VeHinhF4 (static class), OComboWebF4 (class), PopupDanhSachF4 (class), Module_ChamKetNoi (static class), Module_BieuDoTronTrangChu (static class), Module_Welcome (static class)
+// Được dùng ở 37 tệp: 9 form, 28 module.
+//    Các form gọi: Form1_1_HeThong_DangNhap, Form1_6_HeThong_TrangChu, Form2_2_PhanLoai_DanhSach, Form2_11_PhanLoai_TraCuuThiDuaGanDay,
+//       Form3_2_ThiDua_CaNhan, Form4_4_KhenThuong_CaNhanNamCu, Form4_6_KhenThuong_ChiTiet, Form5_2_BaNhat_QuanLy, Form5_3_BaNhat_SoVang
+//    Các module gọi: Module_BoCucThichUng, Module_GiaoDien_1_8_HeThong_TaiKhoanDaDangKy, Module_GiaoDien_1_9_HeThong_NhatKy,
+//       Module_GiaoDien_2_2_PhanLoai_DanhSach, Module_GiaoDien_2_3_PhanLoai_NhapCBCS, Module_GiaoDien_2_11_PhanLoai_TraCuuThiDuaGanDay,
+//       Module_GiaoDien_3_2_ThiDua_CaNhan, Module_GiaoDien_3_3_ThiDua_TapThe, Module_GiaoDien_3_4_ThiDua_CaNhanNamCu,
+//       Module_GiaoDien_3_8_ThiDua_KetQuaTuan, Module_GiaoDien_3_9_ThiDua_TinhPhanLoaiThang, Module_GiaoDien_4_2_KhenThuong_CaNhan,
+//       Module_GiaoDien_4_3_KhenThuong_TapThe, Module_GiaoDien_4_5_KhenThuong_TapTheNamCu, Module_GiaoDien_5_2_3_BaNhat_QuanLyVaSoVang,
+//       Module_GiaoDien_6_1_CaiDat_TrangChinh, Module_GiaoDien_6_2_CaiDat_DanhSachDonVi, Module_GiaoDien_6_3_CaiDat_DonViTrucThuoc,
+//       Module_GiaoDien_6_5_CaiDat_ChiHuyKyDuyet, Module_GiaoDien_6_6_CaiDat_TinhThanhPho, Module_GiaoDien_6_7_CaiDat_LichXet,
+//       Module_GiaoDien_6_8_CaiDat_TyLeQuyDinhE29, Module_GiaoDien_6_9_CaiDat_TyLeBanChiHuy, Module_GiaoDien_6_10_CaiDat_TyLeBaNhat,
+//       Module_GiaoDien_6_11_CaiDat_TyLeXetThiDuaNam, Module_GiaoDien_7_3_CongCu_ChuyenGiaoDuLieu, Module_GiaoDienChung, Module_NapKetQuaTuDonVi
+//    (Module dùng rộng: mỗi mục dưới đây chỉ ghi tên tệp gọi; tìm hàm gọi cụ thể bằng Find All References / Shift+F12.)
+// 1. Hàm ApDung được gọi ở 1 tệp: Form1_6_HeThong_TrangChu
+// 2. Hàm HienNutXuatPhieu được gọi ở 1 tệp: Form1_6_HeThong_TrangChu
+// 3. Hàm Module_BieuDoTronTrangChu.CapNhatBieuDoTrangChuAsync được gọi ở 2 tệp: Form2_2_PhanLoai_DanhSach, Module_NapKetQuaTuDonVi
+// 4. Lớp Module_GiaoDien_1_6_HeThong_TrangChu được dùng ở 1 tệp: Form1_1_HeThong_DangNhap
+// 5. Hàm Module_Welcome.ShowWelcomeIfNeeded được gọi ở 1 tệp: Form1_6_HeThong_TrangChu
+// 6. Lớp OComboWebF4 được dùng ở 1 tệp: Form5_2_BaNhat_QuanLy
+// 7. Hàm OComboWebF4.Gan được gọi ở 14 tệp: Module_GiaoDien_1_9_HeThong_NhatKy, Module_GiaoDien_2_2_PhanLoai_DanhSach,
+//       Module_GiaoDien_2_3_PhanLoai_NhapCBCS, Module_GiaoDien_2_11_PhanLoai_TraCuuThiDuaGanDay, Module_GiaoDien_3_2_ThiDua_CaNhan,
+//       Module_GiaoDien_3_3_ThiDua_TapThe, Module_GiaoDien_3_4_ThiDua_CaNhanNamCu, Module_GiaoDien_3_9_ThiDua_TinhPhanLoaiThang,
+//       Module_GiaoDien_4_2_KhenThuong_CaNhan, Module_GiaoDien_4_3_KhenThuong_TapThe, Module_GiaoDien_4_5_KhenThuong_TapTheNamCu,
+//       Module_GiaoDien_5_2_3_BaNhat_QuanLyVaSoVang, Module_GiaoDien_6_7_CaiDat_LichXet, Module_GiaoDien_7_3_CongCu_ChuyenGiaoDuLieu
+// 8. Hàm OComboWebF4.MoDanhSachCua được gọi ở 1 tệp: Form1_6_HeThong_TrangChu
+// 9. Hàm OComboWebF4.NapKhiCanDung được gọi ở 2 tệp: Form1_6_HeThong_TrangChu, Form5_3_BaNhat_SoVang
+// 10. Lớp TheBoGocF4 được dùng ở 26 tệp: Form2_11_PhanLoai_TraCuuThiDuaGanDay, Form3_2_ThiDua_CaNhan, Form4_4_KhenThuong_CaNhanNamCu,
+//       Form4_6_KhenThuong_ChiTiet, Module_BoCucThichUng, Module_GiaoDien_1_8_HeThong_TaiKhoanDaDangKy, Module_GiaoDien_1_9_HeThong_NhatKy,
+//       Module_GiaoDien_3_2_ThiDua_CaNhan, Module_GiaoDien_3_3_ThiDua_TapThe, Module_GiaoDien_3_4_ThiDua_CaNhanNamCu,
+//       Module_GiaoDien_3_8_ThiDua_KetQuaTuan, Module_GiaoDien_3_9_ThiDua_TinhPhanLoaiThang, Module_GiaoDien_4_2_KhenThuong_CaNhan,
+//       Module_GiaoDien_4_3_KhenThuong_TapThe, Module_GiaoDien_4_5_KhenThuong_TapTheNamCu, Module_GiaoDien_5_2_3_BaNhat_QuanLyVaSoVang,
+//       Module_GiaoDien_6_2_CaiDat_DanhSachDonVi, Module_GiaoDien_6_3_CaiDat_DonViTrucThuoc, Module_GiaoDien_6_5_CaiDat_ChiHuyKyDuyet,
+//       Module_GiaoDien_6_6_CaiDat_TinhThanhPho, Module_GiaoDien_6_7_CaiDat_LichXet, Module_GiaoDien_6_8_CaiDat_TyLeQuyDinhE29,
+//       Module_GiaoDien_6_9_CaiDat_TyLeBanChiHuy, Module_GiaoDien_6_10_CaiDat_TyLeBaNhat, Module_GiaoDien_6_11_CaiDat_TyLeXetThiDuaNam,
+//       Module_GiaoDienChung
+// 11. Thuộc tính TheBoGocF4.DemKhung được dùng ở 18 tệp: Form2_11_PhanLoai_TraCuuThiDuaGanDay, Form4_6_KhenThuong_ChiTiet,
+//       Module_GiaoDien_1_8_HeThong_TaiKhoanDaDangKy, Module_GiaoDien_1_9_HeThong_NhatKy, Module_GiaoDien_3_2_ThiDua_CaNhan,
+//       Module_GiaoDien_3_3_ThiDua_TapThe, Module_GiaoDien_3_4_ThiDua_CaNhanNamCu, Module_GiaoDien_3_8_ThiDua_KetQuaTuan,
+//       Module_GiaoDien_3_9_ThiDua_TinhPhanLoaiThang, Module_GiaoDien_4_2_KhenThuong_CaNhan, Module_GiaoDien_4_3_KhenThuong_TapThe,
+//       Module_GiaoDien_4_5_KhenThuong_TapTheNamCu, Module_GiaoDien_5_2_3_BaNhat_QuanLyVaSoVang, Module_GiaoDien_6_2_CaiDat_DanhSachDonVi,
+//       Module_GiaoDien_6_3_CaiDat_DonViTrucThuoc, Module_GiaoDien_6_5_CaiDat_ChiHuyKyDuyet, Module_GiaoDien_6_6_CaiDat_TinhThanhPho,
+//       Module_GiaoDien_6_7_CaiDat_LichXet
+// 12. Thuộc tính TheBoGocF4.KhungTheoLuoi được dùng ở 2 tệp: Form4_6_KhenThuong_ChiTiet, Module_GiaoDien_1_9_HeThong_NhatKy
+// 13. Thuộc tính TheBoGocF4.LuoiBang được dùng ở 19 tệp: Form2_11_PhanLoai_TraCuuThiDuaGanDay, Form4_4_KhenThuong_CaNhanNamCu,
+//       Form4_6_KhenThuong_ChiTiet, Module_GiaoDien_1_8_HeThong_TaiKhoanDaDangKy, Module_GiaoDien_1_9_HeThong_NhatKy,
+//       Module_GiaoDien_3_2_ThiDua_CaNhan, Module_GiaoDien_3_3_ThiDua_TapThe, Module_GiaoDien_3_4_ThiDua_CaNhanNamCu,
+//       Module_GiaoDien_3_8_ThiDua_KetQuaTuan, Module_GiaoDien_3_9_ThiDua_TinhPhanLoaiThang, Module_GiaoDien_4_2_KhenThuong_CaNhan,
+//       Module_GiaoDien_4_3_KhenThuong_TapThe, Module_GiaoDien_4_5_KhenThuong_TapTheNamCu, Module_GiaoDien_5_2_3_BaNhat_QuanLyVaSoVang,
+//       Module_GiaoDien_6_2_CaiDat_DanhSachDonVi, Module_GiaoDien_6_3_CaiDat_DonViTrucThuoc, Module_GiaoDien_6_5_CaiDat_ChiHuyKyDuyet,
+//       Module_GiaoDien_6_6_CaiDat_TinhThanhPho, Module_GiaoDien_6_7_CaiDat_LichXet
+// 14. Thuộc tính TheBoGocF4.TieuDe được dùng ở 25 tệp: Form2_11_PhanLoai_TraCuuThiDuaGanDay, Form3_2_ThiDua_CaNhan, Form4_4_KhenThuong_CaNhanNamCu,
+//       Form4_6_KhenThuong_ChiTiet, Module_GiaoDien_1_8_HeThong_TaiKhoanDaDangKy, Module_GiaoDien_1_9_HeThong_NhatKy,
+//       Module_GiaoDien_3_2_ThiDua_CaNhan, Module_GiaoDien_3_3_ThiDua_TapThe, Module_GiaoDien_3_4_ThiDua_CaNhanNamCu,
+//       Module_GiaoDien_3_8_ThiDua_KetQuaTuan, Module_GiaoDien_3_9_ThiDua_TinhPhanLoaiThang, Module_GiaoDien_4_2_KhenThuong_CaNhan,
+//       Module_GiaoDien_4_3_KhenThuong_TapThe, Module_GiaoDien_4_5_KhenThuong_TapTheNamCu, Module_GiaoDien_5_2_3_BaNhat_QuanLyVaSoVang,
+//       Module_GiaoDien_6_2_CaiDat_DanhSachDonVi, Module_GiaoDien_6_3_CaiDat_DonViTrucThuoc, Module_GiaoDien_6_5_CaiDat_ChiHuyKyDuyet,
+//       Module_GiaoDien_6_6_CaiDat_TinhThanhPho, Module_GiaoDien_6_7_CaiDat_LichXet, Module_GiaoDien_6_8_CaiDat_TyLeQuyDinhE29,
+//       Module_GiaoDien_6_9_CaiDat_TyLeBanChiHuy, Module_GiaoDien_6_10_CaiDat_TyLeBaNhat, Module_GiaoDien_6_11_CaiDat_TyLeXetThiDuaNam,
+//       Module_GiaoDienChung
+// 15. Hàm VeHinhF4.BoGoc được gọi ở 1 tệp: Module_GiaoDien_6_1_CaiDat_TrangChinh
+// HẾT TÓM TẮT MODULE Module_GiaoDien_1_6_HeThong_TrangChu
+// Tệp gộp (2026-11-30) từ 3 module: Module_GiaoDien_1_6_HeThong_TrangChu, Module_ChamKetNoi, Module_BieuDoTronTrangChu. Mỗi phần sau phần đầu bắt đầu bằng dòng "═══ Phần gộp từ ...".
 using System.Drawing.Drawing2D;
 using Color = System.Drawing.Color;
 using Font = System.Drawing.Font;

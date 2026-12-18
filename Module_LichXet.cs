@@ -1,4 +1,157 @@
-﻿using Microsoft.Data.Sqlite;
+﻿// TÓM TẮT MODULE Module_LichXet (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: DotXet (class), CauHinhLich (record struct), Module_LichXet (static class)
+// Được dùng ở 10 tệp: 8 form, 2 module.
+//    Các form gọi: Form1_5_HeThong_KhungChinh, Form2_6_PhanLoai_XuatSangThongKe, Form3_2_ThiDua_CaNhan, Form3_4_ThiDua_CaNhanNamCu,
+//       Form3_8_ThiDua_KetQuaTuan, Form3_9_ThiDua_TinhPhanLoaiThang, Form3_11_ThiDua_XoaDuLieuThang, Form6_7_CaiDat_LichXet
+//    Các module gọi: Module_CheDoDoiTuong, Module_HoTroLuuDataTheoNamCu
+//
+// 1. Hàm BaoThayDoi được gọi ở 1 tệp:
+//    - Form1_5_HeThong_KhungChinh, trong hàm: ApDungNamHeThongMoi
+//
+// 2. Hàm BoSungCotCauHinh được gọi ở 1 tệp:
+//    - Module_CheDoDoiTuong, trong hàm: DamBaoBang
+//
+// 3. Kiểu CauHinhLich được dùng ở 1 tệp:
+//    - Form6_7_CaiDat_LichXet, trong hàm: DangChon, HienCauHinh, XemTruoc, _cu, kryptonButton_Luu_Click
+//
+// 4. Thuộc tính CauHinhLich.KetQuaThangSau được dùng ở 1 tệp:
+//    - Form6_7_CaiDat_LichXet, trong hàm: HienCauHinh, XemTruoc, kryptonButton_Luu_Click
+//
+// 5. Thuộc tính CauHinhLich.SoThang được dùng ở 1 tệp:
+//    - Form6_7_CaiDat_LichXet, trong hàm: HienCauHinh, XemTruoc, kryptonButton_Luu_Click
+//
+// 6. Thuộc tính CauHinhLich.ThangBatDau được dùng ở 1 tệp:
+//    - Form6_7_CaiDat_LichXet, trong hàm: HienCauHinh, XemTruoc, kryptonButton_Luu_Click
+//
+// 7. Hàm CotDangDungTrong được gọi ở 1 tệp:
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: ApDungDinhDangGridThongKe
+//
+// 8. Hàm CotKetQua được gọi ở 1 tệp:
+//    - Form3_2_ThiDua_CaNhan, trong hàm: CotThangNhomTuan, DinhDangCot
+//
+// 9. Hàm CotTheoThuTu được gọi ở 1 tệp:
+//    - Form3_2_ThiDua_CaNhan, trong hàm: ThemCotVaoLuoi, TinhVanTay
+//
+// 10. Hàm CotVatLy được gọi ở 3 tệp:
+//    - Form3_2_ThiDua_CaNhan, trong hàm: CapNhatBoDemDataMax, DinhDangCot, NhapTuTepExcelAsync, TapCoBanTanBinh
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: BaseColsTB, DocGoiLichSu
+//    - Form6_7_CaiDat_LichXet, trong hàm: CoDuLieuThiDua
+//
+// 11. Biến CotVatLyCu được dùng ở 1 tệp:
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: BaseColsTB, DocGoiLichSu
+//
+// 12. Hàm DanhSachChon được gọi ở 3 tệp:
+//    - Form2_6_PhanLoai_XuatSangThongKe, trong hàm: khởi tạo
+//    - Form3_9_ThiDua_TinhPhanLoaiThang, trong hàm: KhoiTaoMapThoiGian
+//    - Form3_11_ThiDua_XoaDuLieuThang, trong hàm: ThangDisplayTanBinh, ThangNamesTanBinh
+//
+// 13. Hàm DdlCauHinh được gọi ở 1 tệp:
+//    - Module_CheDoDoiTuong, trong hàm: DamBaoBang
+//
+// 14. Hàm DdlThiDuaThang được gọi ở 1 tệp:
+//    - Module_CheDoDoiTuong, trong hàm: DdlThiDuaThangNhomTuan
+//
+// 15. Hàm DocCauHinh được gọi ở 1 tệp:
+//    - Form6_7_CaiDat_LichXet, trong hàm: khởi tạo
+//
+// 16. Hàm DotCuaCot được gọi ở 2 tệp:
+//    - Form3_2_ThiDua_CaNhan, trong hàm: kryptonButton_XuatData_Click
+//    - Module_HoTroLuuDataTheoNamCu, trong hàm: XuatExcelLichSuCore
+//
+// 17. Lớp DotXet được dùng ở 4 tệp:
+//    - Form2_6_PhanLoai_XuatSangThongKe, trong hàm: GoiYMocNhomTuan, MoTaLichXet
+//    - Form3_8_ThiDua_KetQuaTuan, trong hàm: DamBaoBoCuc, DoDuLieu, kryptonButton_CapNhat_Click
+//    - Form3_9_ThiDua_TinhPhanLoaiThang, trong hàm: KryptonDataGridView1_CellDoubleClick
+//    - Form6_7_CaiDat_LichXet, trong hàm: XemTruoc
+//
+// 18. Thuộc tính DotXet.CotKetQua được dùng ở 1 tệp:
+//    - Form3_9_ThiDua_TinhPhanLoaiThang, trong hàm: KryptonDataGridView1_CellDoubleClick
+//
+// 19. Thuộc tính DotXet.CotTuan được dùng ở 2 tệp:
+//    - Form2_6_PhanLoai_XuatSangThongKe, trong hàm: GoiYMocNhomTuan
+//    - Form3_9_ThiDua_TinhPhanLoaiThang, trong hàm: KryptonDataGridView1_CellDoubleClick
+//
+// 20. Thuộc tính DotXet.Nam được dùng ở 3 tệp:
+//    - Form2_6_PhanLoai_XuatSangThongKe, trong hàm: GoiYMocNhomTuan, MoTaLichXet
+//    - Form3_8_ThiDua_KetQuaTuan, trong hàm: DamBaoBoCuc
+//    - Form6_7_CaiDat_LichXet, trong hàm: XemTruoc
+//
+// 21. Thuộc tính DotXet.NamKetQua được dùng ở 3 tệp:
+//    - Form3_8_ThiDua_KetQuaTuan, trong hàm: DamBaoBoCuc
+//    - Form3_9_ThiDua_TinhPhanLoaiThang, trong hàm: KryptonDataGridView1_CellDoubleClick
+//    - Form6_7_CaiDat_LichXet, trong hàm: XemTruoc
+//
+// 22. Thuộc tính DotXet.So được dùng ở 4 tệp:
+//    - Form3_2_ThiDua_CaNhan, trong hàm: kryptonButton_XuatData_Click
+//    - Form3_8_ThiDua_KetQuaTuan, trong hàm: DamBaoBoCuc
+//    - Form6_7_CaiDat_LichXet, trong hàm: XemTruoc
+//    - Module_HoTroLuuDataTheoNamCu, trong hàm: XuatExcelLichSuCore
+//
+// 23. Thuộc tính DotXet.TatCaCot được dùng ở 1 tệp:
+//    - Form3_8_ThiDua_KetQuaTuan, trong hàm: DoDuLieu, kryptonButton_CapNhat_Click
+//
+// 24. Thuộc tính DotXet.Thang được dùng ở 3 tệp:
+//    - Form2_6_PhanLoai_XuatSangThongKe, trong hàm: GoiYMocNhomTuan, MoTaLichXet
+//    - Form3_8_ThiDua_KetQuaTuan, trong hàm: DamBaoBoCuc
+//    - Form6_7_CaiDat_LichXet, trong hàm: XemTruoc
+//
+// 25. Thuộc tính DotXet.ThangKetQua được dùng ở 4 tệp:
+//    - Form2_6_PhanLoai_XuatSangThongKe, trong hàm: GoiYMocNhomTuan
+//    - Form3_8_ThiDua_KetQuaTuan, trong hàm: DamBaoBoCuc
+//    - Form3_9_ThiDua_TinhPhanLoaiThang, trong hàm: KryptonDataGridView1_CellDoubleClick
+//    - Form6_7_CaiDat_LichXet, trong hàm: XemTruoc
+//
+// 26. Hàm LaCotKhongDung được gọi ở 1 tệp:
+//    - Form3_2_ThiDua_CaNhan, trong hàm: DinhDangCot, kryptonButton_XuatData_Click
+//
+// 27. Hàm LaCotThoiGian được gọi ở 1 tệp:
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: ApDungDinhDangGridThongKe, kryptonButton_XuatData_Click
+//
+// 28. Sự kiện LichThayDoi được dùng ở 2 tệp:
+//    - Form3_2_ThiDua_CaNhan, trong hàm: khởi tạo
+//    - Form3_8_ThiDua_KetQuaTuan, trong hàm: khởi tạo
+//
+// 29. Hàm LichXet được gọi ở 3 tệp:
+//    - Form2_6_PhanLoai_XuatSangThongKe, trong hàm: GoiYMocNhomTuan, MoTaLichXet
+//    - Form3_8_ThiDua_KetQuaTuan, trong hàm: DamBaoBoCuc
+//    - Form3_9_ThiDua_TinhPhanLoaiThang, trong hàm: KryptonDataGridView1_CellDoubleClick
+//
+// 30. Hàm LuuCauHinh được gọi ở 1 tệp:
+//    - Form6_7_CaiDat_LichXet, trong hàm: kryptonButton_Luu_Click
+//
+// 31. Hàm MacDinh được gọi ở 1 tệp:
+//    - Form6_7_CaiDat_LichXet, trong hàm: kryptonButton_DatLaiMacDinh_Click
+//
+// 32. Hàm NangCapBang được gọi ở 1 tệp:
+//    - Module_CheDoDoiTuong, trong hàm: DamBaoBang
+//
+// 33. Hàm NhanCot được gọi ở 2 tệp:
+//    - Form3_2_ThiDua_CaNhan, trong hàm: DinhDangCot, NhapTuTepExcelAsync
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: ApDungDinhDangGridThongKe
+//
+// 34. Hàm NhanKetQua được gọi ở 1 tệp:
+//    - Form2_6_PhanLoai_XuatSangThongKe, trong hàm: GoiYMocNhomTuan
+//
+// 35. Hàm NhanThang được gọi ở 4 tệp:
+//    - Form2_6_PhanLoai_XuatSangThongKe, trong hàm: MoTaLichXet
+//    - Form3_8_ThiDua_KetQuaTuan, trong hàm: DamBaoBoCuc
+//    - Form3_9_ThiDua_TinhPhanLoaiThang, trong hàm: KryptonDataGridView1_CellDoubleClick
+//    - Form6_7_CaiDat_LichXet, trong hàm: XemTruoc
+//
+// 36. Hàm NhanTuan được gọi ở 2 tệp:
+//    - Form2_6_PhanLoai_XuatSangThongKe, trong hàm: GoiYMocNhomTuan
+//    - Form3_9_ThiDua_TinhPhanLoaiThang, trong hàm: KryptonDataGridView1_CellDoubleClick
+//
+// 37. Hằng SoDotToiDa được dùng ở 1 tệp:
+//    - Form6_7_CaiDat_LichXet, trong hàm: khởi tạo
+//
+// 38. Hàm TaoLich được gọi ở 1 tệp:
+//    - Form6_7_CaiDat_LichXet, trong hàm: XemTruoc
+//
+// 39. Hàm XoaBoDem được gọi ở 1 tệp:
+//    - Module_CheDoDoiTuong, trong hàm: XoaBoDemDamBao
+// HẾT TÓM TẮT MODULE Module_LichXet
+using Microsoft.Data.Sqlite;
 using System.Diagnostics;
 namespace PhanMemThiDua2026
 {

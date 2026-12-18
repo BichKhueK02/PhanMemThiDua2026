@@ -1,4 +1,12 @@
-﻿using Krypton.Toolkit;
+﻿// TÓM TẮT MODULE Module_GiaoDien_2_6_PhanLoai_XuatSangThongKe (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_GiaoDien_2_6_PhanLoai_XuatSangThongKe (static class)
+// Được dùng ở 1 tệp: 1 form.
+//    Các form gọi: Form2_6_PhanLoai_XuatSangThongKe
+//
+// 1. Hàm ApDung được gọi ở 1 tệp:
+//    - Form2_6_PhanLoai_XuatSangThongKe, trong hàm: khởi tạo
+// HẾT TÓM TẮT MODULE Module_GiaoDien_2_6_PhanLoai_XuatSangThongKe
+using Krypton.Toolkit;
 using System.Diagnostics;
 using System.Drawing.Drawing2D;
 namespace PhanMemThiDua2026

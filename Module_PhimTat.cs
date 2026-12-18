@@ -1,4 +1,25 @@
-﻿namespace PhanMemThiDua2026
+﻿// TÓM TẮT MODULE Module_PhimTat (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_PhimTat (static class)
+// Được dùng ở 10 tệp: 10 form.
+//    Các form gọi: Form1_5_HeThong_KhungChinh, Form1_9_HeThong_NhatKy, Form2_2_PhanLoai_DanhSach, Form2_9_PhanLoai_TrungTen,
+//       Form2_10_PhanLoai_CBCSTrongDienQuanLy, Form3_2_ThiDua_CaNhan, Form3_4_ThiDua_CaNhanNamCu, Form3_5_ThiDua_TapTheNamCu,
+//       Form4_2_KhenThuong_CaNhan, Form4_4_KhenThuong_CaNhanNamCu
+//
+// 1. Hàm ChuyenVaoTrangDangXem được gọi ở 1 tệp:
+//    - Form1_5_HeThong_KhungChinh, trong hàm: ProcessCmdKey
+//
+// 2. Hàm XuLy được gọi ở 9 tệp:
+//    - Form1_9_HeThong_NhatKy, trong hàm: ProcessCmdKey
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: ProcessCmdKey
+//    - Form2_9_PhanLoai_TrungTen, trong hàm: ProcessCmdKey
+//    - Form2_10_PhanLoai_CBCSTrongDienQuanLy, trong hàm: ProcessCmdKey
+//    - Form3_2_ThiDua_CaNhan, trong hàm: ProcessCmdKey
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: ProcessCmdKey
+//    - Form3_5_ThiDua_TapTheNamCu, trong hàm: ProcessCmdKey
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: ProcessCmdKey
+//    - Form4_4_KhenThuong_CaNhanNamCu, trong hàm: ProcessCmdKey
+// HẾT TÓM TẮT MODULE Module_PhimTat
+namespace PhanMemThiDua2026
 {
     public static class Module_PhimTat
     {

@@ -1,4 +1,26 @@
-﻿using System.Drawing.Drawing2D;
+﻿// TÓM TẮT MODULE Module_GiaoDien_2_3_PhanLoai_NhapCBCS (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_GiaoDien_2_3_PhanLoai_NhapCBCS (class), Module_ChuyenTrangMuot (static class), Module_BangNhapTam (static class)
+// Được dùng ở 4 tệp: 3 form, 1 tệp khác.
+//    Các form gọi: Form2_1_PhanLoai_Vo, Form2_2_PhanLoai_DanhSach, Form2_3_PhanLoai_NhapCBCS
+//    Tệp khác gọi: Program
+//
+// 1. Hàm ApDung được gọi ở 1 tệp:
+//    - Form2_3_PhanLoai_NhapCBCS, trong hàm: khởi tạo
+//
+// 2. Hàm Module_BangNhapTam.Chiem được gọi ở 1 tệp:
+//    - Form2_3_PhanLoai_NhapCBCS, trong hàm: GhiLaiBangNhap
+//
+// 3. Hàm Module_BangNhapTam.XoaConSot được gọi ở 1 tệp:
+//    - Program, trong hàm: RunBackgroundMaintenanceAsync
+//
+// 4. Hàm Module_BangNhapTam.XoaKhiDongForm được gọi ở 1 tệp:
+//    - Form2_3_PhanLoai_NhapCBCS, trong hàm: Form2_3_PhanLoai_NhapCBCS_FormClosed
+//
+// 5. Hàm Module_ChuyenTrangMuot.Chuyen được gọi ở 2 tệp:
+//    - Form2_1_PhanLoai_Vo, trong hàm: MoTabBaNhatAsync, MoTabXetThiDua
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: Form2_3_PhanLoai_NhapCBCS_OnFormClosed, kryptonButton1_HuongDanThemDuLieu_Click
+// HẾT TÓM TẮT MODULE Module_GiaoDien_2_3_PhanLoai_NhapCBCS
+using System.Drawing.Drawing2D;
 using System.Reflection;
 using System.Runtime.InteropServices;
 ///Phiên bản 1

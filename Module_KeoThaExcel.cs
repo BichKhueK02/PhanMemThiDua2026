@@ -1,4 +1,41 @@
-﻿using System.Data;
+﻿// TÓM TẮT MODULE Module_KeoThaExcel (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_KeoThaExcel (static class), ManHinhChuaCoDuLieu (class), LopThaTepExcel (class)
+// Được dùng ở 5 tệp: 4 form, 1 module.
+//    Các form gọi: Form2_2_PhanLoai_DanhSach, Form3_2_ThiDua_CaNhan, Form5_2_BaNhat_QuanLy, Form5_3_BaNhat_SoVang
+//    Các module gọi: Module_NapKetQuaTuDonVi
+//
+// 1. Hàm BangTrong được gọi ở 3 tệp:
+//    - Form3_2_ThiDua_CaNhan, trong hàm: CapNhatManHinhChuaCoDuLieu
+//    - Form5_2_BaNhat_QuanLy, trong hàm: LoadDuLieuToanBoDanhSachBaNhatAsync
+//    - Form5_3_BaNhat_SoVang, trong hàm: NapLuoiAsync
+//
+// 2. Hàm Gan được gọi ở 5 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: khởi tạo
+//    - Form3_2_ThiDua_CaNhan, trong hàm: khởi tạo
+//    - Form5_2_BaNhat_QuanLy, trong hàm: khởi tạo
+//    - Form5_3_BaNhat_SoVang, trong hàm: khởi tạo
+//    - Module_NapKetQuaTuDonVi, trong hàm: khởi tạo
+//
+// 3. Hàm KiemTraCauTrucAsync được gọi ở 2 tệp:
+//    - Form3_2_ThiDua_CaNhan, trong hàm: NhapTuTepExcelAsync
+//    - Form5_3_BaNhat_SoVang, trong hàm: NhapTuTepExcelAsync
+//
+// 4. Lớp ManHinhChuaCoDuLieu được dùng ở 3 tệp:
+//    - Form3_2_ThiDua_CaNhan, trong hàm: _manHinhTrong, khởi tạo
+//    - Form5_2_BaNhat_QuanLy, trong hàm: _manHinhTrong, khởi tạo
+//    - Form5_3_BaNhat_SoVang, trong hàm: _manHinhTrong, khởi tạo
+//
+// 5. Hàm ManHinhChuaCoDuLieu.CapNhat được gọi ở 3 tệp:
+//    - Form3_2_ThiDua_CaNhan, trong hàm: CapNhatManHinhChuaCoDuLieu
+//    - Form5_2_BaNhat_QuanLy, trong hàm: LoadDuLieuToanBoDanhSachBaNhatAsync
+//    - Form5_3_BaNhat_SoVang, trong hàm: NapLuoiAsync
+//
+// 6. Hàm NoiDungChuaCoDuLieu được gọi ở 3 tệp:
+//    - Form3_2_ThiDua_CaNhan, trong hàm: CapNhatManHinhChuaCoDuLieu
+//    - Form5_2_BaNhat_QuanLy, trong hàm: LoadDuLieuToanBoDanhSachBaNhatAsync
+//    - Form5_3_BaNhat_SoVang, trong hàm: NapLuoiAsync
+// HẾT TÓM TẮT MODULE Module_KeoThaExcel
+using System.Data;
 using System.Drawing.Drawing2D;
 
 namespace PhanMemThiDua2026

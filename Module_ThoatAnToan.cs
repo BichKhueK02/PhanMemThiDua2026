@@ -1,4 +1,29 @@
-﻿///Phiên bản 3 – ESC hỏi thoát (KeyDown của Form), không rò rỉ Form,
+﻿// TÓM TẮT MODULE Module_ThoatAnToan (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_ThoatAnToan (static class)
+// Được dùng ở 10 tệp: 7 form, 2 module, 1 tệp khác.
+//    Các form gọi: Form1_4_HeThong_XacMinhAdmin, Form1_5_HeThong_KhungChinh, Form2_2_PhanLoai_DanhSach, Form3_2_ThiDua_CaNhan,
+//       Form6_1_CaiDat_TrangChinh, Form6_14_CaiDat_GoCaiDat, Form7_2_CongCu_CauHinhCSDL
+//    Các module gọi: Module_HoSoThiDua, Module_KhoiDongLai
+//    Tệp khác gọi: Program
+//
+// 1. Biến DangThoat được dùng ở 4 tệp:
+//    - Form1_5_HeThong_KhungChinh, trong hàm: Form1_5_HeThong_KhungChinh_FormClosing
+//    - Form3_2_ThiDua_CaNhan, trong hàm: DungSanTinhPhanLoaiThangAsync
+//    - Program, trong hàm: ConfigureGlobalExceptionHandlers
+//    - Module_HoSoThiDua, trong hàm: DungSanAsync, LamNongGiaiMaSoHieu, XuLyDong
+//
+// 2. Hàm KichHoatESC được gọi ở 2 tệp:
+//    - Form1_5_HeThong_KhungChinh, trong hàm: khởi tạo
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: Form2_2_PhanLoai_DanhSach_Show
+//
+// 3. Hàm ThoatDutKhoat được gọi ở 5 tệp:
+//    - Form1_4_HeThong_XacMinhAdmin, trong hàm: btn_XacThuc_Click
+//    - Form6_1_CaiDat_TrangChinh, trong hàm: kryptonButton1_Khoiphuc_Click, kryptonButton1_SaoLuu_Click, quenMatKhauAd_ToolStripMenuItem_Click
+//    - Form6_14_CaiDat_GoCaiDat, trong hàm: Btn_GoCaiDat_Click
+//    - Form7_2_CongCu_CauHinhCSDL, trong hàm: btn_DangNhap_Click
+//    - Module_KhoiDongLai, trong hàm: KhoiDongLaiPhanMem
+// HẾT TÓM TẮT MODULE Module_ThoatAnToan
+///Phiên bản 3 – ESC hỏi thoát (KeyDown của Form), không rò rỉ Form,
 ///đóng đủ mọi Form, không bị FormClosing chặn, luôn có chốt chặn cuối cùng (tự kết thúc tiến trình)
 ///
 using System.Diagnostics;

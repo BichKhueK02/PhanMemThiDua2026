@@ -1,4 +1,22 @@
-﻿using System.Collections.Concurrent;
+﻿// TÓM TẮT MODULE Module_GiaoDienBoTron (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_GiaoDienBoTron (static class)
+// Được dùng ở 5 tệp: 2 form, 3 module.
+//    Các form gọi: Form1_1_HeThong_DangNhap, Form1_5_HeThong_KhungChinh
+//    Các module gọi: Module_GiaoDien_7_3_CongCu_ChuyenGiaoDuLieu, Module_HieuNangGiaoDien, Module_Sidebar
+//
+// 1. Hàm ApDung được gọi ở 2 tệp:
+//    - Form1_5_HeThong_KhungChinh, trong hàm: khởi tạo
+//    - Module_HieuNangGiaoDien, trong hàm: Lay
+//
+// 2. Lớp Module_GiaoDienBoTron được dùng ở 2 tệp:
+//    - Form1_1_HeThong_DangNhap, trong hàm: khởi tạo
+//    - Module_GiaoDien_7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: GoVienBoTron
+//
+// 3. Hằng TheKhongBoGoc được dùng ở 2 tệp:
+//    - Module_GiaoDien_7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: GoVienBoTron
+//    - Module_Sidebar, trong hàm: KhoiTao, KhoiTaoThanhTren
+// HẾT TÓM TẮT MODULE Module_GiaoDienBoTron
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Drawing.Drawing2D;
 using System.Reflection;

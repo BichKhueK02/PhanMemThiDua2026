@@ -1,4 +1,71 @@
-﻿using System.Drawing.Drawing2D;
+﻿// TÓM TẮT MODULE Module_HinhVe (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_HinhVe (static class)
+// Được dùng ở 26 tệp: 7 form, 19 module.
+//    Các form gọi: Form2_2_PhanLoai_DanhSach, Form2_9_PhanLoai_TrungTen, Form3_4_ThiDua_CaNhanNamCu, Form3_5_ThiDua_TapTheNamCu,
+//       Form4_4_KhenThuong_CaNhanNamCu, Form4_5_KhenThuong_TapTheNamCu, Form7_5_CongCu_HuongDanPDF
+//    Các module gọi: Module_BieuTuong, Module_DatabaseBackup, Module_GiaoDien_1_1_HeThong_DangNhap, Module_GiaoDien_1_6_HeThong_TrangChu,
+//       Module_GiaoDien_2_2_PhanLoai_DanhSach, Module_GiaoDien_2_3_PhanLoai_NhapCBCS, Module_GiaoDien_3_7_ThiDua_HoSoCBCS,
+//       Module_GiaoDien_6_1_CaiDat_TrangChinh, Module_GiaoDien_7_1_CongCu_SucKhoeCSDL, Module_GiaoDien_7_3_CongCu_ChuyenGiaoDuLieu,
+//       Module_GiaoDien_7_4_CongCu_XuatTepPdf, Module_GiaoDienChung, Module_GoiY, Module_HeThong, Module_KeoThaExcel, Module_KieuIcon,
+//       Module_MenuChuotPhai, Module_MenuHaiCap, Module_NapKetQuaTuDonVi
+//
+// 1. Hàm BoGocBanKinh được gọi ở 8 tệp:
+//    - Form2_9_PhanLoai_TrungTen, trong hàm: RoundedRect
+//    - Module_GiaoDien_7_1_CongCu_SucKhoeCSDL, trong hàm: ChinhTheDauTrang
+//    - Module_GiaoDien_7_4_CongCu_XuatTepPdf, trong hàm: VeVienKeoTha
+//    - Module_GiaoDienChung, trong hàm: VeKhungBangNhap
+//    - Module_GoiY, trong hàm: VeThe
+//    - Module_HeThong, trong hàm: RoundedRect
+//    - Module_MenuChuotPhai, trong hàm: RoundRect
+//    - Module_NapKetQuaTuDonVi, trong hàm: OnPaint
+//
+// 2. Hàm BoGocBanKinhThuc được gọi ở 6 tệp:
+//    - Module_BieuTuong, trong hàm: BoGoc
+//    - Module_GiaoDien_1_1_HeThong_DangNhap, trong hàm: Dung, NutCuaSo, OnPaint
+//    - Module_GiaoDien_6_1_CaiDat_TrangChinh, trong hàm: BoGoc
+//    - Module_GiaoDien_7_4_CongCu_XuatTepPdf, trong hàm: VeHinhTepPdf
+//    - Module_KieuIcon, trong hàm: VeHienDai
+//    - Module_MenuHaiCap, trong hàm: OnRenderMenuItemBackground
+//
+// 3. Hàm BoGocBanKinhToiThieu2 được gọi ở 2 tệp:
+//    - Module_DatabaseBackup, trong hàm: BoGoc
+//    - Module_GiaoDien_3_7_ThiDua_HoSoCBCS, trong hàm: BoGoc
+//
+// 4. Hàm GanHinhCSDL được gọi ở 6 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: CapNhatHienTrangChuaCoDuLieu
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: khởi tạo
+//    - Form3_5_ThiDua_TapTheNamCu, trong hàm: khởi tạo
+//    - Form4_4_KhenThuong_CaNhanNamCu, trong hàm: ThemBoChonNam
+//    - Form4_5_KhenThuong_TapTheNamCu, trong hàm: khởi tạo
+//    - Module_KeoThaExcel, trong hàm: CapNhat
+//
+// 5. Hàm HinhDauBang được gọi ở 1 tệp:
+//    - Module_GiaoDienChung, trong hàm: VeKhungBangNhap
+//
+// 6. Hàm Sao được gọi ở 3 tệp:
+//    - Module_BieuTuong, trong hàm: VeCoDo, VeHinh, VeSaoVang
+//    - Module_GiaoDien_1_1_HeThong_DangNhap, trong hàm: VeTranh
+//    - Module_GiaoDien_6_1_CaiDat_TrangChinh, trong hàm: VeHinh
+//
+// 7. Hàm TaoDuongBoGoc được gọi ở 6 tệp:
+//    - Module_GiaoDien_1_6_HeThong_TrangChu, trong hàm: OnPaint, VeKhungBang
+//    - Module_GiaoDien_2_2_PhanLoai_DanhSach, trong hàm: OnPaint
+//    - Module_GiaoDien_2_3_PhanLoai_NhapCBCS, trong hàm: OnPaint
+//    - Module_GiaoDien_7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: OnPaint
+//    - Module_GiaoDien_7_4_CongCu_XuatTepPdf, trong hàm: OnPaint
+//    - Module_KeoThaExcel, trong hàm: OnPaint
+//
+// 8. Hàm TronMau được gọi ở 2 tệp:
+//    - Form7_5_CongCu_HuongDanPDF, trong hàm: Pha
+//    - Module_GiaoDien_1_1_HeThong_DangNhap, trong hàm: Tron
+//
+// 9. Hàm VeHinhCSDL3D được gọi ở 1 tệp:
+//    - Module_KeoThaExcel, trong hàm: OnPaint
+//
+// 10. Hàm VeHinhCSDLXanhLa được gọi ở 1 tệp:
+//    - Module_GiaoDien_2_3_PhanLoai_NhapCBCS, trong hàm: DinhBoCucTong
+// HẾT TÓM TẮT MODULE Module_HinhVe
+using System.Drawing.Drawing2D;
 
 namespace PhanMemThiDua2026
 {

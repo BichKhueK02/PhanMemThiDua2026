@@ -1,4 +1,15 @@
-﻿using System.Diagnostics;
+﻿// TÓM TẮT MODULE Module_GiaoDien_1_8_HeThong_TaiKhoanDaDangKy (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_GiaoDien_1_8_HeThong_TaiKhoanDaDangKy (static class)
+// Được dùng ở 1 tệp: 1 form.
+//    Các form gọi: Form1_8_HeThong_TaiKhoanDaDangKy
+//
+// 1. Hàm ApDung được gọi ở 1 tệp:
+//    - Form1_8_HeThong_TaiKhoanDaDangKy, trong hàm: khởi tạo
+//
+// 2. Hàm StyleLuoi được gọi ở 1 tệp:
+//    - Form1_8_HeThong_TaiKhoanDaDangKy, trong hàm: KhoiTaoGrid
+// HẾT TÓM TẮT MODULE Module_GiaoDien_1_8_HeThong_TaiKhoanDaDangKy
+using System.Diagnostics;
 using Color = System.Drawing.Color;
 using Font = System.Drawing.Font;
 namespace PhanMemThiDua2026

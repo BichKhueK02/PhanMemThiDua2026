@@ -1,4 +1,39 @@
-﻿// Tệp gộp (2026-11-30) từ 2 module: Module_BangKhenThuong, Module_GhiChuKhenThuong. Mỗi phần sau phần đầu bắt đầu bằng dòng "═══ Phần gộp từ ...".
+﻿// TÓM TẮT MODULE Module_BangKhenThuong (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_BangKhenThuong (static class), Module_GhiChuKhenThuong (static class)
+// Được dùng ở 12 tệp: 5 form, 7 module.
+//    Các form gọi: Form4_2_KhenThuong_CaNhan, Form4_3_KhenThuong_TapThe, Form4_4_KhenThuong_CaNhanNamCu, Form4_5_KhenThuong_TapTheNamCu,
+//       Form4_6_KhenThuong_ChiTiet
+//    Các module gọi: Module_CheDoDoiTuong, Module_DongBo, Module_GiaoDien_4_3_KhenThuong_TapThe, Module_GiaoDien_4_5_KhenThuong_TapTheNamCu,
+//       Module_HoTroLuuDataTheoNamCu, Module_SaoLuuKhoiPhucKhenThuong, Module_XuatBienBan
+//
+// 1. Hàm DamBao được gọi ở 6 tệp:
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: DocDanhSachKhenThuongToanBoDTO, TaiDanhSachTuCSDL
+//    - Form4_4_KhenThuong_CaNhanNamCu, trong hàm: TaiDanhSachTuCSDL
+//    - Form4_6_KhenThuong_ChiTiet, trong hàm: LamNongLuoiAsync, ReloadDuLieuGiayKhen_CuaMotNguoiAsync, kryptonButton_Them_Click
+//    - Module_DongBo, trong hàm: ChayMotLan
+//    - Module_SaoLuuKhoiPhucKhenThuong, trong hàm: LuuVaoDatabase
+//    - Module_XuatBienBan, trong hàm: DocGiayKhen
+//
+// 2. Hàm DamBaoTapThe được gọi ở 2 tệp:
+//    - Form4_3_KhenThuong_TapThe, trong hàm: KiemTraVaTaoBangThongKeKhenThuongTapThe
+//    - Module_SaoLuuKhoiPhucKhenThuong, trong hàm: LuuVaoDatabase
+//
+// 3. Hàm DamBaoTrongTep được gọi ở 2 tệp:
+//    - Module_CheDoDoiTuong, trong hàm: DamBaoBang
+//    - Module_HoTroLuuDataTheoNamCu, trong hàm: LuuTruDuLieuKhenThuongToanDienNam
+//
+// 4. Hằng Module_GhiChuKhenThuong.TenCombo được dùng ở 2 tệp:
+//    - Module_GiaoDien_4_3_KhenThuong_TapThe, trong hàm: BoTronCacCombo, DinhTheNhapLieu
+//    - Module_GiaoDien_4_5_KhenThuong_TapTheNamCu, trong hàm: BoTronCacCombo, DinhTheNhapLieu
+//
+// 5. Hàm Module_GhiChuKhenThuong.ThayONhap được gọi ở 2 tệp:
+//    - Form4_3_KhenThuong_TapThe, trong hàm: khởi tạo
+//    - Form4_5_KhenThuong_TapTheNamCu, trong hàm: khởi tạo
+//
+// 6. Hàm XoaBoDem được gọi ở 1 tệp:
+//    - Module_CheDoDoiTuong, trong hàm: XoaBoDemDamBao
+// HẾT TÓM TẮT MODULE Module_BangKhenThuong
+// Tệp gộp (2026-11-30) từ 2 module: Module_BangKhenThuong, Module_GhiChuKhenThuong. Mỗi phần sau phần đầu bắt đầu bằng dòng "═══ Phần gộp từ ...".
 using Microsoft.Data.Sqlite;
 using System.Diagnostics;
 namespace PhanMemThiDua2026

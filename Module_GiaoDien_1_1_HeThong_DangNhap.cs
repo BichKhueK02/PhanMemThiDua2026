@@ -1,4 +1,75 @@
-﻿using System.Diagnostics;
+﻿// TÓM TẮT MODULE Module_GiaoDien_1_1_HeThong_DangNhap (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_GiaoDien_1_1_HeThong_DangNhap (static class), Module_GiaoDien_1_1_HeThong_DangNhapWeb (class), Module_KhoaDangNhapTangDan (static class)
+// Được dùng ở 4 tệp: 3 form, 1 module.
+//    Các form gọi: Form1_1_HeThong_DangNhap, Form1_4_HeThong_XacMinhAdmin, Form6_1_CaiDat_TrangChinh
+//    Các module gọi: Module_GiaoDien_1_4_HeThong_XacMinhAdmin
+//
+// 1. Hàm ApDung được gọi ở 1 tệp:
+//    - Form1_1_HeThong_DangNhap, trong hàm: khởi tạo
+//
+// 2. Hàm DatTanBinh được gọi ở 1 tệp:
+//    - Form1_1_HeThong_DangNhap, trong hàm: SetTableLayoutPanelColor_ChinhSach
+//
+// 3. Hàm DinhONhap được gọi ở 1 tệp:
+//    - Module_GiaoDien_1_4_HeThong_XacMinhAdmin, trong hàm: ApDung
+//
+// 4. Hàm GanNutMat được gọi ở 1 tệp:
+//    - Module_GiaoDien_1_4_HeThong_XacMinhAdmin, trong hàm: ApDung
+//
+// 5. Biến MauNenLoi được dùng ở 1 tệp:
+//    - Form1_1_HeThong_DangNhap, trong hàm: NenOTrong
+//
+// 6. Biến MauVienFocus được dùng ở 2 tệp:
+//    - Form1_1_HeThong_DangNhap, trong hàm: VienFocus
+//    - Form1_4_HeThong_XacMinhAdmin, trong hàm: FocusBorderColor
+//
+// 7. Biến MauVienThuong được dùng ở 1 tệp:
+//    - Form1_1_HeThong_DangNhap, trong hàm: VienThuong
+//
+// 8. Lớp Module_GiaoDien_1_1_HeThong_DangNhapWeb được dùng ở 1 tệp:
+//    - Form1_1_HeThong_DangNhap, trong hàm: _web, khởi tạo
+//
+// 9. Hàm Module_GiaoDien_1_1_HeThong_DangNhapWeb.BaoLoi được gọi ở 1 tệp:
+//    - Form1_1_HeThong_DangNhap, trong hàm: XulyDangNhapSai, XulyDangNhapSaiGoc, btn_DangNhap_Click
+//
+// 10. Hàm Module_GiaoDien_1_1_HeThong_DangNhapWeb.DatTanBinh được gọi ở 1 tệp:
+//    - Form1_1_HeThong_DangNhap, trong hàm: SetTableLayoutPanelColor_ChinhSach
+//
+// 11. Biến Module_GiaoDien_1_1_HeThong_DangNhapWeb.MauNhan được dùng ở 1 tệp:
+//    - Module_GiaoDien_1_4_HeThong_XacMinhAdmin, trong hàm: ApDung
+//
+// 12. Biến Module_GiaoDien_1_1_HeThong_DangNhapWeb.MauPhu được dùng ở 1 tệp:
+//    - Module_GiaoDien_1_4_HeThong_XacMinhAdmin, trong hàm: ApDung
+//
+// 13. Hàm Module_GiaoDien_1_1_HeThong_DangNhapWeb.XoaLoi được gọi ở 1 tệp:
+//    - Form1_1_HeThong_DangNhap, trong hàm: CapNhatDemNguocKhoa, btn_DangNhap_Click
+//
+// 14. Hàm Module_KhoaDangNhapTangDan.ConLai được gọi ở 1 tệp:
+//    - Form1_1_HeThong_DangNhap, trong hàm: CapNhatDemNguocKhoa, Form1_1_HeThong_DangNhap_Load, KhoiPhucSauDangNhap, btn_DangNhap_Click
+//
+// 15. Hàm Module_KhoaDangNhapTangDan.DangBat được gọi ở 2 tệp:
+//    - Form1_1_HeThong_DangNhap, trong hàm: XulyDangNhapSai
+//    - Form6_1_CaiDat_TrangChinh, trong hàm: NapOChongDoMatKhau, SaveToSQLiteCore
+//
+// 16. Hàm Module_KhoaDangNhapTangDan.DatLai được gọi ở 1 tệp:
+//    - Form1_1_HeThong_DangNhap, trong hàm: XacNhanDangNhapThanhCong
+//
+// 17. Hàm Module_KhoaDangNhapTangDan.DinhDang được gọi ở 1 tệp:
+//    - Form1_1_HeThong_DangNhap, trong hàm: CapNhatDemNguocKhoa
+//
+// 18. Hàm Module_KhoaDangNhapTangDan.GhiBatTat được gọi ở 1 tệp:
+//    - Form6_1_CaiDat_TrangChinh, trong hàm: SaveToSQLiteCore
+//
+// 19. Hàm Module_KhoaDangNhapTangDan.GhiNhanSai được gọi ở 1 tệp:
+//    - Form1_1_HeThong_DangNhap, trong hàm: XulyDangNhapSai
+//
+// 20. Hằng Module_KhoaDangNhapTangDan.SoLanSaiBatDauKhoa được dùng ở 1 tệp:
+//    - Form1_1_HeThong_DangNhap, trong hàm: XulyDangNhapSai
+//
+// 21. Hàm NutChinh được gọi ở 1 tệp:
+//    - Module_GiaoDien_1_4_HeThong_XacMinhAdmin, trong hàm: NutChinhKhongVien
+// HẾT TÓM TẮT MODULE Module_GiaoDien_1_1_HeThong_DangNhap
+using System.Diagnostics;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using Krypton.Toolkit;

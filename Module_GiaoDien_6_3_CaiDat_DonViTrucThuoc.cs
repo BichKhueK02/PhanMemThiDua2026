@@ -1,4 +1,12 @@
-﻿using Color = System.Drawing.Color;
+﻿// TÓM TẮT MODULE Module_GiaoDien_6_3_CaiDat_DonViTrucThuoc (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_GiaoDien_6_3_CaiDat_DonViTrucThuoc (static class)
+// Được dùng ở 1 tệp: 1 form.
+//    Các form gọi: Form6_3_CaiDat_DonViTrucThuoc
+//
+// 1. Hàm ApDung được gọi ở 1 tệp:
+//    - Form6_3_CaiDat_DonViTrucThuoc, trong hàm: khởi tạo
+// HẾT TÓM TẮT MODULE Module_GiaoDien_6_3_CaiDat_DonViTrucThuoc
+using Color = System.Drawing.Color;
 using Font = System.Drawing.Font;
 using static PhanMemThiDua2026.Module_GiaoDienChung;
 namespace PhanMemThiDua2026

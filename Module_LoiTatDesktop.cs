@@ -1,3 +1,21 @@
+// TÓM TẮT MODULE Module_LoiTatDesktop (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_LoiTatDesktop (static class)
+// Được dùng ở 5 tệp: 1 form, 3 module, 1 tệp khác.
+//    Các form gọi: Form6_1_CaiDat_TrangChinh
+//    Các module gọi: Module_GiaoDien_6_14_CaiDat_GoCaiDat, Module_HeThong, Module_ManifestCSDL
+//    Tệp khác gọi: Program
+//
+// 1. Hàm CapNhatNgam được gọi ở 3 tệp:
+//    - Form6_1_CaiDat_TrangChinh, trong hàm: SaveToSQLiteCore
+//    - Program, trong hàm: RunBackgroundMaintenanceAsync
+//    - Module_HeThong, trong hàm: TuDongChuyenNamMoi
+//
+// 2. Hàm NamTrongDuAn được gọi ở 1 tệp:
+//    - Module_ManifestCSDL, trong hàm: DangChayTrongDuAn
+//
+// 3. Hàm TraVeTenGoc được gọi ở 1 tệp:
+//    - Module_GiaoDien_6_14_CaiDat_GoCaiDat, trong hàm: KhoiChay
+// HẾT TÓM TẮT MODULE Module_LoiTatDesktop
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.ComTypes;

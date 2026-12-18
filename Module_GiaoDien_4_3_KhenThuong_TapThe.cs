@@ -1,4 +1,15 @@
-﻿using System.Diagnostics;
+﻿// TÓM TẮT MODULE Module_GiaoDien_4_3_KhenThuong_TapThe (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_GiaoDien_4_3_KhenThuong_TapThe (static class), Module_ChiaCotTheoDuLieu (static class)
+// Được dùng ở 1 tệp: 1 form.
+//    Các form gọi: Form4_3_KhenThuong_TapThe
+//
+// 1. Hàm ApDung được gọi ở 1 tệp:
+//    - Form4_3_KhenThuong_TapThe, trong hàm: khởi tạo
+//
+// 2. Hàm Module_ChiaCotTheoDuLieu.Ap được gọi ở 1 tệp:
+//    - Form4_3_KhenThuong_TapThe, trong hàm: GanLuoi
+// HẾT TÓM TẮT MODULE Module_GiaoDien_4_3_KhenThuong_TapThe
+using System.Diagnostics;
 using Color = System.Drawing.Color;
 using Font = System.Drawing.Font;
 using static PhanMemThiDua2026.Module_GiaoDienChung;

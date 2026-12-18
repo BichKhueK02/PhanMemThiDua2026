@@ -1,4 +1,66 @@
-﻿// Tệp gộp (2026-11-30) từ 3 module: Module_SidebarHienDai, Module_SidebarCoDien, Module_TuDongThuGonMenu. Mỗi phần sau phần đầu bắt đầu bằng dòng "═══ Phần gộp từ ...".
+﻿// TÓM TẮT MODULE Module_Sidebar (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_SidebarHienDai (static class), Module_SidebarCoDien (static class), Module_TuDongThuGonMenu (static class), Module_NenTreXanh (static class)
+// Được dùng ở 3 tệp: 3 form.
+//    Các form gọi: Form1_1_HeThong_DangNhap, Form1_5_HeThong_KhungChinh, Form6_1_CaiDat_TrangChinh
+//
+// 1. Biến Module_SidebarCoDien.ChuThuong được dùng ở 1 tệp:
+//    - Form1_5_HeThong_KhungChinh, trong hàm: khởi tạo
+//
+// 2. Hàm Module_SidebarCoDien.DatTrangThai được gọi ở 1 tệp:
+//    - Form1_5_HeThong_KhungChinh, trong hàm: ApplyHighlightColor, ResetKryptonButton
+//
+// 3. Hàm Module_SidebarCoDien.KhoiTao được gọi ở 1 tệp:
+//    - Form1_5_HeThong_KhungChinh, trong hàm: khởi tạo
+//
+// 4. Lớp Module_SidebarHienDai được dùng ở 1 tệp:
+//    - Form1_1_HeThong_DangNhap, trong hàm: khởi tạo
+//
+// 5. Hàm Module_SidebarHienDai.ApDungChuDe được gọi ở 1 tệp:
+//    - Form1_5_HeThong_KhungChinh, trong hàm: ApDungMauMenu
+//
+// 6. Hàm Module_SidebarHienDai.CapNhatTheoDpi được gọi ở 1 tệp:
+//    - Form1_5_HeThong_KhungChinh, trong hàm: DongBoSidebarTheoDpi, KhoiTaoDuLieuNguoiDung
+//
+// 7. Thuộc tính Module_SidebarHienDai.DanhSachMau được dùng ở 1 tệp:
+//    - Form6_1_CaiDat_TrangChinh, trong hàm: ApCauHinhChung
+//
+// 8. Hàm Module_SidebarHienDai.DatChuDe được gọi ở 1 tệp:
+//    - Form1_5_HeThong_KhungChinh, trong hàm: khởi tạo
+//
+// 9. Hàm Module_SidebarHienDai.DatNguoiDung được gọi ở 1 tệp:
+//    - Form1_5_HeThong_KhungChinh, trong hàm: KhoiTaoDuLieuNguoiDung
+//
+// 10. Hàm Module_SidebarHienDai.DatThuGon được gọi ở 1 tệp:
+//    - Form1_5_HeThong_KhungChinh, trong hàm: DoiRongMenuNgay
+//
+// 11. Hàm Module_SidebarHienDai.DatTrangThai được gọi ở 1 tệp:
+//    - Form1_5_HeThong_KhungChinh, trong hàm: ApplyHighlightColor, ResetKryptonButton
+//
+// 12. Hàm Module_SidebarHienDai.KhoiTao được gọi ở 1 tệp:
+//    - Form1_5_HeThong_KhungChinh, trong hàm: khởi tạo
+//
+// 13. Hàm Module_SidebarHienDai.KhoiTaoThanhTren được gọi ở 1 tệp:
+//    - Form1_5_HeThong_KhungChinh, trong hàm: khởi tạo
+//
+// 14. Hàm Module_SidebarHienDai.MauTieuDe được gọi ở 1 tệp:
+//    - Form1_5_HeThong_KhungChinh, trong hàm: TuDongDoiMauLabelTieuDe
+//
+// 15. Biến Module_SidebarHienDai.NenNoiDung được dùng ở 1 tệp:
+//    - Form1_5_HeThong_KhungChinh, trong hàm: khởi tạo
+//
+// 16. Hàm Module_SidebarHienDai.RongDayDu được gọi ở 1 tệp:
+//    - Form1_5_HeThong_KhungChinh, trong hàm: DongBoSidebarTheoDpi, KhoiTaoDuLieuNguoiDung
+//
+// 17. Hàm Module_SidebarHienDai.RongThuGon được gọi ở 1 tệp:
+//    - Form1_5_HeThong_KhungChinh, trong hàm: DongBoSidebarTheoDpi, KhoiTaoDuLieuNguoiDung, khởi tạo
+//
+// 18. Hàm Module_TuDongThuGonMenu.Doc được gọi ở 1 tệp:
+//    - Form1_5_HeThong_KhungChinh, trong hàm: DocThongTinKhoiDongNen
+//
+// 19. Hàm Module_TuDongThuGonMenu.Ghi được gọi ở 1 tệp:
+//    - Form1_5_HeThong_KhungChinh, trong hàm: checkBox1_TuDongAnMenu_CheckedChanged
+// HẾT TÓM TẮT MODULE Module_Sidebar
+// Tệp gộp (2026-11-30) từ 3 module: Module_SidebarHienDai, Module_SidebarCoDien, Module_TuDongThuGonMenu. Mỗi phần sau phần đầu bắt đầu bằng dòng "═══ Phần gộp từ ...".
 using System.Drawing.Drawing2D;
 using System.Runtime.CompilerServices;
 using Krypton.Toolkit;

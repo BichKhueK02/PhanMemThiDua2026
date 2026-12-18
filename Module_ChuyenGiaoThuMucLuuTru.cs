@@ -1,4 +1,87 @@
-﻿///Phiên bản 1 - đóng gói / nhập 2 thư mục lưu trữ (Database\Bansaoluu và Database\LuuTruThiDua_LichSu) cùng gói chuyển giao dữ liệu
+﻿// TÓM TẮT MODULE Module_ChuyenGiaoThuMucLuuTru (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: NhomThuMucLuuTru (class), TepLuuTru (record), GoiXuatLuuTru (record), MucXacNhanLuuTru (record), GoiNhapLuuTru (class), LoaiKetQuaNhapTep (enum), KetQuaNhapTepLuuTru (record), Module_ChuyenGiaoThuMucLuuTru (static class)
+// Được dùng ở 1 tệp: 1 form.
+//    Các form gọi: Form7_3_CongCu_ChuyenGiaoDuLieu
+//
+// 1. Hàm CapNhatNhipTim được gọi ở 1 tệp:
+//    - Form7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: ThemCacBuocXuatLuuTru
+//
+// 2. Hàm ChuanBiNhap được gọi ở 1 tệp:
+//    - Form7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: ThemCacBuocNhapLuuTru
+//
+// 3. Hàm DinhDangDungLuong được gọi ở 1 tệp:
+//    - Form7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: ToString
+//
+// 4. Hàm DonGoiDaNhap được gọi ở 1 tệp:
+//    - Form7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: ThemCacBuocNhapLuuTru
+//
+// 5. Lớp GoiNhapLuuTru được dùng ở 1 tệp:
+//    - Form7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: CapNhatDanhSachComboboxHaiChieu, NhapDuLieuAsync, TaiDuLieuNenAsync, ThemCacBuocNhapLuuTru,
+//         TomTatKetQuaQuet, _luuTruCoTheNap
+//
+// 6. Thuộc tính GoiNhapLuuTru.CanhBao được dùng ở 1 tệp:
+//    - Form7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: NhapDuLieuAsync, TomTatKetQuaQuet
+//
+// 7. Thuộc tính GoiNhapLuuTru.Nhom được dùng ở 1 tệp:
+//    - Form7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: NhapDuLieuAsync, ThemCacBuocNhapLuuTru, TomTatKetQuaQuet
+//
+// 8. Thuộc tính GoiNhapLuuTru.Tep được dùng ở 1 tệp:
+//    - Form7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: CapNhatDanhSachComboboxHaiChieu, NhapDuLieuAsync, ThemCacBuocNhapLuuTru, TomTatKetQuaQuet
+//
+// 9. Lớp GoiXuatLuuTru được dùng ở 1 tệp:
+//    - Form7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: CapNhatDanhSachComboboxHaiChieu, ChuanBiGoiLuuTruDeXuat, Goi, LayLuuTruXuatDuocChon,
+//         TaiDuLieuNenAsync, ThemCacBuocXuatLuuTru, và 3 hàm khác
+//
+// 10. Thuộc tính GoiXuatLuuTru.Nhom được dùng ở 1 tệp:
+//    - Form7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: ChuanBiGoiLuuTruDeXuat, HienThiThongTinChonTatCa, ThemCacBuocXuatLuuTru, ToString, XuatDuLieuAsync
+//
+// 11. Thuộc tính GoiXuatLuuTru.Tep được dùng ở 1 tệp:
+//    - Form7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: ThemCacBuocXuatLuuTru, ToString
+//
+// 12. Thuộc tính GoiXuatLuuTru.TongByte được dùng ở 1 tệp:
+//    - Form7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: ChuanBiGoiLuuTruDeXuat, ToString
+//
+// 13. Hàm KiemTraDungLuongTrong được gọi ở 1 tệp:
+//    - Form7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: ChuanBiGoiLuuTruDeXuat
+//
+// 14. Hàm LamMoiThuMucGoi được gọi ở 1 tệp:
+//    - Form7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: ThemCacBuocXuatLuuTru
+//
+// 15. Hàm LietKeDeXuat được gọi ở 1 tệp:
+//    - Form7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: ChuanBiGoiLuuTruDeXuat, TaiDuLieuNenAsync
+//
+// 16. Lớp MucXacNhanLuuTru được dùng ở 1 tệp:
+//    - Form7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: ThemCacBuocNhapLuuTru, ThemCacBuocXuatLuuTru
+//
+// 17. Thuộc tính MucXacNhanLuuTru.TenFile được dùng ở 1 tệp:
+//    - Form7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: ThemCacBuocNhapLuuTru
+//
+// 18. Hàm NhapMotTep được gọi ở 1 tệp:
+//    - Form7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: ThemCacBuocNhapLuuTru
+//
+// 19. Lớp NhomThuMucLuuTru được dùng ở 1 tệp:
+//    - Form7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: ThemCacBuocXuatLuuTru
+//
+// 20. Thuộc tính NhomThuMucLuuTru.Ten được dùng ở 1 tệp:
+//    - Form7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: ChuanBiGoiLuuTruDeXuat, HienThiThongTinChonTatCa, NhapDuLieuAsync, ThemCacBuocNhapLuuTru,
+//         ThemCacBuocXuatLuuTru, ToString, và 2 hàm khác
+//
+// 21. Hàm QuetGoiDeNhap được gọi ở 1 tệp:
+//    - Form7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: NhapDuLieuAsync, TaiDuLieuNenAsync
+//
+// 22. Hàm TaoXacNhan được gọi ở 1 tệp:
+//    - Form7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: ThemCacBuocXuatLuuTru
+//
+// 23. Lớp TepLuuTru được dùng ở 1 tệp:
+//    - Form7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: ThemCacBuocXuatLuuTru
+//
+// 24. Thuộc tính TepLuuTru.Ten được dùng ở 1 tệp:
+//    - Form7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: ThemCacBuocXuatLuuTru
+//
+// 25. Hàm XuatMotTep được gọi ở 1 tệp:
+//    - Form7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: ThemCacBuocXuatLuuTru
+// HẾT TÓM TẮT MODULE Module_ChuyenGiaoThuMucLuuTru
+///Phiên bản 1 - đóng gói / nhập 2 thư mục lưu trữ (Database\Bansaoluu và Database\LuuTruThiDua_LichSu) cùng gói chuyển giao dữ liệu
 //TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026
 using Microsoft.Data.Sqlite;
 using System.Buffers;

@@ -1,4 +1,15 @@
-﻿///TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026
+﻿// TÓM TẮT MODULE Module_NapKetQuaTuDonVi (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_NapKetQuaTuDonVi (static class), CuaSoNapKetQuaTuDonVi (class), KieuNutHienDai (enum), NutHienDai (class)
+// Được dùng ở 1 tệp: 1 form.
+//    Các form gọi: Form2_2_PhanLoai_DanhSach
+//
+// 1. Lớp CuaSoNapKetQuaTuDonVi được dùng ở 1 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: khởi tạo
+//
+// 2. Hàm Mo được gọi ở 1 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: nhapKetQuaPhanLoaiTuDonVi_ToolStripMenuItem_Click
+// HẾT TÓM TẮT MODULE Module_NapKetQuaTuDonVi
+///TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026
 using ClosedXML.Excel;
 using Microsoft.Data.Sqlite;
 using System.ComponentModel;

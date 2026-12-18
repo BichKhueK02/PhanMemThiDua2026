@@ -1,4 +1,32 @@
-﻿using System.Diagnostics;
+﻿// TÓM TẮT MODULE Module_HuongDanSuDung (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_HuongDanSuDung (static class)
+// Được dùng ở 3 tệp: 2 form, 1 tệp khác.
+//    Các form gọi: Form1_5_HeThong_KhungChinh, Form6_1_CaiDat_TrangChinh
+//    Tệp khác gọi: Program
+//
+// 1. Hàm DongCuaSoHuongDanKhiThoat được gọi ở 2 tệp:
+//    - Form1_5_HeThong_KhungChinh, trong hàm: Form1_5_HeThong_KhungChinh_FormClosing
+//    - Form6_1_CaiDat_TrangChinh, trong hàm: HoiDongPhanMemDeApDungGiaoDien
+//
+// 2. Hàm DongHuongDan được gọi ở 1 tệp:
+//    - Form1_5_HeThong_KhungChinh, trong hàm: DongToanBoHuongDanSuDung
+//
+// 3. Hàm LayCheDoXemHuongDan được gọi ở 1 tệp:
+//    - Form1_5_HeThong_KhungChinh, trong hàm: kryptonButton1_HuongDan_Click
+//
+// 4. Hàm MoHuongDanBangWeb được gọi ở 1 tệp:
+//    - Form1_5_HeThong_KhungChinh, trong hàm: kryptonButton1_HuongDan_Click
+//
+// 5. Hàm SyncMasterVersion được gọi ở 1 tệp:
+//    - Program, trong hàm: RunBackgroundMaintenanceAsync
+//
+// 6. Hàm TimFileHuongDanPdf được gọi ở 1 tệp:
+//    - Form1_5_HeThong_KhungChinh, trong hàm: kryptonButton1_HuongDan_Click
+//
+// 7. Hàm UpdateLocal được gọi ở 1 tệp:
+//    - Program, trong hàm: RunBackgroundMaintenanceAsync
+// HẾT TÓM TẮT MODULE Module_HuongDanSuDung
+using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 namespace PhanMemThiDua2026

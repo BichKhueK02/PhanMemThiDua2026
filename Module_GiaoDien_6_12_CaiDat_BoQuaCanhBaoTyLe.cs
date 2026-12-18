@@ -1,4 +1,27 @@
-﻿///TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026
+﻿// TÓM TẮT MODULE Module_GiaoDien_6_12_CaiDat_BoQuaCanhBaoTyLe (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_GiaoDien_6_12_CaiDat_BoQuaCanhBaoTyLe (static class), TheBoGocF40 (class), OTimKiemWebF40 (class), NutWebF40 (class), DanhSachDonViWebF40 (class)
+// Được dùng ở 1 tệp: 1 form.
+//    Các form gọi: Form6_12_CaiDat_BoQuaCanhBaoTyLe
+//
+// 1. Hàm ApDung được gọi ở 1 tệp:
+//    - Form6_12_CaiDat_BoQuaCanhBaoTyLe, trong hàm: Form6_12_CaiDat_BoQuaCanhBaoTyLe_Load
+//
+// 2. Lớp DanhSachDonViWebF40 được dùng ở 1 tệp:
+//    - Form6_12_CaiDat_BoQuaCanhBaoTyLe, trong hàm: Form6_12_CaiDat_BoQuaCanhBaoTyLe_Load, _dsDonVi
+//
+// 3. Hàm DanhSachDonViWebF40.CoThayDoi được gọi ở 1 tệp:
+//    - Form6_12_CaiDat_BoQuaCanhBaoTyLe, trong hàm: Form6_12_CaiDat_BoQuaCanhBaoTyLe_FormClosing, LuuRoiDongAsync
+//
+// 4. Thuộc tính DanhSachDonViWebF40.DangTai được dùng ở 1 tệp:
+//    - Form6_12_CaiDat_BoQuaCanhBaoTyLe, trong hàm: Form6_12_CaiDat_BoQuaCanhBaoTyLe_Load
+//
+// 5. Hàm DanhSachDonViWebF40.LayDanhSachDuocChon được gọi ở 1 tệp:
+//    - Form6_12_CaiDat_BoQuaCanhBaoTyLe, trong hàm: LuuRoiDongAsync
+//
+// 6. Hàm DanhSachDonViWebF40.NapDuLieu được gọi ở 1 tệp:
+//    - Form6_12_CaiDat_BoQuaCanhBaoTyLe, trong hàm: Form6_12_CaiDat_BoQuaCanhBaoTyLe_Load
+// HẾT TÓM TẮT MODULE Module_GiaoDien_6_12_CaiDat_BoQuaCanhBaoTyLe
+///TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026
 #nullable enable
 using System.Drawing.Drawing2D;
 using Mf40 = PhanMemThiDua2026.Module_GiaoDien_6_12_CaiDat_BoQuaCanhBaoTyLe;

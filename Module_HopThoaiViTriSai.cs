@@ -1,3 +1,11 @@
+// TÓM TẮT MODULE Module_HopThoaiViTriSai (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_HopThoaiViTriSai (static class), FormViTriSai (class), TheViTri (class)
+// Được dùng ở 1 tệp: 1 tệp khác.
+//    Tệp khác gọi: Program
+//
+// 1. Hàm Hien được gọi ở 1 tệp:
+//    - Program, trong hàm: KiemTraViTriPhanMem
+// HẾT TÓM TẮT MODULE Module_HopThoaiViTriSai
 using System.ComponentModel;
 using System.Drawing.Drawing2D;
 using Color = System.Drawing.Color;

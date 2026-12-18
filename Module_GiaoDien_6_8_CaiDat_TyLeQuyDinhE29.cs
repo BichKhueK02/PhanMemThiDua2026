@@ -1,4 +1,90 @@
-﻿using System.Diagnostics;
+﻿// TÓM TẮT MODULE Module_GiaoDien_6_8_CaiDat_TyLeQuyDinhE29 (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_GiaoDien_6_8_CaiDat_TyLeQuyDinhE29 (static class), Module_QuyDinhTyLe (static class), Module_ChiTieuSoLuong (static class)
+// Được dùng ở 3 tệp: 2 form, 1 module.
+//    Các form gọi: Form1_6_HeThong_TrangChu, Form6_8_CaiDat_TyLeQuyDinhE29
+//    Các module gọi: Module_CheDoDoiTuong
+//
+// 1. Hàm ApDung được gọi ở 1 tệp:
+//    - Form6_8_CaiDat_TyLeQuyDinhE29, trong hàm: khởi tạo
+//
+// 2. Kiểu CauHinh được dùng ở 2 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: CapNhatChiTieuSoLuong, CapNhatLabelPhanTram, TinhBang2, _chiTieuSoLuong
+//    - Form6_8_CaiDat_TyLeQuyDinhE29, trong hàm: LayCachTinhTuForm, NapCachTinhAsync, SaveQuyDinhTyLeAsync
+//
+// 3. Thuộc tính CauHinh.SoLoai1 được dùng ở 2 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: CapNhatLabelPhanTram, TinhBang2
+//    - Form6_8_CaiDat_TyLeQuyDinhE29, trong hàm: NapCachTinhAsync, kryptonButton_LuuTyLeBCHE09_Click
+//
+// 4. Thuộc tính CauHinh.SoLoai2 được dùng ở 2 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: CapNhatLabelPhanTram, TinhBang2
+//    - Form6_8_CaiDat_TyLeQuyDinhE29, trong hàm: NapCachTinhAsync, kryptonButton_LuuTyLeBCHE09_Click
+//
+// 5. Thuộc tính CauHinh.SoLoai3 được dùng ở 2 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: CapNhatLabelPhanTram, TinhBang2
+//    - Form6_8_CaiDat_TyLeQuyDinhE29, trong hàm: NapCachTinhAsync, kryptonButton_LuuTyLeBCHE09_Click
+//
+// 6. Thuộc tính CauHinh.TheoSoLuong được dùng ở 2 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: CapNhatLabelPhanTram, KhaoSatTyLePhanTramCacDonVi, KryptonDataGridView1_CellClick_HienThiThongBao,
+//         TinhBang2
+//    - Form6_8_CaiDat_TyLeQuyDinhE29, trong hàm: NapCachTinhAsync, kryptonButton_LuuTyLeBCHE09_Click
+//
+// 7. Thuộc tính CauHinh.Tong được dùng ở 1 tệp:
+//    - Form6_8_CaiDat_TyLeQuyDinhE29, trong hàm: NapCachTinhAsync
+//
+// 8. Hàm Module_ChiTieuSoLuong.CoLuaChon được gọi ở 1 tệp:
+//    - Form6_8_CaiDat_TyLeQuyDinhE29, trong hàm: khởi tạo
+//
+// 9. Hàm Module_ChiTieuSoLuong.Ddl được gọi ở 1 tệp:
+//    - Module_CheDoDoiTuong, trong hàm: DamBaoBang
+//
+// 10. Hàm Module_ChiTieuSoLuong.Doc được gọi ở 2 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: CapNhatChiTieuSoLuong
+//    - Form6_8_CaiDat_TyLeQuyDinhE29, trong hàm: NapCachTinhAsync
+//
+// 11. Hàm Module_ChiTieuSoLuong.Ghi được gọi ở 1 tệp:
+//    - Form6_8_CaiDat_TyLeQuyDinhE29, trong hàm: SaveQuyDinhTyLeAsync
+//
+// 12. Hàm Module_ChiTieuSoLuong.XoaBoDem được gọi ở 2 tệp:
+//    - Form6_8_CaiDat_TyLeQuyDinhE29, trong hàm: SaveQuyDinhTyLeAsync
+//    - Module_CheDoDoiTuong, trong hàm: XoaBoDemDamBao
+//
+// 13. Hàm Module_QuyDinhTyLe.ApDungE29 được gọi ở 1 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: Form1_6_HeThong_TrangChu_Load
+//
+// 14. Hàm Module_QuyDinhTyLe.DocE29 được gọi ở 1 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: Form1_6_HeThong_TrangChu_Load
+//
+// 15. Hàm Module_QuyDinhTyLe.GetLoaiTapThe được gọi ở 1 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: LoadQuyDinhTheoDeNghi
+//
+// 16. Hàm Module_QuyDinhTyLe.ReloadData được gọi ở 1 tệp:
+//    - Form6_8_CaiDat_TyLeQuyDinhE29, trong hàm: kryptonButton_LuuTyLeBCHE09_Click
+//
+// 17. Lớp PhanSoLuong được dùng ở 1 tệp:
+//    - Form6_8_CaiDat_TyLeQuyDinhE29, trong hàm: _soLuong
+//
+// 18. Hàm PhanSoLuong.HienCachTinh được gọi ở 1 tệp:
+//    - Form6_8_CaiDat_TyLeQuyDinhE29, trong hàm: Form6_8_CaiDat_TyLeQuyDinhE29_Load, GanSuKienSoLuong, NapCachTinhAsync
+//
+// 19. Biến PhanSoLuong.LblTong được dùng ở 1 tệp:
+//    - Form6_8_CaiDat_TyLeQuyDinhE29, trong hàm: CapNhatTongSoLuong
+//
+// 20. Biến PhanSoLuong.RdoSoLuong được dùng ở 1 tệp:
+//    - Form6_8_CaiDat_TyLeQuyDinhE29, trong hàm: Form6_8_CaiDat_TyLeQuyDinhE29_Load, GanSuKienSoLuong, LayCachTinhTuForm, NapCachTinhAsync
+//
+// 21. Biến PhanSoLuong.RdoTyLe được dùng ở 1 tệp:
+//    - Form6_8_CaiDat_TyLeQuyDinhE29, trong hàm: GanSuKienSoLuong, NapCachTinhAsync
+//
+// 22. Biến PhanSoLuong.TxtSo được dùng ở 1 tệp:
+//    - Form6_8_CaiDat_TyLeQuyDinhE29, trong hàm: CapNhatTongSoLuong, GanSuKienSoLuong, LayCachTinhTuForm, NapCachTinhAsync
+//
+// 23. Hàm ThemPhanSoLuong được gọi ở 1 tệp:
+//    - Form6_8_CaiDat_TyLeQuyDinhE29, trong hàm: khởi tạo
+//
+// 24. Hàm VienFocus được gọi ở 1 tệp:
+//    - Form6_8_CaiDat_TyLeQuyDinhE29, trong hàm: TextBox_Enter, TextBox_Leave
+// HẾT TÓM TẮT MODULE Module_GiaoDien_6_8_CaiDat_TyLeQuyDinhE29
+using System.Diagnostics;
 using Color = System.Drawing.Color;
 using Font = System.Drawing.Font;
 using Microsoft.Data.Sqlite;

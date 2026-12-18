@@ -1,4 +1,124 @@
-﻿// Tệp gộp (2026-11-30) từ 2 module: Module_ExcelAnToan, Module_BanQuyen. Mỗi phần sau phần đầu bắt đầu bằng dòng "═══ Phần gộp từ ...".
+﻿// TÓM TẮT MODULE Module_ExcelAnToan (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_ExcelAnToan (static class), Module_BanQuyen (static class)
+// Được dùng ở 27 tệp: 15 form, 12 module.
+//    Các form gọi: Form1_8_HeThong_TaiKhoanDaDangKy, Form1_9_HeThong_NhatKy, Form2_2_PhanLoai_DanhSach, Form2_10_PhanLoai_CBCSTrongDienQuanLy,
+//       Form3_2_ThiDua_CaNhan, Form3_3_ThiDua_TapThe, Form3_5_ThiDua_TapTheNamCu, Form3_6_ThiDua_XemTapTheNamCu, Form3_10_ThiDua_XuatExcelTinhToan,
+//       Form4_2_KhenThuong_CaNhan, Form4_3_KhenThuong_TapThe, Form4_4_KhenThuong_CaNhanNamCu, Form4_5_KhenThuong_TapTheNamCu, Form5_2_BaNhat_QuanLy,
+//       Form6_6_CaiDat_TinhThanhPho
+//    Các module gọi: Module_BaNhat, Module_GiaoDien_2_11_PhanLoai_TraCuuThiDuaGanDay, Module_GiaoDien_7_4_CongCu_XuatTepPdf,
+//       Module_GiaoDien_7_7_CongCu_XemTruocKhiIn, Module_HoTroLuuDataTheoNamCu, Module_KeoThaExcel, Module_NapKetQuaTuDonVi,
+//       Module_SaoLuuKhoiPhucKhenThuong, Module_XuatBienBan, Module_XuatNhapDuLieuThiDua, Module_XuatPhanLoai, Module_XuatPhieu
+//
+// 1. Hàm ApKieuKhoi được gọi ở 1 tệp:
+//    - Module_XuatPhanLoai, trong hàm: DinhDangKhoiDuLieu, GhiSheetCBCS, GhiSheetTanBinh
+//
+// 2. Hàm DatDoRongCot được gọi ở 5 tệp:
+//    - Form1_8_HeThong_TaiKhoanDaDangKy, trong hàm: XuatExcelCore
+//    - Form1_9_HeThong_NhatKy, trong hàm: xuatNhatKy_ToolStripMenuItem_Click
+//    - Form3_2_ThiDua_CaNhan, trong hàm: GhiSheetPhanLoaiTapThe
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: GhiFileExcelKhenThuongToanBo, GhiTepThongKeSoLieu
+//    - Form4_4_KhenThuong_CaNhanNamCu, trong hàm: GhiTepThongKeSoLieu
+//
+// 3. Hàm KeVien được gọi ở 6 tệp:
+//    - Form1_8_HeThong_TaiKhoanDaDangKy, trong hàm: XuatExcelCore
+//    - Form3_2_ThiDua_CaNhan, trong hàm: GhiSheetPhanLoaiTapThe
+//    - Form3_10_ThiDua_XuatExcelTinhToan, trong hàm: XuatExcel
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: GhiTepThongKeDonVi, GhiTepThongKeSoLieu
+//    - Form4_4_KhenThuong_CaNhanNamCu, trong hàm: GhiTepThongKeSoLieu
+//    - Form5_2_BaNhat_QuanLy, trong hàm: toolStripMenuItem_ToTrinhBaNhat_Click
+//
+// 4. Hàm KiemTraCoTheGhi được gọi ở 2 tệp:
+//    - Form1_8_HeThong_TaiKhoanDaDangKy, trong hàm: XuatExcelCore
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: GhiTepThongKeDonViTxt
+//
+// 5. Hàm KiemTraGoiDoc được gọi ở 8 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: ChayNhapDuLieuTuFileExcelAsync
+//    - Form3_2_ThiDua_CaNhan, trong hàm: NhapTuTepExcelAsync
+//    - Form6_6_CaiDat_TinhThanhPho, trong hàm: kryptonButton1_NhapData_Click
+//    - Module_BaNhat, trong hàm: KiemTraKichThuocTep
+//    - Module_GiaoDien_7_4_CongCu_XuatTepPdf, trong hàm: LietKeTenSheet
+//    - Module_KeoThaExcel, trong hàm: KiemTraCauTrucAsync
+//    - Module_NapKetQuaTuDonVi, trong hàm: DocExcel
+//    - Module_SaoLuuKhoiPhucKhenThuong, trong hàm: DocTepSaoLuu
+//
+// 6. Hàm LamNongLuu được gọi ở 1 tệp:
+//    - Module_GiaoDien_7_7_CongCu_XemTruocKhiIn, trong hàm: Dung
+//
+// 7. Hàm LuuAnToan được gọi ở 21 tệp:
+//    - Form1_8_HeThong_TaiKhoanDaDangKy, trong hàm: XuatExcelCore
+//    - Form1_9_HeThong_NhatKy, trong hàm: xuatNhatKy_ToolStripMenuItem_Click
+//    - Form2_10_PhanLoai_CBCSTrongDienQuanLy, trong hàm: ExportExcelToPath
+//    - Form3_2_ThiDua_CaNhan, trong hàm: kryptonButton_XuatData_Click
+//    - Form3_3_ThiDua_TapThe, trong hàm: kryptonButton_XuatTepExcel_Click
+//    - Form3_5_ThiDua_TapTheNamCu, trong hàm: XuatTepExcel
+//    - Form3_6_ThiDua_XemTapTheNamCu, trong hàm: kryptonButton_XuatTepExcel_Click
+//    - Form3_10_ThiDua_XuatExcelTinhToan, trong hàm: XuatExcel
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: GhiFileExcelKhenThuongToanBo, GhiTepThongKeDonVi, GhiTepThongKeSoLieu
+//    - Form4_3_KhenThuong_TapThe, trong hàm: xuatDuLieuRaTepExcel_ToolStripMenuItem_Click
+//    - Form4_4_KhenThuong_CaNhanNamCu, trong hàm: GhiTepThongKeSoLieu
+//    - Form4_5_KhenThuong_TapTheNamCu, trong hàm: xuatDuLieuRaTepExcel_ToolStripMenuItem_Click
+//    - Form5_2_BaNhat_QuanLy, trong hàm: toolStripMenuItem_ToTrinhBaNhat_Click
+//    - Form6_6_CaiDat_TinhThanhPho, trong hàm: kryptonButton1_XuatData_Click
+//    - Module_BaNhat, trong hàm: LuuTepAnToan
+//    - Module_GiaoDien_2_11_PhanLoai_TraCuuThiDuaGanDay, trong hàm: XuatExcel
+//    - Module_HoTroLuuDataTheoNamCu, trong hàm: XuatExcelLichSuCore
+//    - Module_SaoLuuKhoiPhucKhenThuong, trong hàm: GhiTepSaoLuu
+//    - Module_XuatBienBan, trong hàm: Xuat
+//    - Module_XuatNhapDuLieuThiDua, trong hàm: LuuAnToan
+//    - Module_XuatPhanLoai, trong hàm: LuuAnToan
+//
+// 8. Hàm Module_BanQuyen.DongDauExcel được gọi ở 21 tệp:
+//    - Form1_8_HeThong_TaiKhoanDaDangKy, trong hàm: XuatExcelCore
+//    - Form1_9_HeThong_NhatKy, trong hàm: xuatNhatKy_ToolStripMenuItem_Click
+//    - Form2_10_PhanLoai_CBCSTrongDienQuanLy, trong hàm: ExportExcelToPath
+//    - Form3_2_ThiDua_CaNhan, trong hàm: kryptonButton_XuatData_Click
+//    - Form3_3_ThiDua_TapThe, trong hàm: kryptonButton_XuatTepExcel_Click
+//    - Form3_5_ThiDua_TapTheNamCu, trong hàm: XuatTepExcel
+//    - Form3_6_ThiDua_XemTapTheNamCu, trong hàm: kryptonButton_XuatTepExcel_Click
+//    - Form3_10_ThiDua_XuatExcelTinhToan, trong hàm: XuatExcel
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: GhiFileExcelKhenThuongToanBo, GhiTepThongKeDonVi, GhiTepThongKeSoLieu
+//    - Form4_3_KhenThuong_TapThe, trong hàm: xuatDuLieuRaTepExcel_ToolStripMenuItem_Click
+//    - Form4_4_KhenThuong_CaNhanNamCu, trong hàm: GhiTepThongKeSoLieu
+//    - Form4_5_KhenThuong_TapTheNamCu, trong hàm: xuatDuLieuRaTepExcel_ToolStripMenuItem_Click
+//    - Form6_6_CaiDat_TinhThanhPho, trong hàm: kryptonButton1_XuatData_Click
+//    - Module_BaNhat, trong hàm: XuatDanhSachBaNhatToExcelAsync, XuatDanhSachSoVangToExcelAsync, XuatDuLieuGocSoVangRaExcelAsync,
+//         XuatDuLieuRaTepExcelTuCSDL_ToiUu
+//    - Module_GiaoDien_2_11_PhanLoai_TraCuuThiDuaGanDay, trong hàm: XuatExcel
+//    - Module_HoTroLuuDataTheoNamCu, trong hàm: XuatExcelLichSuCore
+//    - Module_SaoLuuKhoiPhucKhenThuong, trong hàm: GhiTepSaoLuu
+//    - Module_XuatBienBan, trong hàm: Xuat
+//    - Module_XuatNhapDuLieuThiDua, trong hàm: XuatTongHop
+//    - Module_XuatPhanLoai, trong hàm: TaoFileTatCaCore, TaoTrinhKyCBCSCore, TaoTrinhKyTanBinhCore
+//    - Module_XuatPhieu, trong hàm: Xuat
+//
+// 9. Hàm NapDong được gọi ở 8 tệp:
+//    - Form1_8_HeThong_TaiKhoanDaDangKy, trong hàm: XuatExcelCore
+//    - Form3_2_ThiDua_CaNhan, trong hàm: GhiSheetPhanLoaiTapThe
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: GhiFileExcelKhenThuongToanBo, GhiTepThongKeDonVi, GhiTepThongKeSoLieu
+//    - Form4_4_KhenThuong_CaNhanNamCu, trong hàm: GhiTepThongKeSoLieu
+//    - Form5_2_BaNhat_QuanLy, trong hàm: toolStripMenuItem_ToTrinhBaNhat_Click
+//    - Module_GiaoDien_2_11_PhanLoai_TraCuuThiDuaGanDay, trong hàm: XuatExcel
+//    - Module_HoTroLuuDataTheoNamCu, trong hàm: XuatExcelLichSuCore
+//    - Module_XuatPhanLoai, trong hàm: GhiSheetCBCS, TaoTrinhKyCBCSCore, TaoTrinhKyTanBinhCore
+//
+// 10. Hàm NapDongLuoi được gọi ở 2 tệp:
+//    - Form3_10_ThiDua_XuatExcelTinhToan, trong hàm: XuatExcel
+//    - Module_XuatNhapDuLieuThiDua, trong hàm: DocDanhSachVaoSheet
+//
+// 11. Hàm ThuXuatVaoRam được gọi ở 1 tệp:
+//    - Module_XuatPhieu, trong hàm: Xuat
+//
+// 12. Hàm TuCoDongNhanh được gọi ở 1 tệp:
+//    - Module_XuatPhanLoai, trong hàm: TaoTrinhKyCBCSCore, TaoTrinhKyTanBinhCore
+//
+// 13. Hàm VienManh được gọi ở 1 tệp:
+//    - Module_XuatPhanLoai, trong hàm: DinhDangKhoiDuLieu, GhiSheetCBCS, GhiSheetTanBinh
+//
+// 14. Biến XuatVaoRam được dùng ở 2 tệp:
+//    - Form6_6_CaiDat_TinhThanhPho, trong hàm: kryptonButton1_XuatData_Click
+//    - Module_XuatPhieu, trong hàm: Xuat
+// HẾT TÓM TẮT MODULE Module_ExcelAnToan
+// Tệp gộp (2026-11-30) từ 2 module: Module_ExcelAnToan, Module_BanQuyen. Mỗi phần sau phần đầu bắt đầu bằng dòng "═══ Phần gộp từ ...".
 using ClosedXML.Excel;
 using System.IO.Compression;
 //TrungKien- Yeu Meo Cam - https://github.com/BichKhueK02/PhanMemThiDua2026

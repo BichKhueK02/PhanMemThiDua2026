@@ -1,4 +1,58 @@
-﻿///PHIÊN BẢN 5 - SỬA LỖI NỀN ĐEN KHI MENU MỞ QUÁ LÂU (BÓNG ĐỔ / KÍNH MỜ)
+﻿// TÓM TẮT MODULE Module_MenuChuotPhai (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_MenuChuotPhai (static class)
+// Được dùng ở 23 tệp: 21 form, 1 module, 1 tệp khác.
+//    Các form gọi: Form1_5_HeThong_KhungChinh, Form1_8_HeThong_TaiKhoanDaDangKy, Form1_9_HeThong_NhatKy, Form2_2_PhanLoai_DanhSach,
+//       Form2_3_PhanLoai_NhapCBCS, Form2_9_PhanLoai_TrungTen, Form2_10_PhanLoai_CBCSTrongDienQuanLy, Form3_2_ThiDua_CaNhan,
+//       Form3_4_ThiDua_CaNhanNamCu, Form3_5_ThiDua_TapTheNamCu, Form3_9_ThiDua_TinhPhanLoaiThang, Form3_14_ThiDua_QuanLyQuyetDinh,
+//       Form3_15_ThiDua_NapQuyetDinh, Form4_2_KhenThuong_CaNhan, Form4_3_KhenThuong_TapThe, Form4_4_KhenThuong_CaNhanNamCu,
+//       Form4_5_KhenThuong_TapTheNamCu, Form5_2_BaNhat_QuanLy, Form5_3_BaNhat_SoVang, Form6_1_CaiDat_TrangChinh, Form7_1_CongCu_SucKhoeCSDL
+//    Các module gọi: Module_GoiY
+//    Tệp khác gọi: Program
+//
+// 1. Lớp CuaSoBong được dùng ở 1 tệp:
+//    - Module_GoiY, trong hàm: Hien, TatThe, _the
+//
+// 2. Hàm CuaSoBong.Dispose được gọi ở 1 tệp:
+//    - Module_GoiY, trong hàm: TatThe
+//
+// 3. Hàm CuaSoBong.Hien được gọi ở 1 tệp:
+//    - Module_GoiY, trong hàm: Hien
+//
+// 4. Hàm KhoiTaoMauTuCSDL được gọi ở 2 tệp:
+//    - Form1_5_HeThong_KhungChinh, trong hàm: khởi tạo
+//    - Program, trong hàm: Main
+//
+// 5. Thuộc tính MauHienTai được dùng ở 2 tệp:
+//    - Form1_5_HeThong_KhungChinh, trong hàm: khởi tạo
+//    - Form6_1_CaiDat_TrangChinh, trong hàm: SaveToSQLiteCore
+//
+// 6. Hàm NoiHoTen được gọi ở 3 tệp:
+//    - Form3_2_ThiDua_CaNhan, trong hàm: CapNhatMenuSuaThongTin, CapNhatMenuXoaDuLieu
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: ContextMenuStrip1_Opening_XoaNhieu
+//    - Form4_4_KhenThuong_CaNhanNamCu, trong hàm: NapTruocDuLieuAsync
+//
+// 7. Hàm TichHopGiaoDien được gọi ở 19 tệp:
+//    - Form1_8_HeThong_TaiKhoanDaDangKy, trong hàm: khởi tạo
+//    - Form1_9_HeThong_NhatKy, trong hàm: KhoiTaoGiaoDienMotLan
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: KhoiTaoMotLan
+//    - Form2_3_PhanLoai_NhapCBCS, trong hàm: ThuLenLichViecPhu
+//    - Form2_9_PhanLoai_TrungTen, trong hàm: Form2_9_PhanLoai_TrungTen_Load
+//    - Form2_10_PhanLoai_CBCSTrongDienQuanLy, trong hàm: Form2_10_PhanLoai_CBCSTrongDienQuanLy_Load
+//    - Form3_2_ThiDua_CaNhan, trong hàm: KhoiTaoMotLan
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: Form3_4_ThiDua_CaNhanNamCu_Load
+//    - Form3_5_ThiDua_TapTheNamCu, trong hàm: Form3_5_ThiDua_TapTheNamCu_Load
+//    - Form3_9_ThiDua_TinhPhanLoaiThang, trong hàm: Form3_9_ThiDua_TinhPhanLoaiThang_Load
+//    - Form3_14_ThiDua_QuanLyQuyetDinh, trong hàm: DungGiaoDien
+//    - Form3_15_ThiDua_NapQuyetDinh, trong hàm: DungTheTep
+//    - Form4_2_KhenThuong_CaNhan, trong hàm: NapTruocDuLieuAsync
+//    - Form4_3_KhenThuong_TapThe, trong hàm: Form4_3_KhenThuong_TapThe_QuanLyThiDuaTapThe_Load
+//    - Form4_4_KhenThuong_CaNhanNamCu, trong hàm: NapTruocDuLieuAsync
+//    - Form4_5_KhenThuong_TapTheNamCu, trong hàm: Form4_5_KhenThuong_TapTheNamCu_Load
+//    - Form5_2_BaNhat_QuanLy, trong hàm: ChuanBiGiaoDienTruoc
+//    - Form5_3_BaNhat_SoVang, trong hàm: ChuanBiGiaoDienTruoc
+//    - Form7_1_CongCu_SucKhoeCSDL, trong hàm: Form7_1_CongCu_SucKhoeCSDL_Load
+// HẾT TÓM TẮT MODULE Module_MenuChuotPhai
+///PHIÊN BẢN 5 - SỬA LỖI NỀN ĐEN KHI MENU MỞ QUÁ LÂU (BÓNG ĐỔ / KÍNH MỜ)
 ///
 using Microsoft.Data.Sqlite;
 using Microsoft.Win32;

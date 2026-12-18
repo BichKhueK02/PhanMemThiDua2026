@@ -1,3 +1,12 @@
+// TÓM TẮT MODULE Module_TokenCSDL (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_TokenCSDL (static class)
+// Được dùng ở 2 tệp: 2 module.
+//    Các module gọi: Module_DanduongGPS, Module_ExcelAnToan
+//
+// 1. Hàm LayDauVanTay được gọi ở 2 tệp:
+//    - Module_DanduongGPS, trong hàm: LayThongTinPhienBanVaToken
+//    - Module_ExcelAnToan, trong hàm: DocTokenAnToan
+// HẾT TÓM TẮT MODULE Module_TokenCSDL
 // Token của tài khoản Admin: chỉ còn phục vụ hiển thị "dấu vân tay Token".
 // (Cơ chế ký chữ ký Token vào từng CSDL đã bỏ ngày 2026-12-01, thay bằng Module_ManifestCSDL.)
 using System.Security.Cryptography;

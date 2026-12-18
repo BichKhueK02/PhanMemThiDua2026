@@ -1,4 +1,52 @@
-﻿using System.Diagnostics;
+﻿// TÓM TẮT MODULE Module_GiaoDien_3_3_ThiDua_TapThe (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_GiaoDien_3_3_ThiDua_TapThe (static class)
+// Được dùng ở 2 tệp: 1 form, 1 module.
+//    Các form gọi: Form3_3_ThiDua_TapThe
+//    Các module gọi: Module_GiaoDien_3_5_ThiDua_TapTheNamCu
+//
+// 1. Hàm ApDung được gọi ở 1 tệp:
+//    - Form3_3_ThiDua_TapThe, trong hàm: khởi tạo
+//
+// 2. Hàm BatDoubleBuffer được gọi ở 1 tệp:
+//    - Module_GiaoDien_3_5_ThiDua_TapTheNamCu, trong hàm: ApDung
+//
+// 3. Hàm BoTronCacCombo được gọi ở 1 tệp:
+//    - Module_GiaoDien_3_5_ThiDua_TapTheNamCu, trong hàm: ApDung
+//
+// 4. Hàm BocLuoi được gọi ở 1 tệp:
+//    - Module_GiaoDien_3_5_ThiDua_TapTheNamCu, trong hàm: ApDung
+//
+// 5. Hàm CaoHangTheDuoi được gọi ở 1 tệp:
+//    - Module_GiaoDien_3_5_ThiDua_TapTheNamCu, trong hàm: DinhBoCuc
+//
+// 6. Hàm DinhNhan được gọi ở 1 tệp:
+//    - Module_GiaoDien_3_5_ThiDua_TapTheNamCu, trong hàm: DinhTheCapNhat, DinhTheChonNam
+//
+// 7. Hàm DinhThanhTrangThai được gọi ở 1 tệp:
+//    - Module_GiaoDien_3_5_ThiDua_TapTheNamCu, trong hàm: ApDung
+//
+// 8. Hàm KieuCombo được gọi ở 1 tệp:
+//    - Module_GiaoDien_3_5_ThiDua_TapTheNamCu, trong hàm: DinhTheCapNhat, DinhTheChonNam
+//
+// 9. Biến NutDo được dùng ở 1 tệp:
+//    - Module_GiaoDien_3_5_ThiDua_TapTheNamCu, trong hàm: DinhTheDieuHuong
+//
+// 10. Biến NutTim được dùng ở 1 tệp:
+//    - Module_GiaoDien_3_5_ThiDua_TapTheNamCu, trong hàm: DinhTheDieuHuong
+//
+// 11. Biến NutTimDam được dùng ở 1 tệp:
+//    - Module_GiaoDien_3_5_ThiDua_TapTheNamCu, trong hàm: DinhTheCapNhat, DinhTheChonNam
+//
+// 12. Hàm NutTrongO được gọi ở 1 tệp:
+//    - Module_GiaoDien_3_5_ThiDua_TapTheNamCu, trong hàm: DinhTheCapNhat, DinhTheChonNam, DinhTheDieuHuong
+//
+// 13. Hàm Px được gọi ở 1 tệp:
+//    - Module_GiaoDien_3_5_ThiDua_TapTheNamCu, trong hàm: DinhBoCuc, DinhTheCapNhat, DinhTheChonNam
+//
+// 14. Hàm ThayGroupBoxBangThe được gọi ở 1 tệp:
+//    - Module_GiaoDien_3_5_ThiDua_TapTheNamCu, trong hàm: BocCacThe
+// HẾT TÓM TẮT MODULE Module_GiaoDien_3_3_ThiDua_TapThe
+using System.Diagnostics;
 using Color = System.Drawing.Color;
 using Font = System.Drawing.Font;
 using static PhanMemThiDua2026.Module_GiaoDienChung;

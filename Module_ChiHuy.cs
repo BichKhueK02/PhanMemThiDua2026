@@ -1,4 +1,114 @@
-﻿using Microsoft.Data.Sqlite;
+﻿// TÓM TẮT MODULE Module_ChiHuy (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_ChiHuy (static class)
+// Được dùng ở 6 tệp: 4 form, 2 module.
+//    Các form gọi: Form1_6_HeThong_TrangChu, Form3_7_ThiDua_HoSoCBCS, Form6_2_CaiDat_DanhSachDonVi, Form6_9_CaiDat_TyLeBanChiHuy
+//    Các module gọi: Module_XuatPhanLoai, Module_XuatPhieu
+//
+// 1. Kiểu enum CachTinh được dùng ở 2 tệp:
+//    - Form6_9_CaiDat_TyLeBanChiHuy, trong hàm: LayCauHinhTuForm, LoadCauHinhChiHuyAsync
+//    - Module_XuatPhanLoai, trong hàm: TaoTrinhKyCBCSCore, TinhVaGhiChiHuyCore
+//
+// 2. Giá trị CachTinh.SoLuong được dùng ở 2 tệp:
+//    - Form6_9_CaiDat_TyLeBanChiHuy, trong hàm: LayCauHinhTuForm, LoadCauHinhChiHuyAsync
+//    - Module_XuatPhanLoai, trong hàm: TaoTrinhKyCBCSCore
+//
+// 3. Giá trị CachTinh.TyLe được dùng ở 2 tệp:
+//    - Form6_9_CaiDat_TyLeBanChiHuy, trong hàm: LayCauHinhTuForm
+//    - Module_XuatPhanLoai, trong hàm: TinhVaGhiChiHuyCore
+//
+// 4. Lớp CauHinh được dùng ở 6 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: QuetVaTinhBang1, _cauHinhChiHuy
+//    - Form3_7_ThiDua_HoSoCBCS, trong hàm: LayTenDonViHienThi
+//    - Form6_2_CaiDat_DanhSachDonVi, trong hàm: NapDonViChiHuyAsync
+//    - Form6_9_CaiDat_TyLeBanChiHuy, trong hàm: LayCauHinhTuForm, LoadCauHinhChiHuyAsync, SaveQuyDinhTyLeBCHAsync, kryptonButton_LuuTyLeBCHE09_Click
+//    - Module_XuatPhanLoai, trong hàm: ChiHuy
+//    - Module_XuatPhieu, trong hàm: Xuat
+//
+// 5. Thuộc tính CauHinh.Cach được dùng ở 2 tệp:
+//    - Form6_9_CaiDat_TyLeBanChiHuy, trong hàm: LayCauHinhTuForm, LoadCauHinhChiHuyAsync
+//    - Module_XuatPhanLoai, trong hàm: TaoTrinhKyCBCSCore, TinhVaGhiChiHuyCore
+//
+// 6. Thuộc tính CauHinh.DonVi được dùng ở 3 tệp:
+//    - Form3_7_ThiDua_HoSoCBCS, trong hàm: LayTenDonViHienThi
+//    - Form6_2_CaiDat_DanhSachDonVi, trong hàm: NapDonViChiHuyAsync
+//    - Form6_9_CaiDat_TyLeBanChiHuy, trong hàm: LayCauHinhTuForm, LoadCauHinhChiHuyAsync
+//
+// 7. Hàm CauHinh.LaDonViChiHuy được gọi ở 6 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: KhaoSatTyLePhanTramCacDonVi, KryptonDataGridView1_CellClick_HienThiThongBao, QuetVaTinhBang1
+//    - Form3_7_ThiDua_HoSoCBCS, trong hàm: LayTenDonViHienThi
+//    - Form6_2_CaiDat_DanhSachDonVi, trong hàm: NapDonViChiHuyAsync
+//    - Form6_9_CaiDat_TyLeBanChiHuy, trong hàm: LoadCauHinhChiHuyAsync
+//    - Module_XuatPhanLoai, trong hàm: TaoTrinhKyCBCSCore
+//    - Module_XuatPhieu, trong hàm: Xuat
+//
+// 8. Thuộc tính CauHinh.SoLoai1 được dùng ở 2 tệp:
+//    - Form6_9_CaiDat_TyLeBanChiHuy, trong hàm: LayCauHinhTuForm, LoadCauHinhChiHuyAsync
+//    - Module_XuatPhanLoai, trong hàm: TaoTrinhKyCBCSCore
+//
+// 9. Thuộc tính CauHinh.SoLoai2 được dùng ở 2 tệp:
+//    - Form6_9_CaiDat_TyLeBanChiHuy, trong hàm: LayCauHinhTuForm, LoadCauHinhChiHuyAsync
+//    - Module_XuatPhanLoai, trong hàm: TaoTrinhKyCBCSCore
+//
+// 10. Thuộc tính CauHinh.SoLoai3 được dùng ở 2 tệp:
+//    - Form6_9_CaiDat_TyLeBanChiHuy, trong hàm: LayCauHinhTuForm, LoadCauHinhChiHuyAsync
+//    - Module_XuatPhanLoai, trong hàm: TaoTrinhKyCBCSCore
+//
+// 11. Thuộc tính CauHinh.TenDonVi được dùng ở 4 tệp:
+//    - Form3_7_ThiDua_HoSoCBCS, trong hàm: LayTenDonViHienThi
+//    - Form6_9_CaiDat_TyLeBanChiHuy, trong hàm: LoadCauHinhChiHuyAsync
+//    - Module_XuatPhanLoai, trong hàm: TaoTrinhKyCBCSCore, TinhVaGhiChiHuyCore
+//    - Module_XuatPhieu, trong hàm: Xuat
+//
+// 12. Hàm CauHinh.TinhChiTieu được gọi ở 2 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: KhaoSatTyLePhanTramCacDonVi, KryptonDataGridView1_CellClick_HienThiThongBao
+//    - Module_XuatPhanLoai, trong hàm: TinhVaGhiChiHuyCore
+//
+// 13. Kiểu ChiTieu được dùng ở 2 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: KhaoSatTyLePhanTramCacDonVi, KryptonDataGridView1_CellClick_HienThiThongBao
+//    - Module_XuatPhanLoai, trong hàm: TinhVaGhiChiHuyCore
+//
+// 14. Thuộc tính ChiTieu.KhongPL được dùng ở 1 tệp:
+//    - Module_XuatPhanLoai, trong hàm: TinhVaGhiChiHuyCore
+//
+// 15. Thuộc tính ChiTieu.Loai1 được dùng ở 2 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: KhaoSatTyLePhanTramCacDonVi, KryptonDataGridView1_CellClick_HienThiThongBao
+//    - Module_XuatPhanLoai, trong hàm: TinhVaGhiChiHuyCore
+//
+// 16. Thuộc tính ChiTieu.Loai2 được dùng ở 2 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: KhaoSatTyLePhanTramCacDonVi, KryptonDataGridView1_CellClick_HienThiThongBao
+//    - Module_XuatPhanLoai, trong hàm: TinhVaGhiChiHuyCore
+//
+// 17. Thuộc tính ChiTieu.Loai3 được dùng ở 2 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: KhaoSatTyLePhanTramCacDonVi, KryptonDataGridView1_CellClick_HienThiThongBao
+//    - Module_XuatPhanLoai, trong hàm: TinhVaGhiChiHuyCore
+//
+// 18. Thuộc tính ChiTieu.Loai4 được dùng ở 1 tệp:
+//    - Module_XuatPhanLoai, trong hàm: TinhVaGhiChiHuyCore
+//
+// 19. Thuộc tính ChiTieu.Tong được dùng ở 1 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: KhaoSatTyLePhanTramCacDonVi, KryptonDataGridView1_CellClick_HienThiThongBao
+//
+// 20. Hàm DemQuanSoTheoDonVi được gọi ở 2 tệp:
+//    - Form6_2_CaiDat_DanhSachDonVi, trong hàm: NapDonViChiHuyAsync
+//    - Form6_9_CaiDat_TyLeBanChiHuy, trong hàm: LoadCauHinhChiHuyAsync
+//
+// 21. Hàm DocCauHinh được gọi ở 5 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: QuetVaTinhBang1
+//    - Form6_2_CaiDat_DanhSachDonVi, trong hàm: NapDonViChiHuyAsync
+//    - Form6_9_CaiDat_TyLeBanChiHuy, trong hàm: LoadCauHinhChiHuyAsync
+//    - Module_XuatPhanLoai, trong hàm: DocThamSoBCH
+//    - Module_XuatPhieu, trong hàm: Xuat
+//
+// 22. Hàm DocCauHinhHienTai được gọi ở 1 tệp:
+//    - Form3_7_ThiDua_HoSoCBCS, trong hàm: LayTenDonViHienThi
+//
+// 23. Hàm GhiCauHinh được gọi ở 1 tệp:
+//    - Form6_9_CaiDat_TyLeBanChiHuy, trong hàm: SaveQuyDinhTyLeBCHAsync
+//
+// 24. Hàm GhiDonVi được gọi ở 1 tệp:
+//    - Form6_2_CaiDat_DanhSachDonVi, trong hàm: CboDonViChiHuy_SelectedIndexChanged
+// HẾT TÓM TẮT MODULE Module_ChiHuy
+using Microsoft.Data.Sqlite;
 using System.Globalization;
 namespace PhanMemThiDua2026
 {

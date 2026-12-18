@@ -1,4 +1,24 @@
-﻿//Yêu mèo cam
+﻿// TÓM TẮT MODULE Module_TrangThaiHeThong (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_TrangThaiHeThong (static class)
+// Được dùng ở 4 tệp: 4 form.
+//    Các form gọi: Form1_6_HeThong_TrangChu, Form1_7_HeThong_ThongTinNguoiDung, Form6_1_CaiDat_TrangChinh, Form7_2_CongCu_CauHinhCSDL
+//
+// 1. Hàm CapNhatStatusCSDL được gọi ở 1 tệp:
+//    - Form1_6_HeThong_TrangChu, trong hàm: ThucHienReloadAsync, kryptonButton1_TomTatThanhTich_Click, kryptonButton_Refresh_Click
+//
+// 2. Hàm ChuanBiSoLieuTruoc được gọi ở 1 tệp:
+//    - Form6_1_CaiDat_TrangChinh, trong hàm: Form6_1_CaiDat_TrangChinh_Load
+//
+// 3. Hàm LamMoiTatCa được gọi ở 1 tệp:
+//    - Form7_2_CongCu_CauHinhCSDL, trong hàm: ThoiGianDangNhap
+//
+// 4. Hàm LayUUIDMayTinh được gọi ở 1 tệp:
+//    - Form1_7_HeThong_ThongTinNguoiDung, trong hàm: LoadThongTinVanBanAsync
+//
+// 5. Hàm NhungFormVaoTabPage được gọi ở 1 tệp:
+//    - Form6_1_CaiDat_TrangChinh, trong hàm: tabControl1_SelectedIndexChanged
+// HẾT TÓM TẮT MODULE Module_TrangThaiHeThong
+//Yêu mèo cam
 #nullable enable
 using Microsoft.VisualBasic.Devices;
 using System.Diagnostics;

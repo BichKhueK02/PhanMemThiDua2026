@@ -1,4 +1,12 @@
-﻿using System.Diagnostics;
+﻿// TÓM TẮT MODULE Module_GiaoDien_3_4_ThiDua_CaNhanNamCu (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_GiaoDien_3_4_ThiDua_CaNhanNamCu (static class)
+// Được dùng ở 1 tệp: 1 form.
+//    Các form gọi: Form3_4_ThiDua_CaNhanNamCu
+//
+// 1. Hàm ApDung được gọi ở 1 tệp:
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: khởi tạo
+// HẾT TÓM TẮT MODULE Module_GiaoDien_3_4_ThiDua_CaNhanNamCu
+using System.Diagnostics;
 using Color = System.Drawing.Color;
 using Font = System.Drawing.Font;
 using static PhanMemThiDua2026.Module_GiaoDienChung;

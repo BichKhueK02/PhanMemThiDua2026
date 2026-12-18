@@ -1,3 +1,29 @@
+// TÓM TẮT MODULE Module_MenuHaiCap (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_MenuHaiCap (static class), Module_MenuHoverMo (static class)
+// Được dùng ở 4 tệp: 4 form.
+//    Các form gọi: Form2_1_PhanLoai_Vo, Form3_1_ThiDua_Vo, Form4_1_KhenThuong_Vo, Form5_1_BaNhat_Vo
+//
+// 1. Hàm ApDungKieuWeb được gọi ở 4 tệp:
+//    - Form2_1_PhanLoai_Vo, trong hàm: khởi tạo
+//    - Form3_1_ThiDua_Vo, trong hàm: khởi tạo
+//    - Form4_1_KhenThuong_Vo, trong hàm: khởi tạo
+//    - Form5_1_BaNhat_Vo, trong hàm: khởi tạo
+//
+// 2. Hàm DatKieu được gọi ở 2 tệp:
+//    - Form3_1_ThiDua_Vo, trong hàm: CapNhatKieuMenu, khởi tạo
+//    - Form4_1_KhenThuong_Vo, trong hàm: CapNhatKieuMenu
+//
+// 3. Hàm DatKieuCap1 được gọi ở 3 tệp:
+//    - Form2_1_PhanLoai_Vo, trong hàm: CapNhatNhanTab
+//    - Form3_1_ThiDua_Vo, trong hàm: CapNhatKieuMenu
+//    - Form5_1_BaNhat_Vo, trong hàm: DatKieuMuc
+//
+// 4. Hàm Module_MenuHoverMo.Gan được gọi ở 4 tệp:
+//    - Form2_1_PhanLoai_Vo, trong hàm: khởi tạo
+//    - Form3_1_ThiDua_Vo, trong hàm: khởi tạo
+//    - Form4_1_KhenThuong_Vo, trong hàm: khởi tạo
+//    - Form5_1_BaNhat_Vo, trong hàm: khởi tạo
+// HẾT TÓM TẮT MODULE Module_MenuHaiCap
 using Timer = System.Windows.Forms.Timer;
 namespace PhanMemThiDua2026
 {

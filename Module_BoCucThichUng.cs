@@ -1,4 +1,85 @@
-﻿namespace PhanMemThiDua2026
+﻿// TÓM TẮT MODULE Module_BoCucThichUng (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_BoCucThichUng (static class)
+// Được dùng ở 26 tệp: 10 form, 16 module.
+//    Các form gọi: Form1_1_HeThong_DangNhap, Form2_9_PhanLoai_TrungTen, Form3_2_ThiDua_CaNhan, Form3_4_ThiDua_CaNhanNamCu,
+//       Form3_9_ThiDua_TinhPhanLoaiThang, Form3_14_ThiDua_QuanLyQuyetDinh, Form3_15_ThiDua_NapQuyetDinh, Form4_4_KhenThuong_CaNhanNamCu,
+//       Form7_5_CongCu_HuongDanPDF, Form7_6_CongCu_MayTinh
+//    Các module gọi: Module_BieuTuong, Module_GiaoDien_1_6_HeThong_TrangChu, Module_GiaoDien_1_9_HeThong_NhatKy,
+//       Module_GiaoDien_2_2_PhanLoai_DanhSach, Module_GiaoDien_2_3_PhanLoai_NhapCBCS, Module_GiaoDien_3_2_ThiDua_CaNhan,
+//       Module_GiaoDien_4_2_KhenThuong_CaNhan, Module_GiaoDien_6_1_CaiDat_TrangChinh, Module_GiaoDien_6_5_CaiDat_ChiHuyKyDuyet,
+//       Module_GiaoDien_6_8_CaiDat_TyLeQuyDinhE29, Module_GiaoDien_6_9_CaiDat_TyLeBanChiHuy, Module_GiaoDien_6_11_CaiDat_TyLeXetThiDuaNam,
+//       Module_GiaoDien_7_1_CongCu_SucKhoeCSDL, Module_GiaoDien_7_3_CongCu_ChuyenGiaoDuLieu, Module_KhenThuongCaNhanChung, Module_NapKetQuaTuDonVi
+//
+// 1. Hàm AnCapTrongHang được gọi ở 4 tệp:
+//    - Form3_2_ThiDua_CaNhan, trong hàm: CapNhatNhanTheoCheDo
+//    - Form3_4_ThiDua_CaNhanNamCu, trong hàm: KhoiTaoBoLocComboBox
+//    - Form3_9_ThiDua_TinhPhanLoaiThang, trong hàm: LoadComboboxDonVi
+//    - Module_KhenThuongCaNhanChung, trong hàm: ApTinhTrangTheoCheDo
+//
+// 2. Hàm CanLaiKhiDoiCo được gọi ở 2 tệp:
+//    - Module_GiaoDien_1_6_HeThong_TrangChu, trong hàm: ApDung
+//    - Module_GiaoDien_6_1_CaiDat_TrangChinh, trong hàm: ApDung
+//
+// 3. Hàm CotKhongCatChu được gọi ở 1 tệp:
+//    - Module_GiaoDien_7_1_CongCu_SucKhoeCSDL, trong hàm: ApDung
+//
+// 4. Hàm CuonKhiQuaNho được gọi ở 6 tệp:
+//    - Module_GiaoDien_1_6_HeThong_TrangChu, trong hàm: ApDung
+//    - Module_GiaoDien_1_9_HeThong_NhatKy, trong hàm: ApDung
+//    - Module_GiaoDien_2_2_PhanLoai_DanhSach, trong hàm: Chay
+//    - Module_GiaoDien_3_2_ThiDua_CaNhan, trong hàm: ApDung
+//    - Module_GiaoDien_4_2_KhenThuong_CaNhan, trong hàm: ApDung
+//    - Module_GiaoDien_6_1_CaiDat_TrangChinh, trong hàm: ApDung
+//
+// 5. Hàm DemTieuDeToiThieu được gọi ở 2 tệp:
+//    - Module_GiaoDien_2_3_PhanLoai_NhapCBCS, trong hàm: DamBaoDemTieuDe
+//    - Module_GiaoDien_7_3_CongCu_ChuyenGiaoDuLieu, trong hàm: DamBaoDemTieuDe
+//
+// 6. Hàm HeSo được gọi ở 2 tệp:
+//    - Module_GiaoDien_1_6_HeThong_TrangChu, trong hàm: CanBoCuc, LaRatHep, LaTrangThap, RongDeNghiTheoDiaDiem
+//    - Module_GiaoDien_6_1_CaiDat_TrangChinh, trong hàm: CanBoCuc
+//
+// 7. Hàm LeTheTheoDpi được gọi ở 2 tệp:
+//    - Module_GiaoDien_3_2_ThiDua_CaNhan, trong hàm: ApDung
+//    - Module_GiaoDien_4_2_KhenThuong_CaNhan, trong hàm: ApDung
+//
+// 8. Hàm MotHangNhanVaO được gọi ở 2 tệp:
+//    - Module_GiaoDien_3_2_ThiDua_CaNhan, trong hàm: DinhBoLoc
+//    - Module_GiaoDien_4_2_KhenThuong_CaNhan, trong hàm: DinhTheChiTiet, DinhTheTimKiem
+//
+// 9. Hàm NhanTrenO được gọi ở 1 tệp:
+//    - Module_GiaoDien_4_2_KhenThuong_CaNhan, trong hàm: DinhTheChiTiet, DinhTheTimKiem
+//
+// 10. Hàm Px được gọi ở 10 tệp:
+//    - Form4_4_KhenThuong_CaNhanNamCu, trong hàm: CauHinhStatusStrip, ThemBoChonNam, ThemChiBaoKetNoi, VungThongBao
+//    - Module_GiaoDien_1_6_HeThong_TrangChu, trong hàm: CaoTieuDeBang
+//    - Module_GiaoDien_3_2_ThiDua_CaNhan, trong hàm: DinhBoCuc
+//    - Module_GiaoDien_4_2_KhenThuong_CaNhan, trong hàm: CaoOHang, DinhBoCuc
+//    - Module_GiaoDien_6_1_CaiDat_TrangChinh, trong hàm: CanBoCuc
+//    - Module_GiaoDien_6_5_CaiDat_ChiHuyKyDuyet, trong hàm: P
+//    - Module_GiaoDien_6_8_CaiDat_TyLeQuyDinhE29, trong hàm: DinhBangNhap
+//    - Module_GiaoDien_6_9_CaiDat_TyLeBanChiHuy, trong hàm: DinhBangNhap
+//    - Module_GiaoDien_6_11_CaiDat_TyLeXetThiDuaNam, trong hàm: DinhBoCuc
+//    - Module_GiaoDien_7_1_CongCu_SucKhoeCSDL, trong hàm: ChinhNen
+//
+// 11. Hàm RongChuNhan được gọi ở 2 tệp:
+//    - Module_GiaoDien_1_6_HeThong_TrangChu, trong hàm: CanBoCuc
+//    - Module_GiaoDien_6_1_CaiDat_TrangChinh, trong hàm: CanTabThongSo, CanTabTieuDe
+//
+// 12. Hàm SuaLeNhanLapONhap được gọi ở 1 tệp:
+//    - Module_BieuTuong, trong hàm: ApDung
+//
+// 13. Hàm TuDongThichUng được gọi ở 8 tệp:
+//    - Form1_1_HeThong_DangNhap, trong hàm: khởi tạo
+//    - Form2_9_PhanLoai_TrungTen, trong hàm: khởi tạo
+//    - Form3_14_ThiDua_QuanLyQuyetDinh, trong hàm: khởi tạo
+//    - Form3_15_ThiDua_NapQuyetDinh, trong hàm: khởi tạo
+//    - Form7_5_CongCu_HuongDanPDF, trong hàm: khởi tạo
+//    - Form7_6_CongCu_MayTinh, trong hàm: khởi tạo
+//    - Module_BieuTuong, trong hàm: ApDung
+//    - Module_NapKetQuaTuDonVi, trong hàm: khởi tạo
+// HẾT TÓM TẮT MODULE Module_BoCucThichUng
+namespace PhanMemThiDua2026
 {
     // =====================================================================================
     //  BỐ CỤC THÍCH ỨNG DÙNG CHUNG — màn hình lớn / nhỏ / laptop, tỷ lệ 100% / 125% / 150%

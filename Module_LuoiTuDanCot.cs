@@ -1,3 +1,15 @@
+// TÓM TẮT MODULE Module_LuoiTuDanCot (tự sinh bằng công cụ quét Roslyn E:\25. TomTatModule, không sửa tay, chạy lại công cụ để cập nhật)
+// Khai báo: Module_LuoiTuDanCot (static class)
+// Được dùng ở 2 tệp: 1 form, 1 module.
+//    Các form gọi: Form2_2_PhanLoai_DanhSach
+//    Các module gọi: Module_BieuTuong
+//
+// 1. Hàm Ap được gọi ở 1 tệp:
+//    - Form2_2_PhanLoai_DanhSach, trong hàm: CanChinhBang
+//
+// 2. Hàm GanChoForm được gọi ở 1 tệp:
+//    - Module_BieuTuong, trong hàm: ApDung
+// HẾT TÓM TẮT MODULE Module_LuoiTuDanCot
 using System.Runtime.CompilerServices;
 
 namespace PhanMemThiDua2026
