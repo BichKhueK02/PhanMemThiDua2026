@@ -830,6 +830,7 @@ namespace PhanMemThiDua2026
         private void KhoiTaoComboBoxThangVaPhanLoai()
         {
             Font fontThuong = new Font(this.Font.FontFamily, 9.5F, FontStyle.Regular);
+            this.Disposed += (_, _) => fontThuong.Dispose();   // Font tự tạo: giải phóng cùng form
             this.comboBox1_ChonThang.Font = fontThuong;
             this.comboBox_ChonPhanLoai.Font = fontThuong;
             // Đăng ký sự kiện chuyển đổi tháng

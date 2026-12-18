@@ -38,6 +38,7 @@ namespace PhanMemThiDua2026
             this.CenterToScreen();
             this.MaximizeBox = false;
             Font fontThuong = new Font(Module_HeThong.TenFontHeThong, 10F, FontStyle.Regular);
+            this.Disposed += (_, _) => fontThuong.Dispose();   // Font tự tạo: giải phóng cùng form (tránh rò GDI mỗi lần mở)
             CapNhatTieuDeGroupBox();
             comboBox1_ChonThangCanXuat.Font = fontThuong;
             comboBox1_ChonLoai.Font = fontThuong;

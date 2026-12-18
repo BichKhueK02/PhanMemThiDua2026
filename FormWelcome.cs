@@ -52,6 +52,7 @@ namespace PhanMemThiDua2026
                     richTextBox1.SelectionFont = headFont;
                 }
             }
+            headFont.Dispose();   // RichTextBox đã chép định dạng vào nội dung RTF, không giữ tham chiếu Font
             richTextBox1.SelectionLength = 0;
             richTextBox1.SelectionStart = 0;
             // ===== 3. PHÍM =====
