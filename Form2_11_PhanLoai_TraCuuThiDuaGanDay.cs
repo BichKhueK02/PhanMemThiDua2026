@@ -364,7 +364,6 @@ namespace PhanMemThiDua2026
 
         /// <summary>Người dùng đóng trang (nút Đóng / Esc) => nơi mở đưa trang Phân loại trở lại.</summary>
         public event Action? DaDong;
-
         public Form2_11_PhanLoai_TraCuuThiDuaGanDay()
         {
             InitializeComponent();
