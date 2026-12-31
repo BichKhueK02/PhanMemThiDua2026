@@ -770,7 +770,7 @@ namespace PhanMemThiDua2026
                 return;
             }
             if (!Module_HopThoaiXanhLa.HoiDongY(this, "Mở liên kết", "Mở liên kết ngoài?", "Tài liệu muốn mở một địa chỉ bên ngoài",
-                    RutGon(dich.AbsoluteUri) + "\n\nChỉ mở nếu bạn tin nguồn của tài liệu này.", chuDongY: "Mở liên kết", chuHuy: "Không mở"))
+                    RutGon(dich.AbsoluteUri) + "\n\nChỉ mở nếu bạn tin nguồn của tài liệu này.", chuDongY: "Mở liên kết", chuHuy: "Để sau"))
                 return;
             try { Process.Start(new ProcessStartInfo(dich.AbsoluteUri) { UseShellExecute = true }); }
             catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)

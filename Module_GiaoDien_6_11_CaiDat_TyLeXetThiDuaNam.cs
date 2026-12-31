@@ -180,7 +180,7 @@ namespace PhanMemThiDua2026
                     BackColor = Color.White
                 };
                 noiDungNhap.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-                noiDungNhap.RowStyles.Add(new RowStyle(SizeType.Absolute, CaoHangNhap * 3));
+                noiDungNhap.RowStyles.Add(new RowStyle(SizeType.Absolute, Module_BoCucThichUng.Px(f, CaoHangNhap * 3)));
                 noiDungNhap.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
                 noiDungNhap.Controls.Add(t1, 0, 0);
                 noiDungNhap.Controls.Add(ghiChu, 0, 1);

@@ -231,7 +231,7 @@ namespace PhanMemThiDua2026
                 BackColor = MauNen
             };
             khung.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-            khung.RowStyles.Add(new RowStyle(SizeType.Absolute, ChieuCaoTieuMuc));
+            khung.RowStyles.Add(new RowStyle(SizeType.Absolute, Module_BoCucThichUng.Px(cha, ChieuCaoTieuMuc)));
             khung.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
             khung.Controls.Add(tieuMuc, 0, 0);
             khung.Controls.Add(the, 0, 1);

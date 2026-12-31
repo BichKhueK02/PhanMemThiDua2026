@@ -121,11 +121,11 @@ namespace PhanMemThiDua2026
                         Padding = new Padding(28, 10, 28, 20)
                     };
                     trong.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-                    trong.RowStyles.Add(new RowStyle(SizeType.Absolute, 66F));   // tiêu đề thẻ
-                    trong.RowStyles.Add(new RowStyle(SizeType.Absolute, 32F));   // nhãn
-                    trong.RowStyles.Add(new RowStyle(SizeType.Absolute, 50F));   // ô chọn
+                    trong.RowStyles.Add(new RowStyle(SizeType.Absolute, Module_BoCucThichUng.Px(form, 66F)));   // tiêu đề thẻ
+                    trong.RowStyles.Add(new RowStyle(SizeType.Absolute, Module_BoCucThichUng.Px(form, 32F)));   // nhãn
+                    trong.RowStyles.Add(new RowStyle(SizeType.Absolute, Module_BoCucThichUng.Px(form, 50F)));   // ô chọn
                     trong.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));   // khoảng trống co giãn
-                    trong.RowStyles.Add(new RowStyle(SizeType.Absolute, 46F));   // nút
+                    trong.RowStyles.Add(new RowStyle(SizeType.Absolute, Module_BoCucThichUng.Px(form, 46F)));   // nút
                     Module_HeThong.BatDoubleBuffer(trong);
                     // Tiêu đề thẻ (tự vẽ: không tốn thêm control/ảnh)
                     var tieuDe = new TieuDeThe(fTieuDe, fPhu, form.Text, PhuDeThe) { Dock = DockStyle.Fill, Margin = Padding.Empty };
